@@ -543,7 +543,11 @@ core-01/lazy-is-a-name.cp	run	canonical	pass
 core-01/lazy-is-a-name.cp	run	cpp	pass	
 core-01/lazy-is-a-name.cp	run	engine	pass	
 core-01/lazy-is-a-name.cp	run	interp	pass	
-core-01/left-to-right.cp	check	next	wrong-reject	check: program:10:10: E0203: `Log` has no member `v`
+core-01/left-to-right.cp	check	next	pass	
+core-01/left-to-right.cp	run	canonical	pass	
+core-01/left-to-right.cp	run	cpp	pass	
+core-01/left-to-right.cp	run	engine	pass	
+core-01/left-to-right.cp	run	interp	pass	
 core-01/let-else-binding-not-in-else.cp	check	next	pass	E0201: no `v` in scope = help: declare it first: `let v = todo`
 core-01/let-else-falls-through.cp	check	next	pass	E0112: this `else` block can reach its end; end it with `return`, `break`, `continue` or a trap
 core-01/let-else-generic-std-return.cp	check	next	pass	
@@ -1286,6 +1290,11 @@ core-02/f64-to-int-names-rounding.cp	run	canonical	pass
 core-02/f64-to-int-names-rounding.cp	run	cpp	pass	
 core-02/f64-to-int-names-rounding.cp	run	engine	pass	
 core-02/f64-to-int-names-rounding.cp	run	interp	pass	
+core-02/field-default-literals.cp	check	next	pass	
+core-02/field-default-literals.cp	run	canonical	pass	
+core-02/field-default-literals.cp	run	cpp	pass	
+core-02/field-default-literals.cp	run	engine	pass	
+core-02/field-default-literals.cp	run	interp	pass	
 core-02/field-of-a-call-result-is-not-a-place.cp	check	next	pass	E0401: only a variable, a field, or an element can be assigned to
 core-02/fill-reads-on-as-the-place.cp	check	next	pass	
 core-02/fill-reads-on-as-the-place.cp	run	canonical	pass	
@@ -1749,7 +1758,11 @@ core-02/spec-block-enums.cp	run	canonical	pass
 core-02/spec-block-enums.cp	run	cpp	pass	
 core-02/spec-block-enums.cp	run	engine	pass	
 core-02/spec-block-enums.cp	run	interp	pass	
-core-02/spec-block-structs.cp	check	next	wrong-reject	check: program:16:7: E0203: `Tally` has no member `top`
+core-02/spec-block-structs.cp	check	next	pass	
+core-02/spec-block-structs.cp	run	canonical	pass	
+core-02/spec-block-structs.cp	run	cpp	pass	
+core-02/spec-block-structs.cp	run	engine	pass	
+core-02/spec-block-structs.cp	run	interp	pass	
 core-02/static-fn-binds-struct-type-params.cp	check	next	pass	
 core-02/static-fn-binds-struct-type-params.cp	run	canonical	pass	
 core-02/static-fn-binds-struct-type-params.cp	run	cpp	pass	
@@ -1843,7 +1856,11 @@ core-02/str-push.cp	run	cpp	pass
 core-02/str-push.cp	run	engine	pass	
 core-02/str-push.cp	run	interp	pass	
 core-02/str-slices-concat.cp	check	next	wrong-reject	check: program:5:7: E0606: `Slice<Str>` does not implement `Add`
-core-02/struct-defaults.cp	check	next	wrong-reject	check: program:8:7: E0203: `Tally` has no member `top`
+core-02/struct-defaults.cp	check	next	pass	
+core-02/struct-defaults.cp	run	canonical	pass	
+core-02/struct-defaults.cp	run	cpp	pass	
+core-02/struct-defaults.cp	run	engine	pass	
+core-02/struct-defaults.cp	run	interp	pass	
 core-02/struct-literal-named-fields-any-order.cp	check	next	pass	
 core-02/struct-literal-named-fields-any-order.cp	run	canonical	pass	
 core-02/struct-literal-named-fields-any-order.cp	run	cpp	pass	
@@ -1854,7 +1871,11 @@ core-02/struct-method-self-is-its-type.cp	run	canonical	pass
 core-02/struct-method-self-is-its-type.cp	run	cpp	pass	
 core-02/struct-method-self-is-its-type.cp	run	engine	pass	
 core-02/struct-method-self-is-its-type.cp	run	interp	pass	
-core-02/struct-methods.cp	check	next	wrong-reject	check: program:5:24: E0203: `C` has no member `n`
+core-02/struct-methods.cp	check	next	pass	
+core-02/struct-methods.cp	run	canonical	pass	
+core-02/struct-methods.cp	run	cpp	pass	
+core-02/struct-methods.cp	run	engine	pass	
+core-02/struct-methods.cp	run	interp	pass	
 core-02/struct-overloaded-by-arity-has-impls.cp	check	next	pass	
 core-02/struct-overloaded-by-arity-has-impls.cp	run	canonical	pass	
 core-02/struct-overloaded-by-arity-has-impls.cp	run	cpp	pass	

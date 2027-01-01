@@ -316,6 +316,8 @@ pub(super) fn core_types(syms: &mut Syms) -> HashMap<Sym, CoreType> {
 pub(super) fn conv_form(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty {
     match t {
         TyForm::Written(t) => conv(cx, t, errors),
+        TyForm::Default(e) => konst::default_type(cx, e)
+            .unwrap_or_else(|| unbuilt(&cx.item, "field type from a nonliteral default", errors)),
         TyForm::Param(i) => param(cx, *i),
         TyForm::SelfTy => cx.self_ty.clone().unwrap_or_else(|| {
             said_ty(

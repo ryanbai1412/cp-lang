@@ -1145,6 +1145,7 @@ crates/cpl-syntax/src/lib.rs	use tree::{GreenNode, GreenToken, SyntaxElement, Sy
 crates/cpl-syntax/src/literal.rs	enum FmtKind
 crates/cpl-syntax/src/literal.rs	enum StrPart
 crates/cpl-syntax/src/literal.rs	fn char_value
+crates/cpl-syntax/src/literal.rs	fn exponent_int
 crates/cpl-syntax/src/literal.rs	fn int_value
 crates/cpl-syntax/src/literal.rs	fn string_parts
 crates/cpl-syntax/src/literal.rs	fn unescape

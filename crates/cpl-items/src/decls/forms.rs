@@ -15,6 +15,8 @@ use cpl_syntax::ast::{self, AstNode};
 #[derive(Clone, Debug, PartialEq)]
 pub enum TyForm {
     Written(ast::Type),
+    /// A field whose default supplies its type (R02.6).
+    Default(ast::Expr),
     /// The declaration's own type parameter, by index.
     Param(usize),
     /// `Self` of the trait or impl the declaration is in.
@@ -529,7 +531,9 @@ impl Reader<'_> {
     pub fn field(&mut self, f: &ast::FieldDecl, attrs: Vec<AttrForm>) -> Option<FieldForm> {
         Some(FieldForm {
             name: self.sym(f.name()),
-            ty: TyForm::Written(f.ty()?),
+            ty: self
+                .ty(f.ty())
+                .or_else(|| f.default().map(TyForm::Default))?,
             public: f.is_pub(),
             var: f.is_var(),
             attrs,

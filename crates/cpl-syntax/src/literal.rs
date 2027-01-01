@@ -2,6 +2,14 @@
 
 use cpl_diag::Span;
 
+/// A whole exponential literal defaults to Int (R01.4.2).
+pub fn exponent_int(text: &str) -> Option<i64> {
+    if !text.contains(['e', 'E']) {
+        return None;
+    }
+    i64::try_from(int_value(text)?).ok()
+}
+
 /// The value of an integer literal: `42`, `1_000_000`, `0xff`, `0b101`, and
 /// `1e9` or `2.5e3`-style literals whose value is an exact integer.
 pub fn int_value(text: &str) -> Option<i128> {

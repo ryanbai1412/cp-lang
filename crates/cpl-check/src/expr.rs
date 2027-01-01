@@ -1232,11 +1232,7 @@ impl Infer<'_> {
                 None => self.unsaid_node(span),
             },
             // A literal with an exponent whose value is a whole number is an `Int` (R01.4.2).
-            TokenKind::Float => match (text.contains(['e', 'E']))
-                .then(|| literal::int_value(text))
-                .flatten()
-                .and_then(|i| i64::try_from(i).ok())
-            {
+            TokenKind::Float => match literal::exponent_int(text) {
                 Some(i) => mk(TK::Int(i), Ty::Int),
                 None => match text.parse::<f64>() {
                     Ok(x) => mk(TK::Float(x.to_bits()), Ty::F64),

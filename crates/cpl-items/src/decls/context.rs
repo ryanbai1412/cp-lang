@@ -37,6 +37,7 @@ fn ctx_field(item: &ItemId, f: &FieldForm) -> CtxField {
         | TyForm::SelfAssoc(_)
         | TyForm::Named(..)
         | TyForm::Record(_)
+        | TyForm::Default(_)
         | TyForm::Unread(_) => None,
     };
     CtxField {
