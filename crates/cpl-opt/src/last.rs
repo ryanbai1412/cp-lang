@@ -5,7 +5,7 @@ use crate::borrow::{rewrite_blocks, unaddressed};
 use cpl_ir::ir::*;
 use cpl_ir::prog::CTy;
 use cpl_ir::verify::Callee;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) fn last(f: &mut Func<CTy>, callees: &[Callee], uses: &[usize]) {
     if f.drops.is_empty() {
@@ -29,12 +29,20 @@ fn transfer_block(
     lent: &[bool],
 ) {
     let mut drops = BTreeMap::new();
+    let mut fields = BTreeMap::<usize, BTreeSet<usize>>::new();
     for s in b.iter() {
         if let Stmt::Drop(Place::Local(l)) = s {
             *drops.entry(*l).or_insert(0) += 1;
         }
+        if let Some((owner, field)) = unpacked_field(s, lent).filter(|(l, _)| owned[*l]) {
+            fields.entry(owner).or_default().insert(field);
+        }
     }
     let mentions = |l: usize| uses[l] - drops.get(&l).copied().unwrap_or(0);
+    // One initialization plus one owning read per distinct direct field
+    // accounts for every mention. A duplicate, loan, or use on another
+    // path increases the mention count without adding a distinct field.
+    fields.retain(|&l, indices| indices.len() + 1 == mentions(l));
     let mut remaining = BTreeMap::new();
     for s in b {
         if let Some(e) = owned_value(s, lent) {
@@ -42,14 +50,15 @@ fn transfer_block(
                 let EK::Copy(place) = &x.kind else {
                     return;
                 };
-                let Some(l) = place.local().filter(|l| remaining.get(l) == Some(&1)) else {
+                let Some(l) = place.local() else {
                     return;
                 };
-                // For a field, require just the definition and this read.
-                // An earlier read could have lent part of the record.
+                let Some(&left) = remaining.get(&l) else {
+                    return;
+                };
                 let unpack = matches!(place, Place::Field(base, _) if **base == Place::Local(l))
-                    && mentions(l) == 2;
-                if unpack || *place == Place::Local(l) {
+                    && ((left == 1 && mentions(l) == 2) || fields.contains_key(&l));
+                if unpack || (left == 1 && *place == Place::Local(l)) {
                     x.kind = EK::Move(place.clone());
                 }
             });
@@ -70,6 +79,19 @@ fn transfer_block(
             });
         }
     }
+}
+
+fn unpacked_field(stmt: &Stmt<CTy>, lent: &[bool]) -> Option<(usize, usize)> {
+    let Stmt::Let(dest, value) = stmt else {
+        return None;
+    };
+    let EK::Copy(Place::Field(base, index)) = &value.kind else {
+        return None;
+    };
+    let Place::Local(owner) = **base else {
+        return None;
+    };
+    (lent.get(*dest) != Some(&true)).then_some((owner, *index))
 }
 
 /// An owning binding takes its value. A mutable lender also runs its body
@@ -160,6 +182,36 @@ mod tests {
         ] {
             assert_eq!(run(body.clone(), false), body);
         }
+    }
+
+    #[test]
+    fn unpack_requires_distinct_owned_fields_and_no_other_read() {
+        let owner = Place::Local(0);
+        let init = Stmt::Assign(owner.clone(), e(EK::MakeStruct(vec![])));
+        let read = |dest, index| {
+            Stmt::Let(
+                dest,
+                e(EK::Copy(Place::Field(Box::new(owner.clone()), index))),
+            )
+        };
+        let run = |mut body: Vec<_>, lent| {
+            let uses = crate::local_uses(3, &[], &mut body);
+            transfer_block(
+                &mut body,
+                &[],
+                &uses,
+                &[true, false, false],
+                &[false, lent, false],
+            );
+            body
+        };
+        let pair = vec![init.clone(), read(1, 0), read(2, 1)];
+        assert_eq!(run(pair.clone(), true), pair);
+        let repeated = vec![init, read(1, 0), read(2, 0)];
+        assert_eq!(run(repeated.clone(), false), repeated);
+        let mut retained = pair;
+        retained.push(Stmt::Expr(e(EK::Copy(owner))));
+        assert_eq!(run(retained.clone(), false), retained);
     }
 
     #[test]

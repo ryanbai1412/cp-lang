@@ -7352,6 +7352,11 @@ core-07/tally.cp	run	canonical	pass
 core-07/tally.cp	run	cpp	pass	
 core-07/tally.cp	run	engine	pass	
 core-07/tally.cp	run	interp	pass	
+core-07/tuple-field-transfer.cp	check	next	pass	
+core-07/tuple-field-transfer.cp	run	canonical	pass	
+core-07/tuple-field-transfer.cp	run	cpp	pass	
+core-07/tuple-field-transfer.cp	run	engine	pass	
+core-07/tuple-field-transfer.cp	run	interp	pass	
 core-07/view-blocks-a-write-to-its-source.cp	check	next	pass	E0602: `a` is written here, but `s` borrows it and is used after; use `s` first or write a `.clone()`
 core-07/view-has-no-push.cp	check	next	wrong-error	wanted E0401 on line 4, got: check: program:4:1: E0203: `Rev<List<Int>>` has no member `push`
 core-07/view-index-by-proven-key.cp	check	next	pass	

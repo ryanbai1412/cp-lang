@@ -418,6 +418,16 @@ fn unpacking_map_entries_borrows_each_list() {
 }
 
 #[test]
+fn unpacking_distinct_fields_transfers_both_buffers() {
+    let bin = build("spec/conformance/core-07/tuple-field-transfer.cp");
+    for n in [128, 256, 512] {
+        let expected = n * (2 * n - 1);
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected.to_string());
+        assert_eq!(copied, 0, "n={n}");
+    }
+}
+
+#[test]
 fn drained_rows_move_on_their_last_read() {
     let bin = build("spec/conformance/core-07/drain-row-transfer.cp");
     for n in [256, 512, 1024] {

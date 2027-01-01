@@ -1370,6 +1370,7 @@ core-07/take-on-generator.cp	38	1	38
 core-07/tally-is-counter.cp	74	3	74
 core-07/tally-missing-key-is-zero.cp	74	3	74
 core-07/tally.cp	72	3	72
+core-07/tuple-field-transfer.cp	51	2	51
 core-07/view-index-by-proven-key.cp	63	2	63
 core-07/view-key-outside-keys-traps.cp	62	2	62
 core-07/view-not-in-var.cp	48	2	48
