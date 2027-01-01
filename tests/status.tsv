@@ -3194,6 +3194,7 @@ core-04/global-2d-str-array-column-0-store.cp	run	canonical	pass
 core-04/global-2d-str-array-column-0-store.cp	run	cpp	pass	
 core-04/global-2d-str-array-column-0-store.cp	run	engine	pass	
 core-04/global-2d-str-array-column-0-store.cp	run	interp	pass	
+core-04/graph-paths-still-require-a-position.cp	check	next	pass	E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 core-04/grid-cell-parameter-over-offset-axes.cp	check	next	pass	
 core-04/grid-cell-parameter-over-offset-axes.cp	run	canonical	pass	
 core-04/grid-cell-parameter-over-offset-axes.cp	run	cpp	pass	
@@ -3532,6 +3533,7 @@ core-04/narrow-cell-mutable-arguments.cp	run	canonical	pass
 core-04/narrow-cell-mutable-arguments.cp	run	cpp	pass	
 core-04/narrow-cell-mutable-arguments.cp	run	engine	pass	
 core-04/narrow-cell-mutable-arguments.cp	run	interp	pass	
+core-04/negated-int-is-not-a-domain-literal.cp	check	next	pass	E0301: an `Int` indexes a `[V]` array: write `V(i)`
 core-04/nested-slice-below-view-start-traps.cp	check	next	pass	
 core-04/nested-slice-below-view-start-traps.cp	run	canonical	pass	
 core-04/nested-slice-below-view-start-traps.cp	run	cpp	pass	
@@ -16224,7 +16226,11 @@ std-graph/arc-of-a-list-table-is-its-element.cp	run	canonical	pass
 std-graph/arc-of-a-list-table-is-its-element.cp	run	cpp	pass	
 std-graph/arc-of-a-list-table-is-its-element.cp	run	engine	pass	
 std-graph/arc-of-a-list-table-is-its-element.cp	run	interp	pass	
-std-graph/bellman-ford-unreachable-negative-cycle.cp	check	next	wrong-reject	check: program:6:10: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/bellman-ford-unreachable-negative-cycle.cp	check	next	pass
+std-graph/bellman-ford-unreachable-negative-cycle.cp	run	canonical	pass
+std-graph/bellman-ford-unreachable-negative-cycle.cp	run	cpp	pass
+std-graph/bellman-ford-unreachable-negative-cycle.cp	run	engine	pass
+std-graph/bellman-ford-unreachable-negative-cycle.cp	run	interp	pass
 std-graph/bfs-lambda-over-grid-cells.cp	check	next	pass	
 std-graph/bfs-lambda-over-grid-cells.cp	run	canonical	pass	
 std-graph/bfs-lambda-over-grid-cells.cp	run	cpp	pass	
@@ -16260,7 +16266,11 @@ std-graph/bfs-unreachable.cp	run	canonical	pass
 std-graph/bfs-unreachable.cp	run	cpp	pass	
 std-graph/bfs-unreachable.cp	run	engine	pass	
 std-graph/bfs-unreachable.cp	run	interp	pass	
-std-graph/bfs-until-takes-a-predicate-for-a-set-of-goals.cp	check	next	wrong-reject	check: program:5:9: E0704: `(u:, v:, ..)` needs a record, but this is `(V, V)`
+std-graph/bfs-until-takes-a-predicate-for-a-set-of-goals.cp	check	next	pass
+std-graph/bfs-until-takes-a-predicate-for-a-set-of-goals.cp	run	canonical	pass
+std-graph/bfs-until-takes-a-predicate-for-a-set-of-goals.cp	run	cpp	pass
+std-graph/bfs-until-takes-a-predicate-for-a-set-of-goals.cp	run	engine	pass
+std-graph/bfs-until-takes-a-predicate-for-a-set-of-goals.cp	run	interp	pass
 std-graph/bfs01-bad-weight-traps.cp	check	next	pass	
 std-graph/bfs01-bad-weight-traps.cp	run	canonical	pass	
 std-graph/bfs01-bad-weight-traps.cp	run	cpp	pass	
@@ -16296,7 +16306,11 @@ std-graph/boruvka-mst.cp	run	canonical	pass
 std-graph/boruvka-mst.cp	run	cpp	pass	
 std-graph/boruvka-mst.cp	run	engine	pass	
 std-graph/boruvka-mst.cp	run	interp	pass	
-std-graph/bounds-met-by-shape-glob-import.cp	check	next	wrong-reject	check: program:9:28: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/bounds-met-by-shape-glob-import.cp	check	next	pass
+std-graph/bounds-met-by-shape-glob-import.cp	run	canonical	pass
+std-graph/bounds-met-by-shape-glob-import.cp	run	cpp	pass
+std-graph/bounds-met-by-shape-glob-import.cp	run	engine	pass
+std-graph/bounds-met-by-shape-glob-import.cp	run	interp	pass
 std-graph/bridges-parallel-edges.cp	check	next	pass	
 std-graph/bridges-parallel-edges.cp	run	canonical	pass	
 std-graph/bridges-parallel-edges.cp	run	cpp	pass	
@@ -16382,7 +16396,11 @@ std-graph/dfs-tree-forwards-a-stopping-callback.cp	run	canonical	pass
 std-graph/dfs-tree-forwards-a-stopping-callback.cp	run	cpp	pass	
 std-graph/dfs-tree-forwards-a-stopping-callback.cp	run	engine	pass	
 std-graph/dfs-tree-forwards-a-stopping-callback.cp	run	interp	pass	
-std-graph/dial-source-and-unreachable.cp	check	next	wrong-reject	check: program:6:13: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/dial-source-and-unreachable.cp	check	next	pass
+std-graph/dial-source-and-unreachable.cp	run	canonical	pass
+std-graph/dial-source-and-unreachable.cp	run	cpp	pass
+std-graph/dial-source-and-unreachable.cp	run	engine	pass
+std-graph/dial-source-and-unreachable.cp	run	interp	pass
 std-graph/dijkstra-from-a-list-of-sources-and-distances.cp	check	next	pass	
 std-graph/dijkstra-from-a-list-of-sources-and-distances.cp	run	canonical	pass	
 std-graph/dijkstra-from-a-list-of-sources-and-distances.cp	run	cpp	pass	
@@ -16408,8 +16426,16 @@ std-graph/dijkstra-range-weights-sum-as-int.cp	run	canonical	pass
 std-graph/dijkstra-range-weights-sum-as-int.cp	run	cpp	pass	
 std-graph/dijkstra-range-weights-sum-as-int.cp	run	engine	pass	
 std-graph/dijkstra-range-weights-sum-as-int.cp	run	interp	pass	
-std-graph/dijkstra-step-max-is-the-bottleneck-path.cp	check	next	wrong-reject	check: program:13:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
-std-graph/dijkstra-step-that-makes-a-path-cheaper-traps.cp	check	next	wrong-reject	check: program:8:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/dijkstra-step-max-is-the-bottleneck-path.cp	check	next	pass
+std-graph/dijkstra-step-max-is-the-bottleneck-path.cp	run	canonical	pass
+std-graph/dijkstra-step-max-is-the-bottleneck-path.cp	run	cpp	pass
+std-graph/dijkstra-step-max-is-the-bottleneck-path.cp	run	engine	pass
+std-graph/dijkstra-step-max-is-the-bottleneck-path.cp	run	interp	pass
+std-graph/dijkstra-step-that-makes-a-path-cheaper-traps.cp	check	next	pass
+std-graph/dijkstra-step-that-makes-a-path-cheaper-traps.cp	run	canonical	pass
+std-graph/dijkstra-step-that-makes-a-path-cheaper-traps.cp	run	cpp	pass
+std-graph/dijkstra-step-that-makes-a-path-cheaper-traps.cp	run	engine	pass
+std-graph/dijkstra-step-that-makes-a-path-cheaper-traps.cp	run	interp	pass
 std-graph/dominators-unreachable-none.cp	check	next	pass	
 std-graph/dominators-unreachable-none.cp	run	canonical	pass	
 std-graph/dominators-unreachable-none.cp	run	cpp	pass	
@@ -16499,7 +16525,11 @@ std-graph/graph-matrix.cp	run	canonical	pass
 std-graph/graph-matrix.cp	run	cpp	pass	
 std-graph/graph-matrix.cp	run	engine	pass	
 std-graph/graph-matrix.cp	run	interp	pass	
-std-graph/graph-of-pairs-is-compressed-rows.cp	check	next	wrong-reject	check: program:6:9: E0704: `(u:, v:, ..)` needs a record, but this is `(V, V)`
+std-graph/graph-of-pairs-is-compressed-rows.cp	check	next	pass
+std-graph/graph-of-pairs-is-compressed-rows.cp	run	canonical	pass
+std-graph/graph-of-pairs-is-compressed-rows.cp	run	cpp	pass
+std-graph/graph-of-pairs-is-compressed-rows.cp	run	engine	pass
+std-graph/graph-of-pairs-is-compressed-rows.cp	run	interp	pass
 std-graph/graph-only-and-transpose.cp	check	next	pass	
 std-graph/graph-only-and-transpose.cp	run	canonical	pass	
 std-graph/graph-only-and-transpose.cp	run	cpp	pass	
@@ -16565,7 +16595,11 @@ std-graph/kruskal-totals-range-weights-as-int.cp	run	canonical	pass
 std-graph/kruskal-totals-range-weights-as-int.cp	run	cpp	pass	
 std-graph/kruskal-totals-range-weights-as-int.cp	run	engine	pass	
 std-graph/kruskal-totals-range-weights-as-int.cp	run	interp	pass	
-std-graph/list-graph-transpose-and-spanning-tree.cp	check	next	wrong-reject	check: program:9:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/list-graph-transpose-and-spanning-tree.cp	check	next	pass
+std-graph/list-graph-transpose-and-spanning-tree.cp	run	canonical	pass
+std-graph/list-graph-transpose-and-spanning-tree.cp	run	cpp	pass
+std-graph/list-graph-transpose-and-spanning-tree.cp	run	engine	pass
+std-graph/list-graph-transpose-and-spanning-tree.cp	run	interp	pass
 std-graph/matrix-closure-no-arcs.cp	check	next	pass	
 std-graph/matrix-closure-no-arcs.cp	run	canonical	pass	
 std-graph/matrix-closure-no-arcs.cp	run	cpp	pass	
@@ -16662,7 +16696,11 @@ std-graph/reachable-matches-dfs-enter-order.cp	run	canonical	pass
 std-graph/reachable-matches-dfs-enter-order.cp	run	cpp	pass	
 std-graph/reachable-matches-dfs-enter-order.cp	run	engine	pass	
 std-graph/reachable-matches-dfs-enter-order.cp	run	interp	pass	
-std-graph/record-arc-fields-satisfy-graph-traits.cp	check	next	wrong-reject	check: program:4:38: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/record-arc-fields-satisfy-graph-traits.cp	check	next	pass
+std-graph/record-arc-fields-satisfy-graph-traits.cp	run	canonical	pass
+std-graph/record-arc-fields-satisfy-graph-traits.cp	run	cpp	pass
+std-graph/record-arc-fields-satisfy-graph-traits.cp	run	engine	pass
+std-graph/record-arc-fields-satisfy-graph-traits.cp	run	interp	pass
 std-graph/reweighted-runs-std-next-impl.cp	check	next	pass	
 std-graph/reweighted-runs-std-next-impl.cp	run	canonical	pass	
 std-graph/reweighted-runs-std-next-impl.cp	run	cpp	pass	
@@ -16718,7 +16756,11 @@ std-graph/topo-self-loop.cp	run	canonical	pass
 std-graph/topo-self-loop.cp	run	cpp	pass	
 std-graph/topo-self-loop.cp	run	engine	pass	
 std-graph/topo-self-loop.cp	run	interp	pass	
-std-graph/traversals-paths-and-cuts-match-brute.cp	check	next	wrong-reject	check: program:182:22: E0704: `(u:, v:, ..)` needs a record, but this is `(V, V)`
+std-graph/traversals-paths-and-cuts-match-brute.cp	check	next	pass
+std-graph/traversals-paths-and-cuts-match-brute.cp	run	canonical	pass
+std-graph/traversals-paths-and-cuts-match-brute.cp	run	cpp	pass
+std-graph/traversals-paths-and-cuts-match-brute.cp	run	engine	pass
+std-graph/traversals-paths-and-cuts-match-brute.cp	run	interp	pass
 std-graph/triangles-none-on-square.cp	check	next	pass	
 std-graph/triangles-none-on-square.cp	run	canonical	pass	
 std-graph/triangles-none-on-square.cp	run	cpp	pass	
@@ -16799,7 +16841,11 @@ std-graph/weight-summing-fns-total-range-weights-as-int.cp	run	canonical	pass
 std-graph/weight-summing-fns-total-range-weights-as-int.cp	run	cpp	pass	
 std-graph/weight-summing-fns-total-range-weights-as-int.cp	run	engine	pass	
 std-graph/weight-summing-fns-total-range-weights-as-int.cp	run	interp	pass	
-std-graph/weighted-reads-w-from-f.cp	check	next	wrong-reject	check: program:15:92: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/weighted-reads-w-from-f.cp	check	next	pass
+std-graph/weighted-reads-w-from-f.cp	run	canonical	pass
+std-graph/weighted-reads-w-from-f.cp	run	cpp	pass
+std-graph/weighted-reads-w-from-f.cp	run	engine	pass
+std-graph/weighted-reads-w-from-f.cp	run	interp	pass
 std-grid/adj-at-corner.cp	check	next	pass	
 std-grid/adj-at-corner.cp	run	canonical	pass	
 std-grid/adj-at-corner.cp	run	cpp	pass	

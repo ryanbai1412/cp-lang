@@ -1,6 +1,6 @@
 // expect: ok, output "YES"
 // The graph.cp @test bodies run as a program: `cpl test` on std files does not yet see built-in `Next` impls.
-use std.graph.{cut_vertices}
+use std.graph.{cut_vertices, directed_of_pairs}
 use std.seq.{sorted}
 
 fn random_edges<V, E>() -> [E](u: V, v: V):
@@ -179,7 +179,7 @@ fn bfs_over_a_stored_graph_and_over_a_lambda():
     domain V = 0..10
     let next = [V] v => [V.nth(x) for x in [v.ord + 1, v.ord * 2, v.ord - 3] if 0 <= x < 10]
     let es = [(v, w) for v in V, w in next[v]]
-    let stored = bfs(Graph.directed(es), from: [V(1)])
+    let stored = bfs(directed_of_pairs(es), from: [V(1)])
     let lambda = bfs<V>(v => next[v], from: [V(1)])
     var dist: [V]?Int = None
     dist[V(1)] = Some(0)

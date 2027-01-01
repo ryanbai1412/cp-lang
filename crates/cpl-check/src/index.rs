@@ -95,11 +95,6 @@ impl Infer<'_> {
         !matches!(k, Ty::Var(_)) && *k != t && !self.reads_by_coerce(k) && self.reads_by_coerce(&t)
     }
     pub(super) fn index_arg(&mut self, base: &Ty, i: TExpr) -> TExpr {
-        let array =
-            matches!(*self.shallow_ref(base), Ty::Struct(a, ..) if Some(a) == self.array_id());
-        // A value's own domain counts from 0, so a literal is a position in it, as in an array:
-        // `w.rebase[0]` (R04a.11.5, R04b.1.7).
-        let own = matches!(*self.shallow_ref(base), Ty::Struct(a, ..) if !self.items.s(a).owned.is_empty());
         // An entry indexes by its value, as everywhere it reads as one: `pts[lo.last!]`.
         let k = self.key_of(base).map(|k| self.zonk(&k));
         let i = if k.is_some_and(|k| self.reads_into(&k, &i.ty)) {
@@ -111,7 +106,7 @@ impl Infer<'_> {
             Some(k) if self.range_keyed(&k).is_some() && self.is_range(&i.ty) => {
                 self.coerce(i, &k, Why::Position)
             }
-            Some(k) => self.fit_key(&k, (array, own), i),
+            Some(k) => self.fit_key(&k, base, i),
             None => i,
         };
         // A position of one domain never indexes an array over another (R04.3.1).
@@ -151,14 +146,14 @@ impl Infer<'_> {
     /// `i` fitted to the key `k`: an `Int` becomes a position of a domain key, by the rules
     /// below, and a tuple written in place, as in `g[1, j]`, is fitted part by part to the
     /// product's factors (R04.2.10).
-    fn fit_key(&mut self, k: &Ty, (array, own): (bool, bool), mut i: TExpr) -> TExpr {
+    fn fit_key(&mut self, k: &Ty, base: &Ty, mut i: TExpr) -> TExpr {
         let dty = self.shallow(k);
         if let (Ty::Struct(t, fs, _), Ty::Struct(u, _, sets)) = (&dty, self.shallow(&i.ty)) {
             let tuple = u == *t && self.shapes.tuple(fs.len()).as_ref() == Some(t);
             if let TK::Struct(ps) = &mut i.kind {
                 if tuple && ps.len() == fs.len() {
                     let ps: Vec<TExpr> = (std::mem::take(ps).into_iter().zip(fs))
-                        .map(|(p, f)| self.fit_key(f, (array, own), p))
+                        .map(|(p, f)| self.fit_key(f, base, p))
                         .collect();
                     let ty = Ty::Struct(u, ps.iter().map(|p| p.ty.clone()).collect(), sets);
                     return TExpr {
@@ -183,18 +178,22 @@ impl Infer<'_> {
             return i;
         }
         let span = i.span;
-        let literal = matches!(i.kind, TK::Int(_) | TK::Neg(_));
+        let literal = matches!(i.kind, TK::Int(_))
+            || matches!(&i.kind, TK::Neg(x) if matches!(x.kind, TK::Int(_)));
         // A literal into a named domain is a position written as a number: outside it, that
         // is the domain's trap (R04.4.25); any other `Int` is a key out of range (R0101).
         let mut kind = CheckKind::Key;
-        // A named domain's positions are never raw `Int`s; a literal converts into an
-        // array (R02.8.1, R04.8.8), never into a view of one (R07.4.5).
+        // A literal can name a domain position (R04.2.18). A slice keeps its
+        // parent's keys and requires an explicit position (R07.4.5).
         if let Ty::Dom(d) = &dty {
             let named = !self.sticky.domains[&d].anonymous();
             if named && literal {
                 kind = CheckKind::Domain;
             }
-            if named && !((array || own) && literal) {
+            let view = matches!(*self.shallow_ref(base), Ty::Struct(s, ..)
+                if self.items.index_view(s) && self.items.s(s).owned.is_empty());
+            if named && (view || !literal) {
+                let array = matches!(*self.shallow_ref(base), Ty::Struct(s, ..) if Some(s) == self.array_id());
                 let name = self.sticky.domains[&d].name.clone();
                 let what = if array {
                     format!("a `[{name}]` array")
