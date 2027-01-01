@@ -3543,6 +3543,11 @@ core-04/product-type-array-is-the-parts-array.cp	run	canonical	pass
 core-04/product-type-array-is-the-parts-array.cp	run	cpp	pass	
 core-04/product-type-array-is-the-parts-array.cp	run	engine	pass	
 core-04/product-type-array-is-the-parts-array.cp	run	interp	pass	
+core-04/product-walk-offsets.cp	check	next	pass	
+core-04/product-walk-offsets.cp	run	canonical	pass	
+core-04/product-walk-offsets.cp	run	cpp	pass	
+core-04/product-walk-offsets.cp	run	engine	pass	
+core-04/product-walk-offsets.cp	run	interp	pass	
 core-04/range-arg-is-domain-when-nth-used.cp	check	next	pass	
 core-04/range-arg-is-domain-when-nth-used.cp	run	canonical	pass	
 core-04/range-arg-is-domain-when-nth-used.cp	run	cpp	pass	

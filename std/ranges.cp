@@ -10,6 +10,24 @@ use std.raw.{check_key, check_range}
 use std.seq.{Entry, IndexGet, Keyed, Positional, Indexed, Seq, Sized, Slice}
 use std.show.{Fmt}
 
+// A pair's ordinal is row * width + col. Adjacent cells need only a
+// column increment and carry. Decode the ordinal at the start or on a jump.
+trait RowMajor:
+    fn cell(k: Int, adjacent: Bool, mut row: Int, mut col: Int) -> Self
+
+impl<A: Domain, B: Domain> RowMajor for (A, B):
+    fn cell(k: Int, adjacent: Bool, mut row: Int, mut col: Int) -> Self:
+        let width = B.count
+        if adjacent:
+            col += 1
+            if col == width:
+                col = 0
+                row += 1
+        else:
+            row = k / width
+            col = k % width
+        (A.nth(row), B.nth(col))
+
 /// `lo..hi by step` as a value: `n` values from `lo`, `step` apart. It walks both ways, and its
 /// `len`, `first` and `last` are O(1) (R01.8.4). `D` is the kind of its ends; `lo` and `by`
 /// count in ordinals of `D`, which for `Int` are the integers themselves.
@@ -80,8 +98,13 @@ pub struct Range<D: Domain>:
     pub fn each(self) -> yields lends D:
         if by != 0:
             var k = lo
+            var row = 0
+            var col = 0
             while true:
-                yield D.nth(k)
+                if D: RowMajor:
+                    yield D.cell(k, by == 1 and k != lo, mut row, mut col)
+                else:
+                    yield D.nth(k)
                 if k == hi: break
                 k += by
 

@@ -34,8 +34,8 @@
     "hand": 1.311
   },
   "grid_keys": {
-    "direct": 1.575,
-    "hand": 1.584
+    "direct": 1.0,
+    "hand": 0.873
   },
   "grids": {
     "direct": 1.123,

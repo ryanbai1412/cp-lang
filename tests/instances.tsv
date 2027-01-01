@@ -652,6 +652,7 @@ core-04/product-result-indexed-by-parts.cp	103	5	103
 core-04/product-table-empty-list-takes-expected-element.cp	50	3	50
 core-04/product-tuple-part-outside-factor-traps.cp	38	2	38
 core-04/product-type-array-is-the-parts-array.cp	53	3	53
+core-04/product-walk-offsets.cp	50	2	50
 core-04/range-arg-is-domain-when-nth-used.cp	31	1	31
 core-04/range-bound-from-capped-lets.cp	68	3	68
 core-04/range-bounding-cuts.cp	36	1	36
