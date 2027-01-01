@@ -76,3 +76,27 @@ fn a_library_body_that_does_not_check_is_never_accepted() {
         through.iter().map(|d| d.to_string()).collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn foreign_bodies_trap_only_when_reached_on_cp_backends() {
+    let src = r#"fn native(x: Int) -> Int = @cpp("return x;")
+if read<Int>() > 0: print(native(3))
+"#;
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    for input in ["0", "1"] {
+        let mut outcomes = vec![c.run(input)];
+        for form in [Form::Raw, Form::Canonical] {
+            let (p, fs) = c.form(form);
+            outcomes.push(cpl_interp::run(p, fs, c.input(input)).expect("shallow"));
+        }
+        for outcome in outcomes {
+            if input == "0" {
+                assert!(outcome.trap.is_none());
+            } else {
+                let trap = outcome.trap.expect("cannot execute native code");
+                assert_eq!(trap.code(), "R0001");
+                assert!(trap.msg.contains("@cpp"));
+            }
+        }
+    }
+}

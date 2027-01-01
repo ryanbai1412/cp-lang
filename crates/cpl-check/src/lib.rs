@@ -55,6 +55,7 @@ mod entry;
 mod expr;
 mod fields;
 mod fold;
+mod foreign;
 mod formal;
 mod free;
 mod getter;
@@ -120,7 +121,7 @@ use sticky::Sticky;
 type IndexReads = HashMap<(Ty, usize), Option<decls::Member>>;
 use tops::Tops;
 mod top;
-use multitest::multitest;
+use multitest::{case_count, multitest};
 mod shown;
 mod unify;
 mod view;
@@ -369,6 +370,7 @@ pub struct ConstAnswer {
 
 #[derive(Clone, PartialEq)]
 pub struct TypedFn {
+    pub cpp: Option<cpl_ty::intr::CppBody>,
     pub self_local: Option<LocalId>,
     pub params: Vec<LocalId>,
     pub locals: Vec<Local>,
@@ -1221,6 +1223,7 @@ impl<'a> Checker<'a> {
             }
         }
         let typed = TypedFn {
+            cpp: None,
             self_local: None,
             params: Vec::new(),
             locals: globals,
@@ -1450,7 +1453,6 @@ impl<'a> Infer<'a> {
         if let Some(ty) = f.self_ty.clone().filter(|_| f.self_mode != SelfMode::None) {
             self.b.env.self_local = Some(self.add_local(&f.self_name, ty));
         }
-        let mut params = Vec::new();
         for t in (f.params.iter().map(|p| &p.ty)).chain([&f.ret]) {
             unify::const_errors(self.values, t, &mut self.sink);
         }
@@ -1459,15 +1461,7 @@ impl<'a> Infer<'a> {
             Some((tys, sets)) => Subst { tys, sets }.ty(t),
             None => t.clone(),
         };
-        for p in &f.params {
-            let ty = self.fresh_sets(&assume(&p.ty));
-            let l = self.add_local(&p.name, ty);
-            // A `_` parameter: decls gives it no name. Only a `mut` or `var` parameter is a
-            // place the body may write (R3, R05.4.3).
-            self.b.env.locals[l].temp = p.name.is_empty();
-            self.b.env.locals[l].fixed = !p.mutable && !p.owned;
-            params.push(l);
-        }
+        let params = self.bind_params(id, &assume);
         self.defaults_names(id, &assume);
         let n = f.n_sets;
         self.b.env.region =
@@ -1497,8 +1491,13 @@ impl<'a> Infer<'a> {
             && f.intrinsic.is_none()
             && self.falls_through(&f.name, end, &ret);
         let result = Some(Want::new(&ret, Why::Ret(id)));
+        let mut cpp = None;
         let body = match &syntax {
             _ if refused => Self::error_said(Span::new(0, 0), self.refused_said(id)),
+            Some(next::FnBody::Expr(next::Expr::Intrinsic(e))) if e.is_cpp() => {
+                cpp = self.cpp_body(e, &params);
+                foreign::cpp_trap(self.at(e), ret.clone())
+            }
             Some(next::FnBody::Block(b)) if falls => self.block(b, Some(Want::UNIT)),
             Some(next::FnBody::Expr(e)) if falls => self.tail_block(&[], Some(e), Some(Want::UNIT)),
             // A trait's fn whose body is an operation on `Self`, as `Domain`'s are.
@@ -1597,6 +1596,7 @@ impl<'a> Infer<'a> {
         };
         self.close_body();
         let mut out = TypedFn {
+            cpp,
             self_local: self.b.env.self_local,
             params,
             locals: std::mem::take(&mut self.b.env.locals),
@@ -1676,22 +1676,5 @@ impl SymLookup for BodyNames<'_> {
     }
     fn find(&self, s: Sym) -> Option<&str> {
         (self.body.texts.get(&s).map(|t| t.as_str())).or_else(|| self.syms.find(s))
-    }
-}
-
-/// Whether the `@!multitest` `m` reads a count of cases: `(until_eof)` does not. `None` for
-/// arguments it does not take.
-fn case_count(m: &next::Directive) -> Option<bool> {
-    let args: Vec<next::Arg> = m.args().map_or_else(Vec::new, |a| a.args().collect());
-    let until_eof = |a: &next::Arg| {
-        a.label().is_none()
-            && !a.is_mut()
-            && matches!(a.value(), Some(next::Expr::Name(n))
-                if n.ident().and_then(|t| MultitestArg::of(t.text())) == Some(MultitestArg::UntilEof))
-    };
-    match &args[..] {
-        [] => Some(true),
-        [a] if until_eof(a) => Some(false),
-        [..] => None,
     }
 }

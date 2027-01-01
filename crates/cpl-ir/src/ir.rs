@@ -353,6 +353,7 @@ impl GlobalRow {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Func<T: IrStage> {
+    pub cpp: Option<cpl_ty::intr::CppBody>,
     pub key: FuncKey,
     pub name: String,
     /// Local index and how the fn takes it.

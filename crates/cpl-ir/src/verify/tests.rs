@@ -8,6 +8,7 @@ fn e<T: IrStage>(kind: EK<T>, ty: T) -> Expr<T> {
 
 fn func<T: IrStage>(locals: Vec<T>, body: Vec<Stmt<T>>, ret: T) -> Func<T> {
     Func {
+        cpp: None,
         key: FuncKey::Main,
         name: "t".into(),
         params: vec![],

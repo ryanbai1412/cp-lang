@@ -194,3 +194,18 @@ impl Infer<'_> {
         })
     }
 }
+
+/// A body that has a declared result but traps when reached.
+pub(super) fn trap(span: Span, ty: Ty, kind: CheckKind, msg: String) -> TExpr {
+    let never = TExpr {
+        kind: TK::Bool(false),
+        ty: Ty::Bool,
+        span,
+    };
+    let trap = TStmt::Assert(never, msg, span, kind, None);
+    TExpr {
+        kind: TK::Block(vec![trap], None),
+        ty,
+        span,
+    }
+}

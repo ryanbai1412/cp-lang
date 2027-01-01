@@ -161,6 +161,7 @@ impl Infer<'_> {
             kind: TK::Block(out, Some(Box::new(e))),
         };
         let init = TypedFn {
+            cpp: None,
             self_local: None,
             params: Vec::new(),
             locals,

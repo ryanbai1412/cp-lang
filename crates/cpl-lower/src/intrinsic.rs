@@ -40,6 +40,7 @@ pub(super) fn value_intrinsics(lw: &mut Lw) -> Vec<Func<Ty>> {
         let (sites, origins) = fresh_sites();
         let key = FuncKey::Decl(id);
         made.push(Func {
+            cpp: None,
             key,
             name: fd.name.clone(),
             params: (0..locals.len()).map(|l| (l, Mode::Read)).collect(),

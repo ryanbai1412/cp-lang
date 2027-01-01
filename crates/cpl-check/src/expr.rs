@@ -1148,17 +1148,7 @@ pub(super) fn block(pre: Vec<TStmt>, e: TExpr) -> TExpr {
 /// The `@role(todo)` fn read as a value: it traps where it is reached and gives no value
 /// (R01.6.7), so it has the never type, `ty`.
 pub(super) fn todo_trap(span: Span, ty: Ty) -> TExpr {
-    let never = TExpr {
-        kind: TK::Bool(false),
-        ty: Ty::Bool,
-        span,
-    };
-    let trap = TStmt::Assert(never, "`todo` reached".into(), span, CheckKind::Todo, None);
-    TExpr {
-        kind: TK::Block(vec![trap], None),
-        ty,
-        span,
-    }
+    report::trap(span, ty, CheckKind::Todo, "`todo` reached".into())
 }
 
 /// Whether `tok` is the word `None`, which always means the empty optional, whatever is in scope:

@@ -1273,17 +1273,7 @@ impl<'a> Infer<'a> {
             next::Stmt::For(_) | next::Stmt::While(_) if self.b.env.framed != Some(span.start) => {
                 self.framed_loop(s, out)
             }
-            next::Stmt::While(w) => {
-                let (Some(c), Some(body)) = (w.cond(), w.body()) else {
-                    return;
-                };
-                let c = self.cond(&c);
-                self.b.env.loops += 1;
-                let b = self.block(&body, Some(Want::UNIT));
-                self.b.env.loops -= 1;
-                self.close_scope(Span::new(c.span.start, b.span.end));
-                out.push(TStmt::While(c, b));
-            }
+            next::Stmt::While(w) => self.while_stmt(w, out),
             next::Stmt::For(f) => {
                 let clauses: Vec<next::ForClause> = f.clauses().collect();
                 let (false, Some(body)) = (clauses.is_empty(), f.body()) else {
@@ -1359,7 +1349,12 @@ impl<'a> Infer<'a> {
                     out.push(TStmt::Expr(b));
                 }
             }
-            next::Stmt::Continue(_) | next::Stmt::Trusted(_) => refused(self),
+            next::Stmt::Trusted(t) => {
+                if let Some(body) = t.body() {
+                    out.push(TStmt::Expr(self.block(&body, Some(Want::UNIT))));
+                }
+            }
+            next::Stmt::Continue(_) => refused(self),
         }
     }
     /// `body`'s statements and value, checked into `out` as one block.

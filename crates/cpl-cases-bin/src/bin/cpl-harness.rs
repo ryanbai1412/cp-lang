@@ -447,8 +447,12 @@ fn every_form(
     // and judge what they print under a load the limit never allowed for.
     let done = form_watchdog(budget, dir.join("timeout"));
     let write = |name: &str, text: &str| write(dir, name, text);
+    let native = c.requires_cpp() || interactor.is_some_and(|(_, j)| j.requires_cpp());
+    if native {
+        write("cpp-only", "");
+    }
     let rebuilt = std::cell::OnceCell::new();
-    for (name, form) in FORMS {
+    for (name, form) in FORMS.into_iter().filter(|_| !native) {
         let (out, said, code) = match run_form((c, interactor), form, input) {
             Ok((o, said)) => {
                 let code = if o.trap.is_some() { "3" } else { "0" };
@@ -471,7 +475,7 @@ fn every_form(
     }
     write("error-typed", &c.error_typed().join("\n"));
     drop(done);
-    if events {
+    if events && !native {
         event_forms(traced, dir, budget * TRACED, input);
     }
 }

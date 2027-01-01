@@ -614,6 +614,32 @@ pub fn judged(
         return (vec![row], format!("{output}{}", raw.stderr), raw.stdout);
     }
     let forms = (ask == Ask::Run).then(|| Forms::new(case, &input, limit));
+    if let Some(forms) = &forms {
+        if forms.read("cpp-only").is_some() {
+            let mut rows = vec![check("pass", String::new())];
+            if !cfg().cxx {
+                return (rows, String::new(), String::new());
+            }
+            let built = match cpp_ran(path, text, &input, forms, limit) {
+                Ok((built, _)) => built,
+                Err(failure) => {
+                    rows.push(failure);
+                    return (rows, String::new(), String::new());
+                }
+            };
+            let (v, detail) = match built.status {
+                Some(0 | 3) => met(&expect, &built, "pass"),
+                Some(code) => ("wrong-output", format!("C++ exited with {code}")),
+                None => ("timeout", format!("C++ passed {} s", limit.as_secs())),
+            };
+            rows.push(run("cpp", v, detail));
+            return (
+                rows,
+                format!("{}{}", built.stdout, built.stderr),
+                built.stdout,
+            );
+        }
+    }
     let raw = match &forms {
         Some(forms) => forms.raw(),
         None if ask == Ask::ReadableCpp => next(path, &["--release", "--cpp"], &input, limit),

@@ -1840,6 +1840,8 @@ core-09/context-of-a-returned-trait-closure.cp	45	2	45
 core-09/context-precedence.cp	33	2	33
 core-09/context-uses-inferred-for-lambda.cp	32	2	32
 core-09/context-uses-two-values.cp	41	2	41
+core-09/cpp-mut-and-unit.cp	26	1	26
+core-09/cpp-unreachable.cp	25	1	25
 core-09/deep-recursion-trap.cp	26	1	26
 core-09/division-by-zero-trap.cp	30	1	30
 core-09/division-nonzero-ok.cp	30	1	30
@@ -1866,6 +1868,7 @@ core-09/std-precondition-checks-are-asserts.cp	28	1	28
 core-09/trap-trace-source-names.cp	36	2	36
 core-09/trapped-check-that-holds.cp	54	2	54
 core-09/trig-intrinsics.cp	65	2	65
+core-09/trusted-and-cpp.cp	28	2	28
 core-09/unchecked-block.cp	30	1	30
 core-09/unwrap-none-trap.cp	29	1	29
 core-09/unwrap-some-ok.cp	29	1	29
@@ -4578,6 +4581,7 @@ std-window/window-pop-empty-traps.cp	58	2	58
 std-window/window-pop-to-empty.cp	68	2	68
 std-window/window-push-all.cp	59	3	59
 std-window/window-push-at-decreasing-traps.cp	27	2	27
+tools-bundle/cpp-body-names-params-that-shadow-a-global.cp	33	2	33
 tools-cli/exit-3-trap.cp	35	2	35
 tools-fmt-lint/lint-never-blocks-run.cp	25	1	25
 tools-judge/avx2-max-plus-row-agrees-with-the-loop.cp	63	2	63

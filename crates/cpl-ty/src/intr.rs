@@ -288,6 +288,13 @@ impl Intr {
     }
 }
 
+/// An opaque C++ function body and the parameter slots represented as list views.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CppBody {
+    pub text: String,
+    pub lists: Vec<usize>,
+}
+
 /// What a `Check` statement checks, which decides the code its trap carries.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum CheckKind {
@@ -302,6 +309,8 @@ pub enum CheckKind {
     Unwrap,
     /// `todo` reached (R01.6.7).
     Todo,
+    /// A foreign body reached on a CP-only backend.
+    CppOnly,
     /// An `Int` key becoming a position of the domain an array is keyed by (R07.2.17).
     Key,
     /// What the checker could not type: it fails wherever it runs.
@@ -318,7 +327,7 @@ impl CheckKind {
             CheckKind::RangeStore => Some(N::Ranges),
             CheckKind::ReadRange => Some(N::Reads),
             CheckKind::Unwrap => Some(N::Unwrap),
-            CheckKind::Todo | CheckKind::Untyped => None,
+            CheckKind::CppOnly | CheckKind::Todo | CheckKind::Untyped => None,
         }
     }
     /// The trap a failed check of this kind is, in the diagnostic registry.
@@ -330,6 +339,7 @@ impl CheckKind {
             CheckKind::RangeStore => codes::RANGE_STORE,
             CheckKind::ReadRange => codes::INPUT_OUT_OF_CONTRACT,
             CheckKind::Unwrap => codes::UNWRAP_NONE,
+            CheckKind::CppOnly => codes::RUNTIME,
             CheckKind::Todo => codes::TODO_REACHED,
             CheckKind::Key => codes::INDEX_OUT_OF_RANGE,
             CheckKind::Untyped => codes::UNTYPED_RAN,

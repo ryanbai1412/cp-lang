@@ -476,3 +476,17 @@ impl<'a> Infer<'a> {
         self.b.env.loops -= 1;
     }
 }
+
+impl Infer<'_> {
+    pub(super) fn while_stmt(&mut self, w: &next::WhileStmt, out: &mut Vec<TStmt>) {
+        let (Some(c), Some(body)) = (w.cond(), w.body()) else {
+            return;
+        };
+        let c = self.cond(&c);
+        self.b.env.loops += 1;
+        let b = self.block(&body, Some(Want::UNIT));
+        self.b.env.loops -= 1;
+        self.close_scope(Span::new(c.span.start, b.span.end));
+        out.push(TStmt::While(c, b));
+    }
+}

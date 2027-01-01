@@ -214,6 +214,7 @@ pub(super) fn out_of_range(kind: CheckKind) -> &'static str {
         | CheckKind::ReadRange
         | CheckKind::Assert
         | CheckKind::Unwrap
+        | CheckKind::CppOnly
         | CheckKind::Todo
         | CheckKind::Untyped => "value outside the domain",
     }

@@ -1216,6 +1216,7 @@ crates/cpl-ty/src/intr.rs	enum FloatFn
 crates/cpl-ty/src/intr.rs	enum Intr
 crates/cpl-ty/src/intr.rs	enum Rounding
 crates/cpl-ty/src/intr.rs	enum Scalar
+crates/cpl-ty/src/intr.rs	struct CppBody
 crates/cpl-ty/src/lib.rs	mod intr
 crates/cpl-ty/src/lib.rs	mod order
 crates/cpl-ty/src/lib.rs	mod prim

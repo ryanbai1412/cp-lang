@@ -70,6 +70,7 @@ fn stmts(b: &[Stmt<CTy>], k: &Count, c: &mut Census) {
                     | CheckKind::RangeStore
                     | CheckKind::ReadRange
                     | CheckKind::Unwrap
+                    | CheckKind::CppOnly
                     | CheckKind::Todo
                     | CheckKind::Untyped => c.checks += 1,
                 }

@@ -255,6 +255,7 @@ impl Frame {
             temps(self.locals.len(), own_temps, None, &[], &[])
         };
         Func {
+            cpp: None,
             key: head.key,
             name: head.name,
             params: head.params,

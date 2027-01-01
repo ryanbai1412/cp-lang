@@ -105,3 +105,20 @@ impl Infer<'_> {
         })
     }
 }
+
+impl Infer<'_> {
+    pub(super) fn bind_params(&mut self, id: FnId, assume: &dyn Fn(&Ty) -> Ty) -> Vec<LocalId> {
+        let f = self.items.f(id);
+        let mut params = Vec::new();
+        for p in &f.params {
+            let ty = self.fresh_sets(&assume(&p.ty));
+            let l = self.add_local(&p.name, ty);
+            // A `_` parameter: decls gives it no name. Only a `mut` or `var` parameter is a
+            // place the body may write (R3, R05.4.3).
+            self.b.env.locals[l].temp = p.name.is_empty();
+            self.b.env.locals[l].fixed = !p.mutable && !p.owned;
+            params.push(l);
+        }
+        params
+    }
+}

@@ -397,10 +397,13 @@ pub(super) fn intrinsic(
     };
     let at = item.at(e.syntax().span());
     if e.is_cpp() {
+        if !f.yields && f.lends.is_none() && e.has_cpp_body(*ret == Ty::Unit) {
+            return built;
+        }
         built.misdeclared.push((
             at,
             cpl_diag::codes::UNSUPPORTED,
-            "a C++ function body written with `@cpp`".into(),
+            "`@cpp` needs a C++ statement body on a plain function".into(),
         ));
         built.rejected = true;
         return built;

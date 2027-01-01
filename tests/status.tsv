@@ -9749,6 +9749,13 @@ core-09/context-uses-two-values.cp	run	canonical	pass
 core-09/context-uses-two-values.cp	run	cpp	pass	
 core-09/context-uses-two-values.cp	run	engine	pass	
 core-09/context-uses-two-values.cp	run	interp	pass	
+core-09/cpp-mut-and-unit.cp	check	next	pass
+core-09/cpp-mut-and-unit.cp	run	cpp	pass
+core-09/cpp-unreachable.cp	check	next	pass
+core-09/cpp-unreachable.cp	run	canonical	pass
+core-09/cpp-unreachable.cp	run	cpp	pass
+core-09/cpp-unreachable.cp	run	engine	pass
+core-09/cpp-unreachable.cp	run	interp	pass
 core-09/deep-recursion-trap.cp	check	next	pass	
 core-09/deep-recursion-trap.cp	run	canonical	pass
 core-09/deep-recursion-trap.cp	run	cpp	pass	
@@ -9890,7 +9897,8 @@ core-09/trig-intrinsics.cp	run	canonical	pass
 core-09/trig-intrinsics.cp	run	cpp	pass	
 core-09/trig-intrinsics.cp	run	engine	pass	
 core-09/trig-intrinsics.cp	run	interp	pass	
-core-09/trusted-and-cpp.cp	check	next	unbuilt	check: program:3:33: E0501: a C++ function body written with `@cpp`
+core-09/trusted-and-cpp.cp	check	next	pass
+core-09/trusted-and-cpp.cp	run	cpp	pass
 core-09/unchecked-block.cp	check	next	pass	
 core-09/unchecked-block.cp	run	canonical	pass	
 core-09/unchecked-block.cp	run	cpp	pass	
@@ -23798,9 +23806,10 @@ std-window/window-push-at-decreasing-traps.cp	run	interp	pass
 tools-bundle/build-json-sizes.cp	check	next	pass
 tools-bundle/build-one-cpp-file.cp	check	next	pass
 tools-bundle/build-strips-debug.cp	check	next	pass
-tools-bundle/cpp-body-emitted-verbatim.cp	check	next	unbuilt	error[E0501]: a C++ function body written with `@cpp`
-tools-bundle/cpp-body-names-params-that-shadow-a-global.cp	check	next	wrong-reject	check: program:3:34: E0501: a C++ function body written with `@cpp`
-tools-bundle/cpp-is-not-an-intrinsic.cp	check	next	pass	E0501: a C++ function body written with `@cpp`
+tools-bundle/cpp-body-emitted-verbatim.cp	check	next	pass
+tools-bundle/cpp-body-names-params-that-shadow-a-global.cp	check	next	pass
+tools-bundle/cpp-body-names-params-that-shadow-a-global.cp	run	cpp	pass
+tools-bundle/cpp-is-not-an-intrinsic.cp	check	next	pass	E0501: `@cpp` needs a C++ statement body on a plain function
 tools-bundle/cpp-only-as-a-whole-fn-body.cp	check	next	pass	E0501: `@cpp("...")` is a fn's whole body: `fn f(a: Int) -> Int = @cpp("return a;")`
 tools-bundle/vendor-copies-pinned-libraries.cp	check	next	unbuilt	`cpl vendor {case}`: a subcommand with no row in migration.md's stage 5 table
 tools-cli/check-json-error.cp	check	next	pass

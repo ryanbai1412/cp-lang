@@ -39,6 +39,9 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
             return stopped(panel, first, diagnostics_json(&diags, file.text()), exit);
         }
     };
+    if program.requires_cpp() {
+        return release::report(args, snapshot);
+    }
     let limits = Limits {
         steps: args.steps.unwrap_or(u64::MAX),
         output: usize::MAX,

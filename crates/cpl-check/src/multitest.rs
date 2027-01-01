@@ -40,3 +40,20 @@ pub(super) fn dividers(
         })
         .collect()
 }
+
+/// Whether the `@!multitest` `m` reads a count of cases: `(until_eof)` does not. `None` for
+/// arguments it does not take.
+pub(super) fn case_count(m: &next::Directive) -> Option<bool> {
+    let args: Vec<next::Arg> = m.args().map_or_else(Vec::new, |a| a.args().collect());
+    let until_eof = |a: &next::Arg| {
+        a.label().is_none()
+            && !a.is_mut()
+            && matches!(a.value(), Some(next::Expr::Name(n))
+                if n.ident().and_then(|t| MultitestArg::of(t.text())) == Some(MultitestArg::UntilEof))
+    };
+    match &args[..] {
+        [] => Some(true),
+        [a] if until_eof(a) => Some(false),
+        [..] => None,
+    }
+}

@@ -23,6 +23,7 @@ impl Linker<'_> {
             Some((Hands::Owned | Hands::Steered | Hands::Cell, _)) | None => None,
         };
         let mut out = Func {
+            cpp: f.cpp.clone(),
             key: f.key.clone(),
             name: f.name.clone(),
             params: f.params.clone(),

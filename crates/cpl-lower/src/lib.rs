@@ -228,7 +228,7 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
                 Intr::RawGet
             })
     });
-    let func = lw.take_frame().into_func(
+    let mut func = lw.take_frame().into_func(
         &lw.body,
         lw.rows,
         Head {
@@ -247,6 +247,7 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
             )
         },
     );
+    func.cpp.clone_from(&tf.cpp);
     said.append(&mut lw.out.errors);
     let mut funcs = vec![func];
     funcs.extend(intrinsic::value_intrinsics(&mut lw));

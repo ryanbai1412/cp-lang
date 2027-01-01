@@ -247,9 +247,58 @@ impl<'a> Emit<'a> {
             stmt!(s, "{} cpl_ret{{}};", &self.names[&f.ret]);
         }
         s.push(values::releases(f, &upfront));
-        s.push(body);
+        if let Some(cpp) = &f.cpp {
+            foreign_body(&mut s, f, &cpp.text, &cpp.lists);
+        } else {
+            s.push(body);
+        }
         stmt!(s, "}}");
         s
+    }
+}
+
+fn foreign_body(out: &mut C, f: &Func<CTy>, text: &str, lists: &[usize]) {
+    // Keep source identifiers inside a separate scope so parameter names cannot
+    // capture a generated local or a global with the same spelling.
+    let mut params = Vec::new();
+    let mut args = Vec::new();
+    for (l, _) in &f.params {
+        let local = Name::Local(*l);
+        let name = &f.names[*l];
+        if name.is_empty() {
+            continue;
+        }
+        params.push(c!("auto&& {}", name.as_str()));
+        if lists.contains(l) {
+            let buf = Name::Field(0);
+            let lo = Name::Field(1);
+            let hi = Name::Field(2);
+            args.push(c!(
+                "[](auto p, auto lo, auto hi) {{
+                            struct View {{
+                                decltype(p) a, b;
+                                auto begin() const {{ return a; }}
+                                auto end() const {{ return b; }}
+                            }};
+                            return View{{p+lo, p+hi}};
+                        }}({}.{}.p, {}.{}, {}.{})",
+                local,
+                buf,
+                local,
+                lo,
+                local,
+                hi
+            ));
+        } else {
+            args.push(local.into());
+        }
+    }
+    let returns = if f.ret == CTy::Unit { "" } else { "return" };
+    out.push(c!("{} ([]({}) {{", returns, joined(&params, ",")));
+    out.0.push(Tok::Lit(format!("\n{}\n", text)));
+    stmt!(out, "}})({});", joined(&args, ","));
+    if f.ret == CTy::Unit {
+        stmt!(out, "return {{}};");
     }
 }
 

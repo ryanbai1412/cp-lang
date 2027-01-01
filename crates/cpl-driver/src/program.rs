@@ -97,6 +97,11 @@ impl Verdict {
 }
 
 impl Program {
+    /// Only reachable bodies are linked. An unused foreign declaration needs no C++ compiler.
+    pub fn requires_cpp(&self) -> bool {
+        self.0.prog.insts.iter().any(|f| f.cpp.is_some())
+    }
+
     /// Runs on the engine, on the calling thread.
     pub fn run(&self, input: &str) -> Outcome {
         self.0.run(input)

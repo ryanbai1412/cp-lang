@@ -122,6 +122,25 @@ impl super::IntrinsicExpr {
         own_tokens(&self.0).any(|t| is_word(&t, Contextual::Cpp))
     }
 
+    /// The complete foreign body. Braces here belong to C++, not interpolation.
+    pub fn cpp_body(&self) -> Option<String> {
+        let token = own_token(&self.0, TokenKind::Str).filter(|_| self.is_cpp())?;
+        let text = token.text().strip_prefix('"')?.strip_suffix('"')?;
+        Some(crate::literal::unescape(text))
+    }
+
+    /// A bare identifier (including an intrinsic id) is not a statement.
+    /// Leave validation of the C++ itself to the native compiler.
+    pub fn has_cpp_body(&self, unit: bool) -> bool {
+        self.cpp_body().is_some_and(|body| {
+            let body = body.trim();
+            if body.is_empty() {
+                return unit;
+            }
+            !body.chars().all(|c| c.is_alphanumeric() || c == '_')
+        })
+    }
+
     /// The string literal naming the intrinsic: `"dom_count"` in
     /// `@intrinsic("dom_count")`.
     pub fn id(&self) -> Option<SyntaxToken> {

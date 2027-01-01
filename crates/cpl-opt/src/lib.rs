@@ -419,6 +419,7 @@ mod tests {
 
     pub(super) fn func(body: Vec<Stmt<CTy>>) -> Func<CTy> {
         Func {
+            cpp: None,
             key: FuncKey::Main,
             name: String::new(),
             params: vec![],

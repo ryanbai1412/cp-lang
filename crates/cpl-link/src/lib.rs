@@ -195,6 +195,7 @@ fn item_value(d: &dyn LinkInputs, key: &InstKey) -> bool {
 /// An item value's instance: a value with nothing to run, so no frame and no body.
 fn value_only(f: &Func<Ty>) -> Func<CTy> {
     Func {
+        cpp: None,
         key: f.key.clone(),
         name: f.name.clone(),
         params: Vec::new(),

@@ -127,6 +127,11 @@ pub enum LimitKind {
 }
 
 impl ProgramApi {
+    /// Whether a reachable body requires the native C++ runner.
+    pub fn requires_cpp(&self) -> bool {
+        self.program.requires_cpp()
+    }
+
     /// A trap's note on its locals: the program built again with events and run on what the
     /// trapped run read (decision 219), or nothing when that run shows none.
     fn locals_note(
