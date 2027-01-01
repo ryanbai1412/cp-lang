@@ -459,6 +459,41 @@ fn a_passing_case_that_runs() -> PathBuf {
         .expect("a passing case that runs")
 }
 
+#[test]
+fn the_front_benchmark_compiles_without_running_the_forms() {
+    setup();
+    let dir = cfg()
+        .root
+        .join(format!("target/front-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("run.cp");
+    std::fs::write(&path, "// expect: ok\nprint(1)\n").unwrap();
+    let mut worker = Worker::with_args(LIMIT, &["--front-only".into()]);
+    let files = worker_files(&mut worker, &path, &dir.join("out"));
+    assert_eq!(files.keys().collect::<Vec<_>>(), ["in"]);
+    drop(worker);
+
+    let mut cases = vec![("run".to_string(), path)];
+    for (id, header) in [
+        ("cold", "// tool: check"),
+        ("long", "// timeout: 20"),
+        ("unsupported", "// tool: fmt"),
+        ("bad-header", "// <- here"),
+        ("companion", "// file: cp.toml \"\""),
+    ] {
+        let path = dir.join(format!("{id}.cp"));
+        std::fs::write(&path, format!("// expect: ok\n{header}\nprint(1)\n")).unwrap();
+        cases.push((id.into(), path));
+    }
+    let rows = run::front::measure(&cases);
+    assert_eq!(
+        rows.iter().map(|(_, id)| id.as_str()).collect::<Vec<_>>(),
+        ["run", "companion"]
+    );
+    assert!(rows.iter().all(|(ms, _)| ms.is_some()));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 /// A case the worker stops at its limit leaves a `timeout` file, so the harness calls it a
 /// timeout rather than rerunning the forms it never wrote and judging them under that load.
 #[test]

@@ -10,7 +10,7 @@
 //! `cpl-harness FILE --raw|--canonical|--engine --steps N` runs it on that backend for at most N
 //! steps: one that reaches N says so and exits 3, as `cpl run --steps N` does (spec/tools/cli.md).
 //!
-//! `cpl-harness --all --within MS [--trace]` reads std once and then, for each
+//! `cpl-harness --all --within MS [--trace] [--front-only]` reads std once and then, for each
 //! `FILE<TAB>DIR[<TAB>JUDGE=MB]` line on stdin, compiles FILE against it and runs it on
 //! `DIR/in`. It writes into DIR the rejected compile's `compiled.out` (its diagnostics as
 //! `--json` prints them) and then `compiled.code`, or, for each of `raw`, `canonical` and
@@ -23,6 +23,7 @@
 //! judge runs the program. With `--trace` each form then runs again traced, writing
 //! `NAME.events`; past its budget (`TRACED` times a run's) it writes `events.timeout` and ends
 //! the process, which skips the event comparison and leaves the verdicts standing.
+//! With `--front-only` the worker stops after writing the fresh compile time for each case.
 #[path = "cpl-dev/check.rs"]
 mod check;
 #[path = "cpl-dev/cli.rs"]
@@ -59,7 +60,7 @@ use std::time::Duration;
 const TOO_DEEP: &str =
     "cpl-harness: past the reference interpreter's depth cap, too deep to compare";
 
-const USAGE: &str = "cpl-harness --build-id | CPL-NEXT-ARGS | FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | FILE --raw|--canonical|--engine --steps N | --all --within MS [--trace]";
+const USAGE: &str = "cpl-harness --build-id | CPL-NEXT-ARGS | FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | FILE --raw|--canonical|--engine --steps N | --all --within MS [--trace] [--front-only]";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -231,6 +232,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
         args.get(at + 1).cloned()
     };
     let kept = after("--keep").zip(after("--key"));
+    let front_only = has(args, "--front-only");
     // Std is checked once, in the workspace every case joins: a case changes only its own file.
     let warm = FileId::new(WARM);
     ws.apply(vec![Change::SetText {
@@ -300,6 +302,9 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
             };
             let front = started.elapsed().as_millis();
             write(dir, "front.ms", &front.to_string());
+            if front_only {
+                return;
+            }
             match (program, interactor) {
                 (Ok(c), Ok(interactor)) => {
                     write(dir, "counts", &c.counts());

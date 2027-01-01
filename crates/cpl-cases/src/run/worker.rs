@@ -234,16 +234,27 @@ thread_local! {
     static TOOL_WORKER: std::cell::RefCell<Option<Worker>> = const { std::cell::RefCell::new(None) };
 }
 
-impl<'a> Forms<'a> {
-    pub fn new(path: &'a Path, input: &'a [u8], limit: Duration) -> Self {
+/// Each worker request needs an empty directory, even after a killed run's PID is reused.
+pub(super) fn forms_dir(input: &[u8]) -> PathBuf {
+    let parent = cfg().root.join("target/cpl-driver/forms");
+    std::fs::create_dir_all(&parent).expect("the forms directory is made");
+    loop {
         static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let dir = cfg()
-            .root
-            .join("target/cpl-driver/forms")
-            .join(format!("{}-{n}", std::process::id()));
-        std::fs::create_dir_all(&dir).expect("the forms directory is made");
+        let dir = parent.join(format!("{}-{n}", std::process::id()));
+        match std::fs::create_dir(&dir) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => panic!("{}: {e}", dir.display()),
+        }
         crate::artifact::write(dir.join("in"), input).expect("the input is written");
+        return dir;
+    }
+}
+
+impl<'a> Forms<'a> {
+    pub fn new(path: &'a Path, input: &'a [u8], limit: Duration) -> Self {
+        let dir = forms_dir(input);
         if limit == LIMIT || limit == TOOL_LIMIT {
             // Serial and parallel verdicts must each execute every form, even
             // when a conformance run has enabled reuse of kept results.

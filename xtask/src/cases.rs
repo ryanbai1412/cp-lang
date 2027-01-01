@@ -74,19 +74,23 @@ const KEPT: usize = 4;
 /// The `cpl-harness` cargo built (named in its `json` messages), copied to
 /// `target/frozen/<build id>/cpl-harness` unless a copy is there already.
 pub fn freeze(root: &Path, json: &str) -> Option<PathBuf> {
+    freeze_in(root, json, &root.join("target/frozen"))
+}
+
+/// Keep release measurements separate: the build id covers sources, not the Cargo profile.
+pub fn freeze_in(root: &Path, json: &str, frozen: &Path) -> Option<PathBuf> {
     let Some(built) = crate::full::executable(json, "cpl-harness") else {
         eprintln!("cases: cargo named no `cpl-harness` binary");
         return None;
     };
     let id = crate::output(root, &built, &["--build-id"])?;
-    let frozen = root.join("target/frozen");
     let dir = frozen.join(id.trim());
     let bin = dir.join("cpl-harness");
     // A build id names the sources the build script hashed; a link after it from other sources
     // (a tree edited during the build) must not hide behind the copy already there.
     let mtime = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
     if !bin.exists() || mtime(Path::new(&built)) > mtime(&bin) {
-        let part = dir.join("cpl-harness.part");
+        let part = dir.join(format!("cpl-harness.{}.part", std::process::id()));
         let copied = std::fs::create_dir_all(&dir)
             .and_then(|_| std::fs::copy(&built, &part))
             .and_then(|_| std::fs::rename(&part, &bin));
@@ -96,7 +100,7 @@ pub fn freeze(root: &Path, json: &str) -> Option<PathBuf> {
         }
     }
     let _ = crate::artifact::write(dir.join("used"), "");
-    let mut old: Vec<(std::time::SystemTime, PathBuf)> = (crate::ws::listed(&frozen).into_iter())
+    let mut old: Vec<(std::time::SystemTime, PathBuf)> = (crate::ws::listed(frozen).into_iter())
         .filter_map(|p| Some((p.join("used").metadata().ok()?.modified().ok()?, p)))
         .collect();
     old.sort();

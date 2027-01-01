@@ -9,6 +9,7 @@
 //! cpl-cases health [--limit N]
 //! cpl-cases diags [--limit N]
 //! cpl-cases front [--report|--measures] FILE...
+//! cpl-cases front --bin BIN [--measures]
 //! cpl-cases determinism --bin BIN [PART,...]
 //! cpl-cases std-rename --bin BIN MODULE [PART,...]
 //!
@@ -782,20 +783,48 @@ fn twice(mode: &str, args: Vec<String>) -> ExitCode {
 fn front(args: Vec<String>) -> ExitCode {
     let report = args.iter().any(|a| a == "--report");
     let measures = args.iter().any(|a| a == "--measures");
-    let mut texts = Vec::new();
-    for f in args
+    let inputs: Vec<_> = args
         .iter()
-        .filter(|a| !["--report", "--measures"].contains(&a.as_str()))
-    {
-        let Ok(text) = std::fs::read_to_string(f) else {
-            return usage(&format!("front: cannot read {f}"));
-        };
-        texts.push(text);
-    }
-    let rows = match run::front::parse_all(texts.iter().map(String::as_str)) {
-        Ok(rows) => rows,
-        Err(e) => return usage(&format!("front: {e}")),
+        .map(String::as_str)
+        .filter(|a| !["--report", "--measures"].contains(a))
+        .collect();
+    let rows = match inputs.as_slice() {
+        ["--bin", bin] => {
+            let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../..")
+                .canonicalize()
+                .unwrap();
+            run::init(run::Config {
+                root: root.clone(),
+                bin: PathBuf::from(bin),
+                cxx: false,
+                keep: false,
+                cache: false,
+            });
+            let rows = run::front::measure(&run::all_cases(&root));
+            let path = root.join("target/cpl-driver/front.tsv");
+            if let Err(e) = cpl_cases::artifact::write(&path, run::front::rows(&rows)) {
+                return usage(&format!("front: {}: {e}", path.display()));
+            }
+            rows
+        }
+        files => match read_times(files) {
+            Ok(rows) => rows,
+            Err(e) => return usage(&format!("front: {e}")),
+        },
     };
+    show_times(rows, report, measures)
+}
+
+fn read_times(files: &[&str]) -> Result<Vec<run::front::Row>, String> {
+    let mut texts = Vec::new();
+    for f in files {
+        texts.push(std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?);
+    }
+    run::front::parse_all(texts.iter().map(String::as_str))
+}
+
+fn show_times(rows: Vec<run::front::Row>, report: bool, measures: bool) -> ExitCode {
     let Some(front) = run::front::Front::of(&rows) else {
         return usage("front: no case times in the given files");
     };
@@ -809,7 +838,7 @@ fn front(args: Vec<String>) -> ExitCode {
         .collect();
     if !untimed.is_empty() {
         println!(
-            "\nuntimed (the worker died before the compile ended): {}",
+            "\nuntimed (no completed compile timing): {}",
             untimed.join(", ")
         );
     }

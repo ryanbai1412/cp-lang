@@ -1,7 +1,6 @@
 //! `cargo xtask front [--record]`: check bench.corpus-front. Builds the release `cpl-harness`,
-//! copies it to `target/frozen-release/`, runs every case's front end through the copy with no
-//! kept verdict (`cpl-cases --fresh`, which records better rows in tests/status.tsv like any
-//! `cargo xtask cases` run), then `cpl-cases front` over the run's `front.tsv`, which fails when
+//! copies it to `target/frozen-release/`, and compiles the warm-worker corpus through the copy.
+//! `cpl-cases front` reports this run's timings directly and saves `front.tsv`. The check fails when
 //! the p95 or max is over its budget or a case has no time. `--record` appends the result to
 //! [`BENCH`], where p1.3b's exit looks for it.
 use std::path::Path;
@@ -21,34 +20,17 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         "cpl-cases-bin",
         "--bin",
         "cpl-harness",
+        "--message-format=json",
     ];
-    if !crate::run(root, "cargo", &build) {
+    let Some(json) = crate::output(root, "cargo", &build) else {
         eprintln!("front: the release cpl-harness did not build");
         return false;
-    }
-    let dir = root.join("target/frozen-release");
-    let bin = dir.join("cpl-harness");
-    let copied = std::fs::create_dir_all(&dir)
-        .and_then(|_| std::fs::copy(root.join("target/release/cpl-harness"), &bin));
-    if let Err(e) = copied {
-        eprintln!("front: copy the harness to {}: {e}", bin.display());
+    };
+    let Some(bin) = crate::cases::freeze_in(root, &json, &root.join("target/frozen-release"))
+    else {
         return false;
-    }
+    };
     let bin = bin.to_string_lossy().into_owned();
-    let cases = [
-        "run",
-        "-q",
-        "-p",
-        "cpl-cases",
-        "--bin",
-        "cpl-cases",
-        "--",
-        "--bin",
-        &bin,
-    ];
-    if !crate::run(root, "cargo", &[&cases[..], &["--fresh"]].concat()) {
-        eprintln!("front: rows moved from tests/status.tsv (ci.yml judges them); timing the run");
-    }
     let front = [
         "run",
         "-q",
@@ -59,11 +41,10 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         "--",
         "front",
         "--measures",
+        "--bin",
+        &bin,
     ];
-    let out = Command::new("cargo")
-        .args([&front[..], &["target/cpl-driver/front.tsv"]].concat())
-        .current_dir(root)
-        .output();
+    let out = Command::new("cargo").args(front).current_dir(root).output();
     let Ok(out) = out else {
         eprintln!("front: cpl-cases front did not start");
         return false;

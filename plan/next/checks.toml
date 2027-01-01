@@ -87,7 +87,8 @@ id = "bench.corpus-front"
 step = "p1.3b"
 tier = "nightly"
 oracle = "front-end p95 < 100 ms and max < 500 ms over the corpus, none untimed"
-# `cargo xtask front`: a release cpl-harness (copied) runs every case fresh; it fails over
+# `cargo xtask front`: a release cpl-harness (copied) compiles each warm-worker case fresh,
+# including companion files, and stops before execution. The check fails over
 # budget unless tests/debt.toml owes the measure (`bench: corpus-front.max under N ms`,
 # xtask/src/bench.rs), or on a case its warm worker compiled with no time. The corpus is what the
 # warm worker compiles: every run case at the default limit; check-only cases and ones with a

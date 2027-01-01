@@ -2,13 +2,62 @@
 //! worker compiled, against their budgets. A run writes `front.tsv` ([`rows`]); `cpl-cases
 //! front` reads one or more ([`parse`]) and fails unless every case is timed and within.
 
+use super::{judge, Ask, Ended, Worker, LIMIT};
 use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 /// The budgets, in ms: the p95 and the max must each stay under theirs.
 pub const FRONT_MS: (u64, u64) = (100, 500);
 
 /// One case's row: its time in ms, or `None` when its worker died untimed.
 pub type Row = (Option<u64>, String);
+
+/// Compile the same run cases as conformance, including their companion files.
+/// Collect directly from this invocation, without consulting the status or verdict cache.
+pub fn measure(cases: &[(String, PathBuf)]) -> Vec<Row> {
+    super::parallel::parallel(cases, |(id, path)| {
+        let text = std::fs::read_to_string(path).unwrap();
+        // The runner diagnoses malformed headers and unsupported tools before compilation.
+        let (_, ask, tool) = judge::request(&text).ok()?;
+        if ask != Ask::Run || judge::limit_of(&text) != LIMIT {
+            return None;
+        }
+        let time = match judge::with_files(path, &text, tool, |at| {
+            compile(at, &crate::header_input(&text))
+        }) {
+            Ok(ms) => ms,
+            Err(row) if row.verdict == "refused" => return None,
+            Err(row) => {
+                eprintln!("{id}: {}", row.detail);
+                None
+            }
+        };
+        Some((time, id.clone()))
+    })
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+fn compile(path: &Path, input: &[u8]) -> Option<u64> {
+    thread_local! {
+        static WORKER: std::cell::RefCell<Option<Worker>> = const { std::cell::RefCell::new(None) };
+    }
+    let dir = super::worker::forms_dir(input);
+    let time = WORKER.with_borrow_mut(|slot| {
+        let worker = slot.get_or_insert_with(|| Worker::with_args(LIMIT, &["--front-only".into()]));
+        if !matches!(worker.finished(path, &dir), Ended::Done) {
+            *slot = None;
+            return None;
+        }
+        std::fs::read_to_string(dir.join(super::FRONT_MS))
+            .ok()?
+            .parse()
+            .ok()
+    });
+    let _ = std::fs::remove_dir_all(dir);
+    time
+}
 
 /// Front-end times over some cases.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -162,76 +162,95 @@ pub fn verdict_within(path: &Path, limit: Option<Duration>) -> (&'static str, St
 /// gives one: a failing text check marks the deciding (last) row.
 pub fn rows_within(path: &Path, limit: Option<Duration>) -> Vec<Said> {
     let text = std::fs::read_to_string(path).unwrap();
-    let expect = match parse_header(&text) {
-        Ok(e) => e,
-        Err(e) => return vec![check("bad-header", e)],
+    let (expect, ask, tool) = match request(&text) {
+        Ok(request) => request,
+        Err(row) => return vec![row],
     };
-    let header = || text.lines().take_while(|l| l.starts_with("//"));
     let limit = limit.unwrap_or_else(|| limit_of(&text));
-    // A `// before:` tool writes files only a later tool reads, so one cpl-driver has is no step.
-    if let Some(e) = (header_values(&text, "before:").into_iter()).find_map(|b| ask(Some(b)).err())
-    {
-        return vec![check("refused", format!("before: {e}"))];
-    }
-    let asks_text = header()
-        .filter_map(header_key)
-        .find(|k| ["has", "lacks"].contains(k));
-    let tool = header_values(&text, "tool:").first().copied();
-    let ask = match ask(tool) {
-        Ok(a) => a,
-        Err(e) => return vec![check("refused", e)],
+    let result = with_files(path, &text, tool, |run_at| {
+        let (mut rows, printed, stdout) = judged(run_at, &text, expect, ask, limit);
+        if let Some(steps) = steps_budget(tool) {
+            held_to(&mut rows, run_at, &header_input(&text), steps, limit);
+        }
+        (rows, printed, stdout)
+    });
+    let (mut rows, printed, stdout) = match result {
+        Ok(result) => result,
+        Err(row) => return vec![row],
     };
+    // Text a case asks to see is judged once every row otherwise passes; a case that doesn't
+    // keeps its rows, so a wrong-accept or wrong-reject stays wrong (shortcut audit S14).
+    if one_verdict(&rows).0 != "pass" {
+        return rows;
+    }
+    let asks_text = text
+        .lines()
+        .take_while(|l| l.starts_with("//"))
+        .filter_map(header_key)
+        .any(|k| ["has", "lacks"].contains(&k));
+    if let Some((v, d)) = text_checks(&text, asks_text, &printed, &stdout) {
+        let last = rows.last_mut().expect("a case has a row");
+        (last.verdict, last.detail) = (v, d);
+    }
+    rows
+}
+
+/// A header the runner can act on. The front-end benchmark uses the same selection.
+pub(super) fn request(text: &str) -> Result<(Expect, Ask, Option<&str>), Said> {
+    let expect = parse_header(text).map_err(|e| check("bad-header", e))?;
+    // A `// before:` tool writes files only a later tool reads, so one cpl-driver has is no step.
+    if let Some(e) = (header_values(text, "before:").into_iter()).find_map(|b| ask(Some(b)).err()) {
+        return Err(check("refused", format!("before: {e}")));
+    }
+    let tool = header_values(text, "tool:").first().copied();
+    let ask = ask(tool).map_err(|e| check("refused", e))?;
     // Any rejection exits 1, so an `exit 1` case says which one it wants.
-    if expect == Expect::Exit(1) && header().filter_map(header_key).all(|k| k != "has") {
+    let mut keys = text
+        .lines()
+        .take_while(|l| l.starts_with("//"))
+        .filter_map(header_key);
+    if expect == Expect::Exit(1) && keys.all(|k| k != "has") {
         let d = "exit 1 names no error: say which with a `// has:`";
-        return vec![check("bad-header", d.into())];
+        return Err(check("bad-header", d.into()));
     }
     if let Expect::Exit(n @ (2 | 4..)) = expect {
-        return vec![check(
+        return Err(check(
             "refused",
             format!("exit {n}: the command line's own status"),
-        )];
+        ));
     }
     if matches!(&expect, Expect::Diag { code, .. } if is_lint(code)) {
-        return vec![check("refused", "a lint".into())];
+        return Err(check("refused", "a lint".into()));
     }
-    let scratch = match beside_its_files(path, &text) {
-        Ok(s) => s,
-        Err(e) => return vec![check("bad-header", e)],
-    };
+    Ok((expect, ask, tool))
+}
+
+pub(super) fn with_files<T>(
+    path: &Path,
+    text: &str,
+    tool: Option<&str>,
+    f: impl FnOnce(&Path) -> T,
+) -> Result<T, Said> {
+    let scratch = beside_its_files(path, text).map_err(|e| check("bad-header", e))?;
     let run_at = scratch
         .as_ref()
         .map_or(path.to_path_buf(), |d| d.join(path.file_name().unwrap()));
     // On a judge that bans threads, a release run gets only the judge's stack (judge.8); the
     // bare C++ `--cpp` prints always runs on a big thread, so no row can stand in for it.
     let release = tool.is_some_and(|t| t.split_whitespace().any(|w| w == "--release"));
-    let no_threads = !header_values(&text, "judge:").is_empty()
-        && cpl_judge::resolve(&run_at, &text, None).is_ok_and(|j| j.thread_stack.is_none());
-    if release && no_threads {
+    let no_threads = !header_values(text, "judge:").is_empty()
+        && cpl_judge::resolve(&run_at, text, None).is_ok_and(|j| j.thread_stack.is_none());
+    let result = if release && no_threads {
         let e = "`cpl run --release` on a judge with no threads: Unbuilt facade query, row 3 of \
                  migration.md's stage 5 table";
-        if let Some(d) = &scratch {
-            let _ = std::fs::remove_dir_all(d);
-        }
-        return vec![check("refused", e.into())];
-    }
-    let (mut rows, printed, stdout) = judged(&run_at, &text, expect, ask, limit);
-    if let Some(steps) = steps_budget(tool) {
-        held_to(&mut rows, &run_at, &header_input(&text), steps, limit);
-    }
+        Err(check("refused", e.into()))
+    } else {
+        Ok(f(&run_at))
+    };
     if let Some(d) = scratch {
         let _ = std::fs::remove_dir_all(d);
     }
-    // Text a case asks to see is judged once every row otherwise passes; a case that doesn't
-    // keeps its rows, so a wrong-accept or wrong-reject stays wrong (shortcut audit S14).
-    if one_verdict(&rows).0 != "pass" {
-        return rows;
-    }
-    if let Some((v, d)) = text_checks(&text, asks_text.is_some(), &printed, &stdout) {
-        let last = rows.last_mut().expect("a case has a row");
-        (last.verdict, last.detail) = (v, d);
-    }
-    rows
+    result
 }
 
 /// What the deciding run printed against the header's `// has:`, `// lacks:`, `// output:` and
@@ -298,7 +317,10 @@ pub fn beside_its_files(path: &Path, text: &str) -> Result<Option<PathBuf>, Stri
         .map(|c| c.as_os_str().to_string_lossy().into_owned())
         .collect::<Vec<_>>()
         .join("-");
-    let dir = cfg().root.join("target/cpl-driver/scratch").join(name);
+    let dir = cfg()
+        .root
+        .join("target/cpl-driver/scratch")
+        .join(format!("{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     crate::artifact::write(dir.join(path.file_name().unwrap()), text).map_err(|e| e.to_string())?;
