@@ -16,15 +16,19 @@ impl Linker<'_> {
         site: Site,
         env: &Env,
     ) -> Stmt<CTy> {
-        let int = self.reads_int_dom(cond, env);
-        let cond = self.expr(cond, env);
-        let cond = match int {
-            true => Expr {
-                kind: EK::Bool(true),
-                ty: cond.ty,
-                site: cond.site,
-            },
-            false => cond,
+        let domain = self.checked_domain(cond, env);
+        let mut cond = self.expr(cond, env);
+        // V(x) is unchecked for Int, a range store for an integer range,
+        // and a position check for a declared domain (R03.1.4).
+        if matches!(domain, Some(CTy::Int)) {
+            cond.kind = EK::Bool(true);
+        }
+        let (kind, msg) = if kind == CheckKind::Domain
+            && matches!(domain, Some(CTy::Range(..) | CTy::RangeTo(..)))
+        {
+            (CheckKind::RangeStore, "value outside the range")
+        } else {
+            (kind, msg)
         };
         Stmt::Check {
             kind,
@@ -34,22 +38,17 @@ impl Linker<'_> {
         }
     }
 
-    /// Whether `e` reads the count or first position of a type parameter that is `Int` here, as
-    /// the checks of a conversion `V(x)` do.
-    fn reads_int_dom(&mut self, e: &Expr<Ty>, env: &Env) -> bool {
+    /// The domain whose length or lower bound the conversion checks.
+    fn checked_domain(&mut self, e: &Expr<Ty>, env: &Env) -> Option<CTy> {
         if let EK::DomLen(t) | EK::DomLo(t) = &e.kind {
-            return matches!(self.targ(t, env), CTy::Int);
+            return Some(self.targ(t, env));
         }
         let EK::Intr(_, args, _) = &e.kind else {
-            return false;
+            return None;
         };
-        for a in args {
-            if let Arg::Value(v) = a {
-                if self.reads_int_dom(v, env) {
-                    return true;
-                }
-            }
-        }
-        false
+        args.iter().find_map(|a| {
+            let Arg::Value(v) = a else { return None };
+            self.checked_domain(v, env)
+        })
     }
 }

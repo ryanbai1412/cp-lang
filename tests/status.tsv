@@ -2386,8 +2386,16 @@ core-03/range-store-traps.cp	run	canonical	pass
 core-03/range-store-traps.cp	run	cpp	pass	
 core-03/range-store-traps.cp	run	engine	pass	
 core-03/range-store-traps.cp	run	interp	pass	
-core-03/range-type-param-conversion-traps.cp	check	next	wrong-reject	check: program:5:9: E0606: `1..=10` does not implement `Add`
-core-03/range-type-param-converts.cp	check	next	wrong-reject	check: program:5:9: E0606: `0..=10` does not implement `Add`
+core-03/range-type-param-conversion-traps.cp	check	next	pass	
+core-03/range-type-param-conversion-traps.cp	run	canonical	pass	
+core-03/range-type-param-conversion-traps.cp	run	cpp	pass	
+core-03/range-type-param-conversion-traps.cp	run	engine	pass	
+core-03/range-type-param-conversion-traps.cp	run	interp	pass	
+core-03/range-type-param-converts.cp	check	next	pass	
+core-03/range-type-param-converts.cp	run	canonical	pass	
+core-03/range-type-param-converts.cp	run	cpp	pass	
+core-03/range-type-param-converts.cp	run	engine	pass	
+core-03/range-type-param-converts.cp	run	interp	pass	
 core-03/range-value-is-int-in-arithmetic.cp	check	next	pass	
 core-03/range-value-is-int-in-arithmetic.cp	run	canonical	pass	
 core-03/range-value-is-int-in-arithmetic.cp	run	cpp	pass	
