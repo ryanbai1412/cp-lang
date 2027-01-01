@@ -4,7 +4,72 @@ use super::lambda::{LamBody, LamParam};
 use super::*;
 use cpl_syntax::grammar::RoleMember;
 
+/// The representation shared by the table type and both of its accesses.
+/// The wrapped function still receives the original parameter values.
+struct MemoKey {
+    axes: Vec<Ty>,
+    ty: Ty,
+}
+
+impl MemoKey {
+    fn expression(&self, ps: &[TExpr], span: Span) -> TExpr {
+        let mk = |kind, ty| TExpr { kind, ty, span };
+        let positions: Vec<TExpr> = ps
+            .iter()
+            .zip(&self.axes)
+            .map(|(p, axis)| {
+                if matches!(p.ty, Ty::RangeOf(_)) && matches!(axis, Ty::Dom(_)) {
+                    mk(
+                        TK::DomFrom(axis.clone(), Box::new(p.clone()), CheckKind::Domain),
+                        axis.clone(),
+                    )
+                } else {
+                    p.clone()
+                }
+            })
+            .collect();
+        match &positions[..] {
+            [k] => k.clone(),
+            _ => mk(TK::Struct(positions), self.ty.clone()),
+        }
+    }
+}
+
 impl Infer<'_> {
+    fn memo_key(
+        &mut self,
+        table: StructId,
+        key: &[Ty],
+        span: Span,
+        out: &mut Vec<TStmt>,
+    ) -> MemoKey {
+        let finite = self.rows.role_trait(decls::Role::Finite);
+        let dense = self
+            .items
+            .s(table)
+            .bounds
+            .iter()
+            .any(|(i, r)| *i == 0 && Some(r.tr) == finite);
+        let axes: Vec<Ty> = key
+            .iter()
+            .map(|t| {
+                if dense {
+                    self.memo_axis(t, span, out)
+                } else {
+                    t.clone()
+                }
+            })
+            .collect();
+        let ty = match &axes[..] {
+            [k] => k.clone(),
+            _ => match self.shapes.tuple(key.len()) {
+                Some(t) => Ty::Struct(t, axes.clone(), Vec::new()),
+                None => Ty::Error(self.unsaid(span)),
+            },
+        };
+        MemoKey { axes, ty }
+    }
+
     /// A `@memo(word)` fn `fd`, in a block or at the top level, `rest` the statements after it.
     /// It is, by R06.4.1's equivalence, these typed statements, each spanned at `fd`:
     ///
@@ -48,21 +113,15 @@ impl Infer<'_> {
             self.nested_fn(fd, Some(&name), out);
             return;
         };
-        let (key, value) = self.nested_sig(fd);
         let member = |m| self.rows.role_member(m);
         let (get, set) = (member(RoleMember::MemoGet), member(RoleMember::MemoSet));
         let (Some((get_name, get)), Some((set_name, set))) = (get, set) else {
             self.nested_fn(fd, Some(&name), out);
             return;
         };
-        let key_ty = match &key[..] {
-            [k] => k.clone(),
-            _ => match self.shapes.tuple(key.len()) {
-                Some(t) => Ty::Struct(t, key.clone(), Vec::new()),
-                None => Ty::Error(self.unsaid(span)),
-            },
-        };
-        let targs = vec![key_ty.clone(), value.clone()];
+        let (key, value) = self.fn_sig(fd, out);
+        let cache_key = self.memo_key(table, &key, span, out);
+        let targs = vec![cache_key.ty.clone(), value.clone()];
         let n_sets = self.items.s(table).n_sets;
         let sets: Vec<SetTy> = (0..n_sets).map(|_| self.new_set()).collect();
         let table_ty = Ty::Struct(table, targs.clone(), sets.clone());
@@ -70,12 +129,12 @@ impl Infer<'_> {
             tr,
             args: targs.clone(),
         };
-        self.oblige_table(table, &table_ty, &tref, span);
+        self.oblige_table(table, &table_ty, &tref, token.span());
         self.reach(get);
         self.reach(set);
         let mk = |kind, ty| TExpr { kind, ty, span };
         // The table: made once here, and again by `clear`.
-        let fresh = self.construct(table, targs.clone(), sets.clone(), &[], span, None);
+        let fresh = self.construct(table, targs.clone(), sets.clone(), &[], token.span(), None);
         let table_v = self.temp("$memo", table_ty.clone());
         if let Some(r) = self.row_mut(table_v) {
             r.mutable = true;
@@ -104,7 +163,8 @@ impl Infer<'_> {
         }
         let wrap = (at, Some(name.clone()), wrap_id);
         self.b.nest.group.insert(k, wrap);
-        let Some(body) = self.nested_fn(fd, None, out) else {
+        let Some(body) = self.nested_with_sig(fd, None, Some((key.clone(), value.clone())), out)
+        else {
             return;
         };
         let body_ty = self.var_ty(body);
@@ -114,12 +174,9 @@ impl Infer<'_> {
         let (get_ctx, set_ctx) = (self.trait_ctx(tr, &get_name), self.trait_ctx(tr, &set_name));
         let got_ty = self.optional_ty(value.clone(), span);
         let built = {
-            let (table_ty, key_ty, value, tref) = (table_ty.clone(), key_ty, value.clone(), tref);
+            let (table_ty, value) = (table_ty.clone(), value.clone());
             move |cx: &mut Infer<'_>, ps: Vec<TExpr>, _: &Ty| -> TExpr {
-                let key = match &ps[..] {
-                    [k] => k.clone(),
-                    _ => mk(TK::Struct(ps.clone()), key_ty.clone()),
-                };
+                let key = cache_key.expression(&ps, span);
                 let call = |method: &str, recv: TArg, args: Vec<TArg>, ctx: u64, ty: Ty| {
                     let kind = TK::CallTrait {
                         tr: tref.clone(),
@@ -214,6 +271,24 @@ impl Infer<'_> {
         out.push(TStmt::Let(clear, clear_fn));
         self.b.env.memo_clears.insert(f, clear);
         self.memo_writes(fd, rest);
+    }
+
+    /// A run-time integer range erases to Int in a value slot. A finite
+    /// key needs both its first integer and its count for row-major indexing.
+    /// Reuse the signature's held ends to make the same domain as an array axis.
+    fn memo_axis(&mut self, t: &Ty, span: Span, out: &mut Vec<TStmt>) -> Ty {
+        if let Ty::RangeOf(r) = t {
+            let info = self.range_info(r);
+            if let (Some(lo), Some(hi)) = (info.lo, info.hi) {
+                let read = |v| TExpr {
+                    kind: TK::Var(v),
+                    ty: Ty::Int,
+                    span,
+                };
+                return self.axis_domain(read(lo), read(hi), true, Shown::RunTimeEnds, span, out);
+            }
+        }
+        t.clone()
     }
 
     /// Obliges `table_ty` to fill `tref` when its struct has an impl of the trait at all: a table

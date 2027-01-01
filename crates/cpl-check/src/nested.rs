@@ -7,10 +7,10 @@ use std::collections::{BTreeMap, BTreeSet};
 impl Infer<'_> {
     /// A nested `fn`'s parameter types, each jagged one its reach (R06.4.1), and its result,
     /// reporting nothing: its types are reported once, where its lambda is made.
-    pub(super) fn nested_sig(&mut self, fd: &next::FnDecl) -> (Vec<Ty>, Ty) {
+    fn nested_sig(&mut self, fd: &next::FnDecl) -> (Vec<Ty>, Ty) {
         self.probe(|cx| cx.fn_sig(fd, &mut Vec::new()))
     }
-    fn fn_sig(&mut self, fd: &next::FnDecl, out: &mut Vec<TStmt>) -> (Vec<Ty>, Ty) {
+    pub(super) fn fn_sig(&mut self, fd: &next::FnDecl, out: &mut Vec<TStmt>) -> (Vec<Ty>, Ty) {
         let ps = nested_params(fd);
         let jag = cpl_items::jagged(&written_params(&ps));
         let mut tys = Vec::new();
@@ -88,6 +88,17 @@ impl Infer<'_> {
         name: Option<&str>,
         out: &mut Vec<TStmt>,
     ) -> Option<VarRef> {
+        self.nested_with_sig(fd, name, None, out)
+    }
+    /// A memo wrapper and the function it wraps share the same evaluated
+    /// signature, including the slots containing its run-time range ends.
+    pub(super) fn nested_with_sig(
+        &mut self,
+        fd: &next::FnDecl,
+        name: Option<&str>,
+        sig: Option<(Vec<Ty>, Ty)>,
+        out: &mut Vec<TStmt>,
+    ) -> Option<VarRef> {
         let span = self.at(fd);
         if let Some(what) = nested_gap(fd) {
             let what = what.to_string();
@@ -99,7 +110,7 @@ impl Infer<'_> {
         }
         let &(_, _, id) = self.b.nest.group.iter().rev().find(|g| g.0 == span.start)?;
         let body = LamBody::Fn(fd.body()?);
-        let (tys, ret) = self.fn_sig(fd, out);
+        let (tys, ret) = sig.unwrap_or_else(|| self.fn_sig(fd, out));
         let params = (nested_params(fd).into_iter().zip(tys))
             .map(|(p, ty)| LamParam {
                 pat: p.pattern(),

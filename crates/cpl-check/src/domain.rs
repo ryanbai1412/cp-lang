@@ -701,7 +701,7 @@ impl Infer<'_> {
         let shown = written.map_or(Shown::RunTimeEnds, Shown::Ends);
         Some(self.axis_domain(lo, hi, inclusive, shown, span, out))
     }
-    fn axis_domain(
+    pub(super) fn axis_domain(
         &mut self,
         lo: TExpr,
         hi: TExpr,

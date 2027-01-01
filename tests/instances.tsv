@@ -1064,9 +1064,10 @@ core-06/lambda-unpacks-record-and-product.cp	64	2	64
 core-06/lambda-unpacks-tuple.cp	56	3	56
 core-06/laws-sample-leaves-a-run-unchanged.cp	29	1	29
 core-06/list-hashes-by-its-elements.cp	157	6	157
-core-06/memo-array-jagged.cp	48	2	48
-core-06/memo-array-keys-a-domain-and-an-enum.cp	80	2	80
-core-06/memo-fn-called-from-a-fn.cp	75	3	75
+core-06/memo-array-jagged.cp	46	2	46
+core-06/memo-array-keys-a-domain-and-an-enum.cp	77	2	77
+core-06/memo-array-runtime-axes.cp	52	4	52
+core-06/memo-fn-called-from-a-fn.cp	73	3	73
 core-06/memo-map.cp	62	3	62
 core-06/multitest-above-a-const.cp	53	1	53
 core-06/multitest-branch-array-size.cp	66	3	66
@@ -1101,7 +1102,7 @@ core-06/test-runs-a-var-line.cp	29	1	29
 core-06/test-runs-on-empty-input.cp	48	1	48
 core-06/test-runs-the-declarations-first.cp	38	2	38
 core-06/test-sees-a-let-below-multitest.cp	30	1	30
-core-06/top-memo-fn-called-from-a-lambda-in-its-body.cp	63	3	63
+core-06/top-memo-fn-called-from-a-lambda-in-its-body.cp	61	3	61
 core-06/tuple-field-shorthand-is-a-fn.cp	49	3	49
 core-06/two-closures-share-var.cp	31	1	31
 core-06/value-elif-chain-of-closures-calls-the-picked-one.cp	45	5	45
@@ -1802,7 +1803,7 @@ core-13/flagged-optional.cp	31	2	31
 core-13/fn-field-captures-a-struct-built-later.cp	134	4	134
 core-13/fresh-slot-reentry.cp	30	1	30
 core-13/growable-buffers.cp	36	2	36
-core-13/memo-tables.cp	71	3	71
+core-13/memo-tables.cp	69	3	69
 core-13/mod-constant.cp	42	2	42
 core-13/mod-runtime.cp	42	2	42
 core-13/mutually-recursive-generators-break.cp	34	2	34
@@ -3403,7 +3404,7 @@ std-models/matrix-mat.cp	328	11	328
 std-models/matrix-sparse.cp	297	11	297
 std-models/matrix-xor.cp	229	6	229
 std-models/meld-heap.cp	202	8	202
-std-models/memo-array.cp	52	2	52
+std-models/memo-array.cp	48	2	48
 std-models/merge-segs.cp	133	5	133
 std-models/merge-sort-tree.cp	136	5	136
 std-models/merge-trees.cp	141	5	141
