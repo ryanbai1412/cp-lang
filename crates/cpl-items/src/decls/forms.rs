@@ -3,6 +3,7 @@
 //! builders and the type conversion read only forms, so a made declaration is never written as
 //! syntax and parsed back.
 pub(super) mod bounds;
+mod function;
 
 use crate::attrs::Decorator;
 use crate::sym::Sym;
@@ -389,72 +390,6 @@ impl Reader<'_> {
         t.map(TyForm::Written)
     }
 
-    pub fn param(&mut self, p: &ast::Param) -> ParamForm {
-        let name = self.sym(p.name());
-        let label = match p.label() {
-            Some(l) => self.sym(Some(l)),
-            None => name,
-        };
-        ParamForm {
-            name,
-            label,
-            ty: self.ty(p.ty()),
-            is_self: p.is_self(),
-            mutable: p.is_mut(),
-            owned: p.is_var(),
-            named_only: p.is_named_only(),
-            variadic: p.is_variadic(),
-            default: p.default(),
-            span: p.syntax().span(),
-            name_span: p.name().map_or(p.syntax().span(), |n| n.span()),
-        }
-    }
-
-    pub fn func(&mut self, f: &ast::FnDecl, attrs: Vec<AttrForm>) -> FnForm {
-        let (generics, _, mut bounds) = self.generics(f.generics());
-        let mut field_bounds = Vec::new();
-        self.where_bounds(f.where_clause(), &mut bounds, Some(&mut field_bounds));
-        let params = (f.params().iter().flat_map(|l| l.params()))
-            .map(|p| self.param(&p))
-            .collect();
-        let ret = f.ret();
-        let lends = ret.as_ref().filter(|r| r.lends()).map(|r| {
-            let srcs = r
-                .lend_sources()
-                .iter()
-                .flat_map(|s| s.names().collect::<Vec<_>>())
-                .collect::<Vec<_>>();
-            (
-                r.lends_mut(),
-                srcs.into_iter()
-                    .map(|t| (self.sym(Some(t.clone())), t.span()))
-                    .collect(),
-            )
-        });
-        let uses = (f.uses().iter().flat_map(|u| u.contexts()))
-            .map(|t| self.sym(Some(t)))
-            .collect();
-        let body = f.body().map_or(BodyForm::None, |b| {
-            BodyForm::Written(self.body_read(&attrs, b))
-        });
-        FnForm {
-            name: self.sym(f.name()),
-            public: f.is_pub(),
-            attrs,
-            generics,
-            value_params: self.value_params(f.generics()),
-            bounds,
-            field_bounds,
-            params,
-            yields: ret.as_ref().is_some_and(|r| r.is_yields()),
-            ret: (f.cut_ret().map(TyForm::Unread)).or_else(|| self.ty(ret?.ty())),
-            lends,
-            uses,
-            body,
-            span: f.signature_span(),
-        }
-    }
-
     /// Each `law name(params) = test` as `fn name(self, params) -> Bool = test`: its body is
     /// checked like any fn's, and the law is no member (R08.3.1).
     pub fn laws(&mut self, members: &Option<ast::Members>) -> Vec<FnForm> {
@@ -804,10 +739,22 @@ impl Reader<'_> {
 
     /// The item's form, and its decorators no attribute names, for the item to report.
     pub fn item(&mut self, it: &ast::Item) -> (Form, Vec<ast::Decorator>) {
+        self.item_with_base(it, None)
+    }
+
+    pub(super) fn item_with_base(
+        &mut self,
+        it: &ast::Item,
+        base: Option<&super::Decls>,
+    ) -> (Form, Vec<ast::Decorator>) {
         use ast::Decl as D;
         let (attrs, mut unknown) = self.attrs(it.decorators().into_iter());
         let form = match it.decl() {
-            Some(D::Fn(f)) => Form::Fn(self.func(&f, attrs)),
+            Some(D::Fn(f)) => {
+                let signature = self.func(&f, attrs);
+                base.and_then(|d| self.operator_impl(d, &f, &signature))
+                    .map_or(Form::Fn(signature), Form::Impl)
+            }
             Some(D::Struct(sd)) => {
                 let (f, u) = self.struct_(&sd, attrs);
                 unknown.extend(u);

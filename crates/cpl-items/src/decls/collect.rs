@@ -306,7 +306,7 @@ fn layer(
             true => {
                 let (forms, unknown) = match std {
                     Some(s) => s.reads[mi].joined(&mut d.syms),
-                    None => read_forms(&mut d.syms, m),
+                    None => read_forms(&mut d.syms, m, base),
                 };
                 unknown_marks.extend(unknown.into_iter().map(|u| (ModId(mi), u)));
                 forms
@@ -1573,14 +1573,18 @@ pub(crate) type ReadForms = (
 
 /// Each item of `m` as its form, read once; and the decorators on them no attribute names, each
 /// with the item it is on, for E0107.
-fn read_forms(syms: &mut crate::sym::Syms, m: &crate::modules::Module) -> ReadForms {
+fn read_forms(
+    syms: &mut crate::sym::Syms,
+    m: &crate::modules::Module,
+    base: Option<&Prepared>,
+) -> ReadForms {
     let mut reader = Reader {
         syms,
         unread: Vec::new(),
     };
     let (mut forms, mut unknown) = (Vec::new(), Vec::new());
     for it in m.items.iter() {
-        let (form, other) = reader.item(&it.item);
+        let (form, other) = reader.item_with_base(&it.item, base.map(|b| &b.d));
         unknown.extend(other.into_iter().map(|x| (it.id.clone(), x)));
         forms.push((it.id.clone(), form));
     }

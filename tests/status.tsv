@@ -6324,7 +6324,11 @@ core-06/nested-generator-walks-restart.cp	run	engine	pass
 core-06/nested-generator-walks-restart.cp	run	interp	pass	
 core-06/no-mut-fn-marker.cp	check	next	pass	E0102: expected an expression, found `fn`
 core-06/no-overload-by-type.cp	check	next	pass	E0702: `f` is already a fn; one name is one fn
-core-06/operator-is-fn.cp	check	next	wrong-reject	check: program:7:9: E0606: `Frac` does not implement `Add`
+core-06/operator-is-fn.cp	check	next	pass
+core-06/operator-is-fn.cp	run	canonical	pass
+core-06/operator-is-fn.cp	run	cpp	pass
+core-06/operator-is-fn.cp	run	engine	pass
+core-06/operator-is-fn.cp	run	interp	pass
 core-06/operator-on-a-fn-for-a-trait-operator.cp	check	next	pass	E0505: `@operator("+")` on a fn, but a trait already gives `+` = help: `+` is its `@operator` trait's: impl that trait
 core-06/optional-coerce-operator.cp	check	next	pass	
 core-06/optional-coerce-operator.cp	run	canonical	pass	
@@ -8659,13 +8663,22 @@ core-08/one-generic-fn-at-four-types.cp	run	cpp	pass
 core-08/one-generic-fn-at-four-types.cp	run	engine	pass	
 core-08/one-generic-fn-at-four-types.cp	run	interp	pass	
 core-08/op-through-fn-param.cp	check	next	wrong-reject	check: program:3:42: E0606: `(T, T) -> T` does not implement `FromOp`
-core-08/operator-compound.cp	check	next	wrong-reject	check: program:6:1: E0606: `V2` does not implement `Add`
+core-08/operator-compound.cp	check	next	pass
+core-08/operator-compound.cp	run	canonical	pass
+core-08/operator-compound.cp	run	cpp	pass
+core-08/operator-compound.cp	run	engine	pass
+core-08/operator-compound.cp	run	interp	pass
 core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	check	next	pass	
 core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	run	canonical	pass	
 core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	run	cpp	pass	
 core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	run	engine	pass	
 core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	run	interp	pass	
 core-08/operator-missing.cp	check	next	pass	E0606: `V2` does not implement `Mul`
+core-08/operator-mixed-operand.cp	check	next	pass
+core-08/operator-mixed-operand.cp	run	canonical	pass
+core-08/operator-mixed-operand.cp	run	cpp	pass
+core-08/operator-mixed-operand.cp	run	engine	pass
+core-08/operator-mixed-operand.cp	run	interp	pass
 core-08/overloaded-fn-value-defaults-to-int.cp	check	next	pass	
 core-08/overloaded-fn-value-defaults-to-int.cp	run	canonical	pass	
 core-08/overloaded-fn-value-defaults-to-int.cp	run	cpp	pass	

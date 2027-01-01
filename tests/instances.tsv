@@ -1187,6 +1187,7 @@ core-06/named-and-default-args.cp	36	4	36
 core-06/nested-fn-takes-named-arguments.cp	35	3	35
 core-06/nested-function-parameter-pattern.cp	30	2	30
 core-06/nested-generator-walks-restart.cp	30	1	30
+core-06/operator-is-fn.cp	28	2	28
 core-06/optional-coerce-operator.cp	40	3	40
 core-06/overloaded-fn-value-takes-the-wanted-count.cp	36	2	36
 core-06/overloads-by-label-set-a-key-of-arity-one-stays-a-key.cp	35	2	35
@@ -1616,7 +1617,9 @@ core-08/monomorphized.cp	36	2	36
 core-08/none-into-a-fields-cell-takes-the-cell-type.cp	55	3	55
 core-08/numbers-char-and-bool-meet-the-constant-traits.cp	107	13	107
 core-08/one-generic-fn-at-four-types.cp	73	6	73
-core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	38	3	38
+core-08/operator-compound.cp	28	2	28
+core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	34	3	34
+core-08/operator-mixed-operand.cp	29	2	29
 core-08/overloaded-fn-value-defaults-to-int.cp	55	6	55
 core-08/partial-struct-args-infer-the-rest.cp	60	4	60
 core-08/pow-is-an-operator-trait.cp	36	3	36
