@@ -4,7 +4,8 @@
 //! should do is in its own header; this file says only what the implementation does today.
 //!
 //! Verdicts are ordered `pass` > `error-typed` > `unbuilt` and `not-run` > the `wrong-*` kinds
-//! and other findings > `crash` and `timeout`. A run writes a better verdict back, and fails on
+//! and other findings > `crash` and `timeout`. A timeout leaves correctness unknown, so a
+//! newly observed wrong result still fails. A run writes a better verdict back, and fails on
 //! a worse or different one unless `CPL_BLESS=1` records it, so a regression is always a
 //! visible edit to this file.
 //!
@@ -218,6 +219,8 @@ pub fn compare(listed: Option<&Row>, got: &Row) -> Change {
             (Some(was), Some(now)) if now != was => Change::Better,
             _ => Change::Same,
         },
+        // This also covers a backend that inherited the interpreter's timeout.
+        Some(l) if l.verdict == "timeout" && rank(&got.verdict) > rank("unbuilt") => Change::Worse,
         Some(l) if rank(&got.verdict) < rank(&l.verdict) => Change::Better,
         None if got.verdict == "pass" => Change::Better,
         _ => Change::Worse,
@@ -403,17 +406,24 @@ mod tests {
     }
 
     #[test]
-    fn a_form_beside_a_step_that_timed_out_records_its_own_row() {
+    fn a_timeout_allows_new_passes_but_cannot_authorize_a_wrong_result() {
         let check = Key::new("a", "check", "next");
         let listed: Rows = [(check.clone(), row("timeout"))].into();
         let got: Rows = [
             (check.clone(), row("timeout")),
-            (key("a", "engine"), row("timeout")),
+            (key("a", "engine"), row("pass")),
             (key("a", "cpp"), row("wrong-trap")),
         ]
         .into();
         let merged = merge(&listed, &got, &[], false, &BTreeSet::new());
-        assert_eq!(merged, got);
+        assert_eq!(merged[&key("a", "engine")], row("pass"));
+        assert!(!merged.contains_key(&key("a", "cpp")));
+        let rejected = Rows::from([(check.clone(), row("wrong-reject"))]);
+        assert_eq!(worsened(&listed, &rejected, &BTreeSet::new()), [check]);
+        assert_eq!(
+            merge(&listed, &rejected, &[], false, &BTreeSet::new()),
+            listed
+        );
     }
 
     #[test]
@@ -426,7 +436,7 @@ mod tests {
         .into();
         let held = |k: &Key, v: &str| compare(baseline(&listed, k), &row(v));
         assert_eq!(held(&key("a", "engine"), "timeout"), Change::Same);
-        assert_eq!(held(&key("a", "engine"), "wrong-output"), Change::Better);
+        assert_eq!(held(&key("a", "engine"), "wrong-output"), Change::Worse);
         assert_eq!(held(&key("b", "engine"), "timeout"), Change::Worse);
         assert_eq!(held(&key("c", "engine"), "timeout"), Change::Worse);
         assert_eq!(baseline(&listed, &check), listed.get(&check));
