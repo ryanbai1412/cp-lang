@@ -321,7 +321,7 @@ cases = "traits/Show/Rev--show.cp"
 [[form]]
 id = "syntax:TryExpr"
 spec = "R01.8.6"
-check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/question.rs"
+check = "crates/cpl-check/src/expr.rs"
 cases = "core-02/question-in-condition.cp"
 
 [[form]]

@@ -165,12 +165,12 @@ impl Infer<'_> {
         Some(self.fail(at, msg))
     }
 
-    /// `x?` as a statement: its result, the only thing `?` makes, is dropped (R02.4.7).
+    /// A discarded expression drops propagation even when the `?` is inside
+    /// a call or an index. A fallback consumes it first (R02.4.7).
     pub(super) fn dropped_question(&mut self, e: &next::Expr) -> bool {
-        if !matches!(e, next::Expr::Try(_)) {
+        let Some(span) = e.bare_try() else {
             return false;
-        }
-        let span = self.at(e);
+        };
         let q = self.text(span).to_string();
         let text = cpl_diag::msgs::check::DROPPED_QUESTION_THE_RESULT_OF_IS.say(&[&q]);
         self.err(span, Msg::verdict(cpl_diag::codes::DROPPED_QUESTION, text));

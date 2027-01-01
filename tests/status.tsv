@@ -43,7 +43,11 @@ core-01/a-parenthesized-pattern-is-its-pattern.cp	run	canonical	pass
 core-01/a-parenthesized-pattern-is-its-pattern.cp	run	cpp	pass	
 core-01/a-parenthesized-pattern-is-its-pattern.cp	run	engine	pass	
 core-01/a-parenthesized-pattern-is-its-pattern.cp	run	interp	pass	
-core-01/a-propagate-inside-a-call-argument.cp	check	next	unbuilt	check: program:6:12: slice: Try
+core-01/a-propagate-inside-a-call-argument.cp	check	next	pass
+core-01/a-propagate-inside-a-call-argument.cp	run	canonical	pass
+core-01/a-propagate-inside-a-call-argument.cp	run	cpp	pass
+core-01/a-propagate-inside-a-call-argument.cp	run	engine	pass
+core-01/a-propagate-inside-a-call-argument.cp	run	interp	pass
 core-01/a-semicolon-separates-top-level-statements.cp	check	next	pass	
 core-01/a-semicolon-separates-top-level-statements.cp	run	canonical	pass	
 core-01/a-semicolon-separates-top-level-statements.cp	run	cpp	pass	
@@ -327,6 +331,7 @@ core-01/doc-comment.cp	run	cpp	pass
 core-01/doc-comment.cp	run	engine	pass	
 core-01/doc-comment.cp	run	interp	pass	
 core-01/double-index.cp	check	next	pass	E0503: `g[0][1]` indexes twice; 0.3 writes one index with commas = help: all indices go in one pair of brackets: `g[r, c]`, never `g[r][c]`
+core-01/dropped-call-propagation.cp	check	next	pass	E0804: the result of `xs.max()?` is dropped: `?` makes its expression `None`, it never returns early
 core-01/elif-chain-picks-first.cp	check	next	pass	
 core-01/elif-chain-picks-first.cp	run	canonical	pass	
 core-01/elif-chain-picks-first.cp	run	cpp	pass	
