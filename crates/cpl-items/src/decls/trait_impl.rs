@@ -11,6 +11,19 @@ use super::*;
 use crate::sym::Added;
 use cpl_base::ids::ItemId;
 
+impl TraitRef {
+    /// An impl lives with its trait, its type or one of the trait arguments
+    /// (`impl Into<E> for Int`), or with the fn for `type_of(f)` (R08.5.2).
+    pub fn can_impl_in(&self, items: &dyn crate::views::Items, mid: ModId, for_: &Ty) -> bool {
+        let local = |t: &Ty| match t {
+            Ty::Struct(sd, ..) => items.s(*sd).module == mid,
+            Ty::Clo(c) => matches!(&**c, CloRef::Item(f) if items.f(f.decl).module == mid),
+            _ => false,
+        };
+        items.t(self.tr).module == mid || local(for_) || self.args.iter().any(local)
+    }
+}
+
 /// What became of an impl: made, refused or reported, or waiting on its fields' impls.
 pub(super) enum Made {
     Done,
@@ -275,15 +288,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         ));
         return Made::Done;
     }
-    // An impl lives with its trait, its type or a type among the trait's arguments
-    // (`impl Into<E> for Int`), or with its fn for `type_of(f)` (R08.1.11), so it is never an
-    // orphan (R08.5.2).
-    let local = |t: &Ty| match t {
-        Ty::Struct(sd, ..) => d.s(*sd).module == mid,
-        Ty::Clo(c) => matches!(&**c, CloRef::Item(f) if d.f(f.decl).module == mid),
-        _ => false,
-    };
-    if d.traits[tref.tr].module != mid && !local(&for_) && !tref.args.iter().any(local) {
+    if !tref.can_impl_in(d, mid, &for_) {
         d.misdeclared.push((
             at,
             cpl_diag::codes::UNSUPPORTED,

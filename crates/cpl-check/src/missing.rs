@@ -278,8 +278,8 @@ impl<'a> Infer<'a> {
         msg.fixes.push(fix);
     }
     /// `a op b` on a struct, as its operator trait's fn, unless `a`'s one impl of the trait takes
-    /// another right side: then E0606 with the impl `b`
-    /// needs, or E0302 with the call `b` lacks.
+    /// another right side: then E0606 with the expected operand or a local impl to add,
+    /// or E0302 with the call `b` lacks.
     pub(super) fn struct_operator(
         &mut self,
         found: (TraitId, String, FnId),
@@ -305,11 +305,7 @@ impl<'a> Infer<'a> {
             return self.operator_call(found, l, Some(r), span);
         }
         let wanted = self.op_rhs(op, &lt).map(|w| self.zonk(&w));
-        let tr = decls::TraitRef {
-            tr: found.0,
-            args: vec![rt.clone()],
-        };
-        let Some(want) = wanted.filter(|w| *w != rt && !self.impls().holds(&lt, &tr)) else {
+        let Some(want) = wanted.filter(|w| *w != rt && !self.impls().holds(&lt, &takes)) else {
             return self.operator_call(found, l, Some(r), span);
         };
         if self.reads_by_coerce(&rt) {
@@ -337,7 +333,14 @@ impl<'a> Infer<'a> {
         } else {
             let text = cpl_diag::msgs::check::MISSING_IMPL_DOES_NOT_IMPLEMENT
                 .say(&[&ls, &format!("{tn}<{rs}>")]);
-            let help = cpl_diag::habits::NO_OPERATOR_IMPL_3.say(&[&tn, &rs, &ls, &ls, &op, &rs]);
+            let help = if takes.can_impl_in(self.items, self.b.module, &lt) {
+                cpl_diag::habits::NO_OPERATOR_IMPL_3.say(&[&tn, &rs, &ls, &ls, &op, &rs])
+            } else {
+                format!(
+                    "with `{ls}` on the left, `{op}` expects `{}` on the right",
+                    self.show(&want)
+                )
+            };
             (cpl_diag::codes::MISSING_IMPL, text, help)
         };
         let said = self.fail_help(span, Msg::verdict(code, text), Some(help));

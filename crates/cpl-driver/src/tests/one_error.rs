@@ -2,6 +2,20 @@
 
 use super::*;
 
+#[test]
+fn operator_help_only_suggests_impls_the_module_can_declare() {
+    let source = "domain K = 0..4\nlet s = Subset<K>.full\n";
+    for (rhs, help) in [
+        ("K(1)", "expects `Subset<K>` on the right"),
+        ("Bit(1)", "write `impl Sub<Bit> for Subset<K>`"),
+    ] {
+        let ds = diags(&format!("{source}struct Bit(i: Int)\nprint(s - {rhs})\n"));
+        assert_eq!(ds.len(), 1, "{ds:#?}");
+        assert_eq!(ds[0].code(), Some(cpl_diag::codes::MISSING_IMPL.0));
+        assert!(ds[0].to_string().contains(help), "{}", ds[0]);
+    }
+}
+
 /// A diagnostic's span is in the user's file, past the modules placed before it.
 /// Link stops at an instantiation that does not end, leaving a partial program; ownership
 /// walks none of it, so link's error is the program's one diagnostic. Growth through a

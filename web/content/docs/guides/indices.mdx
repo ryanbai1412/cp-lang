@@ -292,6 +292,8 @@ The masks `5` (`101`) and `6` (`110`) share one bit, so this prints `4` (`100`).
 Writing `domain Mask = Subset<K>` creates a fresh type of positions. This is useful when two index spaces of the same size need to stay distinct.
 Positions don't support `&`, so the intersection fails with `E0309`.
 
+To clear one bit, use `a.without(i)` for a position `i: K`. To clear every bit in another mask, use `a - b`. Both return a new mask in constant time.
+
 For a random mask use `gen<Mask>()`. For a row of independent masks use `gen<[n]Mask>()`. Drawing a mask works for up to 64 bits. Indexing a table by every mask is limited to 25 bits. In [Stress](/docs/guides/stress#write-a-custom-generator), use `draw` so the shrinker can simplify the masks.
 
 ## Why this design, compared with the alternatives
