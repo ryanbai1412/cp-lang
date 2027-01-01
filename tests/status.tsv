@@ -6066,8 +6066,21 @@ core-06/alt-main-is-removed.cp	check	next	pass	E0503: `@alt(main)` was removed i
 core-06/alt-program-agrees.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
 core-06/alt-program-finds-difference.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
 core-06/an-unknown-decorator-is-rejected.cp	check	next	pass	E0107: unknown decorator `@akaa` = help: did you mean `@aka`?
-core-06/block-local-generator-keeps-its-captures.cp	check	next	unbuilt	check: program:6:5: slice: a nested fn with a `yields` or `lends` result
-core-06/block-local-generator-runs-as-far-as-pulled.cp	check	next	unbuilt	check: program:7:5: slice: a nested fn with a `yields` or `lends` result
+core-06/block-local-generator-keeps-its-captures.cp	check	next	pass
+core-06/block-local-generator-keeps-its-captures.cp	run	canonical	pass
+core-06/block-local-generator-keeps-its-captures.cp	run	cpp	pass
+core-06/block-local-generator-keeps-its-captures.cp	run	engine	pass
+core-06/block-local-generator-keeps-its-captures.cp	run	interp	pass
+core-06/block-local-generator-runs-as-far-as-pulled.cp	check	next	pass
+core-06/block-local-generator-runs-as-far-as-pulled.cp	run	canonical	pass
+core-06/block-local-generator-runs-as-far-as-pulled.cp	run	cpp	pass
+core-06/block-local-generator-runs-as-far-as-pulled.cp	run	engine	pass
+core-06/block-local-generator-runs-as-far-as-pulled.cp	run	interp	pass
+core-06/block-local-generator-value-reruns.cp	check	next	pass
+core-06/block-local-generator-value-reruns.cp	run	canonical	pass
+core-06/block-local-generator-value-reruns.cp	run	cpp	pass
+core-06/block-local-generator-value-reruns.cp	run	engine	pass
+core-06/block-local-generator-value-reruns.cp	run	interp	pass
 core-06/bound-method-as-sort-key.cp	check	next	pass
 core-06/bound-method-as-sort-key.cp	run	canonical	pass
 core-06/bound-method-as-sort-key.cp	run	cpp	pass
@@ -6308,7 +6321,11 @@ core-06/generator-value-is-recipe.cp	run	canonical	pass
 core-06/generator-value-is-recipe.cp	run	cpp	pass	
 core-06/generator-value-is-recipe.cp	run	engine	pass	
 core-06/generator-value-is-recipe.cp	run	interp	pass	
-core-06/generator-with-a-match-body.cp	check	next	unbuilt	check: program:11:5: slice: a nested fn with a `yields` or `lends` result
+core-06/generator-with-a-match-body.cp	check	next	pass
+core-06/generator-with-a-match-body.cp	run	canonical	pass
+core-06/generator-with-a-match-body.cp	run	cpp	pass
+core-06/generator-with-a-match-body.cp	run	engine	pass
+core-06/generator-with-a-match-body.cp	run	interp	pass
 core-06/generic-call-arguments-run-once.cp	check	next	pass	
 core-06/generic-call-arguments-run-once.cp	run	canonical	pass	
 core-06/generic-call-arguments-run-once.cp	run	cpp	pass	

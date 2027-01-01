@@ -2,6 +2,7 @@
 use super::lambda::{LamBody, LamParam};
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
+use cpl_items::decls::Role;
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Infer<'_> {
@@ -51,6 +52,13 @@ impl Infer<'_> {
                 continue;
             }
             let (params, ret) = self.nested_sig(fd);
+            let ret = match self.generator(fd) {
+                Some(gen) => {
+                    let sets = self.recipe_sets(gen);
+                    Ty::Struct(gen, vec![ret], sets)
+                }
+                None => ret,
+            };
             let ps = written_params(&nested_params(fd));
             let jag = cpl_items::jagged(&ps);
             let written = (ps.into_iter().zip(jag))
@@ -103,8 +111,15 @@ impl Infer<'_> {
             });
         }
         let &(_, _, id) = self.b.nest.group.iter().rev().find(|g| g.0 == span.start)?;
-        let body = LamBody::Fn(fd.body()?);
         let (tys, ret) = sig.unwrap_or_else(|| self.fn_sig(fd, out));
+        let (body, ret) = match self.generator(fd) {
+            // The walk its calls give, with the sets its siblings' and its own calls read.
+            Some(gen) => {
+                let walked = self.sticky.lambdas[&id].ret.clone();
+                (generator_body(gen, ret, fd.body()?, span), walked)
+            }
+            None => (LamBody::Fn(fd.body()?), ret),
+        };
         let params = (nested_params(fd).into_iter().zip(tys))
             .map(|(p, ty)| LamParam {
                 pat: p.pattern(),
@@ -142,6 +157,11 @@ impl Infer<'_> {
             }
         }
         Some(var)
+    }
+    /// The generator-value struct a nested `-> yields T` fn's call gives (R07.6.2).
+    fn generator(&self, fd: &next::FnDecl) -> Option<StructId> {
+        let yields = fd.ret().is_some_and(|r| r.is_yields());
+        yields.then(|| self.role_structs.role_struct(Role::Recipe))?
     }
     /// The variables bound where the code being checked is.
     pub(super) fn names_set(&self) -> BTreeSet<VarRef> {
@@ -305,8 +325,8 @@ fn nested_gap(fd: &next::FnDecl) -> Option<&'static str> {
         "a decorator"
     } else if fd.generics().is_some() || fd.where_clause().is_some() {
         "type parameters"
-    } else if ret.as_ref().is_some_and(|r| r.is_yields() || r.lends()) {
-        "a `yields` or `lends` result"
+    } else if ret.as_ref().is_some_and(|r| r.lends()) {
+        "a `lends` result"
     } else if fd.uses().is_some() {
         "`uses`"
     } else if ps.iter().any(|p| p.is_mut()) {
@@ -321,4 +341,47 @@ fn nested_gap(fd: &next::FnDecl) -> Option<&'static str> {
     } else {
         return None;
     })
+}
+
+/// A nested `-> yields T` fn's body: each call is a generator value that saves its arguments
+/// and walks the body, with the enclosing fn's names, each time a `for` pulls it (R07.6.2).
+fn generator_body<'b, 'a>(
+    gen: StructId,
+    elem: Ty,
+    body: next::FnBody,
+    span: Span,
+) -> LamBody<'b, 'a> {
+    LamBody::Built(Box::new(
+        move |cx: &mut Infer<'a>, params: Vec<TExpr>, _: &Ty| {
+            let takes = (params.iter())
+                .filter_map(|p| {
+                    if let TK::Var(v) = p.kind {
+                        Some(v)
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            let region = cx.b.env.region.replace((false, elem.clone()));
+            let ret = std::mem::take(&mut cx.b.env.ret);
+            // A generator's one expression is the sequence it yields, unless it yields itself
+            // (R07.2.10), as a top-level generator's is.
+            let walk = match &body {
+                next::FnBody::Block(b) => cx.block(b, Some(Want::UNIT)),
+                next::FnBody::Expr(e) if top::yields_in(e) => {
+                    cx.tail_block(&[], Some(e), Some(Want::UNIT))
+                }
+                next::FnBody::Expr(e) => {
+                    let at = cx.at(e);
+                    cx.scoped_block(at, |cx, out| {
+                        cx.yield_all(e, at, out);
+                        None
+                    })
+                }
+            };
+            cx.b.env.region = region;
+            cx.b.env.ret = ret;
+            cx.recipe_body(gen, elem, takes, vec![TStmt::Expr(walk)], span)
+        },
+    ))
 }

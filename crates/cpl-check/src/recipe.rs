@@ -83,7 +83,7 @@ impl Infer<'_> {
     }
 
     /// A deferred walk with the values saved at its creation.
-    fn recipe_body(
+    pub(super) fn recipe_body(
         &mut self,
         gen: StructId,
         elem: Ty,
@@ -110,9 +110,7 @@ impl Infer<'_> {
             ty: self.lambda_ty(id),
             span,
         };
-        let sets: Vec<SetTy> = (0..self.items.s(gen).n_sets)
-            .map(|_| self.new_set())
-            .collect();
+        let sets = self.recipe_sets(gen);
         let field = Subst {
             tys: std::slice::from_ref(&elem),
             sets: &sets,
@@ -126,6 +124,13 @@ impl Infer<'_> {
             ty,
             span,
         }
+    }
+
+    /// A generator value's fresh lend sets.
+    pub(super) fn recipe_sets(&mut self, gen: StructId) -> Vec<SetTy> {
+        (0..self.items.s(gen).n_sets)
+            .map(|_| self.new_set())
+            .collect()
     }
 
     /// A free extension with a sequence receiver keeps normal function
