@@ -278,33 +278,33 @@ impl Folds<_..=_> for Comm<Int>:
 impl Folds<_..=_> for type_of(gcd):
     type Acc = Int
     fn into_acc(self, var x) -> Int = Int(x)
-    fn acc_monoid(self) -> Monoid<Int> = Monoid<Int>.of(gcd)
+    fn acc_monoid(self) -> Monoid<Int> = self.monoid()
 
 impl Folds<_..=_> for type_of(+):
     type Acc = Int
     fn into_acc(self, var x) -> Int = Int(x)
-    fn acc_monoid(self) -> Monoid<Int> = Monoid<Int>.of(+)
+    fn acc_monoid(self) -> Monoid<Int> = self.monoid()
     fn folds_sum(self) -> Bool = true
 
 impl Folds<_..=_> for type_of(*):
     type Acc = Int
     fn into_acc(self, var x) -> Int = Int(x)
-    fn acc_monoid(self) -> Monoid<Int> = Monoid<Int>.of(*)
+    fn acc_monoid(self) -> Monoid<Int> = self.monoid()
 
 impl Folds<_..=_> for type_of(^):
     type Acc = Int
     fn into_acc(self, var x) -> Int = Int(x)
-    fn acc_monoid(self) -> Monoid<Int> = Monoid<Int>.of(^)
+    fn acc_monoid(self) -> Monoid<Int> = self.monoid()
 
 impl Folds<_..=_> for type_of(|):
     type Acc = Int
     fn into_acc(self, var x) -> Int = Int(x)
-    fn acc_monoid(self) -> Monoid<Int> = Monoid<Int>.of(|)
+    fn acc_monoid(self) -> Monoid<Int> = self.monoid()
 
 impl Folds<_..=_> for type_of(&):
     type Acc = Int
     fn into_acc(self, var x) -> Int = Int(x)
-    fn acc_monoid(self) -> Monoid<Int> = Monoid<Int>.of(&)
+    fn acc_monoid(self) -> Monoid<Int> = self.monoid()
 
 /// `f` of `a` and `b` when both are present, else whichever is (R02.4.6).
 fn present<T: Clone>(a: ?T, b: ?T, f: (T, T) -> T) -> ?T:

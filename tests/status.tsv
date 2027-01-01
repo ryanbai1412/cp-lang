@@ -19926,8 +19926,21 @@ std-segtree/assign-add-overwrites-then-adds.cp	run	canonical	pass
 std-segtree/assign-add-overwrites-then-adds.cp	run	cpp	pass	
 std-segtree/assign-add-overwrites-then-adds.cp	run	engine	pass	
 std-segtree/assign-add-overwrites-then-adds.cp	run	interp	pass	
-std-segtree/closure-folds-optional-monoid-folds-plain.cp	check	next	wrong-reject	check: program:6:11: E0606: `a function` does not implement `Folds`
-std-segtree/closure-op-picks-index.cp	check	next	wrong-reject	check: program:5:10: E0606: `a function` does not implement `Folds`
+std-segtree/closure-and-operator-identities.cp	check	next	pass
+std-segtree/closure-and-operator-identities.cp	run	canonical	pass
+std-segtree/closure-and-operator-identities.cp	run	cpp	pass
+std-segtree/closure-and-operator-identities.cp	run	engine	pass
+std-segtree/closure-and-operator-identities.cp	run	interp	pass
+std-segtree/closure-folds-optional-monoid-folds-plain.cp	check	next	pass
+std-segtree/closure-folds-optional-monoid-folds-plain.cp	run	canonical	pass
+std-segtree/closure-folds-optional-monoid-folds-plain.cp	run	cpp	pass
+std-segtree/closure-folds-optional-monoid-folds-plain.cp	run	engine	pass
+std-segtree/closure-folds-optional-monoid-folds-plain.cp	run	interp	pass
+std-segtree/closure-op-picks-index.cp	check	next	pass
+std-segtree/closure-op-picks-index.cp	run	canonical	pass
+std-segtree/closure-op-picks-index.cp	run	cpp	pass
+std-segtree/closure-op-picks-index.cp	run	engine	pass
+std-segtree/closure-op-picks-index.cp	run	interp	pass
 std-segtree/closure-param-reads-all.cp	check	next	pass	
 std-segtree/closure-param-reads-all.cp	run	canonical	pass	
 std-segtree/closure-param-reads-all.cp	run	cpp	pass	

@@ -52,7 +52,10 @@ impl Infer<'_> {
             // that impl as a lambda is (R08.1.9).
             Some(Ty::Var(v)) => {
                 !self.obliged(v)
-                    || (self.bounds_on(v).iter().any(|tr| self.has_impl(&item, *tr))
+                    || (self
+                        .bounds_on(v)
+                        .iter()
+                        .any(|tr| self.impls().has_impl(&item, *tr))
                         || self.op_bound_fn(v, &item).is_some()
                         || self.fn_impl(v, 2).is_none())
             }
@@ -108,16 +111,6 @@ impl Infer<'_> {
         (self.impls().impls_fitting(tr, t))
             .any(|im| !im.blanket() && self.impls().fits_impl(im, t).is_some())
     }
-    /// Whether an impl of `tr` for every type reaches `item` through bounds its own impls meet:
-    /// `impl<T, M: FromOp<T>> Folds<T> for M` gives `max` its `Folds`.
-    fn blanket_reaches(&self, item: &Ty, tr: TraitId) -> bool {
-        (self.impls().impls_fitting(tr, item)).any(|im| {
-            im.blanket()
-                && (im.bounds.iter())
-                    .filter(|(k, _)| im.for_ == Ty::Param(*k))
-                    .all(|(_, b)| self.has_impl(item, b.tr))
-        })
-    }
     /// The traits open type `v` is bound by so far.
     fn bounds_on(&self, v: usize) -> Vec<TraitId> {
         (self.b.close.obligations.iter())
@@ -129,7 +122,7 @@ impl Infer<'_> {
     /// whose bounds on its operand `item` meets.
     fn op_bound_fn(&self, v: usize, item: &Ty) -> Option<FnId> {
         let missing: Vec<TraitId> = (self.bounds_on(v).into_iter())
-            .filter(|tr| !self.has_impl(item, *tr) && !self.blanket_reaches(item, *tr))
+            .filter(|tr| !self.impls().has_impl(item, *tr))
             .collect();
         // The `@from_op` fns of the structs with an impl of a missing bound, in declaration order.
         let mut by = Vec::new();
@@ -160,7 +153,7 @@ impl Infer<'_> {
         let (Ty::Var(v), Ty::Clo(c)) = (self.shallow(want), self.shallow(&e.ty)) else {
             return;
         };
-        if (self.bounds_on(v).iter()).any(|tr| self.has_impl(&e.ty, *tr)) {
+        if (self.bounds_on(v).iter()).any(|tr| self.impls().has_impl(&e.ty, *tr)) {
             return;
         }
         let arity = self.clo_sig(&c).0.len();

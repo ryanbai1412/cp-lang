@@ -2,7 +2,19 @@
 //!
 //! start: `SegTree`, `MergeSortTree`, `WaveletMatrix`, `SegTree2D`
 //! example: `SegTree(+, [1, 2, 3]).all == 6`
-use std.algebra.{Action, Acts, Folds, FromOp, Monoid, RangeApply, RangeFold, add, affine, assign}
+use std.algebra.{
+    Action,
+    Acts,
+    Folds,
+    FromOp,
+    Monoid,
+    Op,
+    RangeApply,
+    RangeFold,
+    add,
+    affine,
+    assign,
+}
 use std.bag.{SortedBag}
 use std.math.{gcd, bit, popcount, bit_ceil, bit_width, ctz}
 use std.range.{Len, ends, first_true}
@@ -47,6 +59,23 @@ impl Positions for Int:
     fn at(k: Int) -> Int = k
     fn cut(k: Int) -> Cut<Int> = Cut(k)
 
+// Dense trees also accept a closure without an identity. Keep this separate
+// from Folds so that sequence fold still requires an identity (R07.9.2).
+trait TreeFold<T>:
+    type Cell
+    fn tree_monoid(self) -> Monoid<Self.Cell>
+    fn cell(self, var x: T) -> Self.Cell
+
+impl<T, M: Folds<T>> TreeFold<T> for M:
+    type Cell = M.Acc
+    fn tree_monoid(self) -> Monoid<M.Acc> = self.acc_monoid()
+    fn cell(self, var x: T) -> M.Acc = self.into_acc(x)
+
+impl<T: Clone> TreeFold<T> for (T, T) -> T:
+    type Cell = ?T
+    fn tree_monoid(self) -> lends Monoid<?T> = self.folds()
+    fn cell(self, var x: T) -> ?T = self.lift(x)
+
 /// Point update and range fold. The operation is a bare operator (`+`, `*`, `^`, `&`, `|`,
 /// `min`, `max`, `gcd`) or your own `Monoid(id, op)`: `SegTree<V, Int>(max, a)`,
 /// `SegTree<V, Int>(+)`, `SegTree<V, Run>(Monoid(Run.empty, Run.join), a)`.
@@ -80,7 +109,8 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// A tree over `D` folding with `op`: built from `a`, filled with `fill`, or holding the identity
     /// everywhere when neither is given. `op` is a bare operator (`+`, `*`, `^`, `&`, `|`, `min`,
     /// `max`, `gcd`) or a `Monoid(id, op)`.
-    /// For an op with no identity, build over `op.opt()` and `Some` cells. Sums of range values use `Int`.
+    /// A closure without an identity gives optional folds, `None` on an empty range.
+    /// Sums of range values use `Int`.
     /// `act:` adds range tags, and `over: lo..hi` covers a huge `Int` range: each is its own form below.
     ///
     /// cost: \(O(\lvert D \rvert)\)
@@ -90,20 +120,24 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// example: `SegTree(+, [1, 2, 3]).all == 6`
     /// example: `SegTree<0..4, Int>(max, fill: 5).fold(1..3) == 5`
     /// example: `SegTree<0..4, Int>(+).all == 0`
-    pub fn new<M: Folds<T>>(
+    /// example: `SegTree((x: Int, y: Int) => x + y, [2, 3]).all == Some(5)`
+    pub fn new<M: TreeFold<T>>(
         op: M,
         a: ?[D]T = None,
         fill: ?T = None,
-    ) -> SegTree<D, M.Acc, F> where M.Acc: Clone:
-        let m = op.acc_monoid()
+    ) -> SegTree<D, M.Cell, F> where M.Cell: Clone:
+        let m = op.tree_monoid()
         let size = bit_ceil(D.count())
         var t = List.filled(2 * size, m.id)
         if let init = a:
             assert fill == None, "pass either `a` or `fill`, not both"
-            for i in 0..D.count(): t[size + i] = op.into_acc(init[D.at(i)].clone())
+            for i in 0..D.count(): t[size + i] = op.cell(init[D.at(i)].clone())
         elif let v = fill:
-            for i in 0..D.count(): t[size + i] = op.into_acc(v.clone())
-        for p in (1..size).rev: t[p] = m.op(t[2 * p], t[2 * p + 1])
+            for i in 0..D.count(): t[size + i] = op.cell(v.clone())
+        var p = size
+        while p > 1:
+            p -= 1
+            t[p] = m.op(t[2 * p], t[2 * p + 1])
         SegTree(m, t, [], [], size, 0, None, None)
 
     /// A tree folding with `op` that also takes range tags `act:` (`apply`, `apply_all`). When the
@@ -311,7 +345,10 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
             for i in 0..D.count(): t[size + i] = init[D.at(i)].clone()
         elif let v = fill:
             for i in 0..D.count(): t[size + i] = v.clone()
-        for p in (1..size).rev: t[p] = m.op(t[2 * p], t[2 * p + 1])
+        var p = size
+        while p > 1:
+            p -= 1
+            t[p] = m.op(t[2 * p], t[2 * p + 1])
         SegTree(
             m,
             t,
@@ -355,10 +392,12 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     fn open(mut self, l: Int, h: Int):
         let (tl, th) = (ctz(l), ctz(h))
         var w = size
-        for i in (1..=log).rev:
+        var i = log
+        while i > 0:
             w /= 2
             if i > tl: self.push_at(l >> i, w)
             if i > th: self.push_at((h - 1) >> i, w)
+            i -= 1
 
     // Rejoin dense node `p`, one of the nodes with `w` leaves, from its children.
     fn pull_at(mut self, p: Int, w: Int):
@@ -726,9 +765,11 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
             let p = size + i.ord
             if act != None:
                 var w = size
-                for k in (1..=log).rev:
+                var k = log
+                while k > 0:
                     w /= 2
                     self.push_at(p >> k, w)
+                    k -= 1
             return p
         let x = self.slot(i.ord)
         var (p, nl, nr) = (1, 0, size)
