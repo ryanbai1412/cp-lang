@@ -308,7 +308,7 @@ impl Snapshot {
         let mut edits = BTreeMap::new();
         for id in roots {
             if let Some(file) = self.file(id) {
-                let diagnostics = file.diagnostics(Depth::Full)?;
+                let diagnostics = file.lint()?;
                 let (text, count) = cpl_diag::splice_fixes(file.text(), &diagnostics);
                 if count != 0 && text != **file.text() {
                     edits.insert(id.clone(), (Arc::<str>::from(text), count));
@@ -522,6 +522,53 @@ impl<'a> FileApi<'a> {
         let found = (self.snapshot.ask(|db| host::tree(db, self.id))?)
             .map_or_else(Vec::new, |r| cpl_ide::outline(&r));
         Ok(self.per.outline.get_or_init(|| found))
+    }
+
+    /// Full diagnostics plus lint findings for a well-typed file.
+    pub fn lint(&self) -> Answer<Vec<Diagnostic>> {
+        let mut diagnostics = self.diagnostics(Depth::Full)?;
+        if diagnostics
+            .iter()
+            .any(|d| d.severity == cpl_diag::Severity::Error)
+        {
+            return Ok(diagnostics);
+        }
+        if let Some(root) = self.snapshot.ask(|db| host::tree(db, self.id))? {
+            let tree = cpl_ide::Tree::new(root);
+            let names = self.names()?;
+            for span in cpl_ide::shadows(names) {
+                diagnostics.push(
+                    Diagnostic::warning(
+                        cpl_diag::lint::SHADOWS_TOP_LEVEL,
+                        span,
+                        "this binding hides a top-level let",
+                    )
+                    .with_help("choose a different local name"),
+                );
+            }
+            for (span, fixable) in cpl_ide::unchanged_vars(&tree, names) {
+                let mut warning = Diagnostic::warning(
+                    cpl_diag::lint::VAR_NEVER_REASSIGNED,
+                    span,
+                    "this variable never changes",
+                )
+                .with_help("use let for an immutable binding");
+                if fixable {
+                    warning.fix("use let", span, "let");
+                }
+                diagnostics.push(warning);
+            }
+            for (name, delete) in cpl_ide::repeated_labels(&tree, self.text) {
+                let warning = Diagnostic::warning(
+                    cpl_diag::lint::REDUNDANT_ARG_NAME,
+                    name,
+                    "the label already names this value",
+                )
+                .with_fix("use shorthand", delete, "");
+                diagnostics.push(warning);
+            }
+        }
+        Ok(self.snapshot.sorted(diagnostics))
     }
 
     /// The file's indented blocks, multi-line brackets and comment runs, by the lines of

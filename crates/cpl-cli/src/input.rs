@@ -43,7 +43,7 @@ pub fn read(args: &mut Args, stdin: &mut dyn Read) -> (Workspace, crate::cache::
     }
     let mut ws = Workspace::disk();
     let cache = match args.command {
-        Command::Check | Command::Fix | Command::Build | Command::Run => {
+        Command::Check | Command::Lint | Command::Fix | Command::Build | Command::Run => {
             crate::cache::Cache::load(&ws)
         }
         Command::Fmt | Command::Doc | Command::Help | Command::Version => {

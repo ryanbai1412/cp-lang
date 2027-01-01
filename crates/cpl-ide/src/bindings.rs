@@ -1,0 +1,103 @@
+//! Binding facts for lints, keyed by resolved declaration so shadowing and
+//! writes in another item agree with navigation.
+use cpl_diag::Span;
+use cpl_driver::host::{Binding, DeclKey, Index};
+use cpl_syntax::ast::{self, AstNode};
+use cpl_syntax::{NodeKind, TokenKind};
+use std::collections::BTreeSet;
+
+pub fn shadows(index: &Index) -> Vec<Span> {
+    let globals: BTreeSet<_> = index
+        .names
+        .iter()
+        .filter_map(|entry| {
+            if let (true, Some(Binding::Let), Some(DeclKey::TopValue { name, .. })) =
+                (entry.declares, entry.binding, entry.decl.as_ref())
+            {
+                Some(name)
+            } else {
+                None
+            }
+        })
+        .collect();
+    index
+        .names
+        .iter()
+        .filter_map(|entry| {
+            let DeclKey::Local { name, .. } = entry.decl.as_ref()? else {
+                return None;
+            };
+            (entry.declares && entry.binding.is_some() && globals.contains(name))
+                .then_some(entry.at)
+        })
+        .collect()
+}
+
+/// A simple initialized var with no write. Until the index carries receiver
+/// modes, a field access may be a mutating method, including a bare getter.
+pub fn unchanged_vars(tree: &crate::Tree, index: &Index) -> Vec<(Span, bool)> {
+    let mut candidates = Vec::new();
+    let mut changed = BTreeSet::new();
+    let lookup = |span: Span| {
+        let i = index.names.partition_point(|n| n.at.start < span.start);
+        index.names[i..]
+            .iter()
+            .take_while(|n| n.at.start == span.start)
+            .find(|n| n.at == span && n.binding == Some(Binding::Var))
+    };
+    for node in tree.0.descendants() {
+        if let Some(stmt) = ast::LetStmt::cast(node.clone()) {
+            if !stmt.is_var() || stmt.value().is_none() {
+                continue;
+            }
+            let mut pats = stmt.patterns();
+            let (Some(ast::Pattern::Path(p)), None) = (pats.next(), pats.next()) else {
+                continue;
+            };
+            let Some(decl) = p.binding().and_then(|t| lookup(t.span())) else {
+                continue;
+            };
+            let Some(keyword) = node.tokens().find(|t| t.kind() == TokenKind::Var) else {
+                continue;
+            };
+            if let Some(key) = &decl.decl {
+                // Inferred var types may read through a coercion, unlike let.
+                let fixable =
+                    stmt.ty().is_some() || matches!(stmt.value(), Some(ast::Expr::Literal(_)));
+                candidates.push((key, (keyword.span(), fixable)));
+            }
+        }
+        let Some(name) = ast::NameRef::cast(node.clone()).and_then(|n| n.ident()) else {
+            continue;
+        };
+        let Some(entry) = lookup(name.span()) else {
+            continue;
+        };
+        if entry.written || may_write(&node) {
+            changed.extend(entry.decl.as_ref());
+        }
+    }
+    candidates
+        .into_iter()
+        .filter_map(|(key, at)| (!changed.contains(key)).then_some(at))
+        .collect()
+}
+
+fn may_write(node: &cpl_syntax::SyntaxNode) -> bool {
+    for parent in node.ancestors().skip(1) {
+        match parent.kind() {
+            NodeKind::MutExpr | NodeKind::FieldExpr | NodeKind::KeepExpr | NodeKind::FillExpr => {
+                return true
+            }
+            NodeKind::Arg => return ast::Arg::cast(parent).is_some_and(|a| a.is_mut()),
+            NodeKind::ParenExpr | NodeKind::UnwrapExpr | NodeKind::IndexExpr => continue,
+            NodeKind::AssignStmt => {
+                return ast::AssignStmt::cast(parent)
+                    .and_then(|a| a.target())
+                    .is_some_and(|target| target.syntax().span().contains(node.span()))
+            }
+            _ => return false,
+        }
+    }
+    false
+}

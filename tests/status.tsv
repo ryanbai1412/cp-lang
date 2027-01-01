@@ -10876,19 +10876,19 @@ lints/pedantic/unproven-list-index.cp	check	next	unbuilt	a lint
 lints/position-step-by-hand.cp	check	next	unbuilt	a lint
 lints/pow-method.cp	check	next	pass	E0203: `pow` is what `**` calls: write the operator = help: write `x ** 10`
 lints/push-loop.cp	check	next	unbuilt	a lint
-lints/redundant-arg-name.cp	check	next	unbuilt	a lint
+lints/redundant-arg-name.cp	check	next	pass
 lints/redundant-prelude-import.cp	check	next	unbuilt	a lint
 lints/removed-bound-query.cp	check	next	pass	E0203: `SortedBag<Int>` has no member `count_range` = help: its methods are `count`, `count_of`, `drain_range`, `max_count`, `min_count`, `range`, `absorb`, `ad
 lints/repeated-literal.cp	check	next	unbuilt	a lint
 lints/search-loop.cp	check	next	unbuilt	a lint
-lints/shadows-top-level.cp	check	next	unbuilt	a lint
+lints/shadows-top-level.cp	check	next	pass
 lints/std-declares-idiom-lints.cp	check	next	unbuilt	a lint
 lints/symmetric-write.cp	check	next	unbuilt	a lint
 lints/tree-order.cp	check	next	unbuilt	a lint
 lints/uncalled-method-reads-as-field.cp	check	next	unbuilt	a lint
 lints/unknown-lint.cp	check	next	unbuilt	a lint
 lints/unread-field.cp	check	next	unbuilt	a lint
-lints/var-never-reassigned.cp	check	next	unbuilt	a lint
+lints/var-never-reassigned.cp	check	next	pass
 lints/view-walked-in-lambda.cp	check	next	unbuilt	a lint
 lints/view-walked-in-loop.cp	check	next	unbuilt	a lint
 matrix/generic/segtree--explicit_ctor.cp	check	next	pass	
@@ -23092,13 +23092,13 @@ tools-cli/exit-3-trap.cp	run	engine	pass
 tools-cli/exit-3-trap.cp	run	interp	pass	
 tools-fmt-lint/fmt-check-formatted.cp	check	next	pass	
 tools-fmt-lint/fmt-check-reformats.cp	check	next	pass	
-tools-fmt-lint/lint-allow-in-code.cp	check	next	unbuilt	`cpl lint`: Unbuilt facade query, row 7 of migration.md's stage 5 table
+tools-fmt-lint/lint-allow-in-code.cp	check	next	unbuilt	error[E0501]: a `with` block
 tools-fmt-lint/lint-never-blocks-run.cp	check	next	pass	
 tools-fmt-lint/lint-never-blocks-run.cp	run	canonical	pass	
 tools-fmt-lint/lint-never-blocks-run.cp	run	cpp	pass	
 tools-fmt-lint/lint-never-blocks-run.cp	run	engine	pass	
 tools-fmt-lint/lint-never-blocks-run.cp	run	interp	pass	
-tools-fmt-lint/lint-reports-code.cp	check	next	unbuilt	`cpl lint`: Unbuilt facade query, row 7 of migration.md's stage 5 table
+tools-fmt-lint/lint-reports-code.cp	check	next	pass
 tools-judge/avx2-judge-targets-avx2-after-the-includes.cp	check	next	pass
 tools-judge/avx2-judge-targets-popcnt-for-popcount.cp	check	next	pass
 tools-judge/avx2-max-plus-row-agrees-with-the-loop.cp	check	next	pass	

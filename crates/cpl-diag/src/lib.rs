@@ -163,6 +163,14 @@ fn permute(mut order: Vec<u32>, swap: &mut dyn FnMut(usize, usize)) {
     }
 }
 
+pub mod lint {
+    use super::Code;
+    pub const VAR_NEVER_REASSIGNED: Code = Code("L0201");
+    pub const SHADOWS_TOP_LEVEL: Code = Code("L0203");
+    pub const REDUNDANT_ARG_NAME: Code = Code("L0209");
+    pub const BUILT: &[Code] = &[VAR_NEVER_REASSIGNED, SHADOWS_TOP_LEVEL, REDUNDANT_ARG_NAME];
+}
+
 pub mod codes {
     use super::Code;
 

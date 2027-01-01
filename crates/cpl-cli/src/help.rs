@@ -23,6 +23,13 @@ pub(crate) const COMMANDS: &[Info] = &[
                has an error or cannot be read.",
     },
     Info {
+        name: "lint",
+        usage: "cpl lint [--json] FILE...",
+        summary: "check files and suggest improvements",
+        json: Some("--json"),
+        help: "Reports unchanged variables, shadowed top-level bindings and repeated labels. Warnings leave the exit status at zero.",
+    },
+    Info {
         name: "fix",
         usage: "cpl fix [--json] FILE...",
         summary: "apply suggested fixes and report remaining errors",

@@ -31,7 +31,11 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
                     writes.push((path.clone(), file.text().to_string()));
                     panel.push_str(&format!("{path}: applied {count} fixes\n"));
                 }
-                let diags = crate::now(file.diagnostics(Depth::Full));
+                let diags = crate::now(if args.command == crate::Command::Lint {
+                    file.lint()
+                } else {
+                    file.diagnostics(Depth::Full)
+                });
                 panel.push_str(&render_diagnostics(&diags, path, file.text()));
                 let ok = !diags.iter().any(|d| d.severity == Severity::Error);
                 (ok, diagnostics_json(&diags, file.text()), Value::Null)

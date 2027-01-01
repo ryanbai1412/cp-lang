@@ -2592,3 +2592,25 @@ fn a_judge_build_is_not_the_checked_build_and_prints_the_same_bytes_each_time() 
         "no judge is called `nowhere`"
     );
 }
+
+#[test]
+fn lint_uses_the_binding_written_even_across_items() {
+    let mut ws = workspace();
+    let src = "let n = 1\nvar outer = 0\nfn f() -> Int:\n    var n = 10\n    outer += n\n    n\nvar xs = [1]\nxs.push(2)\nprint(f(), outer, xs)\n";
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let ds = snapshot.file(&file).unwrap().lint().unwrap();
+    let codes: Vec<_> = ds.iter().map(|d| d.code.0).collect();
+    assert_eq!(codes, ["L0201", "L0203"], "{ds:?}");
+    assert_eq!(ds[0].span.start as usize, src.find("var n").unwrap());
+}
+
+#[test]
+fn explicit_mut_arguments_and_projected_writes_need_var() {
+    let mut ws = workspace();
+    let src =
+        "fn inc(mut a: Int): a += 1\nvar i = 1\ninc(mut i)\nvar a = [1]\na[0] = i\nprint(a)\n";
+    let file = set(&mut ws, src);
+    let ds = ws.snapshot().file(&file).unwrap().lint().unwrap();
+    assert!(ds.is_empty(), "{ds:?}");
+}

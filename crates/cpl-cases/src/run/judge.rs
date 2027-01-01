@@ -34,6 +34,7 @@ pub fn ask(tool: Option<&str>) -> Result<Ask<'_>, String> {
         // Every form runs as `run`'s do, then the engine again within N steps (`held_to`).
         ["run", "--steps", n] if n.parse::<u64>().is_ok() => Ok(Ask::Run),
         ["check"] => Ok(Ask::Check),
+        ["lint"] => Ok(Ask::Cli("lint")),
         ["check", flag] if flag.starts_with("--") => Ok(Ask::Cli(args)),
         ["fix"] | ["fmt", "--check"] | ["build", "-o", "-"] | ["build", "--json"] => {
             Ok(Ask::Cli(args))
@@ -228,6 +229,14 @@ pub(super) fn request(text: &str) -> Result<(Expect, Ask<'_>, Option<&str>), Sai
         let d = "exit 1 names no error: say which with a `// has:`";
         return Err(check("bad-header", d.into()));
     }
+    if let Expect::Diag { code, .. } = &expect {
+        if is_lint(code) && matches!(tool, None | Some("lint")) {
+            if !cpl_diag::lint::BUILT.iter().any(|built| built.0 == code) {
+                return Err(check("refused", "a lint".into()));
+            }
+            return Ok((expect, Ask::Cli("lint"), tool));
+        }
+    }
     if matches!(ask, Ask::Cli(..)) {
         if !matches!(expect, Expect::Ok | Expect::Exit(0..=2)) {
             return Err(check(
@@ -240,9 +249,6 @@ pub(super) fn request(text: &str) -> Result<(Expect, Ask<'_>, Option<&str>), Sai
             "refused",
             format!("exit {n}: the command line's own status"),
         ));
-    }
-    if matches!(&expect, Expect::Diag { code, .. } if is_lint(code)) {
-        return Err(check("refused", "a lint".into()));
     }
     Ok((expect, ask, tool))
 }
@@ -322,8 +328,7 @@ pub fn text_checks(
     })
 }
 
-/// A lint's expectation: an `L` code or a named lint such as `prefix_totals_list`, which no
-/// cpl-dev query reports yet.
+/// A lint's expectation: an `L` code or a named lint such as `prefix_totals_list`.
 pub fn is_lint(code: &str) -> bool {
     code.starts_with('L') || code.starts_with(|c: char| c.is_ascii_lowercase())
 }
@@ -476,6 +481,42 @@ fn check_rewrites(path: &Path, text: &str) -> Said {
     check("pass", String::new())
 }
 
+fn lint_result(
+    path: &Path,
+    input: &[u8],
+    limit: Duration,
+    code: &str,
+    module: &str,
+    line: usize,
+) -> (Vec<Said>, String, String) {
+    let mut cmd = std::process::Command::new(&cfg().bin);
+    cmd.args(["--cli", "lint", "--json"]).arg(path);
+    let raw = run_within(cmd, input, limit);
+    let report = cpl_json::parse(&raw.stdout).ok();
+    let file = report
+        .as_ref()
+        .and_then(|r| r.get("files")?.as_array()?.first());
+    let diagnostics = file.and_then(|f| f.get("diagnostics")?.as_array());
+    let matches = |d: &cpl_json::Value| {
+        module == "program"
+            && d.get("code").and_then(|v| v.as_str()) == Some(code)
+            && d.get("severity").and_then(|v| v.as_str()) == Some("warning")
+            && d.get("start").and_then(|v| v.get("line")?.as_usize()) == Some(line)
+    };
+    let first = |s: &str| s.lines().next().unwrap_or("").to_string();
+    let row = match (raw.status, diagnostics) {
+        (None, _) => check("timeout", "lint timed out".into()),
+        (Some(0), Some(ds)) if ds.iter().any(matches) => check("pass", String::new()),
+        (Some(0), Some(_)) => check(
+            "wrong-accept",
+            format!("wanted {code} on {}", at(module, line)),
+        ),
+        (Some(1), _) => check("wrong-reject", first(&raw.stdout)),
+        _ => check("crash", first(&raw.stderr)),
+    };
+    (vec![row], raw.stdout.clone(), raw.stdout)
+}
+
 /// A case's rows, what its deciding run printed, and that run's stdout. Every form runs, so a
 /// case says how each one fared, not only the first that failed.
 pub fn judged(
@@ -495,6 +536,9 @@ pub fn judged(
         {
             let row = check("refused", "diagnostics offer no rewrite".into());
             return (vec![row], String::new(), String::new());
+        }
+        if let Expect::Diag { code, module, line } = &expect {
+            return lint_result(path, &input, limit, code, module, *line);
         }
         let mut cmd = std::process::Command::new(&cfg().bin);
         cmd.arg("--cli")

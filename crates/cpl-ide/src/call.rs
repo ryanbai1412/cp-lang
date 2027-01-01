@@ -324,6 +324,40 @@ fn token(e: SyntaxElement) -> Option<cpl_syntax::SyntaxToken> {
     Some(t)
 }
 
+/// Explicit name arguments and record fields whose value is the label itself.
+/// The second span is safe to delete for shorthand, leaving the colon intact.
+pub fn repeated_labels(tree: &crate::Tree, text: &str) -> Vec<(Span, Span)> {
+    tree.0
+        .descendants()
+        .filter_map(|node| {
+            let (label, value) = if let Some(arg) = ast::Arg::cast(node.clone()) {
+                if arg.is_mut() {
+                    return None;
+                }
+                (arg.label()?, arg.value()?)
+            } else {
+                let field = ast::RecordField::cast(node)?;
+                (field.name()?, field.value()?)
+            };
+            let ast::Expr::Name(name) = value else {
+                return None;
+            };
+            let ident = name.ident()?;
+            if ident.text() != label.text() {
+                return None;
+            }
+            let gap = text.get(label.span().end as usize..ident.span().start as usize)?;
+            // Only offer a deletion across whitespace, never a comment.
+            let colon = gap.find(':')?;
+            if gap.trim() != ":" {
+                return None;
+            }
+            let start = label.span().end + colon as u32 + 1;
+            Some((ident.span(), Span::new(start, ident.span().end)))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

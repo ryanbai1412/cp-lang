@@ -2,6 +2,7 @@
 //! 2): what the syntax says at a cursor, outline and folds, completion, signature help and
 //! highlighting. The driver answers queries; this reads them for an editor. Tools reach it only
 //! through `cpl-api`.
+mod bindings;
 mod call;
 mod card;
 mod complete;
@@ -11,7 +12,8 @@ mod outline;
 pub mod plain;
 mod signature;
 
-pub use call::{call_at, call_signature, CallAt, CallHead, ParamAt};
+pub use bindings::{shadows, unchanged_vars};
+pub use call::{call_at, call_signature, repeated_labels, CallAt, CallHead, ParamAt};
 pub use card::{
     card, shown_card, Card, CardField, CardFields, CardMembers, CardMethod, CardParam, Fact,
     Related,

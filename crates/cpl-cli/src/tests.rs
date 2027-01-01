@@ -73,7 +73,10 @@ fn help_lists_every_command_with_the_spec_keys_rcli_2() {
         .iter()
         .map(|c| c.get("name").unwrap().as_str().unwrap())
         .collect();
-    assert_eq!(names, ["check", "fix", "run", "build", "fmt", "doc", "lsp"]);
+    assert_eq!(
+        names,
+        ["check", "lint", "fix", "run", "build", "fmt", "doc", "lsp"]
+    );
     for c in cs {
         assert_eq!(keys(c), ["help", "json", "name", "summary", "usage"]);
         let name = c.get("name").unwrap().as_str().unwrap();
@@ -888,4 +891,25 @@ fn fix_rejects_a_rewrite_that_introduces_a_new_error() {
     assert_eq!(files[0].at(&["applied"]).as_usize(), Some(0));
     let diagnostics = files[0].at(&["diagnostics"]).as_array().unwrap();
     assert_eq!(diagnostics[0].at(&["code"]).as_str(), Some("E0606"));
+}
+
+#[test]
+fn repeated_labels_warn_and_fix_only_explicit_matching_names() {
+    let d = dir("labels");
+    let src = "fn f(a: Int, b: Int) -> Int = a + b\nlet a = 3\nlet b = 4\nlet r = (a: a, b: a)\nprint(f(a:, b: b), r.a)\n";
+    let path = file(&d, "labels.cp", src.as_bytes());
+    let lint = cpl(&["lint", "--json", &path], "");
+    assert_eq!(lint.exit(), Exit::Ok, "{:?}", lint.json());
+    let ds = list(&list(lint.json(), "files")[0], "diagnostics");
+    assert_eq!(ds.len(), 2);
+    for diag in ds {
+        assert_eq!(text(diag, "code"), "L0209");
+        assert_eq!(text(diag, "severity"), "warning");
+    }
+    let fix = cpl(&["fix", &path], "");
+    assert_eq!(fix.exit(), Exit::Ok);
+    assert_eq!(
+        fix.writes()[0].1,
+        src.replace("a: a,", "a:,").replace("b: b)", "b:)")
+    );
 }
