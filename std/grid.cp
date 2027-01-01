@@ -336,8 +336,8 @@ pub fn transposed<R, C, T>(self: [R, C]T) -> lends [C, R]T = [C, R] (c, r) => se
 /// order: by `R`
 /// traps: never
 /// example: `domain R = 0..2; domain C = 0..3; let g: [R, C]Int = 1; g.rows.len == 2`
-@get
-pub fn rows<R, C, T>(self: [R, C]T) -> lends GridRows<R, C, T> = GridRows(self)
+@role(row_views)
+@get pub fn rows<R, C, T>(self: [R, C]T) -> lends GridRows<R, C, T> = GridRows(self)
 
 /// \(O(1)\). Every column of `g` as a view keyed by `C`: `g.cols[c]` is `g[.., c]` (R04b.1.12).
 ///
@@ -346,6 +346,7 @@ pub fn rows<R, C, T>(self: [R, C]T) -> lends GridRows<R, C, T> = GridRows(self)
 /// order: by `C`
 /// traps: never
 /// example: `domain R = 0..2; domain C = 0..3; let g: [R, C]Int = 1; g.cols.len == 3`
+@role(column_views)
 @get pub fn cols<R, C, T>(self: [R, C]T) -> lends GridCols<R, C, T> = GridCols(self)
 
 /// A view of the rows of `g`. Each row borrows the grid. Sorting `g.rows`

@@ -191,6 +191,14 @@ impl Infer<'_> {
                 self.b.close.assumed.push((i, r.clone()));
             }
         }
+        let keys = self.b.env.distinct_keys.len();
+        if let TK::Cmp(CmpOp::Ne, a, b) = &c.kind {
+            if let (TK::Var(x), TK::Var(y)) = (&a.kind, &b.kind) {
+                if self.row(*x).fixed && self.row(*y).fixed {
+                    self.b.env.distinct_keys.push((*x, *y));
+                }
+            }
+        }
         // A bound test that failed to check is the error: the branch it narrows is downstream of it.
         let b2 = match narrows && self.is_error(&c.ty) {
             true => Self::error_said(c.span, self.error_of(&c.ty, c.span)),
@@ -199,6 +207,7 @@ impl Infer<'_> {
         if narrows {
             self.solve();
         }
+        self.b.env.distinct_keys.truncate(keys);
         self.b.close.assumed.truncate(n);
         self.close_scope(Span::new(c.span.start, b2.span.end));
         (c, b2, b.leaves(&|n| self.traps(n)))

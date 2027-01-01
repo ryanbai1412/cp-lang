@@ -48,6 +48,10 @@ pub(crate) fn role_struct_of(roles: &Roles, sugar: &Sugar, r: Role) -> Option<St
         | Role::Materialize
         | Role::WalkEqual
         | Role::WriteSlice
+        | Role::RowViews
+        | Role::ColumnViews
+        | Role::ProjectRow
+        | Role::ProjectColumn
         | Role::MemoTable
         | Role::FromInt
         | Role::Random
@@ -161,6 +165,10 @@ pub(crate) fn fn_role(r: Role) -> bool {
             | Role::Materialize
             | Role::WalkEqual
             | Role::WriteSlice
+            | Role::RowViews
+            | Role::ColumnViews
+            | Role::ProjectRow
+            | Role::ProjectColumn
             | Role::StrLiteral
             | Role::RangeLiteral
             | Role::BoundsLiteral
@@ -193,6 +201,10 @@ pub(crate) fn fn_slot<'a>(
         Role::Materialize => &mut roles.collect,
         Role::WalkEqual => &mut roles.walk_equal,
         Role::WriteSlice => &mut roles.write_slice,
+        Role::RowViews => &mut roles.row_views,
+        Role::ColumnViews => &mut roles.column_views,
+        Role::ProjectRow => &mut roles.project_row,
+        Role::ProjectColumn => &mut roles.project_column,
         Role::StrLiteral => &mut sugar.str_literal,
         Role::RangeLiteral => &mut sugar.range_literal,
         Role::BoundsLiteral => &mut sugar.bounds_literal,

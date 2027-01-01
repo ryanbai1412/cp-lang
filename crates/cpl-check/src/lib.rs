@@ -509,6 +509,8 @@ struct Assigning {
 /// The blocks and loops around the code being checked: `Env` (5.1a), with the locals.
 #[derive(Default)]
 struct Env {
+    /// Immutable keys proven unequal on entry to an enclosing branch.
+    distinct_keys: Vec<(VarRef, VarRef)>,
     doms: HashMap<Sym, Ty>,
     /// Type aliases declared in this body, innermost last. Closing a block
     /// restores any earlier declaration of the same name.

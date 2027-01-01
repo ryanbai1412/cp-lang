@@ -29,6 +29,40 @@ fn place_path(mut place: &TExpr) -> Option<(&VarRef, Vec<usize>)> {
     }
 }
 
+/// Two projections along the same axis partition an array. A row and
+/// column can intersect even when their keys differ.
+fn projection(cx: &Infer<'_>, view: &TExpr) -> Option<(FnId, VarRef)> {
+    let TK::Call { f, args, .. } = &view.kind else {
+        return None;
+    };
+    if Some(f.decl) != cx.rows.role_fn(Role::ProjectRow)
+        && Some(f.decl) != cx.rows.role_fn(Role::ProjectColumn)
+    {
+        return None;
+    }
+    let [TArg::Value(key)] = args.as_slice() else {
+        return None;
+    };
+    let key = if let TK::Struct(parts) = &key.kind {
+        let [_, col] = parts.as_slice() else {
+            return None;
+        };
+        col
+    } else {
+        key
+    };
+    let TK::Var(k) = key.kind else { return None };
+    Some((f.decl, k))
+}
+
+fn distinct_projections(cx: &Infer<'_>, a: &TExpr, b: &TExpr) -> bool {
+    let Some(((f, x), (g, y))) = projection(cx, a).zip(projection(cx, b)) else {
+        return false;
+    };
+    let keys = &cx.b.env.distinct_keys;
+    f == g && x != y && (keys.contains(&(x, y)) || keys.contains(&(y, x)))
+}
+
 /// Only literal bounds and a shared cut prove separation. Calls and
 /// other expressions may evaluate differently even when spelled alike.
 fn apart(cx: &Infer<'_>, a: &CallArg, b: &CallArg) -> bool {
@@ -64,9 +98,73 @@ fn apart(cx: &Infer<'_>, a: &CallArg, b: &CallArg) -> bool {
         .is_some_and(|(a, b)| before(cx, &a, &b) || before(cx, &b, &a))
 }
 impl Infer<'_> {
+    /// Recognize the indexing call under a read of a grid getter (R04b.1.12).
+    fn grid_projection<'a>(&self, view: &'a TExpr) -> Option<(Role, &'a TExpr, &'a TExpr)> {
+        let TK::Elem(call) = &view.kind else {
+            return None;
+        };
+        let TK::Call {
+            recv: Some(base),
+            args,
+            ..
+        } = &call.kind
+        else {
+            return None;
+        };
+        let (TArg::Value(base), [TArg::Value(key)]) = (base.as_ref(), args.as_slice()) else {
+            return None;
+        };
+        let TK::Call {
+            f,
+            recv: Some(recv),
+            ..
+        } = &base.kind
+        else {
+            return None;
+        };
+        let TArg::Value(grid) = recv.as_ref() else {
+            return None;
+        };
+        let cut = if Some(f.decl) == self.rows.role_fn(Role::RowViews) {
+            Role::ProjectRow
+        } else if Some(f.decl) == self.rows.role_fn(Role::ColumnViews) {
+            Role::ProjectColumn
+        } else {
+            return None;
+        };
+        Some((cut, grid, key))
+    }
+
+    /// A write needs the original grid as its source. Cut it directly so
+    /// a temporary copy of the getter cannot intercept the mutation.
+    pub(super) fn writable_view(&mut self, view: TExpr) -> TExpr {
+        let Some((cut, grid, key)) = self.grid_projection(&view) else {
+            return view;
+        };
+        let Some(f) = self.rows.role_fn(cut) else {
+            return view;
+        };
+        let mut key = key.clone();
+        if cut == Role::ProjectColumn {
+            let Some(Ty::Struct(_, axes, _)) = self.key_of(&grid.ty) else {
+                return view;
+            };
+            let Some(rows) = axes.first() else {
+                return view;
+            };
+            let all = self.full_range(rows.clone(), view.span);
+            key = match self.level_key(&grid.ty, vec![all, key], view.span) {
+                Ok(k) => k,
+                Err(said) => return Self::error_said(view.span, said),
+            };
+        }
+        self.index_call(f, grid.clone(), vec![Some(key)], view.span)
+    }
+
     /// The receiver of a method that changes it, lent `mut`: never a `let` binding (R05.4.2).
     pub(super) fn mut_recv(&mut self, recv: TExpr, span: Span) -> TArg {
         let cannot = ", so it cannot be lent `mut`";
+        let recv = self.writable_view(recv);
         let source = self.view_source(&recv).unwrap_or(&recv);
         if let Some(msg) = self.fixed_root(source, cpl_diag::codes::MUT_OF_IMMUTABLE, cannot) {
             self.err(span, msg);
@@ -106,6 +204,9 @@ impl Infer<'_> {
     /// A freshly cut view lends its source for the duration of a mutable call.
     /// The slice descriptor itself is temporary, so check the source's binding.
     pub(super) fn view_source<'a>(&self, view: &'a TExpr) -> Option<&'a TExpr> {
+        if let Some((_, grid, _)) = self.grid_projection(view) {
+            return super::cell::named_place(grid).then_some(grid);
+        }
         let Ty::Struct(s, ..) = self.shallow_ref(&view.ty) else {
             return None;
         };
@@ -239,7 +340,8 @@ impl Infer<'_> {
                 }
                 if second.is_some()
                     && path == fields
-                    && syntax.zip(written).is_some_and(|(a, b)| apart(self, a, b))
+                    && (syntax.zip(written).is_some_and(|(a, b)| apart(self, a, b))
+                        || distinct_projections(self, expr, other))
                 {
                     continue;
                 }

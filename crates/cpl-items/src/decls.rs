@@ -578,6 +578,14 @@ pub struct Roles {
     pub walk_equal: Option<FnId>,
     /// Assign to a writable slice in walk order (R07.4.2).
     pub write_slice: Option<FnId>,
+    /// Grid row views getter (R04b.1.12).
+    pub row_views: Option<FnId>,
+    /// Grid column views getter (R04b.1.12).
+    pub column_views: Option<FnId>,
+    /// Cut a single row from a grid (R04b.1.12).
+    pub project_row: Option<FnId>,
+    /// Cut a single column from a grid (R04b.1.12).
+    pub project_column: Option<FnId>,
     /// The `@role(todo)` fn: the expression `todo`, of any type, is a trap through it (R01.6.7).
     pub todo: Option<FnId>,
     /// The `@role(debug_line)` fn: `debug(x)` calls it with its source text and line (Rtrace.4).

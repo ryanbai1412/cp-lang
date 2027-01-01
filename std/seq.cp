@@ -3107,6 +3107,7 @@ pub struct Row<R, C, T, G = [R, C]T>(
 )
 
 /// `g[r]`: row `r` of `g`, keyed by `C` (R04b.1.12).
+@role(project_row)
 @index fn row<R: Domain, C: Domain, T>(
     self: [R, C]T,
     r: R,
@@ -3165,6 +3166,7 @@ pub struct Col<R, C, T, G = [R, C]T>(
 
 /// `g[rs, c]`: the rows `rs` of column `c` of `g`, keyed by `R`; `g[.., c]` is all of it
 /// (R04.4.11).
+@role(project_column)
 @index fn col<R: Domain, C: Domain, T>(
     self: [R, C]T,
     k: (Range<R>, C),

@@ -3373,14 +3373,32 @@ core-04/grid-row-written-writes-the-grid.cp	run	canonical	pass
 core-04/grid-row-written-writes-the-grid.cp	run	cpp	pass
 core-04/grid-row-written-writes-the-grid.cp	run	engine	pass
 core-04/grid-row-written-writes-the-grid.cp	run	interp	pass
+core-04/grid-rows-branch.cp	check	next	pass	E0601: a mutable slice overlaps another argument or their ranges cannot be proved apart
 core-04/grid-rows-cols-views.cp	check	next	pass
 core-04/grid-rows-cols-views.cp	run	canonical	pass
 core-04/grid-rows-cols-views.cp	run	cpp	pass
 core-04/grid-rows-cols-views.cp	run	engine	pass
 core-04/grid-rows-cols-views.cp	run	interp	pass
+core-04/grid-rows-columns.cp	check	next	pass
+core-04/grid-rows-columns.cp	run	canonical	pass
+core-04/grid-rows-columns.cp	run	cpp	pass
+core-04/grid-rows-columns.cp	run	engine	pass
+core-04/grid-rows-columns.cp	run	interp	pass
+core-04/grid-rows-cross.cp	check	next	pass	E0601: a mutable slice overlaps another argument or their ranges cannot be proved apart
+core-04/grid-rows-direct.cp	check	next	pass
+core-04/grid-rows-direct.cp	run	canonical	pass
+core-04/grid-rows-direct.cp	run	cpp	pass
+core-04/grid-rows-direct.cp	run	engine	pass
+core-04/grid-rows-direct.cp	run	interp	pass
+core-04/grid-rows-immutable.cp	check	next	pass	E0403: `g` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 core-04/grid-rows-is-a-getter.cp	check	next	pass	E0304: `rows` is a getter, read without `()` = help: write `g.rows`
+core-04/grid-rows-unknown.cp	check	next	pass	E0601: a mutable slice overlaps another argument or their ranges cannot be proved apart
 core-04/grid-rows-view-lends-the-grid.cp	check	next	pass	E0602: `g` is written here, but `rows` borrows it and is used after; use `rows` first or write a `.clone()`
-core-04/grid-rows-written-through.cp	check	next	wrong-reject	check: program:10:14: E0302: this is not a place that can be assigned or lent
+core-04/grid-rows-written-through.cp	check	next	pass
+core-04/grid-rows-written-through.cp	run	canonical	pass
+core-04/grid-rows-written-through.cp	run	cpp	pass
+core-04/grid-rows-written-through.cp	run	engine	pass
+core-04/grid-rows-written-through.cp	run	interp	pass
 core-04/grid-slice-position.cp	check	next	pass
 core-04/grid-slice-position.cp	run	canonical	pass
 core-04/grid-slice-position.cp	run	cpp	pass
@@ -5953,6 +5971,17 @@ core-05/swap-literal-cells.cp	run	canonical	pass
 core-05/swap-literal-cells.cp	run	cpp	pass	
 core-05/swap-literal-cells.cp	run	engine	pass	
 core-05/swap-literal-cells.cp	run	interp	pass	
+core-05/swap-slices-overlap.cp	check	next	pass	E0601: a mutable slice overlaps another argument or their ranges cannot be proved apart
+core-05/swap-slices-unequal.cp	check	next	pass
+core-05/swap-slices-unequal.cp	run	canonical	pass
+core-05/swap-slices-unequal.cp	run	cpp	pass
+core-05/swap-slices-unequal.cp	run	engine	pass
+core-05/swap-slices-unequal.cp	run	interp	pass
+core-05/swap-slices.cp	check	next	pass
+core-05/swap-slices.cp	run	canonical	pass
+core-05/swap-slices.cp	run	cpp	pass
+core-05/swap-slices.cp	run	engine	pass
+core-05/swap-slices.cp	run	interp	pass
 core-05/take-into-other-index-guard.cp	check	next	pass	
 core-05/take-into-other-index-guard.cp	run	canonical	pass	
 core-05/take-into-other-index-guard.cp	run	cpp	pass	

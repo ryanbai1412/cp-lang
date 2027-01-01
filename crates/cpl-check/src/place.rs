@@ -127,7 +127,7 @@ impl Infer<'_> {
         let span = self.at(e);
         let v = self.expr_as_typed(e, None);
         if self.view_source(&v).is_some() {
-            return v;
+            return self.writable_view(v);
         }
         if !matches!(
             v.kind,
