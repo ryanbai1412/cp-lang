@@ -2992,6 +2992,7 @@ std-flow/circulation-lo-above-hi-traps.cp	133	6	133
 std-flow/circulation-zero-lower-bounds.cp	136	6	136
 std-flow/matching-big.cp	133	7	133
 std-flow/matching.cp	240	16	240
+std-flow/matroid-intersection-and-min-cost-circulation-match-brute.cp	301	19	301
 std-flow/matroid-intersection-weight-is-a-plain-closure.cp	172	11	172
 std-flow/max-closure-and-gomory-hu-match-brute.cp	232	11	232
 std-flow/max-closure-fixed-domain-guard.cp	138	8	138
@@ -3537,6 +3538,7 @@ std-models/deque.cp	98	3	98
 std-models/derive.cp	85	3	85
 std-models/domain-try-nth.cp	72	2	72
 std-models/dp-opt.cp	218	10	218
+std-models/dp-small.cp	146	4	146
 std-models/dp-step.cp	80	3	80
 std-models/dsu-parity-potential.cp	207	8	207
 std-models/dsu-rollback-persistent.cp	174	8	174
@@ -3564,7 +3566,9 @@ std-models/geometry-planar.cp	573	23	573
 std-models/graph-cuts.cp	547	23	547
 std-models/graph-misc.cp	290	12	290
 std-models/graph-paths.cp	471	17	471
+std-models/graph-structure.cp	564	23	564
 std-models/graph-trees.cp	292	13	292
+std-models/graph-undirected.cp	269	11	269
 std-models/grid.cp	231	7	231
 std-models/hash.cp	190	5	190
 std-models/heaps.cp	277	16	277
@@ -3659,6 +3663,7 @@ std-models/sparse2d.cp	127	4	127
 std-models/spec.cp	234	10	234
 std-models/strings-automata.cp	381	13	381
 std-models/strings-hash.cp	257	7	257
+std-models/strings-match.cp	379	9	379
 std-models/strings-suffix.cp	416	13	416
 std-models/strings-text.cp	175	3	175
 std-models/subset.cp	130	4	130

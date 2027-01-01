@@ -78,7 +78,7 @@ fn min_cost_circulations_match_brute_force():
             for e in E: c += f[e] * es[e].cost
             if best == None or c < best!: best = Some(c)
         let got = min_cost_circulation(es)
-        assert (got?.cost) == best
+        assert got.map(r => r.cost) == best
         if let r = got:
             var net: [V]Int = 0
             for e in E:

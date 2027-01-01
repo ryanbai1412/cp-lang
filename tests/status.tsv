@@ -15944,7 +15944,11 @@ std-flow/matching.cp	run	canonical	pass
 std-flow/matching.cp	run	cpp	pass	
 std-flow/matching.cp	run	engine	pass	
 std-flow/matching.cp	run	interp	pass	
-std-flow/matroid-intersection-and-min-cost-circulation-match-brute.cp	check	next	wrong-reject	check: program:81:17: E0803: `?` cannot be used directly in a condition; write `(... ?? false)`
+std-flow/matroid-intersection-and-min-cost-circulation-match-brute.cp	check	next	pass
+std-flow/matroid-intersection-and-min-cost-circulation-match-brute.cp	run	canonical	pass
+std-flow/matroid-intersection-and-min-cost-circulation-match-brute.cp	run	cpp	pass
+std-flow/matroid-intersection-and-min-cost-circulation-match-brute.cp	run	engine	pass
+std-flow/matroid-intersection-and-min-cost-circulation-match-brute.cp	run	interp	pass
 std-flow/matroid-intersection-weight-is-a-plain-closure.cp	check	next	pass	
 std-flow/matroid-intersection-weight-is-a-plain-closure.cp	run	canonical	pass	
 std-flow/matroid-intersection-weight-is-a-plain-closure.cp	run	cpp	pass	
@@ -18693,7 +18697,11 @@ std-models/dp-opt.cp	run	canonical	pass
 std-models/dp-opt.cp	run	cpp	pass	
 std-models/dp-opt.cp	run	engine	pass	
 std-models/dp-opt.cp	run	interp	pass	
-std-models/dp-small.cp	check	next	wrong-reject	check: program:40:27: E0302: expected `[a range with run-time ends]Int`, but these ranges are evaluated separately and may have different bounds
+std-models/dp-small.cp	check	next	pass
+std-models/dp-small.cp	run	canonical	pass
+std-models/dp-small.cp	run	cpp	pass
+std-models/dp-small.cp	run	engine	pass
+std-models/dp-small.cp	run	interp	pass
 std-models/dp-step.cp	check	next	pass	
 std-models/dp-step.cp	run	canonical	pass	
 std-models/dp-step.cp	run	cpp	pass	
@@ -18829,12 +18837,21 @@ std-models/graph-paths.cp	run	canonical	pass
 std-models/graph-paths.cp	run	cpp	pass	
 std-models/graph-paths.cp	run	engine	pass	
 std-models/graph-paths.cp	run	interp	pass	
-std-models/graph-structure.cp	check	next	wrong-reject	check: program:135:56: E0302: expected `Mapped<List<(to: V, w: Int)>, (to: V, w: Int), Int>`, found `List<Int>`
+std-models/graph-structure.cp	check	next	pass
+std-models/graph-structure.cp	run	canonical	pass
+std-models/graph-structure.cp	run	cpp	pass
+std-models/graph-structure.cp	run	engine	pass
+std-models/graph-structure.cp	run	interp	pass
 std-models/graph-trees.cp	check	next	pass	
 std-models/graph-trees.cp	run	canonical	pass	
 std-models/graph-trees.cp	run	cpp	pass	
 std-models/graph-trees.cp	run	engine	pass	
 std-models/graph-trees.cp	run	interp	pass	
+std-models/graph-undirected.cp	check	next	pass
+std-models/graph-undirected.cp	run	canonical	pass
+std-models/graph-undirected.cp	run	cpp	pass
+std-models/graph-undirected.cp	run	engine	pass
+std-models/graph-undirected.cp	run	interp	pass
 std-models/grid.cp	check	next	pass	
 std-models/grid.cp	run	canonical	pass	
 std-models/grid.cp	run	cpp	pass	
@@ -19303,7 +19320,11 @@ std-models/strings-hash.cp	run	canonical	pass
 std-models/strings-hash.cp	run	cpp	pass	
 std-models/strings-hash.cp	run	engine	pass	
 std-models/strings-hash.cp	run	interp	pass	
-std-models/strings-match.cp	check	next	wrong-reject	own: program:77:18: E0608: `pm` is used here after it was moved
+std-models/strings-match.cp	check	next	pass
+std-models/strings-match.cp	run	canonical	pass
+std-models/strings-match.cp	run	cpp	pass
+std-models/strings-match.cp	run	engine	pass
+std-models/strings-match.cp	run	interp	pass
 std-models/strings-suffix.cp	check	next	pass	
 std-models/strings-suffix.cp	run	canonical	pass	
 std-models/strings-suffix.cp	run	cpp	pass	

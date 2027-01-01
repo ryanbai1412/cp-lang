@@ -17,9 +17,6 @@
 // model: smallest_topo
 // model: scc
 // model: condense
-// model: components
-// model: two_color
-// model: odd_cycle
 // model: find_cycle
 // model: girth
 // model: dfs
@@ -28,14 +25,9 @@
 // model: count_paths
 // model: reach_sets
 // model: dominators
-// model: triangles
-// model: max_clique
-// model: chromatic_number
-// Graph building, views and the reachability family against plain lists and a reachability
-// matrix: each op draws a random digraph on 6 vertices (and a random simple undirected graph),
-// builds it every way, and checks orders, components, colourings, cycles, DFS events, DAG
-// folds, dominators, triangles, cliques and colour counts. Reads `seed n`.
-use std.graph.{Edge, Graph, Visit, adjacency, arc_len, chromatic_number, complement, components, condense, count_paths, dag_fold, dfs, directed_of_pairs, dominators, find_cycle, girth, max_clique, odd_cycle, peel, reach_sets, reachable, scc, smallest_topo, topo, triangles, two_color, undirected_of_pairs}
+// Random digraphs and edge-labelled graphs on six vertices. Compare views,
+// orders, paths, cycles and dominators with list models. Reads `seed n`.
+use std.graph.{Edge, Graph, Visit, adjacency, arc_len, complement, condense, count_paths, dag_fold, dfs, directed_of_pairs, dominators, find_cycle, girth, peel, reach_sets, reachable, scc, smallest_topo, topo, undirected_of_pairs}
 use std.rand.{Rng}
 let seed0 = read<Int>()
 let n = read<Int>()
@@ -56,8 +48,9 @@ fn reach_of(adj: List<List<Int>>, skip: Int) -> List<List<Bool>>:
             if u != skip and v != skip: r[u][v] = true
     for w in 0..6:
         for u in 0..6:
-            for v in 0..6:
-                if r[u][w] and r[w][v]: r[u][v] = true
+            if r[u][w]:
+                for v in 0..6:
+                    if r[w][v]: r[u][v] = true
     r
 fn kahn(adj: List<List<Int>>, least: Bool) -> List<Int>:
     var indeg = List.filled(6, 0)
@@ -98,6 +91,8 @@ for k in 0..n:
     let gg = Graph.of([(from: V(a), arc: V(b)) for (a, b) in pairs])
     let ban = rng.int(0, 6)
     let only = g.only(keep: v => v.ord != ban)
+    let missing = complement(g.clone())
+    let reversed = gg.transpose()
     for u in V:
         let want = [V(v) for v in adj[u.ord]]
         var und = List<V>()
@@ -108,20 +103,18 @@ for k in 0..n:
         var gus = List(gu[u])
         gus.sort()
         let tw = [V(a) for (a, b) in pairs if b == u.ord]
-        var gts = List(gt[u])
-        gts.sort()
         var tws = tw.clone()
         tws.sort()
         if g[u] != want or ad[u] != want or g.next(u).collect() != want or g.deg(u) != want.len: bad = "op {k}: directed {u}"
         elif gus != und: bad = "op {k}: undirected {u}"
         elif gt[u] != tws: bad = "op {k}: transpose {u}"
         elif gg.next(u).collect() != want or gg.deg(u) != want.len or gg[u].len != want.len or gg.lists()[u] != want: bad = "op {k}: Graph.of {u}"
-        elif gg.transpose().next(u).collect().len != tw.len: bad = "op {k}: Graph.transpose {u}"
+        elif reversed.next(u).collect().len != tw.len: bad = "op {k}: Graph.transpose {u}"
         elif V.any(v => gg.contains(u, v) != want.contains(v)): bad = "op {k}: contains {u}"
         let ow = if u.ord == ban: List<V>() else: [v for v in want if v.ord != ban]
         if only.out(u).collect() != ow or only.deg(u) != ow.len or g.only(from: v => v.ord != ban).deg(u) != (if u.ord == ban: 0 else: want.len): bad = "op {k}: only {u}"
         let cw = [v for v in V if v != u and not want.contains(v)]
-        if complement(g).out(u).collect() != cw: bad = "op {k}: complement {u}"
+        if missing.out(u).collect() != cw: bad = "op {k}: complement {u}"
     // edge-built graphs: arcs keep their edge and fields
     let es: [E](u: V, v: V) = [E] e => (u: V(rng.int(0, 5)), v: V(rng.int(0, 5)))
     let ws = [rng.int(0, 9) for _ in 0..8]
@@ -132,7 +125,7 @@ for k in 0..n:
     for u in V:
         let outs = [(to: es[e].v, e:) for e in E if es[e].u == u]
         if gd.out(u).collect() != outs or gd.at(u).to_list() != outs: bad = "op {k}: Graph.directed out {u}"
-        if gw.out(u).collect().map(a => arc_len(a)) != [ws[e.ord] for e in E if es[e].u == u]: bad = "op {k}: keep {u}"
+        if gw.out(u).map(a => arc_len(a)).collect() != [ws[e.ord] for e in E if es[e].u == u]: bad = "op {k}: keep {u}"
         if arc_len(u) != 1: bad = "op {k}: arc_len"
         let deg = E.count(e => es[e].u == u) + E.count(e => es[e].v == u)
         if gn.deg(u) != deg or gn.out(u).count() != deg: bad = "op {k}: Graph.undirected deg {u}"
@@ -193,7 +186,7 @@ for k in 0..n:
     if got != ev: bad = "op {k}: dfs events"
     let pre = [V(x.1) for x in ev if x.0 == 0]
     if reachable(g, from: [V(s)]).collect() != pre: bad = "op {k}: reachable"
-    var cr = reachable(complement(g), from: [V(s)]).collect()
+    var cr = reachable(missing, from: [V(s)]).collect()
     cr.sort()
     var cadj = [[v for v in 0..6 if v != u and not adj[u].contains(v)] for u in 0..6]
     let crr = reach_of(cadj, 6)
@@ -218,13 +211,13 @@ for k in 0..n:
         if count_paths<Int>(g, from: [V(s)]) != Some([V] v => cnt[v.ord]): bad = "op {k}: count_paths"
     elif dag_fold(g, init: v => 0, step: (x, a) => x + 1, op: max) != None or count_paths<Int>(g, from: [V(s)]) != None: bad = "op {k}: dag fold on a cycle"
     // dominators: d dominates v when cutting d makes v unreachable from s
-    let rr = [[if x == s: true else: (reach_of(adj, d)[s][x]) for x in 0..6] for d in 0..7]
+    let rr = [reach_of(adj, d)[s].clone() for d in 0..6]
     let reach_s = [x == s or r[s][x] for x in 0..6]
     var doms = [List<Int>() for _ in 0..6]
     for v in 0..6:
         if reach_s[v]:
             for d in 0..6:
-                if d == v or d == s or not rr[d][v]: doms[v].push(d)
+                if d == v or d == s or (v != s and not rr[d][v]): doms[v].push(d)
     let dm = dominators(g, root: V(s))
     for v in 0..6:
         var want: ?V = None
@@ -232,95 +225,15 @@ for k in 0..n:
             for d in doms[v]:
                 if d != v and doms[d].len == doms[v].len - 1: want = Some(V(d))
         if dm[V(v)] != want: bad = "op {k}: dominators {v}"
-    // a simple undirected graph: colouring, odd cycles, girth, triangles, cliques, colours
-    var und = [List<Int>() for _ in 0..6]
-    var am = [[false for _ in 0..6] for _ in 0..6]
-    for a in 0..6:
-        for b in a + 1..6:
-            if rng.int(0, 2) == 0:
-                am[a][b] = true
-                am[b][a] = true
-    for a in 0..6:
-        for b in 0..6:
-            if am[a][b]: und[a].push(b)
-    let ug = [V] v => [V(x) for x in und[v.ord]]
-    // parity reachability decides bipartite
-    var odd = false
-    for a in 0..6:
-        var par = [[false, false] for _ in 0..6]
-        par[a][0] = true
-        for _ in 0..13:
-            for x in 0..6:
-                for y in und[x]:
-                    for p in 0..2:
-                        if par[x][p]: par[y][1 - p] = true
-        if par[a][1]: odd = true
-    if let col = two_color(ug):
-        if odd or (0..6).any(x => und[x].any(y => col[V(x)] == col[V(y)])): bad = "op {k}: two_color"
-    elif not odd: bad = "op {k}: two_color missed"
-    if let oc = odd_cycle(ug):
-        if oc.len % 2 == 0 or (0..oc.len).any(i => not am[oc[i].ord][oc[(i + 1) % oc.len].ord]): bad = "op {k}: odd_cycle"
-    elif odd: bad = "op {k}: odd_cycle missed"
-    // components numbered by least vertex
-    let (domain K, kc) = components(ug)
-    var first = List.filled(6, -1)
-    var ranks = 0
-    let ur = reach_of(und, 6)
-    for x in 0..6:
-        var lo = x
-        for y in 0..6:
-            if ur[x][y] and y < lo: lo = y
-        if lo == x:
-            first[x] = ranks
-            ranks += 1
-        if Int(kc[V(x)]) != first[lo]: bad = "op {k}: components {x}"
-    if K.count != ranks: bad = "op {k}: components count"
-    // girth: shortest cycle through an edge, by removing it
-    var gir = 100
-    for a in 0..6:
-        for b in und[a]:
-            var d = List.filled(6, 100)
-            d[a] = 0
-            for _ in 0..6:
-                for x in 0..6:
-                    for y in und[x]:
-                        if not ((x == a and y == b) or (x == b and y == a)) and d[x] + 1 < d[y]: d[y] = d[x] + 1
-            if d[b] + 1 < gir: gir = d[b] + 1
-    if girth(ug, directed: false) != (if gir >= 100: None else: Some(gir)): bad = "op {k}: girth undirected"
     var dg = 100
     for a in 0..6:
+        var d = List.filled(6, 100)
+        d[a] = 0
+        for _ in 0..6:
+            for (p, q) in pairs:
+                if d[p] + 1 < d[q]: d[q] = d[p] + 1
         for (x, y) in pairs:
-            if y == a and (x == a or r[a][x]):
-                var d = List.filled(6, 100)
-                d[a] = 0
-                for _ in 0..6:
-                    for (p, q) in pairs:
-                        if d[p] + 1 < d[q]: d[q] = d[p] + 1
-                if d[x] + 1 < dg: dg = d[x] + 1
+            if y == a and d[x] + 1 < dg: dg = d[x] + 1
     if girth(g, directed: true) != (if dg >= 100: None else: Some(dg)): bad = "op {k}: girth directed"
-    var tri = 0
-    for a in 0..6:
-        for b in a + 1..6:
-            for c in b + 1..6:
-                if am[a][b] and am[b][c] and am[a][c]: tri += 1
-    let ts = triangles(ug).collect()
-    if ts.len != tri or ts.any(t => not (am[t.0.ord][t.1.ord] and am[t.1.ord][t.2.ord] and am[t.0.ord][t.2.ord])): bad = "op {k}: triangles"
-    let bs = [V] v => Bitset.of([V(y) for y in und[v.ord]])
-    var best = 0
-    var indep = List.filled(64, false)
-    for mask in 0..64:
-        let mem = [x for x in 0..6 if (mask >> x) & 1 == 1]
-        if mem.all(x => mem.all(y => x == y or am[x][y])) and mem.len > best: best = mem.len
-        indep[mask] = mem.all(x => mem.all(y => not am[x][y]))
-    let cl = max_clique(bs)
-    if cl.len != best or cl.any(x => cl.any(y => x != y and not am[x.ord][y.ord])) or cl != cl.sorted(): bad = "op {k}: max_clique"
-    var f = List.filled(64, 100)
-    f[0] = 0
-    for mask in 1..64:
-        var sub = mask
-        while sub > 0:
-            if indep[sub] and f[mask ^ sub] + 1 < f[mask]: f[mask] = f[mask ^ sub] + 1
-            sub = (sub - 1) & mask
-    if chromatic_number(bs) != f[63]: bad = "op {k}: chromatic_number"
     if bad != "": break
 print(if bad == "": "ok" else: bad)

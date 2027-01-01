@@ -54,7 +54,7 @@ for k in 0..n:
     elif period(s) != per(s): bad = "op {k}: period({s})"
     elif is_palindrome(s) != (s == rev(s)): bad = "op {k}: is_palindrome({s})"
     elif borders(s).collect() != [b for b in (1..m).rev if cut(s, 0, b) == cut(s, m - b, m)]: bad = "op {k}: borders({s})"
-    elif s.prefix_matches(p) != pm: bad = "op {k}: prefix_matches({s}, {p})"
+    elif s.prefix_matches(p).collect() != pm: bad = "op {k}: prefix_matches({s}, {p})"
     elif overlap(s, p) != ov: bad = "op {k}: overlap({s}, {p})"
     if bad != "": break
     var fac: List<Int> = []

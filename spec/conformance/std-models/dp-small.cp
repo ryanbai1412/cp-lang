@@ -34,7 +34,7 @@ for k in 0..n:
     let op = rng.int(0, 4)
     if op == 0:
         let m = rng.int(0, 10)
-        let a = [rng.int(-4, 4) for _ in 0..m]
+        let a: [0..m]Int = [0..m] _ => rng.int(-4, 4)
         let strict = rng.int(0, 1) == 0
         let neg = rng.int(0, 1) == 0
         let got = if neg: a.lis_ends(strict: strict, by: x => -x) else: a.lis_ends(strict: strict)
