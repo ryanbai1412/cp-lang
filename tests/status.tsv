@@ -18544,6 +18544,11 @@ std-poly/combinatorial-tables.cp	run	canonical	pass
 std-poly/combinatorial-tables.cp	run	cpp	pass	
 std-poly/combinatorial-tables.cp	run	engine	pass	
 std-poly/combinatorial-tables.cp	run	interp	pass	
+std-poly/evaluation-and-power-sums-match-brute.cp	check	next	pass	
+std-poly/evaluation-and-power-sums-match-brute.cp	run	canonical	pass	
+std-poly/evaluation-and-power-sums-match-brute.cp	run	cpp	pass	
+std-poly/evaluation-and-power-sums-match-brute.cp	run	engine	pass	
+std-poly/evaluation-and-power-sums-match-brute.cp	run	interp	pass	
 std-poly/generic-shift-div-match-brute.cp	check	next	pass	
 std-poly/generic-shift-div-match-brute.cp	run	canonical	pass	
 std-poly/generic-shift-div-match-brute.cp	run	cpp	pass	
@@ -18569,6 +18574,11 @@ std-poly/series.cp	run	canonical	pass
 std-poly/series.cp	run	cpp	pass	
 std-poly/series.cp	run	engine	pass	
 std-poly/series.cp	run	interp	pass	
+std-poly/stirling-columns-match-rows.cp	check	next	pass	
+std-poly/stirling-columns-match-rows.cp	run	canonical	pass	
+std-poly/stirling-columns-match-rows.cp	run	cpp	pass	
+std-poly/stirling-columns-match-rows.cp	run	engine	pass	
+std-poly/stirling-columns-match-rows.cp	run	interp	pass	
 std-poly/stirling1-row-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
 std-poly/stirling1-row-zero-is-one.cp	check	next	pass	
 std-poly/stirling1-row-zero-is-one.cp	run	canonical	pass	

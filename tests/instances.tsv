@@ -3495,7 +3495,7 @@ std-persistent/pmultiset-matches-brute.cp	91	4	91
 std-persistent/reserve-keeps-versions.cp	79	3	79
 std-persistent/versions-fresh-per-test-case.cp	114	4	114
 std-persistent/versions-live-in-the-value.cp	83	3	83
-std-poly/advanced-free-fns-match-brute.cp	310	8	310
+std-poly/advanced-free-fns-match-brute.cp	264	8	264
 std-poly/basics.cp	107	3	107
 std-poly/bell-table-n-at-modulus-traps.cp	118	4	118
 std-poly/bell-table-zero-is-one.cp	121	4	121
@@ -3503,11 +3503,13 @@ std-poly/bernoulli-table-zero-is-one.cp	119	4	119
 std-poly/big.cp	279	8	279
 std-poly/binomial-transform-and-inverse.cp	278	8	278
 std-poly/combinatorial-tables.cp	286	8	286
+std-poly/evaluation-and-power-sums-match-brute.cp	286	8	286
 std-poly/generic-shift-div-match-brute.cp	372	12	372
 std-poly/partition-table-zero-is-one.cp	118	4	118
 std-poly/poly-series-methods.cp	334	12	334
 std-poly/pow-sqrt-import-by-name.cp	265	8	265
 std-poly/series.cp	299	8	299
+std-poly/stirling-columns-match-rows.cp	281	8	281
 std-poly/stirling1-row-zero-is-one.cp	269	8	269
 std-poly/stirling2-row-zero-is-one.cp	258	8	258
 std-poly/subproduct-gcd-compose-inv-match-brute.cp	318	10	318
