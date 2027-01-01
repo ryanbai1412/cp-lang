@@ -2593,7 +2593,11 @@ core-04/a-domain-counts-a-list-of-elements.cp	run	engine	pass
 core-04/a-domain-counts-a-list-of-elements.cp	run	interp	pass	
 core-04/a-domain-over-a-float-is-a-type-error.cp	check	next	pass	E0302: a domain is a count, a range of `Int`s, a sequence's positions or another domain, not `F64`
 core-04/a-domain-over-a-plain-struct-is-a-type-error.cp	check	next	pass	E0302: a domain is a count, a range of `Int`s, a sequence's positions or another domain, not `P`
-core-04/a-fn-param-over-a-run-time-range.cp	check	next	unbuilt	decls: program:6:10: slice: an array indexed by a range outside a `let` or `read`
+core-04/a-fn-param-over-a-run-time-range.cp	check	next	pass
+core-04/a-fn-param-over-a-run-time-range.cp	run	canonical	pass
+core-04/a-fn-param-over-a-run-time-range.cp	run	cpp	pass
+core-04/a-fn-param-over-a-run-time-range.cp	run	engine	pass
+core-04/a-fn-param-over-a-run-time-range.cp	run	interp	pass
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	check	next	pass	
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	run	canonical	pass	
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	run	cpp	pass	
@@ -2746,6 +2750,22 @@ core-04/array-list-compare-record.cp	run	canonical	pass
 core-04/array-list-compare-record.cp	run	cpp	pass	
 core-04/array-list-compare-record.cp	run	engine	pass	
 core-04/array-list-compare-record.cp	run	interp	pass	
+core-04/array-param-runtime-count.cp	check	next	pass
+core-04/array-param-runtime-count.cp	run	canonical	pass
+core-04/array-param-runtime-count.cp	run	cpp	pass
+core-04/array-param-runtime-count.cp	run	engine	pass
+core-04/array-param-runtime-count.cp	run	interp	pass
+core-04/array-param-runtime-offset.cp	check	next	pass
+core-04/array-param-runtime-offset.cp	run	canonical	pass
+core-04/array-param-runtime-offset.cp	run	cpp	pass
+core-04/array-param-runtime-offset.cp	run	engine	pass
+core-04/array-param-runtime-offset.cp	run	interp	pass
+core-04/array-param-runtime-shadow.cp	check	next	pass	E0302: expected `[0..n]Int`, but the range bounds refer to different bindings
+core-04/array-param-runtime-shared.cp	check	next	pass
+core-04/array-param-runtime-shared.cp	run	canonical	pass
+core-04/array-param-runtime-shared.cp	run	cpp	pass
+core-04/array-param-runtime-shared.cp	run	engine	pass
+core-04/array-param-runtime-shared.cp	run	interp	pass
 core-04/array-ring-steps-wrap.cp	check	next	pass	
 core-04/array-ring-steps-wrap.cp	run	canonical	pass	
 core-04/array-ring-steps-wrap.cp	run	cpp	pass	

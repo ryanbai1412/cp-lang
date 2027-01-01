@@ -480,6 +480,7 @@ core-03/window-plus-over-ranged-is-int.cp	60	3	60
 core-04/a-bool-axis-indexes-a-table.cp	43	2	43
 core-04/a-branching-key-writes-a-cell-of-its-domain.cp	61	2	61
 core-04/a-domain-counts-a-list-of-elements.cp	52	2	52
+core-04/a-fn-param-over-a-run-time-range.cp	59	2	59
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	41	2	41
 core-04/a-part-or-a-built-value-returned.cp	39	2	39
 core-04/a-range-may-end-at-int-max.cp	49	4	49
@@ -509,6 +510,9 @@ core-04/anon-range-array-traps.cp	6	1	6
 core-04/anon-range-array.cp	36	1	36
 core-04/array-axes-plain-ranges.cp	42	2	42
 core-04/array-list-compare-record.cp	46	3	46
+core-04/array-param-runtime-count.cp	57	2	57
+core-04/array-param-runtime-offset.cp	63	3	63
+core-04/array-param-runtime-shared.cp	59	2	59
 core-04/array-ring-steps-wrap.cp	54	2	54
 core-04/array-value-run-time-count-differs-traps.cp	58	2	58
 core-04/b1-argmax-in-range.cp	70	2	70

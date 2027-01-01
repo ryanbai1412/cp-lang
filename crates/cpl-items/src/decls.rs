@@ -442,6 +442,8 @@ impl Decls {
 /// whole run, whose ends the top level evaluates once, after the `let`s they read have run.
 #[derive(Clone, PartialEq)]
 pub struct TopRange {
+    /// An array axis needs a domain with a lower bound and a checked length.
+    pub axis: Option<cpl_ty::ty::DomId>,
     /// Where the type is written: the key its `Ty::RangeOf` index is found by.
     pub at: SourceId,
     pub range: cpl_base::ids::NodeRef,

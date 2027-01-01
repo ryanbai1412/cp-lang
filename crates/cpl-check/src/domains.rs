@@ -31,6 +31,9 @@ pub struct DomInfo {
     /// An array axis's ends, when each reads only literals and `let` bindings: the axis written
     /// again over them in scope is this domain (R04.2.25, decision 255).
     pub(crate) axis: Option<Axis>,
+    /// A signature reserves its domain before the top level evaluates the
+    /// bounds. All signatures over the same axis share that evaluated key.
+    pub(crate) signature_axis: Option<Box<DomId>>,
 }
 
 /// What a message calls a domain.
@@ -158,7 +161,16 @@ impl Infer<'_> {
                 continue;
             };
             let back = std::mem::replace(&mut self.b.item, tr.at.item.clone());
-            self.value_range_as(&range, Some(&tr.at), out);
+            if let Some(d) = &tr.axis {
+                let expr = next::Expr::Range(range);
+                if let Some(Ty::Dom(key)) = self.value_axis(&expr, tr.at.span, out) {
+                    self.sticky.domains[d] = self.sticky.domains[&key].clone();
+                    self.sticky.domains[d].signature_axis = Some(Box::new(key));
+                    self.sticky.dom_rows.extend(self.items.dom_rows(d));
+                }
+            } else {
+                self.value_range_as(&range, Some(&tr.at), out);
+            }
             self.b.item = back;
         }
     }
@@ -198,6 +210,18 @@ impl Infer<'_> {
         }
         None
     }
+    /// Signature axes have reserved keys. A body can name the same axis
+    /// independently when both ends refer to the same immutable bindings.
+    pub(super) fn same_domain(&self, x: &DomId, y: &DomId) -> bool {
+        let sticky = &self.sticky;
+        if sticky.domains.evaluated(x) == sticky.domains.evaluated(y) {
+            return true;
+        }
+        sticky
+            .fresh_eq
+            .iter()
+            .any(|(a, b)| (a, b) == (x, y) || (a, b) == (y, x))
+    }
     /// The domain of an axis over the same ends declared in a block being checked.
     pub(super) fn axis_in_scope(&self, a: &Axis) -> Option<DomId> {
         (self.b.env.block_doms.iter())
@@ -223,6 +247,7 @@ static UNDECLARED: DomInfo = DomInfo {
     counted: false,
     shown: Shown::Name,
     axis: None,
+    signature_axis: None,
 };
 
 impl DomInfo {
@@ -233,6 +258,14 @@ impl DomInfo {
 }
 
 impl Domains {
+    /// Only declaration keys can stand for a runtime axis in a signature.
+    pub(super) fn evaluated<'a>(&'a self, key: &'a DomId) -> &'a DomId {
+        if key.body.is_some() {
+            return key;
+        }
+        self[key].signature_axis.as_deref().unwrap_or(key)
+    }
+
     pub fn get(&self, k: &DomId) -> Option<&DomInfo> {
         self.0.get(k)
     }

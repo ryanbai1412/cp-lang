@@ -191,6 +191,7 @@ impl Infer<'_> {
                 counted: false,
                 shown: Shown::Name,
                 axis: None,
+                signature_axis: None,
             };
         }
     }

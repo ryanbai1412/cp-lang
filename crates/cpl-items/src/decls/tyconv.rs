@@ -6,7 +6,7 @@ use super::*;
 use crate::ops::{bin_intr, fold, un_intr};
 use crate::sym::Added;
 use crate::views::{Names, TypeTables};
-use cpl_base::ids::{ItemId, SourceId};
+use cpl_base::ids::ItemId;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_syntax::ast::{self as next, AstNode, Expr, GenericArg, Type};
 use cpl_syntax::literal::int_value;
@@ -32,7 +32,7 @@ pub(crate) use tables::{fields_of_record, record_of, record_struct};
 
 pub(super) use alias::alias;
 pub use axis::static_axis;
-use axis::static_range;
+use axis::{array_key, top_range};
 pub(super) use konst::const_int;
 pub use konst::literal_int;
 pub(super) use scope::see_aliases;
@@ -116,7 +116,7 @@ pub(super) struct TyCx<'a> {
     /// item-relative span, read in place of converting it.
     pub(super) axes: Option<&'a HashMap<cpl_diag::Span, Ty>>,
     /// Where a signature keeps its ranges that end at top-level `let`s; `None` where none may.
-    pub(super) top_ranges: Option<&'a std::cell::RefCell<Vec<TopRange>>>,
+    pub(super) top_ranges: Option<&'a std::cell::RefCell<(u32, Vec<TopRange>)>>,
     /// The impl parameter a whole `_..=_` trait argument stands for, while its trait is read
     /// (R08.4.5).
     pub(super) any_range: Option<usize>,
@@ -819,8 +819,8 @@ fn conv_range(cx: &mut TyCx, re: &next::RangeExpr, errors: &mut Vec<Msg>) -> Ty 
             return Ty::RangeTo(Box::new(d), m, lo, k);
         }
     }
-    if let Some(at) = top_range(cx, re) {
-        return Ty::RangeOf(cpl_ty::ty::RangeRef::Top(at));
+    if let Some(ty) = top_range(cx, re, false) {
+        return ty;
     }
     let m = (var_end(cx, [lo.as_ref(), hi.as_ref()]))
         .unwrap_or_else(|| Unbuilt::RangeTypeOutsideBody.into());
@@ -866,40 +866,6 @@ fn var_end(cx: &TyCx, ends: [Option<&Expr>; 2]) -> Option<Msg> {
         k.text()
     );
     Some(Msg::verdict(cpl_diag::codes::RANGE_END_VAR, msg))
-}
-
-/// A signature's range whose ends read top-level `let`s (R02.10.3): where it is written, the key
-/// the top level fills it by, once, after those `let`s. One reading a `var` is [`var_end`]'s.
-fn top_range(cx: &TyCx, re: &next::RangeExpr) -> Option<SourceId> {
-    let (item, cell) = (&cx.item, cx.top_ranges?);
-    let names: Vec<Sym> = (re.syntax().descendants())
-        .filter_map(next::NameRef::cast)
-        .filter_map(|n| n.ident())
-        .map(|t| cx.syms.get(t.text()))
-        .collect::<Option<_>>()?;
-    let value = |s: Sym| cx.env.top_value(s).map(|(_, v)| v);
-    if names.iter().any(|&s| value(s).is_some_and(|v| v.mutable)) {
-        return None;
-    }
-    let reads: Vec<Sym> = names
-        .iter()
-        .copied()
-        .filter(|&s| value(s).is_some())
-        .collect();
-    let named = |s: Sym| value(s).is_some() || cx.names.named(s).is_some();
-    if reads.is_empty() || !names.iter().all(|&s| named(s)) {
-        return None;
-    }
-    let at = item.at(re.syntax().span());
-    let mut rows = cell.borrow_mut();
-    if !rows.iter().any(|r| r.at == at) {
-        rows.push(TopRange {
-            at: at.clone(),
-            range: crate::decls::node_ref(item, re),
-            reads,
-        });
-    }
-    Some(at)
 }
 
 /// The integer `e` is, with each name's value from `name`.
@@ -984,26 +950,14 @@ fn conv_array(cx: &mut TyCx, a: &next::ArrayType, errors: &mut Vec<Msg>) -> Ty {
     if axes.is_empty() || axes.len() != dims.len() {
         return unbuilt(&cx.item, "array whose axes do not match its keys", errors);
     }
-    // `[0..2]T`: an axis over a constant range is keyed by that range type (R04.3.4).
-    if let [Type::Range(r)] = &axes[..] {
-        if let Some(Expr::Range(re)) = r.expr() {
-            let given = cx.axes.is_some_and(|a| a.contains_key(&r.syntax().span()));
-            if !given && !static_range(cx, &re) {
-                return said_ty(&cx.item, errors, Unbuilt::RangeIndexedArray.into());
-            }
-        }
-    }
     let i = match &axes[..] {
-        [i] => counted_axis(i).unwrap_or_else(|| conv(cx, i, errors)),
+        [i] => array_key(cx, i, errors),
         // `[R, C]T` is keyed by `(R, C)`, the `@role(tuple)` struct of its axes.
         is => {
             let Some(d) = cx.env.tuple(is.len()) else {
                 return unbuilt(&cx.item, "Tuple", errors);
             };
-            let parts = is
-                .iter()
-                .map(|x| counted_axis(x).unwrap_or_else(|| conv(cx, x, errors)))
-                .collect();
+            let parts = is.iter().map(|x| array_key(cx, x, errors)).collect();
             let sets = (0..cx.env.n_sets(d)).map(|_| slot(cx)).collect();
             Ty::Struct(d, parts, sets)
         }

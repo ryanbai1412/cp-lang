@@ -213,7 +213,12 @@ persist!(AliasDecl {
     names,
     program
 });
-persist!(TopRange { at, range, reads });
+persist!(TopRange {
+    at,
+    range,
+    reads,
+    axis
+});
 persist!(ImplDecl {
     trait_,
     generics,

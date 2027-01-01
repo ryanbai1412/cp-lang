@@ -887,6 +887,7 @@ impl<'a> Checker<'a> {
             counted: false,
             shown: Shown::Name,
             axis: None,
+            signature_axis: None,
         };
     }
 

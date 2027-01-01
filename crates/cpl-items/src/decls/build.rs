@@ -466,7 +466,6 @@ pub(super) fn add_fn(
     w: Within,
 ) -> FnOut {
     use crate::attrs::{DeclKind, Decorator};
-    use forms::TyForm;
     let item = io.item.clone();
     let fid: FnId = scope.scope.fn_id(&item, io.fns);
     let Within {
@@ -489,17 +488,12 @@ pub(super) fn add_fn(
         rest_traits,
         hidden,
     } = fn_heads(scope, io, (&names, &named), f, &mut generics);
-    let jag_in: Vec<(String, Option<cpl_syntax::ast::Type>)> = (f.params.iter())
-        .map(|p| {
-            let t = p.ty.as_ref().and_then(TyForm::written).cloned();
-            (io.syms.text(p.name).to_string(), t)
-        })
-        .collect();
-    let jag = crate::synth::jagged(&jag_in);
+    let jag = crate::synth::jagged(&written_params(io, f));
     let self_name = outer_self.is_some().then(|| io.syms.intern("Self"));
     let self_word = io.syms.intern("self");
     let (binders, fresh) = result::fresh_doms(io, f, &fname);
-    let (rows, top_ranges, seen) = Default::default();
+    let (rows, seen) = Default::default();
+    let top_ranges = (io.doms, Vec::new()).into();
     let mut cx = TyCx {
         axes: None,
         names: &tyconv::Offering(&named, || tyconv::Scope::every(&*names)),
@@ -691,6 +685,8 @@ pub(super) fn add_fn(
     let built = intrinsic(f, &item, &fname, receiver, &params, &ret);
     let intrinsic = built.known;
     let on_destructure = result::on_destructure(&item, f, &ret, &region, &mut errors);
+    let (next_dom, top_ranges) = top_ranges.into_inner();
+    io.doms = next_dom;
     let at = io.fns;
     let body = f.body.kind();
     let decl = FnDecl {
@@ -751,7 +747,7 @@ pub(super) fn add_fn(
         marks,
         test: owner.is_none() && has(Decorator::Test),
         interactor: owner.is_none() && has(Decorator::Interactor),
-        top_ranges: top_ranges.into_inner(),
+        top_ranges,
     };
     io.fns += 1;
     out
@@ -782,4 +778,14 @@ impl BodyForm {
             BodyForm::Written(_) | BodyForm::Value(_) | BodyForm::Synth(_) | BodyForm::None => None,
         }
     }
+}
+
+fn written_params(io: &ItemOut, f: &forms::FnForm) -> Vec<(String, Option<cpl_syntax::ast::Type>)> {
+    f.params
+        .iter()
+        .map(|p| {
+            let t = p.ty.as_ref().and_then(TyForm::written).cloned();
+            (io.syms.text(p.name).to_string(), t)
+        })
+        .collect()
 }

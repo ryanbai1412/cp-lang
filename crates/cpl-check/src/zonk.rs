@@ -62,6 +62,7 @@ impl<'a> Infer<'a> {
             ),
             Ty::Clo(c) => Ty::Clo(Box::new(self.zonk_clo_in(c, z))),
             Ty::Dom(c) => {
+                let c = self.sticky.domains.evaluated(c);
                 let doms = &self.b.close.as_body.doms;
                 Ty::Dom(
                     (doms.iter())

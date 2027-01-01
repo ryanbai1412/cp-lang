@@ -175,15 +175,7 @@ impl<'a> Infer<'a> {
             }
             (Ty::Var(x), _) => self.bind_var(*x, b.into_owned()),
             (_, Ty::Var(y)) => self.bind_var(*y, a.into_owned()),
-            (Ty::Dom(x), Ty::Dom(y))
-                if self
-                    .sticky
-                    .fresh_eq
-                    .iter()
-                    .any(|(a, b)| (a, b) == (x, y) || (a, b) == (y, x)) =>
-            {
-                true
-            }
+            (Ty::Dom(x), Ty::Dom(y)) if self.same_domain(x, y) => true,
             (Ty::Const(x), Ty::Const(y)) => {
                 x == y
                     || const_int(self.values, x)

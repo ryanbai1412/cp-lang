@@ -266,6 +266,7 @@ impl Infer<'_> {
             counted: false,
             shown: Shown::Name,
             axis: None,
+            signature_axis: None,
         }
     }
     /// `domain N = e` and `let (domain N, i) = e`, at the top level or in a block: `N`'s
