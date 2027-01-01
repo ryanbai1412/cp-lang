@@ -18506,9 +18506,9 @@ std-models/geometry-hull.cp	run	cpp	pass
 std-models/geometry-hull.cp	run	engine	pass	
 std-models/geometry-hull.cp	run	interp	pass	
 std-models/geometry-lattice.cp	check	next	pass	
-std-models/geometry-lattice.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
+std-models/geometry-lattice.cp	run	canonical	pass	
 std-models/geometry-lattice.cp	run	cpp	pass	
-std-models/geometry-lattice.cp	run	engine	pass	engine: events uncompared: traced past budget
+std-models/geometry-lattice.cp	run	engine	pass	
 std-models/geometry-lattice.cp	run	interp	pass	
 std-models/geometry-planar.cp	check	next	pass	
 std-models/geometry-planar.cp	run	canonical	pass	

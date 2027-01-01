@@ -197,10 +197,16 @@ for k in 0..n:
         for _ in 0..rng.int(0, 5):
             let (x0, y0) = (rng.int(-6, 6), rng.int(-6, 6))
             rects.push(Rect(x0..x0 + rng.int(-1, 5), y0..y0 + rng.int(-1, 5)))
+        // Count a unit square on its first visit. All coordinates lie in -6..12.
+        var painted = [0 for _ in 0..324]
         var cells = 0
-        for x in -6..12:
-            for y in -6..12:
-                if rects.any(r => r.x.start.ord <= x < r.x.end.ord and r.y.start.ord <= y < r.y.end.ord): cells += 1
+        for r in rects:
+            for x in r.x.start.ord..r.x.end.ord:
+                for y in r.y.start.ord..r.y.end.ord:
+                    let i = (x + 6) * 18 + y + 6
+                    if painted[i] == 0:
+                        painted[i] = 1
+                        cells += 1
         if rects_union_area(rects) != cells: bad = "op {k}: rects_union_area({rects}) want {cells}"
         for i in 0..rects.len:
             let r = rects[i]
