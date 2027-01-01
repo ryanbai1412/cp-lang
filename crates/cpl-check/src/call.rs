@@ -13,6 +13,7 @@ use cpl_ty::ty::Cause;
 use std::collections::BTreeSet;
 
 mod arg;
+mod jagged;
 mod pack;
 pub(super) use arg::{ArgValue, CallArg};
 
@@ -986,38 +987,6 @@ impl Infer<'_> {
                 span,
             },
         }
-    }
-    /// `f(a, b)` for `fn f(n: 0..=30, k: 0..=n)`: each argument is bound to its parameter's
-    /// name, so `k`'s written range reads `n` as `a`, and `b` is checked into it here, at the
-    /// call, where an ordinary range parameter's argument is (R06.4.1).
-    fn check_jagged(&mut self, formals: &[Formal<'_>], out: &mut [TArg], pre: &mut Vec<TStmt>) {
-        self.b.env.scopes.push(HashMap::new());
-        for (f, a) in formals.iter().zip(out.iter_mut()) {
-            if let (TArg::Value(v), false) = (a, f.variadic) {
-                let ty = v.ty.clone();
-                let tmp = self.bind(f.name, ty.clone());
-                let read = TExpr {
-                    kind: TK::Var(tmp),
-                    ty,
-                    span: v.span,
-                };
-                pre.push(TStmt::Let(tmp, std::mem::replace(v, read)));
-            }
-        }
-        for (f, a) in formals.iter().zip(out.iter()) {
-            let (Some(w), TArg::Value(v)) = (&f.written, a) else {
-                continue;
-            };
-            if let Some(checks) = self.spelled_arg(w, v) {
-                pre.extend(checks);
-                continue;
-            }
-            let ty = self.unrecorded(|cx| cx.body_ty_open(w, &[], pre, false));
-            let checked = self.coerce(v.clone(), &ty, Why::Written(self.at(w)));
-            let tmp = self.temp("$jagged", ty);
-            pre.push(TStmt::Let(tmp, checked));
-        }
-        self.b.env.scopes.pop();
     }
     pub(super) fn arg(&mut self, a: &CallArg, pty: &Ty, pmut: bool, why: super::why::Why) -> TArg {
         let x = match &a.value {

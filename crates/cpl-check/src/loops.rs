@@ -38,7 +38,7 @@ impl<'a> Infer<'a> {
     }
     /// `for pats in v`: a value walks by its `recipe`, a bound's walk, or its `each` (else
     /// `iter`); each item is bound by `pats` around `body`.
-    fn walk_value(
+    pub(super) fn walk_value(
         &mut self,
         mut call: TExpr,
         pats: &[next::Pattern],

@@ -4311,7 +4311,21 @@ core-04/table-one-cell-parameter.cp	run	canonical	pass
 core-04/table-one-cell-parameter.cp	run	cpp	pass	
 core-04/table-one-cell-parameter.cp	run	engine	pass	
 core-04/table-one-cell-parameter.cp	run	interp	pass	
-core-04/table-over-keys-probed-twice-names-one-domain.cp	check	next	unbuilt	decls: program:5:24: slice: a range type whose ends are not constants, outside a body
+core-04/table-over-keys-param-traps.cp	check	next	pass
+core-04/table-over-keys-param-traps.cp	run	canonical	pass
+core-04/table-over-keys-param-traps.cp	run	cpp	pass
+core-04/table-over-keys-param-traps.cp	run	engine	pass
+core-04/table-over-keys-param-traps.cp	run	interp	pass
+core-04/table-over-keys-param.cp	check	next	pass
+core-04/table-over-keys-param.cp	run	canonical	pass
+core-04/table-over-keys-param.cp	run	cpp	pass
+core-04/table-over-keys-param.cp	run	engine	pass
+core-04/table-over-keys-param.cp	run	interp	pass
+core-04/table-over-keys-probed-twice-names-one-domain.cp	check	next	pass
+core-04/table-over-keys-probed-twice-names-one-domain.cp	run	canonical	pass
+core-04/table-over-keys-probed-twice-names-one-domain.cp	run	cpp	pass
+core-04/table-over-keys-probed-twice-names-one-domain.cp	run	engine	pass
+core-04/table-over-keys-probed-twice-names-one-domain.cp	run	interp	pass
 core-04/table-over-keys-traps-outside.cp	check	next	pass	
 core-04/table-over-keys-traps-outside.cp	run	canonical	pass	
 core-04/table-over-keys-traps-outside.cp	run	cpp	pass	

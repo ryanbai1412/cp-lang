@@ -812,8 +812,11 @@ core-04/subset-type-walk-binds-subsets.cp	88	3	88
 core-04/subset-walk-empty-domain.cp	50	2	50
 core-04/table-fill-count.cp	70	3	70
 core-04/table-one-cell-parameter.cp	44	2	44
+core-04/table-over-keys-param-traps.cp	32	2	32
+core-04/table-over-keys-param.cp	38	2	38
+core-04/table-over-keys-probed-twice-names-one-domain.cp	84	4	84
 core-04/table-over-keys-traps-outside.cp	23	1	23
-core-04/table-over-keys.cp	53	2	53
+core-04/table-over-keys.cp	49	2	49
 core-04/table-over-named-product-unpacks.cp	57	2	57
 core-04/table-over-owned-domain.cp	124	10	124
 core-04/table-over-view-keys-keeps-keys.cp	64	3	64
@@ -1246,7 +1249,7 @@ core-06/lambda-unpacks-tuple-vertex.cp	94	4	94
 core-06/lambda-unpacks-tuple.cp	52	3	52
 core-06/laws-sample-leaves-a-run-unchanged.cp	29	1	29
 core-06/list-hashes-by-its-elements.cp	155	6	155
-core-06/memo-array-jagged.cp	46	2	46
+core-06/memo-array-jagged.cp	42	2	42
 core-06/memo-array-keys-a-domain-and-an-enum.cp	77	2	77
 core-06/memo-array-runtime-axes.cp	52	4	52
 core-06/memo-array-subset.cp	89	3	89
@@ -2685,9 +2688,9 @@ next/n_into_01_list_of_a_seq_converts.cp	72	5	72
 next/n_intr_01_word_bit_counts.cp	45	4	45
 next/n_intr_02_abs_of_int_and_f64.cp	67	5	67
 next/n_intr_02_word_bodies_agree_with_their_ops.cp	47	4	47
-next/n_jagged_params.cp	68	3	68
-next/n_jagged_params_nested_traps.cp	31	1	31
-next/n_jagged_params_traps.cp	30	1	30
+next/n_jagged_params.cp	60	3	60
+next/n_jagged_params_nested_traps.cp	27	1	27
+next/n_jagged_params_traps.cp	26	1	26
 next/n_keep_01_min_max_assign.cp	67	3	67
 next/n_key_ctor_01_indices_build_the_key.cp	84	5	84
 next/n_lambda_01_pattern_params.cp	54	6	54

@@ -488,7 +488,7 @@ pub(super) fn add_fn(
         rest_traits,
         hidden,
     } = fn_heads(scope, io, (&names, &named), f, &mut generics);
-    let jag = crate::synth::jagged(&written_params(io, f));
+    let written = written_params(io, f);
     let self_name = outer_self.is_some().then(|| io.syms.intern("Self"));
     let self_word = io.syms.intern("self");
     let (binders, fresh) = result::fresh_doms(io, f, &fname);
@@ -522,6 +522,7 @@ pub(super) fn add_fn(
     let mut self_ty = None;
     let mut params = Vec::new();
     let mut param_syms = Vec::new();
+    let jag = shapes::jagged(&cx, f, written);
     let sig_takes_self = sig.as_ref().is_some_and(|s| s.self_mode != SelfMode::None);
     for (k, p) in f.params.iter().enumerate() {
         if p.is_self || (k == 0 && sig_takes_self) {
@@ -549,7 +550,9 @@ pub(super) fn add_fn(
         let jagged = jag.get(k).cloned().flatten();
         let ty = match (&p.ty, from_trait, &jagged) {
             // `k: 0..=n`: the range its ends reach over the earlier parameters' (R06.4.1).
-            (_, _, Some(((lo, hi), _))) => Ty::Range(*lo, *hi),
+            (_, _, Some(((lo, hi), written))) => {
+                shapes::reach(&mut cx, written, Ty::Range(*lo, *hi), &mut errors)
+            }
             (Some(t), tr, None) => {
                 let w = shapes::param_ty(&mut cx, t, &mut errors);
                 let what = || format!("`{fname}`'s parameter `{}`", io.syms.text(p.name));

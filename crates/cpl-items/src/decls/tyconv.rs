@@ -581,7 +581,12 @@ pub(crate) fn path_text(p: &next::PathType) -> String {
 }
 
 /// `D.m`, `T`, `Alias`, `Int`, `Struct<..>`.
-fn conv_path(cx: &mut TyCx, segs: &[SyntaxToken], a: Vec<Ty>, errors: &mut Vec<Msg>) -> Ty {
+pub(super) fn conv_path(
+    cx: &mut TyCx,
+    segs: &[SyntaxToken],
+    a: Vec<Ty>,
+    errors: &mut Vec<Msg>,
+) -> Ty {
     // `D.m`: the `@member(m)` struct at `D`, as `D.cuts` is `Cut<D>`.
     if let [base @ .., m] = segs {
         if !base.is_empty() {
