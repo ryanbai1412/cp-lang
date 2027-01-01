@@ -64,6 +64,7 @@ pub enum Role {
     SkipPrefix,
     SkipSuffix,
     Entry,
+    TokenInput,
 }
 cpl_persist::persist!(
     enum Role {
@@ -119,11 +120,12 @@ cpl_persist::persist!(
         SkipPrefix,
         SkipSuffix,
         Entry,
+        TokenInput,
     }
 );
 
 impl Role {
-    pub const ALL: [Role; 52] = [
+    pub const ALL: [Role; 53] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -176,6 +178,7 @@ impl Role {
         Role::SkipPrefix,
         Role::SkipSuffix,
         Role::Entry,
+        Role::TokenInput,
     ];
     /// The name `@role(name)` gives it.
     pub fn name(self) -> &'static str {
@@ -234,6 +237,7 @@ impl Role {
             Role::SkipPrefix => "skip_prefix",
             Role::SkipSuffix => "skip_suffix",
             Role::Entry => "entry",
+            Role::TokenInput => "token_input",
         }
     }
 }

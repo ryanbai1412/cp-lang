@@ -555,6 +555,11 @@ pub(crate) fn form_role(x: &AttrForm) -> Option<Role> {
     Role::ALL.into_iter().find(|r| r.name() == n.text())
 }
 
+/// Whether a declaration with these attributes fills role `r`.
+pub(crate) fn form_fills(attrs: &[AttrForm], r: Role) -> bool {
+    attrs.iter().any(|x| form_role(x) == Some(r))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

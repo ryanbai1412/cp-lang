@@ -173,6 +173,7 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `variant_check` | `check_value` | the check an `Int` converted to an enum goes through |
 | `random` | `Random` | the trait each declared domain and each enum without payloads has a row of, whose `gen` is `uniform`'s (decision 702) |
 | `uniform` | `Uniform` | the trait whose default `gen` draws a domain's position uniformly, `Self.nth(rand(0, Self.count - 1))` |
+| `token_input` | `read<T>(base:, none:)` | a read from standard input whose array result reads one value per key, so an input range can be checked as each cell is filled (R03.1.8, R10.2.2) |
 | `variant_tag` | `Input`'s `variant` | the read a derived `Read` of an enum picks its variant with, by the variants' tags (R10.2.1) |
 | `prelude` | the module `std.prelude` | the names every program sees without a `use` (§11.3) |
 | `core` | the module `std.core` | the names every module, library or program, sees without a `use`, and the module the struct of each record shape is declared in (R02.5.2) |

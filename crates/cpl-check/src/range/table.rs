@@ -62,7 +62,8 @@ impl Infer<'_> {
             self.list_struct(span)
                 .map(|l| Ty::Struct(l, vec![ts[1].clone()], Vec::new()))
         });
-        let list = self.fill_over(&pats, walk, room, &body, want_list.as_ref(), span);
+        let each = |cx: &mut Self, elem: &Ty| cx.arm_body(&body, Some(Want::new(elem, Why::Elem)));
+        let list = self.fill_over(&pats, walk, room, each, want_list.as_ref(), span);
         let elem = match self.shallow_ref(&list.ty) {
             Ty::Struct(_, ts, _) if ts.len() == 1 => ts[0].clone(),
             t => Ty::Error(self.error_of(t, span)),
@@ -78,6 +79,73 @@ impl Infer<'_> {
             Why::Checked,
         );
         block(pre, cells)
+    }
+    /// A fresh input may store wider cells than its input contract (R03.1.8).
+    /// Read one integer per key, checking it in the caller where runtime bounds
+    /// are in scope. Fill the destination directly, as for `[D] _ => read<R>()`.
+    pub(crate) fn read_array_cells(
+        &mut self,
+        mut call: TExpr,
+        want: Option<&Ty>,
+        pre: &mut Vec<TStmt>,
+    ) -> TExpr {
+        let Ty::Struct(d, ts, _) = self.shallow_ref(&call.ty) else {
+            return call;
+        };
+        let [key, cell] = ts.as_slice() else {
+            return call;
+        };
+        let cell = self.shallow(cell);
+        if !cell.is_int_range() || Some(*d) != self.array_id() {
+            return call;
+        }
+        let wider = want.filter(|t| {
+            let Ty::Struct(a, args, _) = self.shallow_ref(t) else {
+                return false;
+            };
+            let [dest_key, dest_cell] = args.as_slice() else {
+                return false;
+            };
+            a == d
+                && self.shallow_ref(dest_cell) == &Ty::Int
+                && self.zonk(dest_key) == self.zonk(key)
+        });
+        if wider.is_none() && !self.runtime_ranged(&cell) {
+            return call;
+        }
+        let key = self.shallow(key);
+        let target = wider.cloned().unwrap_or_else(|| call.ty.clone());
+        let TK::Call {
+            f,
+            recv: None,
+            args,
+        } = &mut call.kind
+        else {
+            return call;
+        };
+        // An arbitrary @input producer may do work once for the entire array.
+        if self.rows.role_fn(Role::TokenInput) != Some(f.decl)
+            || f.targs.len() != 1
+            || super::super::unify::made_param(self.items.f(f.decl)) != Some(0)
+            || args.iter().any(|a| matches!(a, TArg::Mut(_)))
+        {
+            return call;
+        }
+        // Evaluate the arguments exactly once, even when the domain is empty.
+        for arg in std::mem::take(args) {
+            if let TArg::Value(v) = arg {
+                args.push(TArg::Value(self.hold(v, "$input", pre)));
+            }
+        }
+        let span = call.span;
+        f.targs[0] = Ty::Int;
+        call.ty = Ty::Int;
+        let count = self.domain_len(key, span);
+        let room = self.hold(count, "$count", pre);
+        let walk = self.ord_piece(None, Some(room.clone()), Ty::Int, span);
+        let each = |cx: &mut Self, _: &Ty| cx.coerce(call, &cell, Why::Checked);
+        let list = self.fill_over(&[], walk, room, each, Some(&target), span);
+        self.coerce(list, &target, Why::Checked)
     }
     /// A table's walk and its initial capacity. Use the same count for both:
     /// a product or library domain may compute it with a method call.

@@ -2018,7 +2018,11 @@ core-03/abs-of-int.cp	run	canonical	pass
 core-03/abs-of-int.cp	run	cpp	pass	
 core-03/abs-of-int.cp	run	engine	pass	
 core-03/abs-of-int.cp	run	interp	pass	
-core-03/annotation-widens-fresh-read.cp	check	next	wrong-reject	check: program:5:17: E0302: expected `[0..n]Int`, found `[0..n]0..=5`
+core-03/annotation-widens-fresh-read.cp	check	next	pass	
+core-03/annotation-widens-fresh-read.cp	run	canonical	pass	
+core-03/annotation-widens-fresh-read.cp	run	cpp	pass	
+core-03/annotation-widens-fresh-read.cp	run	engine	pass	
+core-03/annotation-widens-fresh-read.cp	run	interp	pass	
 core-03/byte-slot-is-range.cp	check	next	pass	
 core-03/byte-slot-is-range.cp	run	canonical	pass	
 core-03/byte-slot-is-range.cp	run	cpp	pass	

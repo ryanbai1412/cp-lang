@@ -511,6 +511,7 @@ impl Infer<'_> {
             ty,
             span,
         };
+        let call = self.read_array_cells(call, want, &mut pre);
         let call = self.lend_args(&mut pre, lends, call);
         if read {
             return self.read_lent(pre, call);

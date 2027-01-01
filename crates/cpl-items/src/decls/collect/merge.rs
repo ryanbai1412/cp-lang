@@ -320,6 +320,7 @@ impl Decls {
             derive_parts: t(&|r| r.derive_parts),
             variant_check: f(&|r| r.variant_check),
             variant_tag: f(&|r| r.variant_tag),
+            token_input: f(&|r| r.token_input),
             todo: f(&|r| r.todo),
             debug: f(&|r| r.debug),
             alphabet: f(&|r| r.alphabet),

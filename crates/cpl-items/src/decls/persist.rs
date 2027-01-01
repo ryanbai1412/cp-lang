@@ -449,6 +449,7 @@ persist!(Roles {
     derive_parts,
     variant_check,
     variant_tag,
+    token_input,
     todo,
     debug,
     alphabet,

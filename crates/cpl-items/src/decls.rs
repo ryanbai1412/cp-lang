@@ -21,7 +21,7 @@ use std::sync::Arc;
 
 mod alias_where;
 pub mod attr_rules;
-pub(crate) use attr_rules::form_role;
+pub(crate) use attr_rules::{form_fills, form_role};
 mod bounds;
 mod build;
 use build::{add_fn, FnOut, ItemOut};
@@ -557,6 +557,8 @@ pub struct Roles {
     pub variant_check: Option<FnId>,
     /// The `@role(variant_tag)` fn: the read a derived maker of an enum picks its variant with.
     pub variant_tag: Option<FnId>,
+    /// The token reader whose array read is a scalar read per key (R03.1.8).
+    pub token_input: Option<FnId>,
     /// The `@role(todo)` fn: the expression `todo`, of any type, is a trap through it (R01.6.7).
     pub todo: Option<FnId>,
     /// The `@role(debug_line)` fn: `debug(x)` calls it with its source text and line (Rtrace.4).
@@ -1367,9 +1369,4 @@ enum HiddenOf {
     /// The supertrait `TraitId` the `j`th bound of a written parameter brings without its
     /// associated types: `S.Hit` of `Seq` under `S: Bidir<T>`.
     Super(Sym, usize, TraitId),
-}
-
-/// Whether a declaration with these attributes fills role `r`.
-pub(crate) fn form_fills(attrs: &[forms::AttrForm], r: Role) -> bool {
-    attrs.iter().any(|x| form_role(x) == Some(r))
 }

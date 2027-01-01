@@ -326,3 +326,34 @@ fn the_cpp_prints_only_what_the_program_names() {
     let out = std::process::Command::new(bin).output().expect("runs");
     assert_eq!(String::from_utf8_lossy(&out.stdout), "6\n");
 }
+
+/// A read checks each token before widening the destination (R03.1.8). Its arguments
+/// run once per array, even for zero cells. The sentinel detects extra token reads.
+#[test]
+fn a_fresh_array_read_checks_each_token_before_widening() {
+    let src = "let n = read<0..=5>()\ndomain I = 0..n\n\
+               var a: [I]Int = read<[I]0..=n>(base: read<Int>())\n\
+               for i in a.keys: a[i] += 1000\nprint(a.sum(), read<Int>())\n";
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    assert_eq!(c.run("3 1 0 3 1 42").output, "3004 42\n");
+    assert_eq!(c.run("0 1 42").output, "0 42\n");
+    for input in ["3 0 1 4 2 42", "3 0 -1 1 2 42"] {
+        assert_eq!(c.run(input).trap.expect("input range").code(), "R0502");
+    }
+}
+
+#[test]
+fn an_array_read_checks_runtime_bounds_even_without_an_annotation() {
+    let src = "let n = read<Int>()\nlet a = read<[n]1..=n>()\nprint(a)\n";
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    assert_eq!(c.run("2 1 3").trap.expect("input range").code(), "R0502");
+}
+
+/// The input marker alone promises nothing about how a producer builds its array.
+#[test]
+fn an_input_producer_runs_once_for_the_whole_array() {
+    let src = "@input\nfn mine<T: Read>() -> T uses io:\n    print(42)\n    read<T>()\n\
+               domain I = 0..3\nlet n = read<Int>()\nlet xs = mine<[I]1..=n>()\nprint(xs)\n";
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    assert_eq!(c.run("3 1 2 3").output, "42\n1 2 3\n");
+}

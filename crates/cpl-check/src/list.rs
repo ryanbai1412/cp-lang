@@ -268,7 +268,7 @@ impl Infer<'_> {
         pats: &[next::Pattern],
         walk: TExpr,
         room: TExpr,
-        body: &next::ArmBody,
+        body: impl FnOnce(&mut Self, &Ty) -> TExpr,
         want: Option<&Ty>,
         span: Span,
     ) -> TExpr {
@@ -277,7 +277,7 @@ impl Infer<'_> {
             Ok((l, init)) => {
                 let mut stmts = vec![init];
                 let each = |cx: &mut Self, out: &mut Vec<TStmt>| {
-                    let v = cx.arm_body(body, Some(Want::new(&l.elem, Why::Elem)));
+                    let v = body(cx, &l.elem);
                     let push = cx.push_value(&l, v, span);
                     out.push(TStmt::Expr(push));
                 };

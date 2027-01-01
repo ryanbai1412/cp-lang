@@ -16,6 +16,7 @@ pub trait Read:
 /// `read<T>()`: a `T` from the input, by the type it is read at; one read where a range type is
 /// expected is held to the range as the input's contract (R10.2.1, R10.2.2). `base:` is what a
 /// counted domain's first position reads as, at every part of the read (R10.2.2).
+@role(token_input)
 @input
 pub fn read<T: Read>(base: Int = io.base, none: ?Int = None) -> T uses io:
     var input = Input.stdin(base, none)
