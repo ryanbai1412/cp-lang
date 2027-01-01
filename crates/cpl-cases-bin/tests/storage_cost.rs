@@ -187,9 +187,8 @@ fn graph_callbacks_walk_the_original_storage() {
         input.push_str(&"1\n".repeat(n));
         input.push_str(&format!("1 1\n{n}\n"));
         let (_, copied) = work(&bin, &input, &n.to_string());
-        // One component array and up to four arc slots per vertex in
-        // the rows of the DAG. No copy of the graph per callback.
-        assert!(copied <= 40 * n, "n={n}: copied {copied} bytes");
+        // Only the component array. Walk each row of the DAG in place.
+        assert!(copied <= 8 * n, "n={n}: copied {copied} bytes");
     }
 }
 
@@ -262,6 +261,20 @@ fn searches_between_row_replacements_borrow_the_row() {
         let rows = 2 * (n + 4) * 8;
         assert_eq!(copied, 0, "n={n}");
         assert!(allocated <= 2 * rows + 512, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
+fn starting_a_walk_does_not_copy_the_indexed_row() {
+    let bin = build("spec/conformance/core-05/indexed-row-walk.cp");
+    for n in [256, 512, 1024] {
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &(3 * n).to_string());
+        assert_eq!(copied, 0, "n={n}");
+        // Two geometrically grown rows plus the outer list and I/O.
+        assert!(
+            allocated <= 2 * 2 * n * 8 + 128,
+            "n={n}: allocated {allocated}"
+        );
     }
 }
 

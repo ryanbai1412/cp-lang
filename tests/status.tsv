@@ -4682,6 +4682,11 @@ core-05/indexed-row-between-writes.cp	run	canonical	pass
 core-05/indexed-row-between-writes.cp	run	cpp	pass	
 core-05/indexed-row-between-writes.cp	run	engine	pass	
 core-05/indexed-row-between-writes.cp	run	interp	pass	
+core-05/indexed-row-walk.cp	check	next	pass	
+core-05/indexed-row-walk.cp	run	canonical	pass	
+core-05/indexed-row-walk.cp	run	cpp	pass	
+core-05/indexed-row-walk.cp	run	engine	pass	
+core-05/indexed-row-walk.cp	run	interp	pass	
 core-05/int-element-goes-into-a-struct-field.cp	check	next	pass	
 core-05/int-element-goes-into-a-struct-field.cp	run	canonical	pass	
 core-05/int-element-goes-into-a-struct-field.cp	run	cpp	pass	

@@ -170,19 +170,8 @@ fn read_before_write(
     plain: &dyn Fn(&CTy) -> bool,
 ) -> bool {
     let place = Place::Local(source);
-    if let Some(
-        stmt @ Stmt::Region {
-            var,
-            args,
-            lend: false,
-            ..
-        },
-    ) = rest.first()
-    {
-        return plain(&locals[*var])
-            && args
-                .iter()
-                .any(|a| matches!(a, Arg::View(Place::Local(l)) if *l == slot))
+    if let Some(stmt @ Stmt::Region { .. }) = rest.first() {
+        return storage::walk_views(stmt, slot, locals, plain) == 1
             && !borrow::written(std::slice::from_ref(stmt), source, &place);
     }
     borrow::read_before_write(rest, slot, source, &place, plain)

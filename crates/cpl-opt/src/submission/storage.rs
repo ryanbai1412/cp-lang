@@ -2,6 +2,32 @@
 //! local empties it. Other engines can keep a holder until the next drop.
 use super::*;
 
+/// A walk consumes these views by the end of the region. Plain items
+/// cannot carry storage out. The caller must check the entire region
+/// (including the loop body) for writes to the backing owner.
+pub(super) fn walk_views(
+    stmt: &Stmt<CTy>,
+    slot: usize,
+    locals: &[CTy],
+    plain: &dyn Fn(&CTy) -> bool,
+) -> usize {
+    let Stmt::Region {
+        var,
+        args,
+        lend: false,
+        ..
+    } = stmt
+    else {
+        return 0;
+    };
+    if !plain(&locals[*var]) {
+        return 0;
+    }
+    args.iter()
+        .filter(|arg| matches!(arg, Arg::View(Place::Local(l)) if *l == slot))
+        .count()
+}
+
 /// Count each definition and use across all paths. Whole-slot drops
 /// disappear with ownership, but projected drops still require it.
 pub(super) fn uses(f: &mut Func<CTy>) -> Vec<usize> {

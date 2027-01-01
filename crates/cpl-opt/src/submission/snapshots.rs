@@ -45,7 +45,7 @@ pub(super) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
                 continue;
             };
             if uses[*pointer] == 2 {
-                forward(*pointer, owner, tail, &uses, plain, &mut lent);
+                forward(*pointer, owner, tail, &uses, &f.locals, plain, &mut lent);
             }
         }
     });
@@ -66,6 +66,7 @@ fn forward(
     owner: usize,
     tail: &mut [Stmt<CTy>],
     uses: &[usize],
+    locals: &[CTy],
     plain: &dyn Fn(&CTy) -> bool,
     lent: &mut BTreeSet<usize>,
 ) {
@@ -91,7 +92,7 @@ fn forward(
         }
         end += 1;
     }
-    if slot == pointer || !reads_finish(&tail[end..], slot, owner, uses, plain) {
+    if slot == pointer || !reads_finish(&tail[end..], slot, owner, uses, locals, plain) {
         return;
     }
     lent.insert(slot);
@@ -138,6 +139,7 @@ fn reads_finish(
     slot: usize,
     owner: usize,
     uses: &[usize],
+    locals: &[CTy],
     plain: &dyn Fn(&CTy) -> bool,
 ) -> bool {
     let place = Place::Local(owner);
@@ -147,6 +149,7 @@ fn reads_finish(
         if borrow::written(one, owner, &place) {
             return false;
         }
+        seen += storage::walk_views(stmt, slot, locals, plain);
         borrow::any_expr(one, &mut |e| {
             if let EK::Call(Target::Inst(_), args, _) = &e.kind {
                 for arg in args {
@@ -262,6 +265,32 @@ mod tests {
         assert_eq!(split.drops, [0, 2, 3]);
         borrow(&mut f, &scalar);
         assert_eq!(f.drops, [0]);
+    }
+
+    #[test]
+    fn walking_a_row_requires_the_owner_to_survive_every_yield() {
+        let walk = |body, lend, item| {
+            let mut f = staged_row();
+            f.locals.push(item);
+            f.body[5] = Stmt::Region {
+                target: Target::Inst(2),
+                args: vec![Arg::View(Place::Local(3))],
+                var: 4,
+                lend,
+                bound: false,
+                body,
+                site: 0,
+                body_site: 0,
+            };
+            f.body.push(mutate(0));
+            borrow(&mut f, &scalar);
+            f.drops
+        };
+        assert_eq!(walk(vec![], false, CTy::Int), [0]);
+        assert_eq!(walk(vec![mutate(0)], false, CTy::Int), [0, 2, 3]);
+        assert_eq!(walk(vec![], true, CTy::Int), [0, 2, 3]);
+        let row = CTy::Raw(Box::new(CTy::Int));
+        assert_eq!(walk(vec![], false, row), [0, 2, 3]);
     }
 
     #[test]
