@@ -54,6 +54,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-rust
         with:
+          minimal: true
           cache: false
           just: false
       - uses: ./.github/actions/install-tools

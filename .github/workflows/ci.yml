@@ -186,6 +186,7 @@ jobs:
       - &archive-rust
         uses: ./.github/actions/setup-rust
         with:
+          minimal: true
           cache: false
           just: false
       - &archive-nextest
