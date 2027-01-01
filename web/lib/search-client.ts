@@ -39,6 +39,7 @@ const optional = control + 'tropical-optionals-t';
 const ranges = indices + 'ranges-open-ends-and-slices';
 const memo = '/docs/guides/testing#memoization-with-memo';
 export const syntax: [symbol: string, example: string, explanation: string, url: string][] = [
+  ['mut', 'let ans = mut dp[x]', 'Give a cell a local name. Updates to ans write directly to dp[x].', '/docs/guides/borrowing#update-a-cell-by-name'],
   ['pass', 'if done: ()', 'Use () for an empty branch, like pass in Python.', control + 'control-flow-pattern-matching-and-functions'],
   ['=>', 'x => x * 2', 'A lambda takes x and returns twice its value.', control + 'loops-parallel-assignment-and-closures'],
   ['=>', 'Event.Open(x) => active += 1', 'A match arm runs when its pattern matches.', control + 'pattern-matching-match-and-if-let--while-let'],

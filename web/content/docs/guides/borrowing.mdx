@@ -35,7 +35,22 @@ b.push(4)
 print(b)  // 1 2 3 4; print(a) here is error E0608: `a` was already moved
 ```
 
-There is never a silent deep copy and never a second name for the same list, so a change through `b` can't show up in `a`. Write `let b = a.clone()` when you need both.
+Write `let b = a.clone()` when you need both lists.
+
+## Update a cell by name
+
+Use `let ans = mut dp[x]` to give one cell a local name. Each update through `ans` writes directly to the table.
+
+```cp
+var dp: [4]Int = 0
+let x = 2
+let ans = mut dp[x]
+ans += 3
+ans max= 7
+print(dp)  // 0 0 7 0
+```
+
+With `var ans = dp[x]`, the integer is a copy. Try that change and the table prints four zeros.
 
 While a place is borrowed mutably, other code cannot read or write the same place. Multiple read-only borrows are fine. Separate struct fields can be borrowed separately; overlapping container accesses need more evidence.
 

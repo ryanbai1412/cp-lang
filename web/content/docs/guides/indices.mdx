@@ -260,6 +260,22 @@ let at = a.inverse()
 print(Int(at[1]), Int(at[4]))  // 3 2
 ```
 
+## Keep the keys while permuting values
+
+`p.permutations(k)` yields lists of length `k`, which can be shorter than the input. Even with `k` omitted, each result is a zero-based list.
+
+To keep a `[V]V` throughout the loop, start in sorted order and call `p.next_permutation()` in place. This prints all six orders using the original one-based keys.
+
+```cp
+domain V = 1..=3
+var p = [V] v => v
+while true:
+    print(p[V(1)], p[V(2)], p[V(3)])
+    if not p.next_permutation(): break
+```
+
+After the last order, `next_permutation()` restores sorted order and returns `false`. Equal values produce just one copy of each distinct arrangement.
+
 ## Enum vertices in a flow graph
 
 A fieldless enum can also supply the vertices of a flow graph. This three-vertex path carries at most three units because the second arc has capacity three.

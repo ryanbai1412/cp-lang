@@ -23,9 +23,9 @@ There are ten paths to the bottom right. The table has one slot for each of the 
 
 `@memo` names its table: `@memo(array)` for a dense table over the parameters, `@memo(map)` for a hash table when the states are sparse. A bare `@memo` is error E0311.
 
-- `@memo(array)` allocates one flat table over the parameters' domains, with no hashing. Give a parameter whose size is read at run time a `domain` (`domain S = 0..n`), as the [memoized DP recipe](/docs/guides/recipes#memoized-dp-write-the-recurrence-memo-caches-it) does.
+- For a dense table whose size comes from input, use a range like `i: 0..=n` or a named domain like `domain S = 0..n` in the [memoized DP recipe](/docs/guides/recipes#memoized-dp-write-the-recurrence-memo-caches-it).
 - `@memo(map)` keeps a hash table, for sparse or unbounded states.
-- For a [subset mask](/docs/guides/indices#domain-vs-type-subset-intersection) over `k` positions, `@memo(array)` reserves `2 ** k` slots even if you visit only a few masks. The limit is 25 positions.
+- For a [subset mask](/docs/guides/indices#domain-vs-type-subset-intersection) over `k` positions, `@memo(array)` reserves `2 ** k` slots even if you visit only a few masks. The limit is 25 positions. Try the [job assignment example](/learn/read/dynamic-programming#assignment-with-a-subset-mask).
 - A `@memo fn` declared inside a function, inside a loop, or below `@!multitest` resets its cache automatically on every call, iteration, or test case — eliminating stale-table Wrong Answers.
 - If you want manual hash storage instead, declare `var dp = HashMap<Key, Val>()`.
 

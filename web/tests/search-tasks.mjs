@@ -93,6 +93,7 @@ async function checkEntry(query, anchor, ...expected) {
 }
 await checkEntry('=>', '#loops-parallel-assignment-and-closures', 'x => x * 2');
 await checkEntry('pass', '#control-flow-pattern-matching-and-functions', 'if done: ()');
+await checkEntry('mut', '#update-a-cell-by-name', 'let ans = mut dp[x]');
 await checkEntry('..=', '#ranges-open-ends-and-slices', '1..=n');
 await checkEntry('??', '#tropical-optionals-t', 'opt ?? 0');
 await checkEntry('i in a', '#membership', 'a.contains(i)', 'O(n)');

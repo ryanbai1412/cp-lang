@@ -101,6 +101,31 @@ The formula skipped the last term, `6`. Change the seed range to `1..=1` to run 
 
 If the submission uses `@!multitest`, run the random loop in a separate program without the divider. When replaying one failure through the submission, put `1` before the input for the test count.
 
+## Draw from a seeded range
+
+In a standalone program, `rng.pick(1..=5)!` draws from a range. The `!` is safe here because the range has at least one element. For inclusive integer bounds, `rng.int(1, 5)` gives the same draw.
+
+To give each case its own stream, draw a seed from an outer `Rng`. This example generates pairs of masks. The array stores each pair once so both solutions can reuse it.
+
+```cp
+use std.rand.Rng
+var seeds = Rng(1412)
+let seed = seeds.int(Int.MIN, Int.MAX)
+var rng = Rng(seed)
+let k = rng.pick(1..=5)!
+domain K = 0..k
+type Mask = K.subsets
+let n = rng.int(1, 8)
+let pairs = [n] _ => (
+    Mask.nth(rng.pick(0..Mask.count)!),
+    Mask.nth(rng.pick(0..Mask.count)!),
+)
+print(seed, n, k)
+for (x, y) in pairs: print(x, y)
+```
+
+Keep `seeds` outside the test loop. To replay a failure, start at `var rng = Rng(seed)` with the printed seed. In the Playground's **Generator**, use [`draw`](#write-a-custom-generator) so Stress can shrink each choice.
+
 ## Keep a regression case
 
 Add the failing input and the brute's **Expected output** to your solution's test cases in Playground. Run that case after every fix. If the input is long, delete pieces and keep each deletion only if the input is still valid and the answers still disagree.

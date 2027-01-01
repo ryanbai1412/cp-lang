@@ -105,20 +105,48 @@ print(ways[R(n - 1), Col(m - 1)])
 ## Top-down with `@memo`
 
 When the order to fill a table is awkward, write the recursion and
-mark it `@memo(array)`. Each parameter must have a bounded type; the
-table is their product, allocated once:
+mark it `@memo(array)`. A bound can come from input. Here the table has
+`n + 1` slots, one for each argument from `0` through `n`.
 
 ```cp run input="50\n"
 let n: 1..=90 = read()
-@memo(array) fn ways(i: 0..=90) -> Int:
+@memo(array) fn ways(i: 0..=n) -> Int:
     if i <= 1: return 1
     ways(i - 1) + ways(i - 2)
 print(ways(n))
 ```
 
 `@memo(map)` stores only the states visited, for parameters without
-a small range. The [search and DP reference](/docs/ref/lib/search-dp)
-covers both, plus mask DP over `B.subsets` and the speed-ups.
+a small range. See [memoization](/docs/guides/testing#memoization-with-memo)
+for how long the cache lives.
+
+## Assignment with a subset mask
+
+Assign one different job to each worker at minimum total cost. A row
+gives one worker's cost for each job. If `left` holds the available
+jobs, we've already assigned `n - left.len` workers. That gives us
+the next row, so the mask alone is the memo key.
+
+```cp run input="3\n9 2 7\n6 4 3\n5 8 1\n"
+let n: 1..=18 = read()
+domain Job = 0..n
+type Mask = Job.subsets
+let cost: [n][Job]Int = read()
+@memo(array)
+fn best(left: Mask) -> Int:
+    if left.is_empty: return 0
+    let i = n - left.len
+    var ans: ?Int = None
+    for j in left:
+        ans min= cost[i][j] + best(left.without(j))
+    ans!
+print(best(Mask.full))
+```
+
+Jobs `1, 0, 2` cost `2 + 6 + 1 = 9`. The empty mask returns early,
+so the loop always tries at least one job before `ans!`. The table
+has `2 ** n` slots. Trying up to `n` jobs per mask takes O(n · 2ⁿ) time.
+The [search and DP reference](/docs/ref/lib/search-dp) covers more mask operations.
 
 ## Problem: Stepping stones
 
