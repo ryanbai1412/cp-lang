@@ -3,7 +3,7 @@
 // A bare operator passed for `M: Op3<E>` takes the impl for whichever struct marks a static fn `@from_op`, a user's as much as std's `Monoid` (R08.1.9).
 struct Sum<T>(id: T, op: (T, T) -> T):
     @from_op
-    pub fn of<M>(m: M) -> Sum<T> = Sum(T.zero, (a, b) => a + b)
+    pub fn of<M>(m: M) -> Sum<T> where T: Zero + Add = Sum(T.zero, (a, b) => a + b)
 trait Op3<T>:
     type Fold
     fn fold2(self, a: T, b: T) -> Self.Fold

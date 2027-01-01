@@ -4,7 +4,7 @@
 trait Twice<T>:
     fn ap(self, x: T) -> T
     fn twice(self, x: T) -> T = self.ap(self.ap(x))
-    @get fn grows(self) -> Bool = self.ap(T(0)) > T(0)
+    @get fn grows(self) -> Bool where T: Zero + Ord = self.ap(T.zero) > T.zero
 impl<T> Twice<T> for T -> T:
     fn ap(self, x: T) -> T = self(x)
 let inc = (x: Int) => x + 1

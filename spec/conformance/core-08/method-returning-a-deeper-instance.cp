@@ -3,13 +3,16 @@
 // A generic struct's method may return a deeper instance of the same struct (`View<S>.inner ->
 // View<Wrap<S>>`). Only the instances a program uses are made, so the chain stops where the
 // program does.
-struct Wrap<S>(src: S):
-    fn len(self) -> Int = src.len
+use std.seq.Sized
+struct Wrap<S>(src: S)
+impl<S: Sized> Sized for Wrap<S>:
+    @get fn len(self) -> Int = src.len
 
 struct View<S>(src: S):
-    fn inner(self) -> View<Wrap<S>> = View(Wrap(src))
-    fn len(self) -> Int = src.len
+    fn inner(self) -> lends View<Wrap<S>> = View(Wrap(src))
+    fn len(self) -> Int where S: Sized = src.len
 
 let v = View([1, 2, 3])
-let w = View([1, 2]).inner().inner()
+let source = View([1, 2])
+let w = source.inner().inner()
 print(v.inner().len(), w.len())

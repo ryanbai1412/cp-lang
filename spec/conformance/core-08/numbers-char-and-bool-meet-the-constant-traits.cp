@@ -7,8 +7,8 @@ fn z<T: Zero>(x: T) -> T = T.zero
 fn o<T: One>(x: T) -> T = T.one
 fn lo<T: Bounded>(x: T) -> T = T.MIN
 fn hi<T: Bounded>(x: T) -> T = T.MAX
-fn lo_b<T: Bounded>(x: T) -> Int = if x == T.MIN: 1 else: 0
+fn lo_b<T: Bounded + Eq>(x: T) -> Int = if x == T.MIN: 1 else: 0
 fn both<T: BitAnd + BitOr + BitXor>(a: T, b: T) -> T = (a & b) | (a ^ b)
 let r: R = 3
-print(z(5), o(5), lo(5), hi(5), lo(r), hi(r), lo_b(false), lo_b('b'), o(Mod<7>(3)).v)
+print(z(5), o(5), lo(5), hi(5), lo<R>(r), hi<R>(r), lo_b(false), lo_b('b'), o(Mod<7>(3)).v)
 print(both(6, 2), both(3, 4), z(Mod<7>(3)).v, z(2.5) + 1.5)

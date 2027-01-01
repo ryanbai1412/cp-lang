@@ -8010,7 +8010,11 @@ core-08/bare-op-binds-its-monoid-after-later-args.cp	run	canonical	pass
 core-08/bare-op-binds-its-monoid-after-later-args.cp	run	cpp	pass	
 core-08/bare-op-binds-its-monoid-after-later-args.cp	run	engine	pass	
 core-08/bare-op-binds-its-monoid-after-later-args.cp	run	interp	pass	
-core-08/bare-op-takes-any-from-op-struct-impl.cp	check	next	wrong-reject	check: program:6:40: E0606: `T.zero` needs a bound on `T` that gives `zero`, and `T` has none (R08.2.2)
+core-08/bare-op-takes-any-from-op-struct-impl.cp	check	next	pass
+core-08/bare-op-takes-any-from-op-struct-impl.cp	run	canonical	pass
+core-08/bare-op-takes-any-from-op-struct-impl.cp	run	cpp	pass
+core-08/bare-op-takes-any-from-op-struct-impl.cp	run	engine	pass
+core-08/bare-op-takes-any-from-op-struct-impl.cp	run	interp	pass
 core-08/bare-operator-at-a-bound-its-item-has-an-impl-of-runs-that-impl.cp	check	next	pass	
 core-08/bare-operator-at-a-bound-its-item-has-an-impl-of-runs-that-impl.cp	run	canonical	pass	
 core-08/bare-operator-at-a-bound-its-item-has-an-impl-of-runs-that-impl.cp	run	cpp	pass	
@@ -8107,7 +8111,11 @@ core-08/const-param.cp	run	canonical	pass
 core-08/const-param.cp	run	cpp	pass	
 core-08/const-param.cp	run	engine	pass	
 core-08/const-param.cp	run	interp	pass	
-core-08/ctor-bound-binds-a-later-named-arg.cp	check	next	wrong-reject	check: program:8:24: E0606: `F.zero` needs a bound on `F` that gives `zero`, and `F` has none (R08.2.2)
+core-08/ctor-bound-binds-a-later-named-arg.cp	check	next	pass
+core-08/ctor-bound-binds-a-later-named-arg.cp	run	canonical	pass
+core-08/ctor-bound-binds-a-later-named-arg.cp	run	cpp	pass
+core-08/ctor-bound-binds-a-later-named-arg.cp	run	engine	pass
+core-08/ctor-bound-binds-a-later-named-arg.cp	run	interp	pass
 core-08/default-arg-binds-generic-before-bounds.cp	check	next	pass	
 core-08/default-arg-binds-generic-before-bounds.cp	run	canonical	pass	
 core-08/default-arg-binds-generic-before-bounds.cp	run	cpp	pass	
@@ -8254,7 +8262,11 @@ core-08/fn-items-still-coerce-to-their-fn-type.cp	run	canonical	pass
 core-08/fn-items-still-coerce-to-their-fn-type.cp	run	cpp	pass	
 core-08/fn-items-still-coerce-to-their-fn-type.cp	run	engine	pass	
 core-08/fn-items-still-coerce-to-their-fn-type.cp	run	interp	pass	
-core-08/fn-type-impl-has-trait-default-methods.cp	check	next	wrong-reject	check: program:7:35: E0606: `T` has no `impl Ord`, which `>` needs (R08.1.5)
+core-08/fn-type-impl-has-trait-default-methods.cp	check	next	pass
+core-08/fn-type-impl-has-trait-default-methods.cp	run	canonical	pass
+core-08/fn-type-impl-has-trait-default-methods.cp	run	cpp	pass
+core-08/fn-type-impl-has-trait-default-methods.cp	run	engine	pass
+core-08/fn-type-impl-has-trait-default-methods.cp	run	interp	pass
 core-08/fn-value-that-cannot-default-is-an-error.cp	check	next	pass	E0806: `ap`'s `X` takes its type from `op`, but its parameters' types are unwritten and its body does not check with `Int`s = help: write the parameters' types,
 core-08/generic-body-cannot-assume-an-associated-type.cp	check	next	pass	E0302: expected `Int`, found `B.Item`
 core-08/generic-bound-allows-op.cp	check	next	pass	
@@ -8516,7 +8528,11 @@ core-08/method-bound-met.cp	run	interp	pass
 core-08/method-generic-bound-unmet.cp	check	next	pass	E0606: `NoTags` does not implement `Tag` = help: `apply`'s parameter `g` is `G`, where `G: Tag`
 core-08/method-impl-bound-unmet.cp	check	next	pass	E0606: `NoTags` does not implement `Tag` = help: `apply`'s parameter `f` is `F`, where `F: Tag`
 core-08/method-on-a-cell-of-an-unknown-says-only-the-name.cp	check	next	pass	E0201: no `missing_name` in scope, and not in the stdlib (yet) = help: declare it first: `let missing_name = todo`
-core-08/method-returning-a-deeper-instance.cp	check	next	wrong-reject	check: program:7:27: E0606: `S` does not implement `Domain`
+core-08/method-returning-a-deeper-instance.cp	check	next	pass
+core-08/method-returning-a-deeper-instance.cp	run	canonical	pass
+core-08/method-returning-a-deeper-instance.cp	run	cpp	pass
+core-08/method-returning-a-deeper-instance.cp	run	engine	pass
+core-08/method-returning-a-deeper-instance.cp	run	interp	pass
 core-08/method-where-bound-unmet.cp	check	next	pass	E0606: `NoTags` does not implement `Tag` = help: `apply`'s parameter `f` is `F`, where `F: Tag`
 core-08/monomorphized.cp	check	next	pass	
 core-08/monomorphized.cp	run	canonical	pass	
@@ -8537,7 +8553,11 @@ core-08/none-into-a-fields-cell-takes-the-cell-type.cp	run	canonical	pass
 core-08/none-into-a-fields-cell-takes-the-cell-type.cp	run	cpp	pass	
 core-08/none-into-a-fields-cell-takes-the-cell-type.cp	run	engine	pass	
 core-08/none-into-a-fields-cell-takes-the-cell-type.cp	run	interp	pass	
-core-08/numbers-char-and-bool-meet-the-constant-traits.cp	check	next	wrong-reject	check: program:10:39: E0606: `T` has no `impl Eq`, which `==` needs (R08.1.5)
+core-08/numbers-char-and-bool-meet-the-constant-traits.cp	check	next	pass
+core-08/numbers-char-and-bool-meet-the-constant-traits.cp	run	canonical	pass
+core-08/numbers-char-and-bool-meet-the-constant-traits.cp	run	cpp	pass
+core-08/numbers-char-and-bool-meet-the-constant-traits.cp	run	engine	pass
+core-08/numbers-char-and-bool-meet-the-constant-traits.cp	run	interp	pass
 core-08/one-generic-fn-at-four-types.cp	check	next	pass	
 core-08/one-generic-fn-at-four-types.cp	run	canonical	pass	
 core-08/one-generic-fn-at-four-types.cp	run	cpp	pass	

@@ -1499,6 +1499,7 @@ core-08/associated-type.cp	31	1	31
 core-08/bare-op-at-a-bound-takes-the-monoid-impl.cp	56	3	56
 core-08/bare-op-at-a-generic-bound-waits-for-its-arg.cp	62	3	62
 core-08/bare-op-binds-its-monoid-after-later-args.cp	56	3	56
+core-08/bare-op-takes-any-from-op-struct-impl.cp	43	2	43
 core-08/bare-operator-at-a-bound-its-item-has-an-impl-of-runs-that-impl.cp	58	4	58
 core-08/bare-operator-at-a-bound-only-a-from-op-struct-has-is-its-call.cp	47	3	47
 core-08/bare-operator-meets-a-fn-type-impl.cp	42	3	42
@@ -1517,6 +1518,7 @@ core-08/chained-bounds-bind-struct-params.cp	56	3	56
 core-08/conditional-on-bound.cp	32	2	32
 core-08/const-param-arithmetic.cp	33	2	33
 core-08/const-param.cp	37	2	37
+core-08/ctor-bound-binds-a-later-named-arg.cp	46	2	46
 core-08/default-arg-binds-generic-before-bounds.cp	32	1	32
 core-08/default-method-override-once.cp	35	2	35
 core-08/derived-bounds-follow-field-impls.cp	55	3	55
@@ -1542,6 +1544,7 @@ core-08/fields-walks-a-tuples-items-at-their-own-types.cp	36	2	36
 core-08/fields-walks-two-values-in-step.cp	41	2	41
 core-08/fn-item-type-takes-its-own-impl.cp	38	2	38
 core-08/fn-items-still-coerce-to-their-fn-type.cp	51	6	51
+core-08/fn-type-impl-has-trait-default-methods.cp	46	3	46
 core-08/generic-bound-allows-op.cp	31	1	31
 core-08/generic-domain-position-step.cp	37	2	37
 core-08/generic-for-walks-a-domain-value.cp	59	3	59
@@ -1586,8 +1589,10 @@ core-08/list-built-struct-keeps-its-domain-through-a-bound.cp	58	3	58
 core-08/match-stored-shape-only.cp	32	2	32
 core-08/method-bound-binds-the-struct-param.cp	60	4	60
 core-08/method-bound-met.cp	36	3	36
+core-08/method-returning-a-deeper-instance.cp	39	2	39
 core-08/monomorphized.cp	36	2	36
 core-08/none-into-a-fields-cell-takes-the-cell-type.cp	55	3	55
+core-08/numbers-char-and-bool-meet-the-constant-traits.cp	107	13	107
 core-08/one-generic-fn-at-four-types.cp	73	6	73
 core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	38	3	38
 core-08/overloaded-fn-value-defaults-to-int.cp	55	6	55
