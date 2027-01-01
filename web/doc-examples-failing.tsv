@@ -1,2 +1,1 @@
 # id	owner	what cpl said
-seq.swap: `(u: 1, v: 2).swap == (u: 2, v: 1)`	C	error[E0203]: `(u: Int, v: Int)` has no member `swap`

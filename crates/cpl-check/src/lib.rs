@@ -192,6 +192,8 @@ pub enum TK {
     /// A variadic `..xs` argument's tuple or record: like any argument, each place it packs
     /// is lent for the call, not moved in.
     Pack(Box<TExpr>),
+    /// A record read positionally by a tuple getter.
+    Positional(Box<TExpr>),
     /// `s[i]`: the element its `Indexed.at` call reads, in place in `s` (R05.3.5).
     Elem(Box<TExpr>),
     /// `buf[i]` on core's raw storage: cell `i`, a place a container's `IndexedMut` lends (R05.3.5).

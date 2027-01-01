@@ -24,7 +24,7 @@ impl TExpr {
             TK::Struct(es) => es.iter().for_each(|e| e.each(f)),
             TK::Lambda { body, .. } => body.each(f),
             TK::Field(e, _) | TK::Walked(e, _) | TK::Inject(e) | TK::Widen(e) => e.each(f),
-            TK::Owned(e) | TK::Pack(e) | TK::WalkBuild(_, _, e) => e.each(f),
+            TK::Owned(e) | TK::Positional(e) | TK::Pack(e) | TK::WalkBuild(_, _, e) => e.each(f),
             TK::Elem(e) | TK::Not(e) | TK::Neg(e) | TK::ToU64(e) | TK::ToI128(e) => e.each(f),
             TK::DomFrom(_, e, _) | TK::CutOrd(_, e) | TK::DomNth(_, e) | TK::DomHas(_, e) => {
                 e.each(f)

@@ -162,6 +162,7 @@ impl Lw<'_> {
         });
         yields::borrow_views(self.d, &mut f);
         let last = cpl_ir::last::Last::new(&f.body);
+        let original_slots = f.locals.len();
         let mut fr = Fr {
             locals: std::mem::take(&mut f.locals),
             names: f.names.clone(),
@@ -196,6 +197,12 @@ impl Lw<'_> {
                     }
                 }
             });
+        }
+        // keep_result appends backing owners. They live for the enclosing
+        // scope even when the call itself was spilled to a temporary.
+        if fr.locals.len() > original_slots {
+            f.temps.resize(original_slots, true);
+            f.temps.resize(fr.locals.len(), false);
         }
         f.locals = fr.locals;
         // A local lent whole is the source's (`Func::lent`); one holding lent parts owns the
@@ -628,13 +635,17 @@ impl Lw<'_> {
             return;
         };
         for x in xs.iter_mut() {
-            let EK::Copy(p) = &x.kind else { continue };
+            // A positional receiver passes its fields by view for the call.
+            let passed = matches!(x.kind, EK::Pass(_, true, _));
+            let (EK::Copy(p) | EK::Pass(p, true, _)) = &x.kind else {
+                continue;
+            };
             let temp =
                 matches!(p, Place::Local(l) if fr.names.get(*l).is_none_or(String::is_empty));
             let held = matches!(p, Place::Local(l) if fr.held.contains(l));
-            if held || pack && !temp {
+            if held || passed || pack && !temp {
                 x.kind = EK::Lent(p.clone());
-                if pack && !matches!(x.ty, Ty::Lent(_)) {
+                if (pack || passed) && !matches!(x.ty, Ty::Lent(_)) {
                     x.ty = Ty::Lent(Box::new(x.ty.clone()));
                 }
             }

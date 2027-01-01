@@ -18774,7 +18774,11 @@ std-models/seq-mutate.cp	run	canonical	pass
 std-models/seq-mutate.cp	run	cpp	pass	
 std-models/seq-mutate.cp	run	engine	pass	
 std-models/seq-mutate.cp	run	interp	pass	
-std-models/seq-order.cp	check	next	wrong-reject	check: program:124:21: E0203: `(u: Int, v: Int)` has no member `swap`
+std-models/seq-order.cp	check	next	pass	
+std-models/seq-order.cp	run	canonical	pass	
+std-models/seq-order.cp	run	cpp	pass	
+std-models/seq-order.cp	run	engine	pass	
+std-models/seq-order.cp	run	interp	pass	
 std-models/seq-perm.cp	check	next	pass	
 std-models/seq-perm.cp	run	canonical	pass	
 std-models/seq-perm.cp	run	cpp	pass	
@@ -20307,6 +20311,14 @@ std-seq/minmax-empty-and-ties.cp	run	canonical	pass
 std-seq/minmax-empty-and-ties.cp	run	cpp	pass	
 std-seq/minmax-empty-and-ties.cp	run	engine	pass	
 std-seq/minmax-empty-and-ties.cp	run	interp	pass	
+std-seq/named-pair-getter.cp	check	next	pass	
+std-seq/named-pair-getter.cp	run	canonical	pass	
+std-seq/named-pair-getter.cp	run	cpp	pass	
+std-seq/named-pair-getter.cp	run	engine	pass	
+std-seq/named-pair-getter.cp	run	interp	pass	
+std-seq/named-pair-keeps-source-lent.cp	check	next	pass	E0602: `p` is written here, but `q` borrows it and is used after; use `q` first or write a `.clone()` = help: to give `q` what `p` holds and leave `p` empty, ma
+std-seq/named-pair-local-escape.cp	check	next	pass	E0603: `bad` would return a value that borrows `p`, which is gone when it returns; return a `.clone()`
+std-seq/named-pair-temp-escape.cp	check	next	pass	E0603: `q` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 std-seq/nearest-smaller-same-and-perm-bodies.cp	check	next	pass	
 std-seq/nearest-smaller-same-and-perm-bodies.cp	run	canonical	pass	
 std-seq/nearest-smaller-same-and-perm-bodies.cp	run	cpp	pass	
@@ -20327,7 +20339,11 @@ std-seq/next-smaller-by-desc-domain-values.cp	run	canonical	pass
 std-seq/next-smaller-by-desc-domain-values.cp	run	cpp	pass	
 std-seq/next-smaller-by-desc-domain-values.cp	run	engine	pass	
 std-seq/next-smaller-by-desc-domain-values.cp	run	interp	pass	
-std-seq/online-lis-mono-stack-rollback.cp	check	next	wrong-reject	check: program:31:52: E0203: `(u: Int, v: Int)` has no member `swap`
+std-seq/online-lis-mono-stack-rollback.cp	check	next	pass	
+std-seq/online-lis-mono-stack-rollback.cp	run	canonical	pass	
+std-seq/online-lis-mono-stack-rollback.cp	run	cpp	pass	
+std-seq/online-lis-mono-stack-rollback.cp	run	engine	pass	
+std-seq/online-lis-mono-stack-rollback.cp	run	interp	pass	
 std-seq/outermost-keeps-the-longest-of-a-left-end.cp	check	next	pass	
 std-seq/outermost-keeps-the-longest-of-a-left-end.cp	run	canonical	pass	
 std-seq/outermost-keeps-the-longest-of-a-left-end.cp	run	cpp	pass	

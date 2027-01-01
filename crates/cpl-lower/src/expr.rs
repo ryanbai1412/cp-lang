@@ -51,6 +51,7 @@ impl Lw<'_> {
             TK::CallValue { callee, args } => self.call_value(e, site, callee, args, out),
             TK::Struct(fs) => self.struct_lit(e, fs, out),
             TK::Pack(x) => self.pack(x, out),
+            TK::Positional(x) => self.positional(e, x, out),
             TK::FnItem(f) => self.fn_item(e, site, f),
             TK::Itself(id) => self.itself(e, site, id),
             TK::Lambda { id, params, body } => self.closure(*id, params, body, e),

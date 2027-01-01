@@ -221,6 +221,37 @@ impl Lw<'_> {
             ty: v.ty.clone(),
         }
     }
+    /// Read a named receiver once. Its heap fields are arguments to the getter,
+    /// so ownership can lend them for the call.
+    pub(super) fn positional(&mut self, e: &TExpr, x: &TExpr, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
+        let site = self.site(e.span);
+        let source = self.place(x, out);
+        let Ty::Struct(_, parts, _) = &e.ty else {
+            unreachable!()
+        };
+        let fields = parts
+            .iter()
+            .enumerate()
+            .map(|(i, ty)| {
+                let field = Place::Field(Box::new(source.clone()), i);
+                let kind = if ty.copied(&cpl_items::fields::fields(self.items)) {
+                    EK::Copy(field)
+                } else {
+                    EK::Pass(field, true, site)
+                };
+                Expr {
+                    kind,
+                    ty: ty.clone(),
+                    site,
+                }
+            })
+            .collect();
+        Expr {
+            kind: EK::MakeStruct(fields),
+            ty: e.ty.clone(),
+            site,
+        }
+    }
     // A value read before any place is written (R01.6.4): a copy taken here, never a
     // view, since the writes that follow change its place. A call's heap result may
     // lend its arguments, so it is saved as a copy of the temp that holds it.

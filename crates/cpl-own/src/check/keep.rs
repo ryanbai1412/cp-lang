@@ -280,11 +280,11 @@ impl<'a> Keep<'a> {
                 }
             }
         }
+        if self.temp_var(v) {
+            self.set(v, loan, whole);
+            return;
+        }
         if let Var::Local(t) = v {
-            if self.temp(t) {
-                self.set(v, loan, whole);
-                return;
-            }
             if self.param(t).is_some()
                 && !self.f.params.iter().any(|&(l, m)| l == t && m == Mode::Own)
             {
@@ -553,7 +553,7 @@ impl<'a> Keep<'a> {
             return held;
         }
         let s = match root(self.b, p) {
-            Some(Var::Local(l)) if self.temp(l) => Src::Temp,
+            Some(Var::Local(l)) if self.temp(l) && self.f.temps.get(l) != Some(&false) => Src::Temp,
             Some(Var::Local(l)) if self.param(l).is_some() => Src::Caller(l),
             Some(Var::Local(l)) => Src::Local(l),
             Some(Var::Global(g)) if self.main => Src::Global(g),
@@ -581,11 +581,11 @@ impl<'a> Keep<'a> {
             // A field already lent relays the record's existing loans.
             EK::Lent(Place::Field(base, _)) if matches!(e.ty, Ty::Lent(_)) => {
                 if let Place::Local(l) = **base {
-                    if self.param(l).is_none() && !crate::lend::has_marks(&self.f.locals[l]) {
-                        return BTreeSet::from([Src::Local(l)]);
+                    if crate::lend::has_marks(&self.f.locals[l]) {
+                        return self.held(base);
                     }
                 }
-                self.held(base)
+                self.view(base)
             }
             EK::Copy(p) | EK::Move(p) | EK::Lent(p) => self.held(p),
             // What `p op= e` or `(a, b) = (b, a)` reads is copied before any place is written

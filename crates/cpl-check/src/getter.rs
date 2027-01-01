@@ -105,3 +105,71 @@ impl Infer<'_> {
         Self::error_said(span, said)
     }
 }
+
+impl Infer<'_> {
+    /// A getter from a tuple to the same tuple can read a record positionally.
+    /// Keep the original labels on the result.
+    pub(super) fn positional_getter(&self, rt: &Ty, name: Called<'_>) -> Option<Ty> {
+        let Ty::Struct(record, parts, sets) = rt else {
+            return None;
+        };
+        if !sets.is_empty() || self.shapes.record_fields(*record)?.len() != parts.len() {
+            return None;
+        }
+        let tuple = Ty::Struct(self.shapes.tuple(parts.len())?, parts.clone(), Vec::new());
+        let decls::Named::Fn(f) = self.extension(&tuple, name)? else {
+            return None;
+        };
+        let fd = self.items.f(f);
+        (fd.getter
+            && fd.params.is_empty()
+            && fd.self_mode == decls::SelfMode::Value
+            && fd.lends.as_deref() == Some(&[0])
+            && !fd.self_owned
+            && fd.self_ty.as_ref() == Some(&fd.ret)
+            && matches!(&fd.ret, Ty::Struct(d, ..) if self.is_tuple(*d))
+            && self.self_fits(f, &tuple))
+        .then_some(tuple)
+    }
+
+    /// Bind both sides of the call once so reads of the result keep the source loan.
+    pub(super) fn record_getter(
+        &mut self,
+        recv: TExpr,
+        rt: &Ty,
+        tuple: Ty,
+        name: Called,
+        span: Span,
+    ) -> TExpr {
+        let projected = TExpr {
+            span: recv.span,
+            kind: TK::Positional(Box::new(recv)),
+            ty: tuple.clone(),
+        };
+        let mut pre = Vec::new();
+        let read = self.hold(projected, "$tuple", &mut pre);
+        let value = self.member_on(read, name, None, span, None, &[]);
+        if self.top_error(&value.ty).is_some() {
+            return value;
+        }
+        let base = self.hold(value, "$fields", &mut pre);
+        let Ty::Struct(_, parts, _) = rt else {
+            unreachable!()
+        };
+        let fields = parts
+            .iter()
+            .enumerate()
+            .map(|(i, ty)| TExpr {
+                kind: TK::Field(Box::new(base.clone()), i),
+                ty: ty.clone(),
+                span,
+            })
+            .collect();
+        let result = TExpr {
+            kind: TK::Struct(fields),
+            ty: rt.clone(),
+            span,
+        };
+        super::expr::block(pre, result)
+    }
+}

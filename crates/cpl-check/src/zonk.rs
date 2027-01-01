@@ -262,6 +262,7 @@ impl<'a> Infer<'a> {
             | TK::Inject(b)
             | TK::Widen(b)
             | TK::Owned(b)
+            | TK::Positional(b)
             | TK::Pack(b)
             | TK::Elem(b)
             | TK::Not(b)

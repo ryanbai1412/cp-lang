@@ -335,6 +335,11 @@ impl Infer<'_> {
         written_targs: &[Ty],
     ) -> TExpr {
         let rt = self.recv_ty(&recv.ty);
+        if call.is_none() && written_targs.is_empty() {
+            if let Some(tuple) = self.positional_getter(&rt, name) {
+                return self.record_getter(recv, &rt, tuple, name, span);
+            }
+        }
         let (v, t) = self.trial(|cx| {
             let v = cx.unwrapped(recv.clone()).ok()?;
             let vt = cx.recv_ty(&v.ty);
