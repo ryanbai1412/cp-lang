@@ -38,9 +38,10 @@ a checker built later outside the body would not know `T`'s bounds.
 
 ## 2. Item shape
 
-`Completion` (`core.md` §8): `detail` is the signature or
-type in one line, `insert` replaces the identifier prefix range, `edits` holds extra edits (an
-added `use` line for an unimported std item, `Safety::Safe`), `docs` the first doc paragraph,
+`Completion` (`core.md` §8): `detail` is the signature or type in one line, or
+`use std.module.name` for an unimported item. `insert` replaces the identifier prefix
+range. `edits` adds the import or replaces the names in a simple one-line import
+from the same module, preserving trailing comments. `docs` is the first doc paragraph,
 `head` the declaration head on one line, `gives` the type it gives there (a fn's result, a
 field's or local's type), `card` the doc in parts (`features/hover.md`), `alias` the other library's name the typed text
 matched (`lower_b` offers `first_ge` with `C++ lower_bound`; names from `spec/lib/inventory.md`,

@@ -285,19 +285,30 @@ fn a_question_in_a_condition_offers_none_as_false() {
 
 #[test]
 fn an_unknown_std_name_offers_its_use_line() {
-    let src = "// mo\nprint(mo_order(3))\n";
-    let s = Opened::new(src);
-    let diags = s.program().err().expect("refused");
-    let d = (diags.iter())
-        .find(
-            |d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::UNRESOLVED_NAME),
-        )
-        .unwrap_or_else(|| panic!("{diags:?}"));
-    let fix = d.fixes.first().expect("a fix");
-    assert_eq!(fix.title, "add `use std.mo.{mo_order}`");
-    let ((span, new), mut fixed) = (&fix.edits[0], src.to_string());
-    fixed.replace_range(span.start as usize..span.end as usize, new);
-    assert_eq!(fixed, "// mo\nuse std.mo.{mo_order}\nprint(mo_order(3))\n");
+    for (src, expected) in [
+        (
+            "// mo\nprint(mo_order(3))\n",
+            "// mo\nuse std.mo.mo_order\nprint(mo_order(3))\n",
+        ),
+        (
+            "// mo\nuse std.mo.mo_steps // keep\nprint(mo_order(3))\n",
+            "// mo\nuse std.mo.{mo_order, mo_steps} // keep\nprint(mo_order(3))\n",
+        ),
+    ] {
+        let s = Opened::new(src);
+        let diags = s.program().err().expect("refused");
+        let d = diags
+            .iter()
+            .find(|d| {
+                matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::UNRESOLVED_NAME)
+            })
+            .unwrap_or_else(|| panic!("{diags:?}"));
+        let fix = d.fixes.first().expect("a fix");
+        assert_eq!(fix.title, "add `use std.mo.mo_order`");
+        let ((span, new), mut fixed) = (&fix.edits[0], src.to_string());
+        fixed.replace_range(span.start as usize..span.end as usize, new);
+        assert_eq!(fixed, expected);
+    }
 }
 
 #[test]

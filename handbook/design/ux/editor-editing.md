@@ -115,7 +115,7 @@ the *whole* proposed change, not whether the label equals the typed word.
 | `print(xs.pus│)` | Enter, type `x)` | `print(xs.push(x)│)`; do not steal the outer closer |
 | `xs.pus│(42)` | Enter | Complete the name, reuse the call, preserve `42`; no nested `()()` |
 | `xs.siz│` with alias `size → len` | Tab | `xs.len│` because `len` is a getter |
-| `impl Folds│` with an import still needed | Enter | Keep the name, add `use std.algebra.{Folds}` once. Undo removes just that edit |
+| `impl Folds│` with an import still needed | Enter | Keep the name, add `use std.algebra.Folds` once. Undo removes just that edit |
 | `let f = twic│` | Enter on the function `twice` | `let f = twice│`, still a value |
 | `items.│` before suggestions paint | Enter | Newline. A response for the old line cannot insert anything |
 

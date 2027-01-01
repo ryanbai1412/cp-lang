@@ -323,10 +323,12 @@ impl Infer<'_> {
         let at = *self.names.exporters(self.syms.get(n)?).first()?;
         let module = self.names.module_name(at);
         let text = self.bodies.source(&self.b.item.at(span));
-        let (point, edit) = cpl_diag::use_edit(&text.text, &module, n);
+        let (range, edit) = cpl_diag::use_edit(&text.text, &module, n);
+        let mut target = text.at_offset(range.start)?;
+        target.span.end += range.len();
         Some(cpl_base::msg::Fix::new(
-            format!("add `use {module}.{{{n}}}`"),
-            vec![(text.at_offset(point.start)?, edit)],
+            format!("add `use {module}.{n}`"),
+            vec![(target, edit)],
         ))
     }
     /// `some` and `none`, the optional spellings before `Some` and `None` (decision 157): E0503

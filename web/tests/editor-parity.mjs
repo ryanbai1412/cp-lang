@@ -140,12 +140,15 @@ await page.keyboard.press("ControlOrMeta+z");
 if ((await text()).trimEnd() !== messy) fails.push("Format did not undo in a single step");
 
 // A diagnostic's quick fix is a button on it: an std name used without its `use` gets one.
-await reset("domain V = 0..3\nlet g: [V]List<V> = [[1], [0, 2], [1]]\nprint(odd_cycle(g) == None)");
-const fix = page.locator(".cm-diagnosticAction", { hasText: "add use std.graph.{odd_cycle}" }).first();
+const program = "domain V = 0..3\nlet g: [V]List<V> = [[1], [0, 2], [1]]\n";
+const graphCheck = program + "if odd_cycle(g) == None: print(1)";
+await reset(graphCheck);
+const fix = page.locator(".cm-diagnosticAction", { hasText: "add use std.graph.odd_cycle" }).first();
 await showError("odd_cycle");
 await fix.click({ timeout: 5000 });
-if (!await until(async () => (await text()).startsWith("use std.graph.{odd_cycle}\n")))
+if (!await until(async () => (await text()) === "use std.graph.odd_cycle\n" + graphCheck))
   fails.push(`add-import button: got ${JSON.stringify(await text())}`);
+await editor.locator(".cm-lintRange-error").first().waitFor({ state: "hidden", timeout: 5000 });
 
 // An optional given for its value: the card says so in prose, each fix a row of the edit and
 // when to pick it, none said twice, and the first one settles the program.
@@ -253,7 +256,7 @@ await row("Enter on an exact trait still imports it", "impl ", async () => {
   await page.keyboard.type("Folds");
   await accept("Folds", "Enter", 0, false);
   await page.keyboard.type("<Int>");
-}, "use std.algebra.{Folds}\nimpl Folds<Int>");
+}, "use std.algebra.Folds\nimpl Folds<Int>");
 await row("Enter after a complete method still opens the call", xs + "xs.pus", async () => {
   await accept("push", "h");
   await accept("push", "Enter", 0, false);
@@ -324,8 +327,18 @@ await row("undo just the completion", xs + "xs.pus", async () => {
   await page.keyboard.press("ControlOrMeta+z");
 }, xs + "xs.pus");
 
+// The second import rewrites only the names. Undo restores both edits together.
+const imported = "use std.graph.two_color  // keep }\n";
+await row("group a second import", imported + program + "let c = odd_cy", async () => {
+  await page.keyboard.press("Control+Space");
+  const selected = page.locator('.cm-tooltip-autocomplete [aria-selected="true"]');
+  await selected.locator(".cm-row-from").filter({ hasText: "std.graph" }).waitFor({ timeout: 5000 });
+  await accept("odd_cycle", "Enter", 0, false);
+  const grouped = "use std.graph.{odd_cycle, two_color}  // keep }\n";
+  if ((await text()) !== grouped + program + "let c = odd_cycle") fails.push(`grouped import: ${await text()}`);
+  await page.keyboard.press("ControlOrMeta+z");
+}, imported + program + "let c = odd_cy");
 // A bare function can be passed as a value. Import it without forcing a call.
-const program = "domain V = 0..3\nlet g: [V]List<V> = [[1], [0, 2], [1]]\n";
 for (const [after, typed, name] of [["print(", "odd_cy", "odd_cycle"], ["let c = ", "odd_cy", "odd_cycle"]]) {
   await reset(program + after);
   await page.keyboard.press("ControlOrMeta+End");
@@ -336,7 +349,7 @@ for (const [after, typed, name] of [["print(", "odd_cy", "odd_cycle"], ["let c =
     await offer.click();
     await page.waitForTimeout(300);
     const got = await text();
-    const fits = got.startsWith(`use std.graph.{${name}}\n`) && got.trimEnd().endsWith(after + name);
+    const fits = got.startsWith(`use std.graph.${name}\n`) && got.trimEnd().endsWith(after + name);
     if (!fits) fails.push(`auto-import completion of ${name}: got ${JSON.stringify(got)}`);
     await page.keyboard.press("ControlOrMeta+z");
     if ((await text()).trimEnd() !== program + after + typed) fails.push(`undo import of ${name}: ${await text()}`);

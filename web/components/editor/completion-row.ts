@@ -36,7 +36,11 @@ export function row(item: {
 }): Row {
   const field = item.kind === FIELD;
   const stated = item.card?.facts?.find((f) => f.label === "cost")?.text;
-  const use = item.additionalTextEdits?.map((e) => /^use ([\w.]+)\.\{/.exec(e.newText)?.[1]).find(Boolean);
+  // An edit can replace just the names in a group. The detail always
+  // carries the qualified name, including when a use already exists.
+  const use = item.additionalTextEdits?.length
+    ? /^use ([\w.]+)\./.exec(item.detail ?? "")?.[1]
+    : undefined;
   const summary = item.card?.summary?.trim();
   const first = summary && sentence(summary);
   // A leading cost belongs in its own column. Keep the next sentence for

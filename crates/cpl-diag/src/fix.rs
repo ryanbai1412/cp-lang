@@ -134,56 +134,112 @@ pub fn splice(src: &str, mut edits: Vec<(Span, String)>) -> Option<String> {
     Some(out)
 }
 
-/// The edit that brings `name` in from `std.<module>`: into the braces of
-/// the file's `use std.<module>.{..}` when it has one, else as a line after
-/// its last top-level `use`, else above its first line of code.
+/// Add a single name, grouping it with other imports from the same module.
 pub fn import_edit(text: &str, module: &str, name: &str) -> (crate::Span, String) {
     use_edit(text, &format!("std.{module}"), name)
 }
 
 /// The edit that brings `name` in from the module named `path` (`std.seq`), as `import_edit`.
 pub fn use_edit(text: &str, path: &str, name: &str) -> (crate::Span, String) {
-    let head = format!("use {path}.{{");
+    let head = format!("use {path}.");
     let mut after_uses = None;
     let mut first_code = None;
     let mut at = 0;
     for line in text.split_inclusive('\n') {
         let end = at + line.len();
-        let body = line.trim_end();
-        if let Some(close) = body.strip_prefix(&head).and_then(|_| body.rfind('}')) {
-            let inside = body[head.len()..close].trim();
-            let edit = if inside.is_empty() {
-                name.to_string()
-            } else {
-                format!(", {name}")
-            };
-            let close = (at + close) as u32;
-            return (crate::Span::point(close), edit);
+        let body = line
+            .split_once("//")
+            .map_or(line, |(code, _)| code)
+            .trim_end();
+        if let Some(tail) = body.strip_prefix(&head) {
+            if let Some(group) = grouped_names(tail, name) {
+                let range = Span::new((at + head.len()) as u32, (at + body.len()) as u32);
+                return (range, group);
+            }
         }
         if body.starts_with("use ") {
-            after_uses = Some(end);
-        } else if first_code.is_none()
-            && !body.trim_start().is_empty()
-            && !body.trim_start().starts_with("//")
-        {
+            // Never insert inside an unfinished or multiline group.
+            after_uses = Some(if body.contains('{') && !body.contains('}') {
+                at
+            } else {
+                end
+            });
+        } else if first_code.is_none() && !body.is_empty() {
             first_code = Some(at);
         }
         at = end;
     }
-    let line = format!("use {path}.{{{name}}}\n");
-    match (after_uses, first_code) {
-        (Some(end), _) if !text[..end].ends_with('\n') => {
-            (crate::Span::point(end as u32), format!("\n{line}"))
+    let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let line = format!("{head}{name}{newline}");
+    let offset = after_uses.or(first_code).unwrap_or(text.len());
+    let line = if offset > 0 && !text[..offset].ends_with('\n') {
+        format!("{newline}{line}")
+    } else {
+        line
+    };
+    (Span::point(offset as u32), line)
+}
+
+/// Only rewrite a plain name or a complete, one-line list. Aliases, nested
+/// modules and wildcards keep their own line.
+fn grouped_names<'a>(tail: &'a str, name: &'a str) -> Option<String> {
+    let names = match tail.strip_prefix('{') {
+        Some(list) => {
+            let list = list.strip_suffix('}')?.trim();
+            if list.is_empty() {
+                return Some(format!("{{{name}}}"));
+            }
+            list.strip_suffix(',').unwrap_or(list)
         }
-        (Some(end), _) => (crate::Span::point(end as u32), line),
-        (None, Some(start)) => (crate::Span::point(start as u32), line),
-        (None, None) => (crate::Span::point(text.len() as u32), line),
+        None => tail,
+    };
+    let mut group = Vec::new();
+    for item in names.split(',').map(str::trim) {
+        if item.is_empty() || !item.chars().all(|c| c == '_' || c.is_alphanumeric()) {
+            return None;
+        }
+        group.push(item);
     }
+    group.push(name);
+    group.sort_unstable();
+    group.dedup();
+    Some(format!("{{{}}}", group.join(", ")))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn imports_group_plain_names_and_preserve_comments() {
+        let add = |text: &str| splice(text, vec![import_edit(text, "graph", "odd_cycle")]).unwrap();
+        assert_eq!(
+            add("// graph\nprint(1)"),
+            "// graph\nuse std.graph.odd_cycle\nprint(1)"
+        );
+        assert_eq!(
+            add("use std.graph.two_color  // }"),
+            "use std.graph.{odd_cycle, two_color}  // }"
+        );
+        assert_eq!(
+            add("use std.graph.{two_color, bfs,}"),
+            "use std.graph.{bfs, odd_cycle, two_color}"
+        );
+        assert_eq!(add("use std.graph.{}"), "use std.graph.{odd_cycle}");
+        assert_eq!(
+            add("use std.tree.*\nuse std.graph.bfs\nprint(1)"),
+            "use std.tree.*\nuse std.graph.{bfs, odd_cycle}\nprint(1)"
+        );
+        assert_eq!(
+            add("use std.graph.bfs as visit\r\n"),
+            "use std.graph.bfs as visit\r\nuse std.graph.odd_cycle\r\n"
+        );
+        let multiline = "use std.graph.{\n    bfs,\n}\n";
+        assert_eq!(
+            add(multiline),
+            format!("use std.graph.odd_cycle\n{multiline}")
+        );
+    }
 
     #[test]
     fn edits_apply_against_the_original_text_in_one_pass() {

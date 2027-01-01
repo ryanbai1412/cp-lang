@@ -481,7 +481,7 @@ pub(crate) fn ranked<'a>(text: &str, range: Span, candidates: Vec<Candidate<'a>>
             label: c.name.to_string(),
             kind: c.kind,
             detail: match c.import {
-                Some(m) => format!("use {m}.{{{}}}", c.name),
+                Some(m) => format!("use {m}.{}", c.name),
                 None if c.kind == CompletionKind::Keyword => "keyword".to_string(),
                 None => c.shown.map_or_else(String::new, |s| s.title.clone()),
             },

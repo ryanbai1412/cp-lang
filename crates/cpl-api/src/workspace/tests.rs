@@ -2117,13 +2117,13 @@ fn completion_offers_a_std_name_outside_the_view_with_its_use_line() {
     let got = snapshot.file(&file).unwrap().complete(at).unwrap();
     let item = (got.items.iter()).find(|c| c.label == "odd_cycle");
     let item = item.unwrap_or_else(|| panic!("no odd_cycle in {:?}", got.items.first()));
-    assert_eq!(item.detail, "use std.graph.{odd_cycle}");
+    assert_eq!(item.detail, "use std.graph.odd_cycle");
     let [(span, text)] = &item.edits[..] else {
         panic!("{:?}", item.edits)
     };
     assert_eq!(
         (span.start, text.as_str()),
-        (0, "use std.graph.{odd_cycle}\n")
+        (0, "use std.graph.odd_cycle\n")
     );
 }
 
@@ -2256,7 +2256,7 @@ fn type_completion_imports_a_type_unless_a_generic_hides_it() {
         let item = matches.next().expect("KmpAutomaton");
         assert!(matches.next().is_none());
         if imported {
-            assert_eq!(item.edits[0].1, "use std.strings.{KmpAutomaton}\n");
+            assert_eq!(item.edits[0].1, "use std.strings.KmpAutomaton\n");
         } else {
             assert!(item.edits.is_empty());
         }
@@ -2283,7 +2283,7 @@ fn completion_imports_traits_only_in_trait_positions() {
         };
         assert_eq!(item.insert.1, "Folds");
         assert_eq!(item.edits.len(), 1);
-        assert_eq!(item.edits[0].1, "use std.algebra.{Folds}\n");
+        assert_eq!(item.edits[0].1, "use std.algebra.Folds\n");
     }
     let visible = folds("use std.algebra.Folds\nimpl Fold\n");
     assert_eq!(visible.len(), 1);
