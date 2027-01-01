@@ -11323,7 +11323,11 @@ diagnostics/unknown-member-lists-related-first.cp	check	next	pass	E0203: `List<I
 diagnostics/unknown-type.cp	check	next	pass	E0204: unknown type `DoesNotExist`
 diagnostics/unmet-bound-names-its-parameter.cp	check	next	pass	E0606: `Int` does not implement `Indexed` = help: `directed`'s parameter `edges` is `S`, where `S: Indexed<E, R>`
 diagnostics/upper-case-value-becomes-const.cp	check	next	pass	E0208: a value's name starts lowercase, not `N` = help: make it a `const`
-lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	check	next	unbuilt	check: program:6:25: slice: `!` on a `Int`
+lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	check	next	pass
+lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	run	canonical	pass
+lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	run	cpp	pass
+lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	run	engine	pass
+lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	run	interp	pass
 lib-ops-ranges/bare-op-tuple.cp	check	next	pass	E0703: a tuple of operators is not an operation = help: use `each(+, max)` to apply operators per component, or `Semiring(max, +)` for a semiring
 lib-ops-ranges/fenwick-no-act.cp	check	next	pass	E0705: `Fenwick` takes no `act:` = help: drop `act:`, or use `SegTree(op, a, act: ...)` for range updates
 lib-ops-ranges/fenwick-range-is-fold.cp	check	next	pass	

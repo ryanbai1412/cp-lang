@@ -2114,6 +2114,7 @@ core-13/unused-unchecked-shift-still-traps.cp	47	1	47
 core-13/view-chain.cp	45	2	45
 core-13/wide-scalars.cp	39	3	39
 diagnostics/definition-cycle.cp	26	1	26
+lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	80	3	80
 lib-ops-ranges/fenwick-range-is-fold.cp	60	2	60
 lints/getter-view-reads-without-parens.cp	39	2	39
 matrix/generic/segtree--explicit_ctor.cp	68	3	68
