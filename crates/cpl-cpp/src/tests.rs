@@ -203,7 +203,7 @@ fn runtime_agrees_with_ops() {
         );
         case(
             format!(
-                "printf(\"%zu\\n\", {}.size());",
+                "printf(\"%zu\\n\", (size_t){}.n);",
                 spell(Intr::RawNew, &[&format!("INT64_C({a})"), "INT64_C(0)"])
             ),
             expect(ops::storage_size(a, 8, memory)),
@@ -602,7 +602,7 @@ fn storage_initializes_and_releases_only_owning_cells() {
     cpp.push_str(concat!(
         "static int drops = 0;\n",
         "struct Held { int64_t x; };\n",
-        "template <> struct cpl_plain<Held> : std::false_type {};\n",
+        "template <> constexpr bool cpl_plain<Held> = false;\n",
         "static void cpl_drop(Held&) { drops += 1; }\n",
         "struct Flat { int64_t x; };\n",
         "static void cpl_drop(Flat&) { drops += 100; }\n",
@@ -627,7 +627,7 @@ fn replacing_and_taking_a_cell_preserves_ownership() {
     cpp.push_str(
         r#"
 struct Held { int id; };
-template <> struct cpl_plain<Held> : std::false_type {};
+template <> constexpr bool cpl_plain<Held> = false;
 static void cpl_drop(Held& x) { if (x.id) printf("%d", x.id); }
 int main() {
     cpl_raw<Held> r(1);
@@ -663,7 +663,7 @@ fn recursive_owners_clone_and_release_each_level() {
     cpp.push_str(
         r#"
 struct Node { int key; cpl_raw<Node> children; };
-template <> struct cpl_plain<Node> : std::false_type {};
+template <> constexpr bool cpl_plain<Node> = false;
 template <class F> static void cpl_fields(Node& n, F visit) { visit(n.children); }
 int main() {
     Node root{1, cpl_raw<Node>(1)};

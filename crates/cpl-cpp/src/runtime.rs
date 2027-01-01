@@ -18,7 +18,6 @@ const INCLUDES: &str = r##"#include <cstdint>
 #include <cstring>
 #include <unistd.h>
 #include <new>
-#include <vector>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -34,13 +33,13 @@ const RAW: Rows = &[
     (
         &["cpl_plain"],
         r##"// Whether a cell copies as its bytes: every type the emitter gives no copy of its own.
-template <class T> struct cpl_plain : std::is_trivially_copyable<T> {};
+template <class T> constexpr bool cpl_plain = std::is_trivially_copyable_v<T>;
 "##,
     ),
     (
         &["cpl_clone"],
         r##"template <class T> static T cpl_clone(T x) {
-    if constexpr (!cpl_plain<T>::value) cpl_fields(x, [](auto& field) { field = cpl_clone(field); });
+    if constexpr (!cpl_plain<T>) cpl_fields(x, [](auto& field) { field = cpl_clone(field); });
     return x;
 }
 "##,
@@ -48,14 +47,14 @@ template <class T> struct cpl_plain : std::is_trivially_copyable<T> {};
     (
         &["cpl_drop"],
         r##"template <class T> static void cpl_drop(T& x) {
-    if constexpr (!cpl_plain<T>::value) cpl_fields(x, [](auto& field) { cpl_drop(field); });
+    if constexpr (!cpl_plain<T>) cpl_fields(x, [](auto& field) { cpl_drop(field); });
 }
 "##,
     ),
     (
         &["cpl_raw"],
         r##"template <class T> struct cpl_raw;
-template <class T> struct cpl_plain<cpl_raw<T>> : std::false_type {};
+template <class T> constexpr bool cpl_plain<cpl_raw<T>> = false;
 template <class T> struct cpl_raw {
     T* p = nullptr; int64_t n = 0;
     cpl_raw() = default;
@@ -65,22 +64,28 @@ template <class T> struct cpl_raw {
         if (!k) return nullptr;
         return clear ? new T[k]() : new T[k];
     }
-    explicit cpl_raw(int64_t k) : p(cells(k, !cpl_plain<T>::value)), n(k) {}
+    explicit cpl_raw(int64_t k) : p(cells(k, !cpl_plain<T>)), n(k) {}
     // Fill and clone write every cell directly before any release.
     cpl_raw(int64_t k, std::nullptr_t) : p(cells(k, false)), n(k) {}
     cpl_raw(int64_t k, T x) : cpl_raw(k, nullptr) { for (int64_t i = 1; i < k; i++) p[i] = cpl_clone(x); if (k) p[0] = x; else cpl_drop(x); }
-    static cpl_raw of(const char* s, int64_t k) { cpl_raw r(k); for (int64_t i = 0; i < k; i++) r.p[i] = (T)(unsigned char)s[i]; return r; }
     T& operator[](int64_t i) const { return p[i]; }
-    int64_t size() const { return n; }
-    T* data() const { return p; }
 };
 template <class T> static cpl_raw<T> cpl_clone(const cpl_raw<T>& r) {
     cpl_raw<T> c(r.n, nullptr);
-    if constexpr (cpl_plain<T>::value) { if (r.n) memcpy((void*)c.p, (const void*)r.p, (size_t)r.n * sizeof(T)); }
+    if constexpr (cpl_plain<T>) { if (r.n) memcpy((void*)c.p, (const void*)r.p, (size_t)r.n * sizeof(T)); }
     else for (int64_t i = 0; i < r.n; i++) c.p[i] = cpl_clone(r.p[i]);
     return c;
 }
-template <class T> static void cpl_drop(cpl_raw<T>& r) { if constexpr (!cpl_plain<T>::value) for (int64_t i = 0; i < r.n; i++) cpl_drop(r.p[i]); delete[] r.p; r = {}; }
+template <class T> static void cpl_drop(cpl_raw<T>& r) { if constexpr (!cpl_plain<T>) for (int64_t i = 0; i < r.n; i++) cpl_drop(r.p[i]); delete[] r.p; r = {}; }
+"##,
+    ),
+    (
+        &["cpl_text"],
+        r##"static cpl_raw<uint8_t> cpl_text(const char* s, int64_t k) {
+    cpl_raw<uint8_t> r(k);
+    if (k) memcpy(r.p, s, k);
+    return r;
+}
 "##,
     ),
     (
@@ -122,7 +127,7 @@ const CELLS: Rows = &[
     (
         &["cpl_cell"],
         r##"template <class T> static T& cpl_cell(const cpl_raw<T>& r, int64_t k) {
-    return r[cpl_read_cell(k, r.size())];
+    return r[cpl_read_cell(k, r.n)];
 }
 "##,
     ),
@@ -130,7 +135,7 @@ const CELLS: Rows = &[
         &["cpl_take_cell"],
         r##"template <class T> static T cpl_take_cell(cpl_raw<T>& r, int64_t k) {
     T& c = cpl_cell(r, k);
-    if constexpr (cpl_plain<T>::value) return c;
+    if constexpr (cpl_plain<T>) return c;
     else return cpl_take(c);
 }
 "##,
@@ -138,7 +143,7 @@ const CELLS: Rows = &[
     (
         &["cpl_set"],
         r##"template <class T, class X> static cpl_unit cpl_set(cpl_raw<T>& r, int64_t k, X x) {
-    T& c = r[cpl_write_cell(k, r.size())];
+    T& c = r[cpl_write_cell(k, r.n)];
     cpl_drop(c);
     c = x;
     return {};
@@ -240,7 +245,7 @@ static void cpl_guard_stack(uint64_t got) {
              (unsigned long long)(got >> 20), (unsigned long long)(CPL_HOST_TRIES[0] >> 20));
     stack_t ss; ss.ss_sp = cpl_altstack; ss.ss_size = sizeof cpl_altstack; ss.ss_flags = 0;
     sigaltstack(&ss, nullptr);
-    struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_handler = cpl_segv; sa.sa_flags = SA_ONSTACK;
+    struct sigaction sa{}; sa.sa_handler = cpl_segv; sa.sa_flags = SA_ONSTACK;
     sigaction(SIGSEGV, &sa, nullptr); sigaction(SIGBUS, &sa, nullptr);
 }
 #endif
@@ -327,7 +332,7 @@ fn memory(limits: &Limits) -> Vec<Piece> {
     let refused = HostFailure::Refused;
     let host = |asan: bool| {
         let tries = limits.host_tries(asan);
-        let sizes: Vec<String> = tries.iter().map(|n| format!("{n}ULL")).collect();
+        let sizes: Vec<String> = tries.iter().map(|n| format!("{n:#x}")).collect();
         format!(
             "static const uint64_t CPL_HOST_TRIES[] = {{{}}};\n",
             sizes.join(", ")

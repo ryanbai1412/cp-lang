@@ -306,10 +306,6 @@ impl Read for Char:
         // then `None` (R10.2.4).
         Char(if c == -1: 0 else: c)
 
-/// `[D]T` reads `D.count` values, in walk order (R10.2.1).
-impl<D: Domain, T: Read> Read for Array<D, T>:
-    fn read(mut input: Input) -> [D]T = input.items(D.count)
-
 /// `?T` reads a `T` when a token is left, else is `None`; under `none: k` the token `k` is the
 /// `None` instead, and the end traps (R10.2.10).
 impl<T: Read> Read for Optional<T>:

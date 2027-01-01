@@ -429,6 +429,14 @@ impl<D: Domain, T: Clone> Clone for Array<D, T>:
         for i in 0..(a.hi - a.lo): raw_set(mut buf, i, raw_get(a.buf, i).clone())
         Array(buf, a.lo, a.hi)
 
+/// `[D]T` reads `D.count` values, in walk order (R10.2.1).
+impl<D: Domain, T: Read> Read for Array<D, T>:
+    fn read(mut input: Input) -> [D]T:
+        let n = D.count
+        var buf: Raw<T> = raw_cap(n)
+        for i in 0..n: raw_set(mut buf, i, input.read<T>())
+        Array(buf, 0, n)
+
 impl<T> ListLiteral<T> for List<T>:
     fn with_room(k: Int) -> List<T>:
         var xs = List.new()

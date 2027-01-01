@@ -211,7 +211,7 @@ impl<'a> Emit<'a> {
             stmt!(body, "return 0;");
         } else if returned {
         } else if f.ret == CTy::Unit {
-            stmt!(body, "return cpl_unit{{}};");
+            stmt!(body, "return {{}};");
         } else {
             stmt!(body, "__builtin_unreachable();");
         }

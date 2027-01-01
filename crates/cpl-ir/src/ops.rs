@@ -776,14 +776,14 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         I::CheckInput => "cpl_check_input($0)".into(),
         I::RandWord => "cpl_rand_word()".into(),
         I::ErrOut => String::from("[](const cpl_raw<uint8_t>& r, int64_t n) { \
-            size_t k = cpl_out_len(n, r.size()); if (k) fwrite(r.data(), 1, k, stderr); return cpl_unit{}; }($0, $1)"),
-        I::Out => String::from("[](const cpl_raw<uint8_t>& r, int64_t n) { size_t k = cpl_out_len(n, r.size()); \
-            if (!k) return cpl_unit{}; if (cpl_capture) cpl_capture->append((const char*)r.data(), k); \
-            else fwrite(r.data(), 1, k, stdout); return cpl_unit{}; }($0, $1)"),
+            size_t k = cpl_out_len(n, r.n); if (k) fwrite(r.p, 1, k, stderr); return cpl_unit{}; }($0, $1)"),
+        I::Out => String::from("[](const cpl_raw<uint8_t>& r, int64_t n) { size_t k = cpl_out_len(n, r.n); \
+            if (!k) return cpl_unit{}; if (cpl_capture) cpl_capture->append((const char*)r.p, k); \
+            else fwrite(r.p, 1, k, stdout); return cpl_unit{}; }($0, $1)"),
         I::Fail => String::from("[](const cpl_raw<uint8_t>& r, int64_t n) -> cpl_unit { \
-            cpl_trap(\"R0401\", std::string((const char*)r.data(), (size_t)n).c_str()); }($0, $1)"),
+            cpl_trap(\"R0401\", std::string((const char*)r.p, (size_t)n).c_str()); }($0, $1)"),
         I::ParseF64 => {
-            "strtod(std::string((const char*)($0).data(), (size_t)($1)).c_str(), nullptr)".into()
+            "strtod(std::string((const char*)($0).p, (size_t)($1)).c_str(), nullptr)".into()
         }
         I::Flush => "(cpl_capture || fflush(stdout), cpl_unit{})".into(),
         I::SwapInput => format!(

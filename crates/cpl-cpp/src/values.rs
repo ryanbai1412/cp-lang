@@ -216,13 +216,13 @@ pub(crate) fn glue(e: &mut Emit, types: &mut Vec<C>) {
         let n = &e.names[t];
         let l = e.lays.of(e.p, t) as usize;
         let fields = match &e.lays.shape[l] {
-            Shape::Union(_) if e.uniform.contains(t) => c!("visit(x.v0);"),
+            Shape::Union(_) if e.uniform.contains(t) => c!("cpl_visit(x.v0);"),
             Shape::Union(ms) => {
                 let mut arms = C::default();
                 for i in 0..ms.len() {
                     stmt!(
                         arms,
-                        "case {}: visit(x.{}); break;",
+                        "case {}: cpl_visit(x.{}); break;",
                         text(i),
                         text(format!("v{i}"))
                     );
@@ -236,14 +236,10 @@ pub(crate) fn glue(e: &mut Emit, types: &mut Vec<C>) {
             Shape::Zero | Shape::Word | Shape::Handle => C::default(),
         };
         let mut s = C::default();
+        stmt!(s, "template <> constexpr bool cpl_plain<{}> = false;", n);
         stmt!(
             s,
-            "template <> struct cpl_plain<{}> : std::false_type {{}};",
-            n
-        );
-        stmt!(
-            s,
-            "template <class F> static void cpl_fields({}& x, F visit) {{ {} }}",
+            "template <class F> static void cpl_fields({}& x, F cpl_visit) {{ {} }}",
             n,
             fields
         );
@@ -255,7 +251,7 @@ fn record_fields(owners: impl Iterator<Item = bool>) -> C {
     let mut fields = C::default();
     for (i, owns) in owners.enumerate() {
         if owns {
-            fields.push(c!("visit(x.{});", Name::Field(i)));
+            fields.push(c!("cpl_visit(x.{});", Name::Field(i)));
         }
     }
     fields
@@ -265,7 +261,11 @@ fn record_fields(owners: impl Iterator<Item = bool>) -> C {
 fn record_helpers_keep_the_original_indices_of_owned_fields() {
     assert_eq!(
         record_fields([false, true, false, true].into_iter()),
-        c!("visit(x.{}); visit(x.{});", Name::Field(1), Name::Field(3))
+        c!(
+            "cpl_visit(x.{}); cpl_visit(x.{});",
+            Name::Field(1),
+            Name::Field(3)
+        )
     );
 }
 

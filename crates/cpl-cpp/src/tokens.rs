@@ -371,6 +371,8 @@ pub(crate) fn prepare(parts: &mut [&mut C], style: Style) -> Spelling {
         }
     }
     let shared = patterns::share(parts, &out, &mut free);
+    // A second pass can share longer runs of the first pass’s macro names.
+    phrases::share(parts, &shared, &mut out, &mut free);
     phrases::share(parts, &shared, &mut out, free);
     out
 }

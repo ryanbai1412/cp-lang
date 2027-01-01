@@ -1,7 +1,7 @@
 //! Share repeated token runs across otherwise different definitions. Sort
 //! bounded prefixes once: equal runs of every shorter length are contiguous.
-//! All matches refer to the original tokens. No replacement can reference
-//! another run or interfere with the arguments of a shared definition.
+//! Each pass matches its input tokens only. A later pass can reuse an
+//! earlier macro, but never a macro from its own pass or a later one.
 use super::{write, Spelling, Style, Tok, C, COMPACT_WIDTH};
 use std::collections::BTreeMap;
 
@@ -172,6 +172,24 @@ pub(super) fn share(
 mod tests {
     use super::*;
     use crate::tokens::{lex, prepare, print};
+
+    #[test]
+    #[allow(clippy::disallowed_methods)]
+    fn repeated_phrases_can_share_a_second_level_macro() {
+        let mut part = C::from("constexpr int f() { int n = 0;");
+        for _ in 0..512 {
+            part.push("n += 1;");
+        }
+        part.push("return n; } static_assert(f() == 512); int main() {}");
+        let spelling = prepare(&mut [&mut part], Style::Compact);
+        assert!(spelling.macros.values().any(|body| lex(body)
+            .iter()
+            .any(|token| matches!(token, Tok::Word(name) if spelling.macros.contains_key(name)))));
+        let mut code = spelling.defines();
+        code.push(part);
+        let source = print(&code, Style::Compact, &spelling, &mut 0);
+        crate::cxx::build(source.as_bytes(), &["-std=c++17", "-x", "c++"]).unwrap();
+    }
 
     #[test]
     #[allow(clippy::disallowed_methods)]

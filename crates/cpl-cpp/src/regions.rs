@@ -83,14 +83,14 @@ impl Emit<'_> {
         match (self.hands.get(), ctx.in_lambda) {
             (Some(Hands::Steered), true) => stmt!(
                 s,
-                "if (int c = body({})) {{ cpl_code = c; return 2; }}",
+                "if (int c = cpl_callback({})) {{ cpl_code = c; return 2; }}",
                 self.place(p)
             ),
             (Some(Hands::Steered), false) => {
-                stmt!(s, "if (int c = body({})) return c;", self.place(p))
+                stmt!(s, "if (int c = cpl_callback({})) return c;", self.place(p))
             }
             (Some(Hands::Owned | Hands::Lent | Hands::Cell) | None, _) => {
-                stmt!(s, "cpl_code = body({});", self.place(p))
+                stmt!(s, "cpl_code = cpl_callback({});", self.place(p))
             }
         }
         s

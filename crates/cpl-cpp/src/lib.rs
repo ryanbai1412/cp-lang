@@ -272,10 +272,10 @@ impl Emit<'_> {
             } else {
                 ""
             };
-            ps.push(c!("cpl_body<{}{}> body", t, by));
+            ps.push(c!("cpl_body<{}{}> cpl_callback", t, by));
             return c!("int {}({})", name, joined(&ps, ","));
         }
-        ps.push("B&& body".into());
+        ps.push("B&& cpl_callback".into());
         c!("template <class B> int {}({})", name, joined(&ps, ","))
     }
     /// The type a generator or lender hands to the caller's code.
@@ -419,8 +419,7 @@ impl Emit<'_> {
             EK::F64(b) => format!("{:?}", f64::from_bits(*b)).as_str().into(),
             EK::Bool(b) => b.to_string().as_str().into(),
             EK::Text(t) => c!(
-                "{}::of({}, {})",
-                ty(),
+                "cpl_text({}, {})",
                 tokens::literal(t),
                 tokens::text(t.len())
             ),
@@ -536,6 +535,39 @@ impl Emit<'_> {
         }
     }
 
+    // Only omit braces for a single non-conditional C++ statement. Line markers,
+    // unit effects and returns across a callback can each add statements.
+    fn arm(&self, arm: &[Stmt<CTy>], s: &mut C, locals: &mut func::Locals, ctx: Ctx) {
+        let single = if let [st] = arm {
+            self.statement_line(st) == 0
+                && match st {
+                    Stmt::Break | Stmt::Continue | Stmt::Drop(_) | Stmt::Expr(_) => true,
+                    Stmt::Let(..) => false, // Adjacent declarations can be joined after emission.
+                    Stmt::Assign(_, e) => e.ty != CTy::Unit,
+                    Stmt::Return(_) => !ctx.in_lambda,
+                    Stmt::If(..)
+                    | Stmt::Switch(..)
+                    | Stmt::Loop(..)
+                    | Stmt::Region { .. }
+                    | Stmt::Yield(_)
+                    | Stmt::Walk { .. }
+                    | Stmt::Check { .. }
+                    | Stmt::Event(_)
+                    | Stmt::Fact(_)
+                    | Stmt::LendOut(_) => false,
+                }
+        } else {
+            false
+        };
+        if !single {
+            stmt!(s, "{{");
+        }
+        self.block(arm, s, locals, ctx);
+        if !single {
+            stmt!(s, "}}");
+        }
+    }
+
     fn statement(&self, st: &Stmt<CTy>, s: &mut C, locals: &mut func::Locals, ctx: Ctx) {
         match st {
             Stmt::Walk { gen, .. } => match *gen {},
@@ -556,24 +588,25 @@ impl Emit<'_> {
                     locals.bind(l, rhs, s);
                     return;
                 }
-                stmt!(s, "if ({}) {{", self.expr(c).delimited());
-                self.block(a, s, locals, ctx);
-                if !b2.is_empty() {
-                    stmt!(s, "}} else {{");
-                    self.block(b2, s, locals, ctx);
+                if a.is_empty() && !b2.is_empty() {
+                    stmt!(s, "if (!({}))", self.expr(c).delimited());
+                    self.arm(b2, s, locals, ctx);
+                    return;
                 }
-                stmt!(s, "}}");
+                stmt!(s, "if ({})", self.expr(c).delimited());
+                self.arm(a, s, locals, ctx);
+                if !b2.is_empty() {
+                    stmt!(s, "else");
+                    self.arm(b2, s, locals, ctx);
+                }
             }
             Stmt::Loop(body, step, _) => self.loop_body(body, step, s, locals, ctx),
             // Printed as a chain of tests, so a `break` inside an arm still leaves the loop around it.
             Stmt::Switch(c, arms) => {
                 for (i, a) in arms.iter().enumerate() {
-                    let head = if i == 0 { "if" } else { "} else if" };
-                    stmt!(s, "{} ({} == {}) {{", head, self.expr(c), tokens::text(i));
-                    self.block(a, s, locals, ctx);
-                }
-                if !arms.is_empty() {
-                    stmt!(s, "}}");
+                    let head = if i == 0 { "if" } else { "else if" };
+                    stmt!(s, "{} ({} == {})", head, self.expr(c), tokens::text(i));
+                    self.arm(a, s, locals, ctx);
                 }
             }
             Stmt::Break => stmt!(s, "{}", self.leave(Leave::Break, ctx)),
@@ -583,11 +616,11 @@ impl Emit<'_> {
             // A generator stops as soon as the caller's code leaves.
             Stmt::Yield(e) if ctx.in_lambda => stmt!(
                 s,
-                "if (int c = body({})) {{ cpl_code = c; return 2; }}",
+                "if (int c = cpl_callback({})) {{ cpl_code = c; return 2; }}",
                 self.item(e)
             ),
             Stmt::Yield(e) => {
-                stmt!(s, "if (int c = body({})) return c;", self.item(e))
+                stmt!(s, "if (int c = cpl_callback({})) return c;", self.item(e))
             }
             // Events go to the trace stream in order (`cpl_tput`).
             Stmt::Event(ev) => self.event(ev, s),
@@ -629,7 +662,7 @@ impl Emit<'_> {
         } else {
             match e {
                 Some(e) => stmt!(s, "return {};", self.expr(e).delimited()),
-                None => stmt!(s, "return cpl_unit{{}};"),
+                None => stmt!(s, "return {{}};"),
             }
         }
     }
