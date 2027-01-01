@@ -122,20 +122,46 @@ fn guarded(s: &Stmt<CTy>) -> Option<usize> {
     matches!(set, Stmt::Assign(Place::Local(to), e) if *to == l && read(e, MAX_DEPTH)).then_some(l)
 }
 
-/// Checks can leave the computation of their bounds behind. Count every
-/// mention except direct stores and their own short-circuit guard as a
-/// read, including lends, callback captures and slot indices. Parameters
-/// remain live even if the function only writes them.
+/// A removed check can leave a whole chain of bounds computations.
+/// A read in a discardable store is needed only if its destination is.
+/// Every other mention roots the search, including parameters, lends,
+/// callback captures and indices in slots that are still used.
 pub(super) fn discard_unused(f: &mut Func<CTy>) {
     let mut reads = local_uses(f.locals.len(), &f.params, &mut f.body);
-    borrow::any_stmt(&f.body, &mut |s| {
-        if let Stmt::Let(l, _) | Stmt::Assign(Place::Local(l), _) = s {
-            reads[*l] -= 1;
-        } else if let Some(l) = guarded(s) {
-            reads[l] -= 1;
+    let mut inputs = vec![Vec::new(); reads.len()];
+    borrow::rewrite_blocks(&mut f.body, &mut |block| {
+        for s in block {
+            if let Some(l) = guarded(s) {
+                // Its assignment is visited separately in the nested block.
+                reads[l] -= 1;
+            }
+            let (Stmt::Let(l, e) | Stmt::Assign(Place::Local(l), e)) = s else {
+                continue;
+            };
+            let dst = *l;
+            if !scalar(&f.locals[dst]) || !read(e, MAX_DEPTH) {
+                reads[dst] -= 1;
+                continue;
+            }
+            visit_places(std::slice::from_mut(s), &mut |p| {
+                if let Some(src) = p.local() {
+                    reads[src] -= 1;
+                    if src != dst {
+                        inputs[dst].push(src);
+                    }
+                }
+            });
         }
-        false
     });
+    let mut live: Vec<_> = (0..reads.len()).filter(|&l| reads[l] != 0).collect();
+    while let Some(l) = live.pop() {
+        for &src in &inputs[l] {
+            if reads[src] == 0 {
+                reads[src] = 1;
+                live.push(src);
+            }
+        }
+    }
     borrow::retain(&mut f.body, &|s| {
         if let Stmt::Let(l, e) | Stmt::Assign(Place::Local(l), e) = s {
             return reads[*l] != 0 || !scalar(&f.locals[*l]) || !read(e, MAX_DEPTH);
@@ -232,6 +258,26 @@ mod tests {
             discard_unused(&mut f);
             assert_eq!(f.body, before);
         }
+    }
+
+    #[test]
+    fn bounds_inputs_stay_live_only_when_their_result_is_used() {
+        let copy = |l| int(EK::Copy(Place::Local(l)));
+        let mut f = func(vec![
+            Stmt::Let(0, int(EK::Int(1))),
+            Stmt::Let(1, copy(0)),
+            Stmt::Let(2, int(EK::Intr(Intr::SubWrap, pair(copy(1), copy(0)), 0))),
+        ]);
+        f.locals = vec![CTy::Int; 3];
+        let mut dead = f.clone();
+        discard_unused(&mut dead);
+        assert!(dead.body.is_empty());
+
+        let slot = Place::Slot(Box::new(Place::Global(0)), 2);
+        f.body.push(Stmt::Return(Some(int(EK::Copy(slot)))));
+        let before = f.body.clone();
+        discard_unused(&mut f);
+        assert_eq!(f.body, before);
     }
 
     #[test]

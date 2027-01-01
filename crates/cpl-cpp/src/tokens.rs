@@ -4,6 +4,7 @@
 //! lexed here; the program's C++ is never re-read.
 use std::collections::{BTreeMap, BTreeSet};
 
+mod locals;
 mod patterns;
 mod phrases;
 
@@ -290,42 +291,17 @@ impl Spelling {
     }
 }
 
-/// Single letters already taken outside generated functions (often runtime
-/// parameters) can name locals too. Exclude every word that appears in
-/// any part with locals, including template parameters, and all directives.
-fn local_letters<'a>(
-    parts: &[&mut C],
-    taken: &'a BTreeSet<String>,
-    directives: &BTreeSet<String>,
-) -> BTreeSet<&'a String> {
-    let mut letters = taken
-        .iter()
-        .filter(|s| {
-            s.len() == 1 && s.as_bytes()[0].is_ascii_alphabetic() && !directives.contains(*s)
-        })
-        .collect::<BTreeSet<_>>();
-    for part in parts {
-        if part
-            .0
-            .iter()
-            .any(|t| matches!(t, Tok::Name(Name::Local(_))))
-        {
-            for token in &part.0 {
-                if let Tok::Word(w) = token {
-                    letters.remove(w);
-                }
-            }
-        }
-    }
-    letters
-}
-
 /// Each `Name` in `parts` spelled for `style`: `Readable` as the printer's symbols (`l3`, `f12`,
 /// `S4`), `Compact` as the shortest identifiers free in the file, the most used first. In
 /// `Compact` a word (a keyword or library name) the file says often enough gets a
 /// macro too: only where its uses save more than its `#define` line costs.
 /// Repeated definitions can then share a macro, using the remaining free names.
 pub(crate) fn prepare(parts: &mut [&mut C], style: Style) -> Spelling {
+    if style == Style::Compact {
+        for part in &mut *parts {
+            locals::rank(part);
+        }
+    }
     let mut uses: BTreeMap<Name, usize> = BTreeMap::new();
     let mut words: BTreeMap<&str, usize> = BTreeMap::new();
     let mut directives = BTreeSet::new();
@@ -374,7 +350,7 @@ pub(crate) fn prepare(parts: &mut [&mut C], style: Style) -> Spelling {
             .cmp(&(a.0, a.1.is_some()))
             .then(a.cmp(b))
     });
-    let mut local = local_letters(parts, &taken, &directives).into_iter();
+    let mut local = locals::letters(parts, &taken, &directives).into_iter();
     let mut free = (0..)
         .map(short)
         .filter(|s| !taken.contains(s) && !directives.contains(s))
@@ -658,21 +634,6 @@ mod tests {
                 .count(),
             150
         );
-    }
-
-    #[test]
-    fn locals_can_reuse_only_letters_outside_generated_scopes_and_directives() {
-        let mut runtime = C::from("#define flag z\nint helper(int x, int y, int z);");
-        let mut function = c!(
-            "int {}(int {}) {{ int x = 1; return {} + x; }}",
-            Name::Fn(0),
-            Name::Local(0),
-            Name::Local(0)
-        );
-        let spelling = prepare(&mut [&mut runtime, &mut function], Style::Compact);
-        assert_eq!(spelling.names[&Name::Local(0)], "y");
-        assert_ne!(spelling.names[&Name::Fn(0)], "y");
-        assert!(!spelling.macros.contains_key("y"));
     }
 
     #[test]
