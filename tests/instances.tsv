@@ -696,7 +696,7 @@ core-04/rekey-strided.cp	47	2	47
 core-04/reversed-range-empty.cp	33	1	33
 core-04/run-time-range-optional-position-compares-with-int.cp	71	3	71
 core-04/runtime-domain-literal-between-traps.cp	58	2	58
-core-04/scalar-fill.cp	40	1	40
+core-04/scalar-fill.cp	35	1	35
 core-04/second-position-of-a-user-index-is-checked-too.cp	53	2	53
 core-04/select-reorders.cp	54	2	54
 core-04/slice-drop-keeps-source-keys-traps.cp	58	2	58

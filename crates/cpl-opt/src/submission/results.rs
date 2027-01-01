@@ -3,39 +3,9 @@
 //! sibling arguments first, so those must be independent of the call.
 use super::*;
 
-/// Exclude aliases of caller storage, callback binders and every local
-/// whose address could reach a callee, including via a closure.
-fn private_locals(f: &Func<CTy>) -> Vec<bool> {
-    let mut private = borrow::unaddressed(f, (0..f.locals.len()).filter(|&l| !f.is_lent(l)));
-    for (k, &(l, mode)) in f.params.iter().enumerate() {
-        if mode.lent() || f.views.get(k) == Some(&true) {
-            private[l] = false;
-        }
-    }
-    borrow::any_stmt(&f.body, &mut |s| {
-        if let Stmt::Region { var, .. } = s {
-            private[*var] = false;
-        }
-        false
-    });
-    borrow::any_expr(&f.body, &mut |e| {
-        if let EK::Call(_, args, _) | EK::Intr(_, args, _) = &e.kind {
-            for arg in args {
-                if let Arg::Lend(p) = arg {
-                    if let Some(l) = p.local() {
-                        private[l] = false;
-                    }
-                }
-            }
-        }
-        false
-    });
-    private
-}
-
 pub(super) fn forward(f: &mut Func<CTy>, fs: &[Func<CTy>], plain: &dyn Fn(&CTy) -> bool) {
     let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
-    let private = private_locals(f);
+    let private = copies::private_locals(f);
     let stable = |a: &Arg<CTy>| match a {
         Arg::Value(x) => {
             if let EK::Copy(place) = &x.kind {

@@ -23,6 +23,7 @@ pub(super) fn consumer(stmt: &mut Stmt<CTy>) -> Option<&mut Expr<CTy>> {
 
 pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>]) {
     let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
+    let private = copies::private_locals(f);
     borrow::rewrite_blocks(&mut f.body, &mut |block| {
         let mut out = Vec::with_capacity(block.len());
         for mut stmt in block.drain(..) {
@@ -32,18 +33,20 @@ pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>]) {
             };
             // An argument list may have many adjacent bindings. Bound
             // the number of scans so work stays linear in its arity.
-            for _ in 0..MAX_DEPTH {
-                let Some(Stmt::Let(l, value)) = out.last_mut() else {
-                    break;
+            for i in (out.len().saturating_sub(MAX_DEPTH)..out.len()).rev() {
+                let (prefix, crossed) = out.split_at_mut(i + 1);
+                let Some(Stmt::Let(l, value)) = prefix.last_mut() else {
+                    continue;
                 };
                 if uses[*l] != 2
                     || f.locals[*l] != value.ty
                     || !read(value, MAX_DEPTH)
+                    || !crossed.is_empty() && !stable(value, crossed, &private)
                     || !substitute(expr, fs, *l, value)
                 {
-                    break;
+                    continue;
                 }
-                out.pop();
+                out.remove(i);
             }
             reduce_division(expr);
             let store = select_extreme(&mut stmt, out.last(), &uses)
@@ -53,6 +56,20 @@ pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>]) {
         }
         *block = out;
     });
+}
+
+/// A non-faulting scalar read may also cross other statements when
+/// every input is a private local and stays unchanged throughout.
+fn stable(value: &Expr<CTy>, crossed: &[Stmt<CTy>], private: &[bool]) -> bool {
+    if let EK::Copy(Place::Local(l)) = value.kind {
+        return private[l] && !borrow::written(crossed, l, &Place::Local(l));
+    }
+    if let EK::Intr(_, xs, _) = &value.kind {
+        return xs
+            .iter()
+            .all(|x| matches!(x, Arg::Value(v) if stable(v, crossed, private)));
+    }
+    matches!(value.kind, EK::Int(_) | EK::Bool(_))
 }
 
 /// Turn `if p: n += 1` into `n += (if p: 1 else: 0)` so C++ can add
@@ -545,6 +562,29 @@ mod tests {
         simplify(&mut changed, &[]);
         assert_eq!(changed.body[0], Stmt::Let(1, src));
         assert_eq!(changed.body[2], record(local(1), int(EK::Int(2))));
+    }
+
+    #[test]
+    fn only_a_stable_input_can_cross_an_intervening_statement() {
+        let read = |l| int(EK::Copy(Place::Local(l)));
+        let sum = int(EK::Intr(Intr::AddWrap, pair(read(0), int(EK::Int(3))), 0));
+        let write = |l| Stmt::Assign(Place::Local(l), int(EK::Int(0)));
+        for (dst, mode) in [(2, Mode::Read), (0, Mode::Read), (2, Mode::Mut)] {
+            let mut f = func(vec![
+                Stmt::Let(1, sum.clone()),
+                write(dst),
+                Stmt::Return(Some(read(1))),
+            ]);
+            f.locals = vec![CTy::Int; 3];
+            f.params = vec![(0, mode)];
+            let before = f.body.clone();
+            simplify(&mut f, &[]);
+            if dst == 2 && mode == Mode::Read {
+                assert_eq!(f.body, [write(2), Stmt::Return(Some(sum.clone()))]);
+            } else {
+                assert_eq!(f.body, before);
+            }
+        }
     }
 
     #[test]

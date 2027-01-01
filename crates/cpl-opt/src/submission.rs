@@ -6,6 +6,7 @@ use cpl_ir::ops::{self, Scalar};
 use cpl_ir::run::Stack;
 use std::collections::BTreeMap;
 
+mod copies;
 mod fields;
 mod headers;
 mod leaves;
@@ -353,6 +354,9 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
                 .function(&mut f.body, f.region.is_some());
             });
             runner.pass(true, "leaves", f, |f, _| leaves::inline(f, fs, stack, p));
+            runner.pass(true, "copies", f, |f, _| {
+                copies::forward(f, &|t| p.plain(t))
+            });
             runner.pass(true, "operands", f, |f, _| operands::simplify(f, fs));
             runner.pass(true, "unused", f, |f, _| operands::discard_unused(f));
             assert!(runner.faults.is_empty(), "{:?}", runner.faults);
