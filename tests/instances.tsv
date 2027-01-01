@@ -1156,6 +1156,7 @@ core-06/tuple-field-shorthand-is-a-fn.cp	49	3	49
 core-06/two-closures-share-var.cp	31	1	31
 core-06/value-elif-chain-of-closures-calls-the-picked-one.cp	45	5	45
 core-06/value-if-joins-different-closures.cp	44	4	44
+core-06/variadic-named-args-make-record.cp	36	4	36
 core-06/word-calls-constructor.cp	55	2	55
 core-06/word-yields-to-own-name.cp	30	1	30
 core-06/yield-from-a-recursive-generator.cp	36	1	36
@@ -2603,6 +2604,7 @@ next/n_u64_04_shift_by_64_traps.cp	24	1	24
 next/n_u64_literal.cp	36	3	36
 next/n_unchecked_wraps.cp	37	3	37
 next/n_use_01_a_module_named_without_names.cp	83	5	83
+next/n_variadic_01_positional_and_named.cp	46	5	46
 next/n_variadic_03_min_max_of_values.cp	69	6	69
 next/n_variadic_05_generator_is_the_method_fold.cp	62	2	62
 next/n_variadic_06_packed_values_are_lent.cp	60	6	60
@@ -2686,8 +2688,11 @@ std-algebra/cmp-ordering.cp	39	3	39
 std-algebra/counts.cp	111	4	111
 std-algebra/default-operator-argument.cp	51	2	51
 std-algebra/each-fuses-ops-per-component.cp	207	10	207
+std-algebra/each-monoid-components.cp	57	6	57
+std-algebra/each-named-components.cp	130	4	130
 std-algebra/each-of-bare-operators.cp	95	5	95
 std-algebra/each-of-bool-operators.cp	50	3	50
+std-algebra/each-positional-components.cp	140	4	140
 std-algebra/flip-action-composes-by-parity.cp	59	5	59
 std-algebra/from-op-names-its-op-through-a-bound.cp	58	4	58
 std-algebra/group-of-and-point-action.cp	64	2	64

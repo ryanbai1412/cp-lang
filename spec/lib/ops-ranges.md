@@ -151,16 +151,18 @@ summary needs a hand-written struct unless it carries real logic.
 | `Monoid(id:, op:)`, `Group(id:, op:, inv:)` | from lambdas | none until stated |
 | `.commutative()`, `.idempotent()` | state a law on an inline value | adds it |
 
+Build the stored array of summaries with `[V] i => ...`. Each field has its own fold operation.
+
 <!-- given:
   domain V = 0..8
   let a: [V]Int = 0
   let l = V(1)
   let r = V(5) -->
 ```python
-var st = SegTree(each(+, max, min), a.map(x => (x, x, x)))  // sum, max, min at once
+var st = SegTree(each(+, max, min), [V] i => (a[i], a[i], a[i]))  // sum, max, min at once
 let (s, hi, lo) = st.fold(l..r)
 
-var nm = SegTree(each(sum: +, hi: max), a.map(x => (sum: x, hi: x)))
+var nm = SegTree(each(sum: +, hi: max), [V] i => (sum: a[i], hi: a[i]))
 nm.fold(l..r).hi
 ```
 

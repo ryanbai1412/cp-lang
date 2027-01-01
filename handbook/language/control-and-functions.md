@@ -158,10 +158,11 @@ how the lambda is written at the call adapts. The alternative,
 The variadic rule is the general mechanism behind `each`, so a user
 library gets it too (decision 324): positional arguments make a tuple,
 named ones a named tuple with its fields in written order, and one call
-does not mix the two.
+does not mix the two. Here `var` gives `pack` ownership of the arguments
+so it can return them together.
 
 ```cp
-fn pack<Ts>(..xs: Ts) -> Ts = xs
+fn pack<Ts>(var ..xs: Ts) -> Ts = xs
 let p = pack(lo: 1, hi: 9)  // (lo: 1, hi: 9)
 let q = pack(1, 9)          // (1, 9)
 print(p.hi - p.lo, q.1 - q.0)
