@@ -4,9 +4,9 @@ use super::*;
 /// A reader can neither replace its caller's storage nor return a loan.
 /// Internal helpers can return views. Only the final result must be plain.
 /// Unresolved calls and back edges have no proof and keep their snapshots.
-pub(super) fn analyze(fs: &[Func<CTy>], p: &Program) -> Vec<bool> {
+pub(super) fn analyze(fs: &[Func<CTy>], p: &Program, order: &[usize]) -> Vec<bool> {
     let mut safe = vec![false; fs.len()];
-    for i in cpl_ir::run::CallOrder::new(p, fs).postorder {
+    for &i in order {
         safe[i] = local_writes_only(&fs[i], &safe);
     }
     for (ok, f) in safe.iter_mut().zip(fs) {

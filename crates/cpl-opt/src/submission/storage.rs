@@ -2,6 +2,34 @@
 //! local empties it. Other engines can keep a holder until the next drop.
 use super::*;
 
+/// Summarize callees before rewriting any caller. Both reader and builder
+/// proofs depend on the same reachable call graph.
+pub(super) struct Analysis {
+    headers: BTreeMap<usize, headers::Header>,
+    readers: Vec<bool>,
+    builders: Vec<bool>,
+}
+
+impl Analysis {
+    pub(super) fn new(fs: &mut [Func<CTy>], p: &Program, stack: &Stack) -> Self {
+        let order = cpl_ir::run::CallOrder::new(p, fs).postorder;
+        Self {
+            headers: headers::constructors(fs, p, stack),
+            readers: readers::analyze(fs, p, &order),
+            builders: invariant::builders(fs, p, &order, stack),
+        }
+    }
+
+    pub(super) fn apply(&self, f: &mut Func<CTy>, p: &Program) {
+        headers::simplify(f, &self.headers, &self.readers, &p.global_rows, &|t| {
+            p.plain(t)
+        });
+        simplify(f);
+        snapshots::simplify(f, &self.readers, p);
+        invariant::reuse(f, &self.builders, p);
+    }
+}
+
 /// Peel only record fields. A pointer, index or variant would need
 /// a separate proof that the selected storage stays valid.
 pub(super) fn field_base(mut place: &Place) -> &Place {
@@ -80,7 +108,7 @@ pub(super) fn mark_lent(f: &mut Func<CTy>, lent: &BTreeSet<usize>) {
     );
 }
 
-pub(super) fn simplify(f: &mut Func<CTy>) {
+fn simplify(f: &mut Func<CTy>) {
     let mut owned = vec![false; f.locals.len()];
     for &l in &f.drops {
         owned[l] = true;

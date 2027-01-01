@@ -522,3 +522,15 @@ fn only_the_search_with_a_writing_predicate_needs_a_snapshot() {
         assert!(copied <= 8 * n, "n={n}: copied {copied}");
     }
 }
+
+#[test]
+fn repeated_walks_build_once_per_stable_argument() {
+    let bin = build("spec/conformance/core-05/repeated-builder.cp");
+    for n in [128usize, 256, 512] {
+        let total: usize = (1..=n).map(|a| a * (2 * a + 1)).sum();
+        let expected = format!("{total} {} {}", n * (n + 1) / 2, n * (2 * n - 1));
+        let (allocated, _) = work(&bin, &format!("{n}\n"), &expected);
+        // Two pairs and a singleton per outer iteration, plus formatting.
+        assert!(allocated <= 40 * n + 512, "n={n}: allocated {allocated}");
+    }
+}
