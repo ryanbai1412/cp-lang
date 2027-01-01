@@ -192,7 +192,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// cost: \(O(n + m)\)
     /// empty: `domain V = 0..4; let adj: [V]List<V> = [[1], [0], [3], [2]]; let t = Rooted.forest(adj); t.roots.collect() == [0, 2]`
     /// traps: when `V` is empty
-    /// example: `domain V = 0..4; let adj: [V]List<V> = [[1], [0], [3], [2]]; let t = Rooted.forest(adj, from: [2, 0]); t.roots.collect() == [2, 0] and t.root_of(1) == 0`
+    /// example: `domain V = 0..4; let adj: [V]List<V> = [[1], [0], [3], [2]]; let t = Rooted.forest(adj, from: [V(2), V(0)]); t.roots.collect() == [V(2), V(0)] and t.root_of(1) == 0`
     pub fn forest(next: Next<V>, from: List<V> = []) -> Rooted<V, _, _> =
         Rooted.build(next, from, span: true)
 
@@ -624,7 +624,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// empty: `domain V = 0..1; let adj: [V]List<V> = [[]]; let t = Rooted(adj, root: 0); let want: List<Visit<V, V>> = [Visit.Enter(0, None), Visit.Exit(0, None)]; t.tour.collect() == want`
     /// order: `Enter` events in `t.Pre` order; `Exit(v, _)` right after the last event of `v`'s subtree
     /// traps: never
-    /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let want: List<Visit<V, V>> = [Visit.Enter(0, None), Visit.Enter(1, Some(0)), Visit.Enter(3, Some(1)), Visit.Exit(3, Some(1)), Visit.Enter(4, Some(1)), Visit.Exit(4, Some(1)), Visit.Exit(1, Some(0)), Visit.Enter(2, Some(0)), Visit.Exit(2, Some(0)), Visit.Exit(0, None)]; t.tour.collect() == want`
+    /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let want: List<Visit<V, V>> = [Visit.Enter(V(0), None), Visit.Enter(V(1), Some(V(0))), Visit.Enter(V(3), Some(V(1))), Visit.Exit(V(3), Some(V(1))), Visit.Enter(V(4), Some(V(1))), Visit.Exit(V(4), Some(V(1))), Visit.Exit(V(1), Some(V(0))), Visit.Enter(V(2), Some(V(0))), Visit.Exit(V(2), Some(V(0))), Visit.Exit(V(0), None)]; t.tour.collect() == want`
     @get pub fn tour(self) -> yields Visit<V, V>:
         var open: List<V> = []
         for p in Pre:
@@ -891,7 +891,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// empty: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let vt = t.virtual([]); vt.at == []`
     /// order: `vt.K` in `t.Pre` order
     /// traps: when the keys are in different trees of a forest
-    /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let vt = t.virtual([4, 3]); vt.at == [1, 3, 4] and vt.key == [false, true, true] and vt.w == [0, 1, 1]`
+    /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let vt = t.virtual([V(4), V(3)]); [vt.at[x] for x in vt.K] == [V(1), V(3), V(4)] and [vt.key[x] for x in vt.K] == [false, true, true] and [vt.w[x] for x in vt.K] == [0, 1, 1]`
     pub fn virtual(self, keys: List<V>) -> VirtualTree<V, _>:
         var ks = List<Pre>()
         ks.reserve(keys.len)
@@ -3107,7 +3107,7 @@ pub struct PermTree<I: Ordered, V: Ordered, Node>:
     ///
     /// cost: \(O(1)\)
     /// traps: never
-    /// example: `domain I = 0..3; let p: [I]I = [1, 0, 2]; let pt = PermTree(p); pt.node(pt.leaf(1)) == PermNode.Leaf(1) and pt.node(pt.root) == PermNode.Inner(pt.left(pt.root), pt.leaf(2), PermKind.Incr)`
+    /// example: `domain I = 0..3; let p: [I]I = [1, 0, 2]; let pt = PermTree(p); pt.node(pt.leaf(1)) == PermNode.Leaf(I(1)) and pt.node(pt.root) == PermNode.Inner(pt.left(pt.root), pt.leaf(2), PermKind.Incr)`
     pub fn node(self, v: Node) -> lends PermNode<I, Node>:
         if kind[v] == Leaf: PermNode.Leaf(first[v]) else: PermNode.Inner(l[v], r[v], kind[v])
 
@@ -3301,14 +3301,14 @@ pub struct Events<V, P: Ordered>:
     ///
     /// cost: \(O(1)\)
     /// traps: never
-    /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let ev = t.events(); let want: Visit<V, V> = Visit.Enter(1, Some(0)); ev.at[ev.enter(1)] == want and ev.enter(1) < ev.enter(3)`
+    /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let ev = t.events(); let want: Visit<V, V> = Visit.Enter(V(1), Some(V(0))); ev.at[ev.enter(1)] == want and ev.enter(1) < ev.enter(3)`
     pub fn enter(self, v: V) -> P = ent[v]
 
     /// The event that leaves `v`.
     ///
     /// cost: \(O(1)\)
     /// traps: never
-    /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let ev = t.events(); let want: Visit<V, V> = Visit.Exit(3, Some(1)); ev.at[ev.exit(3)] == want and ev.exit(3) < ev.exit(1)`
+    /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let ev = t.events(); let want: Visit<V, V> = Visit.Exit(V(3), Some(V(1))); ev.at[ev.exit(3)] == want and ev.exit(3) < ev.exit(1)`
     pub fn exit(self, v: V) -> P = ext[v]
 
     /// The events inside `v`'s subtree, `enter(v)` through `exit(v)`.
@@ -3317,7 +3317,7 @@ pub struct Events<V, P: Ordered>:
     /// empty: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let ev = t.events(); ev.sub(3).count() == 2`
     /// order: `tour` order
     /// traps: never
-    /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let ev = t.events(); let want: List<Visit<V, V>> = [Visit.Enter(1, Some(0)), Visit.Enter(3, Some(1)), Visit.Exit(3, Some(1)), Visit.Enter(4, Some(1)), Visit.Exit(4, Some(1)), Visit.Exit(1, Some(0))]; ev.sub(1).map(p => ev.at[p]).collect() == want`
+    /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let ev = t.events(); let want: List<Visit<V, V>> = [Visit.Enter(V(1), Some(V(0))), Visit.Enter(V(3), Some(V(1))), Visit.Exit(V(3), Some(V(1))), Visit.Enter(V(4), Some(V(1))), Visit.Exit(V(4), Some(V(1))), Visit.Exit(V(1), Some(V(0)))]; ev.sub(1).map(p => ev.at[p]).collect() == want`
     pub fn sub(self, v: V) -> Range<P> = ent[v].l..ext[v].r
 
     /// A range of events whose vertices met an odd number of times, plus `extra` when present, are

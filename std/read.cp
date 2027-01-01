@@ -3,7 +3,7 @@
 //! `Read`, `Input`, `read` and `read_line`.
 //!
 //! start: `read`, `read_line`, `Read`, `Input`
-//! example: `let (n, k): (Int, Int) = read()`
+//! example: `let (n, k): (Int, Int) = read(); n + k == 7` (stdin `5 2`)
 use std.io.{io}
 use std.raw.{raw_new, raw_set}
 use std.tuple.{Tuple2, Tuple3, Tuple4}

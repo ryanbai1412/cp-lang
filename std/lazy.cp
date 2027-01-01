@@ -1272,7 +1272,7 @@ pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(
     /// example: `SeqFold<Int>(+, [1, 2, 3]).total == 6`
     /// example: `SeqFold<Int>(+).total == 0`
     /// example: `var s = SeqFold<Int>(+, [1, 2, 3], mirror: x => x); s.reverse(0..2); s.items.collect() == [2, 1, 3] and s.fold(0..1) == 2`
-    /// example: `var s = SeqFold<Int, Int, 0..=9>(+, [1, 2, 3], lift: x => 10 * x); s.push(4); s.total == 100 and s.get(1) == 20`
+    /// example: `let digits: List<0..=9> = [1, 2, 3]; var s = SeqFold<Int, Int, 0..=9>(+, digits, lift: x => 10 * x); s.push(4); s.total == 100 and s.get(1) == 20`
     pub fn new<M: FromOp<T>, S: Seq<E>>(
         op: M,
         xs: S = List<E>(),
@@ -1316,7 +1316,7 @@ pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(
     /// cost: \(O(1)\)
     /// empty: `SeqFold<Int>(min).total == Int.MAX`
     /// traps: never
-    /// example: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "b", "c"]); s.reverse(0..2); s.total == "bac"`
+    /// example: `var s = SeqFold<Str>(Monoid<Str>("", (a, b) => a + b), ["a", "b", "c"], lift: x => x.clone()); s.reverse(0..2); s.total == "bac"`
     @get pub fn total(self) -> lends T = fwd[root]
 
     /// Append `x` at the end.
@@ -1331,7 +1331,7 @@ pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(
     ///
     /// cost: \(O(\log n)\) expected
     /// traps: when `pos < 0` or `pos > len`
-    /// example: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "c"]); s.insert_at(1, "b"); s.total == "abc"`
+    /// example: `var s = SeqFold<Str>(Monoid<Str>("", (a, b) => a + b), ["a", "c"], lift: x => x.clone()); s.insert_at(1, "b"); s.total == "abc"`
     pub fn insert_at(mut self, pos: 0.., var x: E):
         assert 0 <= pos <= self.len, "`insert_at` position out of range"
         let (a, b) = self.cut(root, pos)
@@ -1417,7 +1417,7 @@ pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(
     /// cost: \(O(\log n)\) expected
     /// empty: `var s = SeqFold<Int>(+, [1, 2]); s.fold(1..1) == 0`
     /// traps: when a non-empty `r` reaches outside `0..len`
-    /// example: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "b", "c", "d"]); s.fold(1..3) == "bc"`
+    /// example: `var s = SeqFold<Str>(Monoid<Str>("", (a, b) => a + b), ["a", "b", "c", "d"], lift: x => x.clone()); s.fold(1..3) == "bc"`
     pub fn fold(mut self, r: Range<Int>) -> T where T: Clone:
         let (lo, hi) = (Int(r.start), Int(r.start) + r.len)
         if lo == hi: return m.id.clone()
@@ -1449,7 +1449,7 @@ pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(
     /// cost: \(O(\log n)\) expected
     /// empty: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "b"]); s.reverse(1..1); s.total == "ab"`
     /// traps: when a non-empty `r` reaches outside `0..len`
-    /// example: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "b", "c", "d"]); s.reverse(1..4); s.total == "adcb"`
+    /// example: `var s = SeqFold<Str>(Monoid<Str>("", (a, b) => a + b), ["a", "b", "c", "d"], lift: x => x.clone()); s.reverse(1..4); s.total == "adcb"`
     pub fn reverse(mut self, r: Range<Int>):
         let (lo, hi) = (Int(r.start), Int(r.start) + r.len)
         if lo == hi: return

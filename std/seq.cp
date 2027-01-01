@@ -1320,7 +1320,7 @@ pub fn compress<S: Seq<T>, T: Ord>(self: S) -> (domain C, Compressed<C, T>) wher
 /// empty: `let (domain P, piece) = (0..0).pieces(cuts: [0]); P.count == 0`
 /// order: pieces left to right; `piece` is keyed by the fresh domain `P`
 /// traps: when a cut lies outside the range
-/// example: `let (domain P, piece) = (0..10).pieces(cuts: [3, 7]); [piece[p].len for p in P] == [3, 4, 3]`
+/// example: `let (domain P, piece) = (0..10).pieces(cuts: [Cut<Int>(3), Cut<Int>(7)]); [piece[p].len for p in P] == [3, 4, 3]`
 pub fn pieces<D: Ord, S: Seq<Cut<D>>>(self: Range<D>, cuts: S) -> (domain P, [P]Range<D>):
     let a = self.l
     let b = self.r
@@ -1348,7 +1348,7 @@ pub fn pieces<D: Ord, S: Seq<Cut<D>>>(self: Range<D>, cuts: S) -> (domain P, [P]
 /// empty: `let (domain P, piece) = (0..10).pieces(cuts: [3, 7]); piece.covering(3..3).len == 0`
 /// traps: when an end of `r` is not one of the cuts
 /// order: pieces left to right, keyed by `P`
-/// example: `let (domain P, piece) = (0..10).pieces(cuts: [3, 7]); piece.covering(3..10).len == 2`
+/// example: `let (domain P, piece) = (0..10).pieces(cuts: [Cut<Int>(3), Cut<Int>(7)]); piece.covering(3..10).len == 2`
 /// trap: `let e: List<Int> = []; let (domain P, piece) = (0..0).pieces(cuts: e); piece.covering(0..1)`
 pub fn covering<P, D>(self: [P]Range<D>, r: Range<D>) -> Range<P>:
     if P.count == 0:
@@ -1647,7 +1647,7 @@ pub trait Seq<T>:
     /// cost: what `iter` costs
     /// empty: `Heap<Int>().each().collect() == []`
     /// traps: never
-    /// example: `Heap([3, 1, 2]).each().collect() == [1, 2, 3]`
+    /// example: `Heap.of([3, 1, 2]).each().collect() == [1, 2, 3]`
     fn each(self) -> yields lends T:
         for x in self.iter(): yield x
     /// What a search answers for an element: the element itself, or on a keyed sequence its
@@ -3834,7 +3834,7 @@ pub fn is_subsequence<S: Seq<T>, N: Indexed<K, T>, K, T: Eq>(self: S, of: N) -> 
 /// cost: \(O(n)\), \(O(1)\) memory
 /// empty: `domain V = 0..0; let p: [V]V = []; perm_rank(p) == 0`
 /// traps: when `|V| > 20` or `p` is not a permutation
-/// example: `perm_rank([1, 0, 2]) == 2`
+/// example: `domain I = 0..3; let p: [I]I = [1, 0, 2]; perm_rank(p) == 2`
 /// trap: `perm_rank([0, 0, 1])`
 pub fn perm_rank<V>(self: [V]V) -> Int:
     let n = V.count
@@ -3885,7 +3885,7 @@ fn perm_rank_and_unrank_round_trip_at_twenty():
 /// cost: \(O(n)\), \(O(n)\) memory
 /// empty: `domain V = 0..0; let p: [V]V = []; perm_sign(p) == 1`
 /// traps: when `p` is not a permutation
-/// example: `perm_sign([1, 0, 2]) == -1`
+/// example: `domain I = 0..3; let p: [I]I = [1, 0, 2]; perm_sign(p) == -1`
 /// trap: `perm_sign([0, 0, 1])`
 pub fn perm_sign<V>(self: [V]V) -> Int:
     var seen: [V]Bool = false
@@ -3906,7 +3906,7 @@ pub fn perm_sign<V>(self: [V]V) -> Int:
 /// cost: \(O(n)\), \(O(n)\) memory
 /// empty: `domain V = 0..0; let p: [V]V = []; perm_order(p) == 1`
 /// traps: never; the order can overflow `Int` past about |V| = 400
-/// example: `perm_order([1, 0, 3, 4, 2]) == 6`
+/// example: `domain I = 0..5; let p: [I]I = [1, 0, 3, 4, 2]; perm_order(p) == 6`
 pub fn perm_order<V>(self: [V]V) -> Int:
     var seen: [V]Bool = false
     var ord = 1
@@ -4015,7 +4015,7 @@ pub struct SubseqStep<T>(pub items: List<T>, var pruned: Bool = false):
 /// empty: `let e: List<Int> = []; e.subsequences().map(s => s.items).collect() == [[]]`
 /// order: lexicographic by position, the empty one first; `prune` skips every extension of the current one
 /// traps: never
-/// example: `[1, 2].subsequences().map(s => s.items).collect() == [[], [1], [1, 2], [2]]`
+/// example: `[1, 2].subsequences().map(s => s.items.clone()).collect() == [[], [1], [1, 2], [2]]`
 @lint(
     subset_masks_by_hand,
     from: "for mask in 0..(1 << n):\n    let s = sum(self[i] for i in 0..n if mask.bit(i))\n    body",
@@ -5144,7 +5144,7 @@ pub struct Ring<D, T>(pub src: [D]T):
     /// empty: `let e: List<Int> = []; e.ring.minimal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state >= 3) == []`
     /// order: keyed by `D`, by last element
     /// traps: never
-    /// example: `[2, 0, 1].ring.minimal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state >= 3).map(w => w.map(.len)) == [Some(2), Some(3), Some(3)]`
+    /// example: `[2, 0, 1].ring.minimal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state >= 3).map(w => w.map(.len)).collect() == [Some(2), Some(3), Some(3)]`
     /// ties: `[3, 3].ring.minimal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state >= 3).map(w => w.map(.len)) == [Some(1), Some(1)]`
     pub fn minimal<St: Track<T>>(self, var state: St, ok: St -> Bool) -> [D]?RingSlice<D, T>:
         let n = D.count

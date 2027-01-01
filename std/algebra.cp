@@ -102,7 +102,7 @@ pub trait FromOp<T>:
 
 /// The extreme `min` (`Min`) or `max` (`Max`) keeps, as `FromOp.extreme` reports it.
 ///
-/// example: `max.extreme() == Some(Extreme.Max)`
+/// example: `fn kind<M: FromOp<Int>>(op: M) -> ?Extreme = op.extreme(); kind(max) == Some(Extreme.Max)`
 pub enum Extreme = Min | Max
 
 impl<T> FromOp<T> for Monoid<T>:

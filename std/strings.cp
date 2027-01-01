@@ -2096,14 +2096,14 @@ pub struct DynamicHash<D>:
     ///
     /// cost: \(O(1)\)
     /// traps: never
-    /// example: `DynamicHash("abc").len == 3`
+    /// example: `DynamicHash<Int>("abc").len == 3`
     @get pub fn len(self) -> Int = tok1.len
 
     /// True when there are no positions.
     ///
     /// cost: \(O(1)\)
     /// traps: never
-    /// example: `DynamicHash("").is_empty == true`
+    /// example: `DynamicHash<Int>("").is_empty == true`
     @get pub fn is_empty(self) -> Bool = tok1.is_empty
 
     /// The hash of the whole sequence, `self.get(..)`.
@@ -4252,7 +4252,7 @@ impl Show for Hash2D<R, C>:
 impl Show for DynamicHash<D>:
     /// How many elements it hashes, as `n elements` (`1 element`).
     ///
-    /// example: `"{DynamicHash("abc")}" == "3 elements"`
+    /// example: `"{DynamicHash<Int>("abc")}" == "3 elements"`
     fn show(h):
         if h.len == 1: return "1 element"
         "{h.len} elements"

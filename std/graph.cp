@@ -136,7 +136,7 @@ impl<V: Domain, E, A: Target<V> + (e: E, ..), W> Next<V> for Reweighted<V, E, A,
     /// cost: \(O(1)\) per arc plus one call of `f`
     /// order: the graph's arc order
     /// traps: never
-    /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V) = [(u: 0, v: 1)]; Graph.directed(es).weighted(a => 5).out(0).collect() == [(to: V(1), e: E(0), w: 5)]`
+    /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V) = [(u: 0, v: 1)]; let g = Graph.directed(es); let weighted = g.weighted(a => 5); weighted.out(V(0)).collect() == [(to: V(1), e: E(0), w: 5)]`
     fn out(self, u: V) -> yields (to: V, e: E, w: W):
         for a in g.out(u):
             yield (to: a.to, e: a.e, w: f(a))
@@ -329,7 +329,7 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
     /// cost: \(O(1)\)
     /// order: the arcs in input order
     /// traps: never
-    /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 2), (u: 0, v: 1)]; let g = Graph.directed(es); g[0].len == 2 and g[1].len == 0`
+    /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 2), (u: 0, v: 1)]; let g = Graph.directed(es); g[V(0)].len == 2 and g[V(1)].len == 0`
     pub fn at(self, u: V) -> lends Slice<List<A>>:
         let (lo, hi) = (start[V.cuts(u.ord)], start[V.cuts(u.ord + 1)])
         arcs[lo..hi]
@@ -396,7 +396,7 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
     ///
     /// cost: \(O(1)\) to make; `f` runs on every arc read
     /// traps: never
-    /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; dijkstra(Graph.directed(es).weighted(a => 5), from: [(V(0), 0)])[2] == Some(10)`
+    /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; dijkstra(Graph.directed(es).weighted(a => 5), from: [(V(0), 0)])[V(2)] == Some(10)`
     pub fn weighted<E, W>(self, var f: A -> W) -> lends Reweighted<V, E, A, W> where A: Edged<E> =
         Reweighted(self, f)
 
@@ -1247,7 +1247,7 @@ pub struct Paths<V, W, A>:
     ///
     /// cost: \(O(1)\) dense, \(O(1)\) expected `hashed`
     /// traps: never
-    /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; let p = bfs(g, from: [V(0)]); p[3] == Some(2) and p[0] == Some(0)`
+    /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; let p = bfs(g, from: [V(0)]); p[V(3)] == Some(2) and p[V(0)] == Some(0)`
     pub fn get(self, v: V) -> lends ?W = dist[v]
 
     /// The reached vertices with their distances, in settling order: `for (v, d) in bfs(g,
@@ -1349,10 +1349,10 @@ impl<V, W, A> IndexGet<V, ?W> for Paths<V, W, A>:
 /// empty: `domain V = 0..2; let g: [V]List<V> = [[1], []]; let p = bfs(g, from: List<V>()); p[0] == None and p[1] == None`
 /// ties: `domain V = 0..4; let g: [V]List<V> = [[2, 1], [3], [3], []]; let p = bfs(g, from: [V(0)]); p.iter().collect() == [(v: 0, d: 0), (v: 2, d: 1), (v: 1, d: 1), (v: 3, d: 2)] and p.path(3) == Some([0, 2, 3])`
 /// traps: never
-/// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; bfs(g, from: [V(0)])[3] == Some(2)`
+/// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; bfs(g, from: [V(0)])[V(3)] == Some(2)`
 /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; bfs(g, from: [V(0)], enter: (v, d) => v != 1).path(3) == Some([0, 2, 3])`
-/// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; let p = bfs(g, from: [V(0)], until: v => v == V(1)); p[1] == Some(1) and p[2] == None`
-/// example: `domain V = 0..5; let g: [V]List<V> = [[1], [2], [3], [4], []]; let p = bfs(g, from: [V(0)], until: v => v >= V(2)); p[2] == Some(2) and p[3] == None`
+/// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; let p = bfs(g, from: [V(0)], until: v => v == V(1)); p[V(1)] == Some(1) and p[V(2)] == None`
+/// example: `domain V = 0..5; let g: [V]List<V> = [[1], [2], [3], [4], []]; let p = bfs(g, from: [V(0)], until: v => v >= V(2)); p[V(2)] == Some(2) and p[V(3)] == None`
 @lint(
     queue_head_index,
     from: "while head < q.len:\n    let u = q[head]\n    head += 1\n    rest",
@@ -1417,7 +1417,7 @@ pub fn bfs<V, G: Next<V>>(
 /// empty: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 0)]; let p = bfs01(Graph.directed(es), from: List<V>()); p[0] == None and p[1] == None`
 /// ties: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 0), (u: 0, v: 2, w: 1), (u: 1, v: 2, w: 1)]; bfs01(Graph.directed(es), from: [V(0)]).path(2) == Some([0, 2])`
 /// traps: on an arc whose weight is not 0 or 1, when it is read
-/// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 0, v: 2, w: 0), (u: 2, v: 1, w: 0)]; let p = bfs01(Graph.directed(es), from: [V(0)]); p[1] == Some(0) and p.path(1) == Some([0, 2, 1])`
+/// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 0, v: 2, w: 0), (u: 2, v: 1, w: 0)]; let p = bfs01(Graph.directed(es), from: [V(0)]); p[V(1)] == Some(0) and p.path(V(1)) == Some([V(0), V(2), V(1)])`
 pub fn bfs01<V, G: WeightedNext<V, Int>>(
     g: G,
     from: Seq<V>,
@@ -1472,9 +1472,9 @@ pub fn bfs01<V, G: WeightedNext<V, Int>>(
 /// empty: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4)]; let p = dijkstra(Graph.directed(es), from: List<(V, Int)>()); p[0] == None and p[1] == None`
 /// ties: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 0, v: 2, w: 2), (u: 1, v: 2, w: 1)]; dijkstra(Graph.directed(es), from: [(V(0), 0)]).path(2) == Some([0, 2])`
 /// traps: when an arc makes a path cheaper (a negative weight under `+`), when it is read
-/// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 2)]; let p = dijkstra(Graph.directed(es), from: [(V(0), 0)]); p[1] == Some(3) and p.path(1) == Some([0, 2, 1])`
-/// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4)]; dijkstra(Graph.directed(es), from: [(V(0), 10)])[1] == Some(14)`
-/// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 2)]; dijkstra(Graph.directed(es), from: [(V(0), 0)], step: max)[1] == Some(2)`
+/// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 2)]; let p = dijkstra(Graph.directed(es), from: [(V(0), 0)]); p[V(1)] == Some(3) and p.path(V(1)) == Some([V(0), V(2), V(1)])`
+/// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4)]; dijkstra(Graph.directed(es), from: [(V(0), 10)])[V(1)] == Some(14)`
+/// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 2)]; dijkstra(Graph.directed(es), from: [(V(0), 0)], step: max)[V(1)] == Some(2)`
 @lint(
     stale_entry_skip,
     from: "while let (d, u) = pq.pop():\n    if d > dist[u]:\n        continue\n    rest",
@@ -1570,7 +1570,7 @@ pub fn dijkstra<V, W, G: WeightedNext<V, W>, M: Folds<W>>(
 /// empty: `domain S = 0..3; let none = fixed_cost_paths(List<S>(), [1], cost: m => m, step: (m, s) => if Int(s) + m < 3: Some(S(Int(s) + m)) else: None); let still = fixed_cost_paths([S(0)], List<Int>(), cost: m => m, step: (m, s) => Some(s)); none[0] == None and still[0] == Some(0) and still[1] == None`
 /// ties: `domain S = 0..3; let p = fixed_cost_paths([S(0)], [10, 20], cost: m => 1, step: (m, s) => if s == S(0): Some(S(2)) else: None); p.arcs(2) == Some([10])`
 /// traps: on a negative cost
-/// example: `domain S = 0..5; let p = fixed_cost_paths([S(0)], [1, 2], cost: m => if m == 1: 1 else: 3, step: (m, s) => if Int(s) + m < 5: Some(S(Int(s) + m)) else: None); p[4] == Some(4) and p[2] == Some(2)`
+/// example: `domain S = 0..5; let p = fixed_cost_paths([S(0)], [1, 2], cost: m => if m == 1: 1 else: 3, step: (m, s) => if Int(s) + m < 5: Some(S(Int(s) + m)) else: None); p[S(4)] == Some(4) and p[S(2)] == Some(2)`
 pub fn fixed_cost_paths<S, M, W: Summand>(
     from: List<S>,
     moves: List<M>,
@@ -1626,7 +1626,7 @@ pub fn fixed_cost_paths<S, M, W: Summand>(
 /// empty: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4)]; let p = bellman_ford(Graph.directed(es), from: List<(V, Int)>())!; p[0] == None and p[1] == None`
 /// ties: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 2, w: 2), (u: 0, v: 1, w: 1), (u: 1, v: 2, w: 1)]; bellman_ford(Graph.directed(es), from: [(V(0), 0)])!.path(2) == Some([0, 2])`
 /// traps: never
-/// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4), (u: 0, v: 2, w: 5), (u: 2, v: 1, w: -3)]; bellman_ford(Graph.directed(es), from: [(V(0), 0)])![1] == Some(2)`
+/// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4), (u: 0, v: 2, w: 5), (u: 2, v: 1, w: -3)]; bellman_ford(Graph.directed(es), from: [(V(0), 0)])![V(1)] == Some(2)`
 /// example: `domain V = 0..2; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 0, w: -2)]; bellman_ford(Graph.directed(es), from: [(V(0), 0)]) == None`
 pub fn bellman_ford<V, W: Summand, G: WeightedNext<V, W>>(
     g: G,
@@ -2266,9 +2266,9 @@ fn at_most_one_forbids_every_pair_and_allows_each_single():
 /// empty: `domain V = 0..2; let g: [V]List<V> = [[1], []]; dfs(g, from: List<V>()).count() == 0`
 /// order: `Enter` in preorder, `Exit` in postorder, `Again` when its arc is scanned, interleaved as the walk goes
 /// traps: never
-/// example: `domain V = 0..3; let g: [V]List<V> = [[1, 2], [], []]; dfs(g, from: [V(0)]).collect() == [Visit.Enter(0, None), Visit.Enter(1, Some(1)), Visit.Exit(1, Some(1)), Visit.Enter(2, Some(2)), Visit.Exit(2, Some(2)), Visit.Exit(0, None)]`
-/// example: `domain V = 0..3; let g: [V]List<V> = [[1, 2], [2], []]; dfs(g, from: [V(0)]).collect() == [Visit.Enter(0, None), Visit.Enter(1, Some(1)), Visit.Enter(2, Some(2)), Visit.Exit(2, Some(2)), Visit.Exit(1, Some(1)), Visit.Again(0, 2), Visit.Exit(0, None)]`
-/// example: `domain V = 0..3; let g: [V]List<V> = [[1], [2], []]; dfs(g, from: [V(0)], prune: v => v == V(1)).collect() == [Visit.Enter(0, None), Visit.Enter(1, Some(1)), Visit.Exit(1, Some(1)), Visit.Exit(0, None)]`
+/// example: `domain V = 0..3; let g: [V]List<V> = [[1, 2], [], []]; dfs(g, from: [V(0)]).collect() == [Visit.Enter(V(0), None), Visit.Enter(V(1), Some(V(1))), Visit.Exit(V(1), Some(V(1))), Visit.Enter(V(2), Some(V(2))), Visit.Exit(V(2), Some(V(2))), Visit.Exit(V(0), None)]`
+/// example: `domain V = 0..3; let g: [V]List<V> = [[1, 2], [2], []]; dfs(g, from: [V(0)]).collect() == [Visit.Enter(V(0), None), Visit.Enter(V(1), Some(V(1))), Visit.Enter(V(2), Some(V(2))), Visit.Exit(V(2), Some(V(2))), Visit.Exit(V(1), Some(V(1))), Visit.Again(V(0), V(2)), Visit.Exit(V(0), None)]`
+/// example: `domain V = 0..3; let g: [V]List<V> = [[1], [2], []]; dfs(g, from: [V(0)], prune: v => v == V(1)).collect() == [Visit.Enter(V(0), None), Visit.Enter(V(1), Some(V(1))), Visit.Exit(V(1), Some(V(1))), Visit.Exit(V(0), None)]`
 pub fn dfs<V, G: Next<V>>(
     g: G,
     from: Seq<V>,
@@ -2407,7 +2407,7 @@ impl<V: Clone, A: Clone> Clone for Visit<V, A>:
 /// empty: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4)]; let p = dial(Graph.directed(es), from: List<V>(), max_w: 4); p[0] == None and p[1] == None`
 /// ties: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 0, v: 2, w: 2), (u: 1, v: 2, w: 1)]; dial(Graph.directed(es), from: [V(0)], max_w: 2).path(2) == Some([0, 2])`
 /// traps: on a weight outside `0..=max_w`, when it is read
-/// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 2)]; dial(Graph.directed(es), from: [V(0)], max_w: 5)[1] == Some(3)`
+/// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 2)]; dial(Graph.directed(es), from: [V(0)], max_w: 5)[V(1)] == Some(3)`
 pub fn dial<V, G: WeightedNext<V, Int>>(
     g: G,
     from: Seq<V>,

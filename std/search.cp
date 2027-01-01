@@ -249,7 +249,7 @@ pub fn dinkelbach(lo: F64, solve: F64 -> (num: F64, den: F64), eps: F64 = 1e-9) 
 /// order: decreasing `T`
 /// traps: when `best` returns a position outside the range it was given
 /// example: `let a = [3, 1, 2]; split_best([0..3], range: g => g, best: (_, r) => r.map(i => (a[i], i)).max()!).collect() == [3, 2, 1]`
-/// example: `split_best([0..0], range: g => g, best: (_, r) => (0, r.start)).collect() == []`
+/// example: `split_best([0..0], range: g => g, best: (_, r) => (0, r.first!)).collect() == []`
 pub fn split_best<G: Clone, D, T: Ord>(
     groups: Seq<G>,
     range: G -> Range<D>,

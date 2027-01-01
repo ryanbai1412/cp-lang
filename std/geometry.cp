@@ -282,7 +282,7 @@ impl Eq for ByAngleFrom:
 ///
 /// cost: \(O(1)\)
 /// traps: never
-/// example: `var pts = [Pt(0, 1), Pt(-1, 0), Pt(1, 0)]; sort(mut pts, by: arg); pts == [Pt(1, 0), Pt(0, 1), Pt(-1, 0)]`
+/// example: `use std.seq.sort; var pts = [Pt(0, 1), Pt(-1, 0), Pt(1, 0)]; sort(mut pts, by: arg); pts == [Pt(1, 0), Pt(0, 1), Pt(-1, 0)]`
 /// example: `arg(Pt(1, 1)) == arg(Pt(2, 2))`
 pub fn arg(p: Pt) -> ByAngle = ByAngle(p)
 

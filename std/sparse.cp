@@ -240,7 +240,7 @@ pub struct SparseTable2D<R, C, T>(op: (T, T) -> T):
     /// empty: `SparseTable2D(min, [0, 0] (r, c) => r + c).fold(0..0, 0..0) == 0` (traps R0401)
     /// order: the table keeps the domains `R` and `C` of `a`
     /// traps: never (a non-idempotent `op` gives unspecified folds)
-    /// example: `SparseTable2D(max, [2, 2] (r, c) => r * 2 + c).fold(0..2, 0..2) == 3`
+    /// example: `domain R = 0..2; domain C = 0..2; SparseTable2D(max, [R, C] (r, c) => r.ord * 2 + c.ord).fold(0..2, 0..2) == 3`
     pub fn new(var op: (T, T) -> T, a: [R, C]T) -> SparseTable2D<R, C, T>:
         let (h, w) = (R.count, C.count)
         if h == 0 or w == 0: return SparseTable2D(op, [], h, w, 0, 0)
@@ -273,7 +273,7 @@ pub struct SparseTable2D<R, C, T>(op: (T, T) -> T):
     /// cost: \(O(1)\)
     /// empty: `SparseTable2D(min, [2, 2] (r, c) => r * 2 + c).fold(0..2, 1..1) == 0` (traps R0401)
     /// traps: when either range is empty or reaches outside its domain
-    /// example: `SparseTable2D(min, [2, 2] (r, c) => r * 2 + c).fold(1..2, 0..2) == 2`
+    /// example: `domain R = 0..2; domain C = 0..2; SparseTable2D(min, [R, C] (r, c) => r.ord * 2 + c.ord).fold(R(1)..=R(1), C(0)..=C(1)) == 2`
     pub fn fold(self, rows: Range<R>, cols: Range<C>) -> T:
         let (r0, r1) = rows.ends
         let (c0, c1) = cols.ends
@@ -290,8 +290,8 @@ pub struct SparseTable2D<R, C, T>(op: (T, T) -> T):
     /// cost: \(O(1)\)
     /// empty: `let t = SparseTable2D(min, [2, 2] (r, c) => r * 2 + c); t.try_fold(1..1, 0..2) == None and t.try_fold(0..2, 1..1) == None`
     /// traps: when a range reaches outside its domain on a non-empty rectangle
-    /// example: `SparseTable2D(min, [2, 2] (r, c) => r * 2 + c).try_fold(0..2, 1..1) == None`
-    /// example: `SparseTable2D(min, [2, 2] (r, c) => r * 2 + c).try_fold(0..2, 1..2) == Some(1)`
+    /// example: `domain R = 0..2; domain C = 0..2; SparseTable2D(min, [R, C] (r, c) => r.ord * 2 + c.ord).try_fold(R(0)..=R(1), C(1)..C(1)) == None`
+    /// example: `domain R = 0..2; domain C = 0..2; SparseTable2D(min, [R, C] (r, c) => r.ord * 2 + c.ord).try_fold(R(0)..=R(1), C(1)..=C(1)) == Some(1)`
     pub fn try_fold(self, rows: Range<R>, cols: Range<C>) -> ?T:
         let (r0, r1) = rows.ends
         let (c0, c1) = cols.ends
@@ -301,7 +301,7 @@ pub struct SparseTable2D<R, C, T>(op: (T, T) -> T):
     ///
     /// cost: \(O(1)\)
     /// traps: when `r` is outside `R` or `c` is outside `C`
-    /// example: `SparseTable2D(min, [2, 2] (r, c) => r * 2 + c).get(1, 0) == 2`
+    /// example: `domain R = 0..2; domain C = 0..2; SparseTable2D(min, [R, C] (r, c) => r.ord * 2 + c.ord).get(R(1), C(0)) == 2`
     pub fn get(self, r: R, c: C) -> lends T:
         table[r.ord * w + c.ord]
 
@@ -500,7 +500,7 @@ impl Show for DisjointSparseTable<D: Domain, T: Show>:
 impl Show for SparseTable2D<R: Domain, C: Domain, T: Show>:
     /// The grid it was built from, one row of values per line.
     ///
-    /// example: `"{SparseTable2D(min, [2, 2] (r, c) => r * 2 + c)}" == "0 1\n2 3"`
+    /// example: `domain R = 0..2; domain C = 0..2; "{SparseTable2D(min, [R, C] (r, c) => r.ord * 2 + c.ord)}" == "0 1\n2 3"`
     fn show(t):
         var out = ""
         for r in R:

@@ -53,7 +53,7 @@ pub struct Window<T: Clone, M: Op<T>>(op: M):
     ///
     /// cost: \(O(1)\)
     /// traps: never
-    /// example: `var w = Window(+); w.all == None`
+    /// example: `var w = Window(+); let total: ?Int = w.all; total == None`
     pub fn new(var op: M) -> Window<T, M>:
         Window(op, [], [], [], 0, None, [], [])
 

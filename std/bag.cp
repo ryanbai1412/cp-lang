@@ -2914,7 +2914,7 @@ pub struct SortedRange<K: Ord + Clone>:
     /// empty: `let b = SortedBag.of([1, 5]); b.range(2..5).each().collect() == []`
     /// order: ascending
     /// traps: never
-    /// example: `SortedBag.of([1, 3, 3, 7]).range(2..).each().collect() == [3, 3, 7]`
+    /// example: `let xs = SortedBag.of([1, 3, 3, 7]); xs.range(2..).each().collect() == [3, 3, 7]`
     pub fn each(self) -> yields lends K = bag.range_each(lo, hi, hi_inc)
 
     /// The keys in descending order, copies included.
@@ -2923,7 +2923,7 @@ pub struct SortedRange<K: Ord + Clone>:
     /// empty: `let b = SortedBag.of([1, 5]); b.range(2..5).rev.collect() == []`
     /// order: descending
     /// traps: never
-    /// example: `SortedSet.of([1, 3, 7]).range(..7).rev.collect() == [3, 1]`
+    /// example: `let xs = SortedSet.of([1, 3, 7]); xs.range(..7).rev.collect() == [3, 1]`
     /// example: `let b = SortedBag.of([1, 3, 3, 7]); [x for x in b.range(2..).rev] == [7, 3, 3]`
     @get pub fn rev(self) -> yields K = bag.range_each_rev(lo, hi, hi_inc)
 
