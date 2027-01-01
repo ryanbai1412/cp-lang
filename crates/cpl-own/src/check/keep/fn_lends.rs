@@ -6,7 +6,7 @@ use crate::check::conflicts::{uses_in, Use};
 use crate::check::{root, Var};
 use crate::generic::Bodies;
 use cpl_ir::ir::{Arg, Expr, Stmt, Target, EK};
-use cpl_ty::ty::{Member, SetTy, Ty};
+use cpl_ty::ty::{SetTy, Ty};
 use std::collections::BTreeSet;
 
 impl Keep<'_> {
@@ -21,27 +21,7 @@ impl Keep<'_> {
     /// Whether a set the scope fills holds a fn whose result borrows (R05.10.18). A set
     /// parameter's members are its callers', so its written result type speaks for it.
     fn set_lends(&self, s: &SetTy) -> bool {
-        match s {
-            SetTy::Closed(ms) => ms.iter().any(|m| match m {
-                Member::Clo(c) => self.lends_fn(&Ty::Clo(Box::new(c.clone()))),
-                Member::Sub(s) => self.set_lends(s),
-            }),
-            SetTy::Global(g, k) => {
-                if let Some(&l) = self.b.set_lends.borrow().get(&(*g, *k)) {
-                    return l;
-                }
-                self.b.set_lends.borrow_mut().insert((*g, *k), false);
-                let set = self.b.global_set(*g, *k);
-                let l = set.is_some_and(|s| self.set_lends(&s));
-                self.b.set_lends.borrow_mut().insert((*g, *k), l);
-                l
-            }
-            SetTy::Var(_)
-            | SetTy::Open
-            | SetTy::Param(_)
-            | SetTy::RetSlot(_)
-            | SetTy::AddedAt(_) => false,
-        }
+        self.b.members(s).iter().any(|k| self.b.lent_result(k))
     }
     /// The top-level state the lambda of type `t` lends from, when its result borrows; else
     /// what its walks hold for as long as the value lives (R05.7.3).

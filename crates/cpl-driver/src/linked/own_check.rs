@@ -8,7 +8,7 @@ use super::*;
 use crate::answered::{answered, answered_or};
 use crate::answered_alone;
 use cpl_ir::ir::FuncKey;
-use cpl_ty::ty::{BodyOf, FnId, Ty};
+use cpl_ty::ty::{AddedId, BodyOf, FnId, FnRef, SetTy, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// An item of a scope, under a build: fn `g`'s bodies, or (`None`) the top level's.
@@ -141,6 +141,48 @@ impl Query for LentResult {
     }
     fn bottom(_: &Self::Key) -> Option<Self::Value> {
         Some(false)
+    }
+}
+
+/// Only the call edges and set contributions of this item. Editing arithmetic
+/// in a callback factory should not recheck each body using its result.
+pub struct SetSummary;
+impl Query for SetSummary {
+    type Key = ItemKey;
+    type Value = Shared<Contributions>;
+    const NAME: &'static str = "set_summary";
+    const STAGE: Topic = Topic::Own;
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, tops, g): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
+        let typing = build.typing();
+        let from = |adds: &cpl_ty::ty::SetAdds| Contributions {
+            calls: adds.calls.clone(),
+            params: adds.params.clone(),
+        };
+        let summary = match (g, scope) {
+            (None, Scope::Program(root)) => from(&db.get::<Top>(&(root.clone(), typing))?.0.adds),
+            (Some(f), _) => db
+                .get::<Body>(&fn_key(db, scope, &typing, *tops, *f))?
+                .map(|a| from(&a.0.adds))
+                .unwrap_or_default(),
+            (None, Scope::Std) => Contributions::default(),
+        };
+        Ok(Shared(Arc::new(summary)))
+    }
+}
+
+#[derive(Default, PartialEq, Eq)]
+pub struct Contributions {
+    calls: BTreeMap<AddedId, (FnRef, usize)>,
+    params: BTreeMap<(FnId, usize), SetTy>,
+}
+
+impl cpl_base::show::Show for Contributions {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("calls", self.calls.len());
+        out.count("slots", self.params.len());
     }
 }
 
@@ -295,6 +337,22 @@ impl cpl_own::Facts for DbFacts<'_> {
     fn lent_result(&self, k: &FuncKey) -> bool {
         let key = (self.scope.clone(), self.build.clone(), self.tops, k.clone());
         answered(self.db, self.db.get::<LentResult>(&key))
+    }
+    fn added_set(&self, at: AddedId) -> Option<(FnRef, SetTy)> {
+        let read = |g| {
+            let key = (self.scope.clone(), self.build.clone(), self.tops, g);
+            answered(self.db, self.db.get::<SetSummary>(&key).map(Some))
+        };
+        let owner = match at.owner {
+            BodyOf::Fn(f) => Some(f),
+            BodyOf::Top(_) => None,
+            BodyOf::Const(_) => return None,
+        };
+        let summary = read(owner)?;
+        let (call, slot) = summary.0.calls.get(&at)?;
+        let body = read(Some(call.decl))?;
+        let added = body.0.params.get(&(call.decl, *slot))?;
+        Some((call.clone(), added.clone()))
     }
     fn global_set(&self, g: usize, k: usize) -> Option<cpl_ty::ty::SetTy> {
         let key = (self.scope.clone(), self.build.clone(), self.tops);

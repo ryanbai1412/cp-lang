@@ -5,9 +5,16 @@
 use crate::facts::{BodyFacts, Facts};
 use crate::inputs::Cx;
 use cpl_ir::ir::{Func, FuncKey, Target};
-use cpl_ty::ty::{CloRef, FnId, Holds, SetTy, Subst, Ty};
+use cpl_ty::ty::{AddedId, CloRef, FnId, Holds, Member, SetTy, Subst, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
+
+/// Set arguments are written in the caller. Follow them lazily, without
+/// specializing closure type arguments in a generic body.
+struct SetArgs<'a> {
+    sets: &'a [SetTy],
+    caller: Option<&'a SetArgs<'a>>,
+}
 
 pub(crate) struct Bodies<'a> {
     pub d: &'a dyn Cx,
@@ -24,8 +31,6 @@ pub(crate) struct Bodies<'a> {
     ext: &'a dyn Facts,
     /// Each body's facts, once asked.
     facts: std::cell::RefCell<BTreeMap<FuncKey, Option<Arc<BodyFacts>>>>,
-    /// Whether each global's set holds a fn whose result borrows, once asked (R05.10.18).
-    pub set_lends: std::cell::RefCell<BTreeMap<(usize, usize), bool>>,
 }
 
 impl<'a> Bodies<'a> {
@@ -75,7 +80,6 @@ impl<'a> Bodies<'a> {
             copy: Default::default(),
             ext,
             facts: Default::default(),
-            set_lends: Default::default(),
         }
     }
     /// What the scope's bodies put in global `g`'s `k`-th fn-value set (R05.10.17).
@@ -95,6 +99,70 @@ impl<'a> Bodies<'a> {
     pub(crate) fn lent_result(&self, k: &FuncKey) -> bool {
         matches!(k, FuncKey::Lambda(_)) && self.ext.lent_result(k)
     }
+    /// Possible bodies of a fn value before specialization. A call's result
+    /// set is filled by the callee, in terms of the sets passed at that call.
+    /// Visit each global once and stop recursive call edges on the active path.
+    pub(crate) fn members(&self, set: &SetTy) -> BTreeSet<FuncKey> {
+        let mut out = BTreeSet::new();
+        self.collect(
+            set,
+            None,
+            &mut out,
+            &mut BTreeSet::new(),
+            &mut BTreeSet::new(),
+        );
+        out
+    }
+
+    fn collect(
+        &self,
+        set: &SetTy,
+        args: Option<&SetArgs<'_>>,
+        out: &mut BTreeSet<FuncKey>,
+        calls: &mut BTreeSet<AddedId>,
+        globals: &mut BTreeSet<(usize, usize)>,
+    ) {
+        match set {
+            SetTy::Closed(ms) => {
+                for m in ms {
+                    match m {
+                        Member::Clo(c) => {
+                            out.insert(Self::closure_key(c));
+                        }
+                        Member::Sub(s) => self.collect(s, args, out, calls, globals),
+                    }
+                }
+            }
+            SetTy::Global(g, k) => {
+                if globals.insert((*g, *k)) {
+                    if let Some(s) = self.global_set(*g, *k) {
+                        self.collect(&s, None, out, calls, globals);
+                    }
+                }
+            }
+            SetTy::AddedAt(at) => {
+                if calls.insert(*at) {
+                    if let Some((call, added)) = self.ext.added_set(*at) {
+                        let frame = SetArgs {
+                            sets: &call.sets,
+                            caller: args,
+                        };
+                        self.collect(&added, Some(&frame), out, calls, globals);
+                    }
+                    calls.remove(at);
+                }
+            }
+            SetTy::Param(i) => {
+                if let Some(frame) = args {
+                    if let Some(s) = frame.sets.get(*i) {
+                        self.collect(s, frame.caller, out, calls, globals);
+                    }
+                }
+            }
+            SetTy::Var(_) | SetTy::Open | SetTy::RetSlot(_) => {}
+        }
+    }
+
     /// Whether a value of type `t` can hold a fn value.
     pub(crate) fn has_fn(&self, t: &Ty, depth: usize) -> bool {
         if depth > 8 {
@@ -231,9 +299,12 @@ impl Bodies<'_> {
     /// The body a closure type runs.
     pub(crate) fn closure(&self, t: &Ty) -> Option<FuncKey> {
         let Ty::Clo(c) = t else { return None };
-        Some(match &**c {
+        Some(Self::closure_key(c))
+    }
+    fn closure_key(c: &CloRef) -> FuncKey {
+        match c {
             CloRef::Item(r) => FuncKey::Decl(r.decl),
             CloRef::Lambda(id, ..) => FuncKey::Lambda(*id),
-        })
+        }
     }
 }

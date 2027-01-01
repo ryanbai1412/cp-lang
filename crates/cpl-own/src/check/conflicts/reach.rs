@@ -2,7 +2,7 @@
 //! read by every body that calls it or holds it as a value.
 use super::{base, is_fn, pl, uses_in, Bodies, Step, Touch, Use, Var};
 use cpl_ir::ir::{Func, Place, Target};
-use cpl_ty::ty::{FnId, Ty};
+use cpl_ty::ty::{FnId, SetTy, Ty};
 use std::collections::BTreeSet;
 
 /// What running a body touches outside it, as a fact of the body alone: top-level state, each
@@ -13,6 +13,8 @@ pub(crate) struct Reach {
     pub(super) globals: Touch,
     pub(super) caps: BTreeSet<(bool, usize, Vec<Step>)>,
     pub(super) calls: BTreeSet<FnId>,
+    /// Resolve these at the reader so facts need only this body's own IR.
+    pub(super) callbacks: Vec<SetTy>,
 }
 
 /// Body `i`'s [`Reach`]. Only the file's top-level code names a global slot; any other body's
@@ -32,7 +34,12 @@ pub(crate) fn reach(b: &Bodies, i: usize) -> Reach {
                 continue;
             }
             Use::Call(_) => continue,
-            Use::CallValue(_) => continue,
+            Use::CallValue(g) => {
+                if let Ty::Fn(_, _, set) = &g.ty {
+                    r.callbacks.push(set.clone());
+                }
+                continue;
+            }
         };
         if !top && matches!(base(p), Place::Global(_)) {
             continue;

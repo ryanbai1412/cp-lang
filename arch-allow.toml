@@ -167,7 +167,7 @@
 "crates/cpl-items/src/decls/trait_impl.rs" = 1
 "crates/cpl-items/src/decls/tyconv.rs" = 3
 "crates/cpl-items/src/decls/tyconv/scope.rs" = 2
-"crates/cpl-own/src/generic.rs" = 3
+"crates/cpl-own/src/generic.rs" = 2
 "crates/cpl-syntax/src/parser.rs" = 2
 
 [no-name-gates]

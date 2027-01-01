@@ -511,9 +511,8 @@ impl<'a> Conflicts<'a> {
             | EK::AddrOf(_)
             | EK::Lent(_)
             | EK::Tag(_)
-            | EK::Intr(..)
-            | EK::Call(..)
-            | EK::CallValue(..) => Touch::default(),
+            | EK::Intr(..) => Touch::default(),
+            EK::Call(..) | EK::CallValue(..) => self.typed(&e.ty, 0),
         }
     }
     /// What the closures a value of `t` holds touch, as far as their types tell: top-level
@@ -521,6 +520,13 @@ impl<'a> Conflicts<'a> {
     fn typed(&self, t: &Ty, depth: usize) -> Touch {
         if let Some(k) = self.b.closure(t) {
             self.body_touch(&k, &[], &mut BTreeSet::new())
+        } else if let Ty::Fn(_, _, set) = t {
+            let mut touch = Touch::default();
+            let mut seen = BTreeSet::new();
+            for key in self.b.members(set) {
+                touch.add(&self.body_touch(&key, &[], &mut seen));
+            }
+            touch
         } else if let Ty::Mut(t) = t {
             self.typed(t, depth)
         } else if let (Ty::Struct(..), true) = (t, depth < 4) {
@@ -550,6 +556,11 @@ impl<'a> Conflicts<'a> {
                 true => t.writes.insert(p),
                 false => t.reads.insert(p),
             };
+        }
+        for set in &f.reach.callbacks {
+            for callback in self.b.members(set) {
+                t.add(&self.body_touch(&callback, &[], seen));
+            }
         }
         for g in &f.reach.calls {
             t.add(&self.body_touch(&FuncKey::Decl(*g), &[], seen));

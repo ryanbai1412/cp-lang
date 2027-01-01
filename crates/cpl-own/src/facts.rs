@@ -4,7 +4,7 @@
 //! its own item's facts.
 use crate::generic::Bodies;
 use cpl_ir::ir::FuncKey;
-use cpl_ty::ty::{FnId, SetTy, Ty};
+use cpl_ty::ty::{AddedId, FnId, FnRef, SetTy, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -55,6 +55,8 @@ pub trait Facts {
     fn body(&self, k: &FuncKey) -> Option<Arc<BodyFacts>>;
     /// Whether calling lambda `k`'s fn value returns a value borrowing what it uses (R05.10.18).
     fn lent_result(&self, k: &FuncKey) -> bool;
+    /// The call and the set its callee contributes to this slot.
+    fn added_set(&self, at: AddedId) -> Option<(FnRef, SetTy)>;
     /// What the scope's bodies put in global `g`'s `k`-th fn-value set (R05.10.17), as the
     /// checker's summaries of them say.
     fn global_set(&self, g: usize, k: usize) -> Option<SetTy>;
@@ -69,6 +71,9 @@ impl Facts for Alone {
     }
     fn lent_result(&self, _: &FuncKey) -> bool {
         false
+    }
+    fn added_set(&self, _: AddedId) -> Option<(FnRef, SetTy)> {
+        None
     }
     fn global_set(&self, _: usize, _: usize) -> Option<SetTy> {
         None

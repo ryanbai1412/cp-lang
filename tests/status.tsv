@@ -13596,7 +13596,13 @@ next/o10_nested_gen_same_list.cp	run	canonical	pass
 next/o10_nested_gen_same_list.cp	run	cpp	pass	
 next/o10_nested_gen_same_list.cp	run	engine	pass	
 next/o10_nested_gen_same_list.cp	run	interp	pass	
-next/o11_gen_through_fn_value_writes.cp	check	next	wrong-accept	wanted E0602 on line 11, ran and printed: 6 3
+next/o11_gen_through_fn_value_writes.cp	check	next	pass	E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
+next/o11_returned_callback_other_place.cp	check	next	pass	
+next/o11_returned_callback_other_place.cp	run	canonical	pass	
+next/o11_returned_callback_other_place.cp	run	cpp	pass	
+next/o11_returned_callback_other_place.cp	run	engine	pass	
+next/o11_returned_callback_other_place.cp	run	interp	pass	
+next/o11_returned_callback_through_helper.cp	check	next	pass	E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
 next/o12_gen_in_gen_body_writes_outer.cp	check	next	wrong-error	wanted E0602 on line 11, got: own: program:12:20: E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
 next/o13_gen_mut_arg.cp	check	next	pass	E0602: `xs` is lent for writing to the loop this is in; it can't be read until that ends
 next/o14_gen_local_struct_field_alias.cp	check	next	pass	E0602: `w` is lent to the loop this is in; it can't change while the loop walks it

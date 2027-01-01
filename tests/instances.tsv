@@ -2529,6 +2529,7 @@ next/o04_gen_writes_global_body_reads.cp	32	2	32
 next/o07_for_field_write_sibling.cp	38	2	38
 next/o10_nested_gen_same_list.cp	34	2	34
 next/o11_gen_through_fn_value_writes.cp	40	2	40
+next/o11_returned_callback_other_place.cp	40	2	40
 next/o15_gen_closure_ref_write.cp	41	2	41
 next/o16_lend_two_fields.cp	37	2	37
 next/o17_lend_field_read_sibling.cp	37	2	37
