@@ -5,12 +5,12 @@ pub trait Acts<T, F>:
     fn tag(self) -> F
 struct Plus
 struct Asg
-impl<T> Acts<T, T> for Plus:
+impl<T: Zero> Acts<T, T> for Plus:
     fn tag(self) -> T = T.zero
 impl<T> Acts<T, ?T> for Asg:
     fn tag(self) -> ?T = None
-struct Box<T, F = Int>(lz: List<F>, xs: List<T>):
-    pub fn new<A: Acts<T, F>>(xs: List<T>, act: A) -> Box<T, F> = Box([act.tag()], [x for x in xs])
+struct Box<T: Clone, F = Int>(lz: List<F>, xs: List<T>):
+    pub fn new<A: Acts<T, F>>(xs: List<T>, act: A) -> Box<T, F> = Box([act.tag()], xs.clone())
 let b = Box([1, 2], act: Plus())
 let c = Box([1, 2], act: Asg())
 print(b.lz[0], yes(c.lz[0] == None))

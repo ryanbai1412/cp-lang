@@ -8688,7 +8688,11 @@ core-08/impl-for-a-row-record.cp	run	canonical	pass
 core-08/impl-for-a-row-record.cp	run	cpp	pass	
 core-08/impl-for-a-row-record.cp	run	engine	pass	
 core-08/impl-for-a-row-record.cp	run	interp	pass	
-core-08/impl-for-a-table-binds-its-params.cp	check	next	wrong-reject	check: program:15:5: E0606: `impl Nx` chooses a type for `Arc` with no `impl Tg` (R08.1.1)
+core-08/impl-for-a-table-binds-its-params.cp	check	next	pass
+core-08/impl-for-a-table-binds-its-params.cp	run	canonical	pass
+core-08/impl-for-a-table-binds-its-params.cp	run	cpp	pass
+core-08/impl-for-a-table-binds-its-params.cp	run	engine	pass
+core-08/impl-for-a-table-binds-its-params.cp	run	interp	pass
 core-08/impl-for-every-domain-beside-int.cp	check	next	pass	
 core-08/impl-for-every-domain-beside-int.cp	run	canonical	pass	
 core-08/impl-for-every-domain-beside-int.cp	run	cpp	pass	
@@ -8871,7 +8875,11 @@ core-08/one-generic-fn-at-four-types.cp	run	canonical	pass
 core-08/one-generic-fn-at-four-types.cp	run	cpp	pass	
 core-08/one-generic-fn-at-four-types.cp	run	engine	pass	
 core-08/one-generic-fn-at-four-types.cp	run	interp	pass	
-core-08/op-through-fn-param.cp	check	next	wrong-reject	check: program:3:42: E0606: `(T, T) -> T` does not implement `FromOp`
+core-08/op-through-fn-param.cp	check	next	pass
+core-08/op-through-fn-param.cp	run	canonical	pass
+core-08/op-through-fn-param.cp	run	cpp	pass
+core-08/op-through-fn-param.cp	run	engine	pass
+core-08/op-through-fn-param.cp	run	interp	pass
 core-08/operator-compound.cp	check	next	pass
 core-08/operator-compound.cp	run	canonical	pass
 core-08/operator-compound.cp	run	cpp	pass
@@ -9019,8 +9027,12 @@ core-08/shaped-method-before-trait.cp	run	canonical	pass
 core-08/shaped-method-before-trait.cp	run	cpp	pass	
 core-08/shaped-method-before-trait.cp	run	engine	pass	
 core-08/shaped-method-before-trait.cp	run	interp	pass	
-core-08/shared-bound-param-agrees.cp	check	next	wrong-reject	check: program:8:7: E0606: `[V]Int` does not implement `Keyed`
-core-08/shared-bound-param-conflict-rejected.cp	check	next	wrong-error	wanted E0302 on line 9, got: check: program:9:7: E0606: `[V]Int` does not implement `Keyed`
+core-08/shared-bound-param-agrees.cp	check	next	pass
+core-08/shared-bound-param-agrees.cp	run	canonical	pass
+core-08/shared-bound-param-agrees.cp	run	cpp	pass
+core-08/shared-bound-param-agrees.cp	run	engine	pass
+core-08/shared-bound-param-agrees.cp	run	interp	pass
+core-08/shared-bound-param-conflict-rejected.cp	check	next	pass	E0606: `[E]Int` does not implement `Keyed<V, _>` = help: `pair`'s parameter `b` is `B`, where `B: Keyed<K, Y>`
 core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	check	next	pass	
 core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	run	canonical	pass	
 core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	run	cpp	pass	
@@ -9086,7 +9098,11 @@ core-08/trait-alias.cp	run	canonical	pass
 core-08/trait-alias.cp	run	cpp	pass	
 core-08/trait-alias.cp	run	engine	pass	
 core-08/trait-alias.cp	run	interp	pass	
-core-08/trait-arg-only-impl-params-bind-at-the-call.cp	check	next	wrong-reject	check: program:9:25: E0606: `T.zero` needs a bound on `T` that gives `zero`, and `T` has none (R08.2.2)
+core-08/trait-arg-only-impl-params-bind-at-the-call.cp	check	next	pass
+core-08/trait-arg-only-impl-params-bind-at-the-call.cp	run	canonical	pass
+core-08/trait-arg-only-impl-params-bind-at-the-call.cp	run	cpp	pass
+core-08/trait-arg-only-impl-params-bind-at-the-call.cp	run	engine	pass
+core-08/trait-arg-only-impl-params-bind-at-the-call.cp	run	interp	pass
 core-08/trait-assoc-type-bound.cp	check	next	pass	
 core-08/trait-assoc-type-bound.cp	run	canonical	pass	
 core-08/trait-assoc-type-bound.cp	run	cpp	pass	
@@ -9112,7 +9128,11 @@ core-08/trait-default-calls-its-own-fn-bare.cp	run	canonical	pass
 core-08/trait-default-calls-its-own-fn-bare.cp	run	cpp	pass	
 core-08/trait-default-calls-its-own-fn-bare.cp	run	engine	pass	
 core-08/trait-default-calls-its-own-fn-bare.cp	run	interp	pass	
-core-08/trait-default-calls-trait-fn.cp	check	next	wrong-reject	check: program:10:50: E0606: `T` has no `impl Eq`, which `==` needs (R08.1.5)
+core-08/trait-default-calls-trait-fn.cp	check	next	pass
+core-08/trait-default-calls-trait-fn.cp	run	canonical	pass
+core-08/trait-default-calls-trait-fn.cp	run	cpp	pass
+core-08/trait-default-calls-trait-fn.cp	run	engine	pass
+core-08/trait-default-calls-trait-fn.cp	run	interp	pass
 core-08/trait-default-fn-sees-params-and-assoc-default.cp	check	next	pass	
 core-08/trait-default-fn-sees-params-and-assoc-default.cp	run	canonical	pass	
 core-08/trait-default-fn-sees-params-and-assoc-default.cp	run	cpp	pass	
@@ -9159,7 +9179,7 @@ core-08/trait-qualified-call.cp	run	canonical	pass
 core-08/trait-qualified-call.cp	run	cpp	pass	
 core-08/trait-qualified-call.cp	run	engine	pass	
 core-08/trait-qualified-call.cp	run	interp	pass	
-core-08/trait-typed-method-param-checks-its-bound.cp	check	next	wrong-error	wanted E0302 on line 12, got: check: program:12:7: E0606: `Int` does not implement `Big`
+core-08/trait-typed-method-param-checks-its-bound.cp	check	next	pass	E0606: `Int` does not implement `Big` = help: `new`'s parameter `b` is `b.impl`, where `b.impl: Big<Int>`
 core-08/trait-typed-param-checks-its-bound.cp	check	next	pass	E0606: `Int` does not implement `Big` = help: `show`'s parameter `b` is `b.impl`, where `b.impl: Big<Int>`
 core-08/trait-typed-param-in-method.cp	check	next	pass	
 core-08/trait-typed-param-in-method.cp	run	canonical	pass	

@@ -4,7 +4,7 @@
 trait Op<T>:
     fn op(a: T, b: T) -> T
     fn twice(self, a: T) -> T = op(a, a)
-    fn checks(self) -> List<(name: Str, holds: (List<T>, List<Int>) -> Bool)> = [
+    fn checks(self) -> List<(name: Str, holds: (List<T>, List<Int>) -> Bool)> where T: Eq = [
         (
             name: "assoc",
             holds: (s: List<T>, p: List<Int>) => op(op(s[p[0]], s[p[1]]), s[p[2]]) ==

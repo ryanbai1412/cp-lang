@@ -1634,6 +1634,7 @@ core-08/impl-domain-d-beside-f64.cp	35	2	35
 core-08/impl-field-bound-checks-the-impls-fields.cp	48	2	48
 core-08/impl-fn-params-take-the-traits-types.cp	41	4	41
 core-08/impl-for-a-row-record.cp	35	2	35
+core-08/impl-for-a-table-binds-its-params.cp	40	3	40
 core-08/impl-for-every-domain-beside-int.cp	35	2	35
 core-08/impl-helper-moved-to-the-type-passes.cp	33	2	33
 core-08/impl-op-trait-beside-variant.cp	36	2	36
@@ -1663,6 +1664,7 @@ core-08/monomorphized.cp	36	2	36
 core-08/none-into-a-fields-cell-takes-the-cell-type.cp	55	3	55
 core-08/numbers-char-and-bool-meet-the-constant-traits.cp	107	13	107
 core-08/one-generic-fn-at-four-types.cp	73	6	73
+core-08/op-through-fn-param.cp	77	5	77
 core-08/operator-compound.cp	28	2	28
 core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	34	3	34
 core-08/operator-mixed-operand.cp	29	2	29
@@ -1689,6 +1691,7 @@ core-08/same-module-receivers-of-other-arity-overload.cp	29	2	29
 core-08/self-default-getter-met-by-its-type.cp	35	2	35
 core-08/seq-supertraits-come-from-std.cp	51	3	51
 core-08/shaped-method-before-trait.cp	42	3	42
+core-08/shared-bound-param-agrees.cp	38	2	38
 core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	58	3	58
 core-08/static-fn-default-param.cp	29	1	29
 core-08/static-fn-explicit-args.cp	31	1	31
@@ -1700,11 +1703,13 @@ core-08/struct-bound-only-params-bind-from-the-impl.cp	45	2	45
 core-08/struct-bound-reaches-method.cp	32	1	32
 core-08/struct-default-settles-at-top-level.cp	33	1	33
 core-08/trait-alias.cp	37	2	37
+core-08/trait-arg-only-impl-params-bind-at-the-call.cp	56	3	56
 core-08/trait-assoc-type-bound.cp	30	1	30
 core-08/trait-bare-name-finds-a-supertrait-fn.cp	32	1	32
 core-08/trait-bare-name-hides-module-fn.cp	35	2	35
 core-08/trait-bare-name-param-wins.cp	32	1	32
 core-08/trait-default-calls-its-own-fn-bare.cp	32	1	32
+core-08/trait-default-calls-trait-fn.cp	56	3	56
 core-08/trait-default-fn-sees-params-and-assoc-default.cp	51	2	51
 core-08/trait-default-method.cp	31	1	31
 core-08/trait-default-overridden-through-generic.cp	37	3	37

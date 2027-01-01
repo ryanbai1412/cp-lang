@@ -662,11 +662,23 @@ impl Infer<'_> {
     }
     /// `r` as a bound names it: `Eq`, or `FromOp<Int>`.
     pub(super) fn show_trait(&self, r: &decls::TraitRef) -> String {
-        let name = self.items.t(r.tr).name.clone();
-        if r.args.is_empty() {
-            return name;
+        let decl = self.items.t(r.tr);
+        let name = &decl.name;
+        // Associated outputs are inferred, never written as trait inputs.
+        let inputs = decl.inputs(&r.args);
+        if inputs.is_empty() {
+            return name.clone();
         }
-        let args: Vec<String> = r.args.iter().map(|a| self.show(a)).collect();
+        let args: Vec<String> = inputs
+            .iter()
+            .map(|a| {
+                if self.unknown(a) {
+                    "_".to_owned()
+                } else {
+                    self.show(a)
+                }
+            })
+            .collect();
         format!("{name}<{}>", args.join(", "))
     }
 }

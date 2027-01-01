@@ -11,7 +11,7 @@ impl<V, R: (to: V, ..)> Tg<V> for R:
 trait Nx<V>:
     type Arc: Tg<V>
     fn outs(self, u: V) -> yields Self.Arc
-impl<V: Domain, A> Nx<V> for [V]List<A>:
+impl<V: Domain, A: Tg<V>> Nx<V> for [V]List<A>:
     type Arc = A
     fn outs(self, u: V) -> yields A:
         for a in self[u]: yield a

@@ -367,15 +367,15 @@ impl Infer<'_> {
             return said.clone();
         }
         let key = (span.clone(), root.clone(), rr.tr);
-        let (msg, help) = self.missing_message(&root, rr.tr);
+        let (msg, help) = self.missing_message(&root, &rr);
         let stated = (rr.tr == r.tr).then(|| self.stated_on(why, r)).flatten();
         let said = self.say_unmet((&root, &rr), span.clone(), why, msg, (help, stated));
         self.b.once.unmet_said.insert(key, said.clone());
         said
     }
-    fn missing_message(&self, root: &Ty, id: TraitId) -> (Msg, Option<String>) {
+    fn missing_message(&self, root: &Ty, required: &TraitRef) -> (Msg, Option<String>) {
         use cpl_diag::{codes, habits};
-        let decl = self.items.t(id);
+        let decl = self.items.t(required.tr);
         let tr = &decl.name;
         let said = &decl.unimplemented;
         // A tuple of operators is a valid value. Diagnose it only when
@@ -404,7 +404,20 @@ impl Infer<'_> {
                 self.show(&p)
             ));
         }
-        let msg = Msg::verdict(code, format!("`{shown}` does not implement `{tr}`"));
+        // A type may implement this trait with different inputs.
+        let bare = TraitRef {
+            tr: required.tr,
+            args: Vec::new(),
+        };
+        let defaults = decls::with_defaults(self.items, bare, root);
+        let name = if decl.inputs(&required.args) != decl.inputs(&defaults.args)
+            && self.has_impl(root, required.tr)
+        {
+            self.show_trait(required)
+        } else {
+            tr.clone()
+        };
+        let msg = Msg::verdict(code, format!("`{shown}` does not implement `{name}`"));
         (msg, help)
     }
     /// A bound on a struct with an impl whose trait names none is that slip's, said once by
