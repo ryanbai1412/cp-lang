@@ -13539,7 +13539,11 @@ next/n_typeof_01_fn_item_impls.cp	run	canonical	pass
 next/n_typeof_01_fn_item_impls.cp	run	cpp	pass	
 next/n_typeof_01_fn_item_impls.cp	run	engine	pass	
 next/n_typeof_01_fn_item_impls.cp	run	interp	pass	
-next/n_typeof_02_unoverloadable_op_is_no_item.cp	check	next	wrong-accept	wanted E0324 on line 6, ran and printed: 1
+next/n_typeof_02_bare_and_is_a_fn_item.cp	check	next	pass	
+next/n_typeof_02_bare_and_is_a_fn_item.cp	run	canonical	pass	
+next/n_typeof_02_bare_and_is_a_fn_item.cp	run	cpp	pass	
+next/n_typeof_02_bare_and_is_a_fn_item.cp	run	engine	pass	
+next/n_typeof_02_bare_and_is_a_fn_item.cp	run	interp	pass	
 next/n_u64_01_wraps_and_compares_unsigned.cp	check	next	pass	
 next/n_u64_01_wraps_and_compares_unsigned.cp	run	canonical	pass	
 next/n_u64_01_wraps_and_compares_unsigned.cp	run	cpp	pass	

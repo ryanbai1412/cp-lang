@@ -3529,7 +3529,7 @@ next/n_trap_02_call_stack_in_a_loop_body.cp	1100
 next/n_tuple_01_field_fn_called.cp	1200
 next/n_tyargs_value_01_generic_domain_named.cp	1600
 next/n_typeof_01_fn_item_impls.cp	1600
-next/n_typeof_02_unoverloadable_op_is_no_item.cp	100
+next/n_typeof_02_bare_and_is_a_fn_item.cp	100
 next/n_u64_01_wraps_and_compares_unsigned.cp	1900
 next/n_u64_02_int_of_a_large_u64_traps.cp	800
 next/n_u64_03_division_by_zero_traps.cp	800
