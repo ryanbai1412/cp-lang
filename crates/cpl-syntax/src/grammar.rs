@@ -539,3 +539,15 @@ pub fn lint_setting(arg: &crate::ast::Arg) -> Option<(String, cpl_diag::lint::Le
     let level = cpl_diag::lint::Level::parse(name.ident()?.text())?;
     Some((arg.label()?.text().to_owned(), level))
 }
+
+/// Whether `e` is an `is` test, or an `and` chain holding one, whose names the rest of the chain
+/// and what the condition guards see.
+pub fn binds_names(e: &crate::ast::Expr) -> bool {
+    use crate::{ast as next, ops::BinOp};
+    if let next::Expr::Bin(b) = e {
+        return b.op_kind() == Some(BinOp::And)
+            && (b.lhs().is_some_and(|l| binds_names(&l))
+                || b.rhs().is_some_and(|r| binds_names(&r)));
+    }
+    matches!(e, next::Expr::Is(_))
+}

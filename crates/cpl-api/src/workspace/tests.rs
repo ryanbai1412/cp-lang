@@ -2614,3 +2614,28 @@ fn explicit_mut_arguments_and_projected_writes_need_var() {
     let ds = ws.snapshot().file(&file).unwrap().lint().unwrap();
     assert!(ds.is_empty(), "{ds:?}");
 }
+
+#[test]
+fn header_lint_preserves_value_tests_and_optional_wildcards() {
+    let mut ws = workspace();
+    let src = "let x: ?Int = Some(2)\nlet present = x is Some(_)\nif x is Some(v) and v > 0:\n    print(v)\nif x is _:\n    print(yes(present))\n";
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let ds = snapshot.file(&file).unwrap().lint().unwrap();
+    assert_eq!(
+        ds.iter().map(|d| d.code.0).collect::<Vec<_>>(),
+        ["L0207", "L0207"],
+        "{ds:?}"
+    );
+    let (fixed, _) = snapshot.fixed(std::slice::from_ref(&file)).unwrap();
+    assert_eq!(
+        &**fixed.file(&file).unwrap().text(),
+        src.replace("x is Some(v) and", "let Some(v) = x,")
+    );
+    assert!(fixed
+        .file(&file)
+        .unwrap()
+        .diagnostics(Depth::Full)
+        .unwrap()
+        .is_empty());
+}

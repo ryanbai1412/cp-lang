@@ -200,7 +200,7 @@
 "crates/cpl-check/src/pattern.rs" = 19
 "crates/cpl-check/src/range.rs" = 15
 "crates/cpl-check/src/recipe.rs" = 1
-"crates/cpl-check/src/stmt.rs" = 27
+"crates/cpl-check/src/stmt.rs" = 26
 "crates/cpl-check/src/synth.rs" = 3
 "crates/cpl-check/src/targs.rs" = 1
 "crates/cpl-check/src/top.rs" = 3

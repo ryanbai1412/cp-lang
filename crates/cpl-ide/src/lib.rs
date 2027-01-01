@@ -12,8 +12,10 @@ mod outline;
 pub mod plain;
 mod signature;
 
-pub use bindings::{lint_settings, shadows, unchanged_vars};
-pub use call::{call_at, call_signature, repeated_labels, CallAt, CallHead, ParamAt};
+pub use bindings::{header_tests, lint_settings, shadows, unchanged_vars};
+pub use call::{
+    call_at, call_signature, discarded_calls, repeated_labels, CallAt, CallHead, ParamAt,
+};
 pub use card::{
     card, shown_card, Card, CardField, CardFields, CardMembers, CardMethod, CardParam, Fact,
     Related,

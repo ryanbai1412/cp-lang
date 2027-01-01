@@ -358,6 +358,36 @@ pub fn repeated_labels(tree: &crate::Tree, text: &str) -> Vec<(Span, Span)> {
         .collect()
 }
 
+/// Only flag a direct call when its declaration belongs to this source file.
+pub fn discarded_calls(
+    tree: &crate::Tree,
+    index: &cpl_driver::host::Index,
+    file: &cpl_diag::FileId,
+) -> Vec<Span> {
+    use cpl_driver::host::OfferKind;
+    tree.0
+        .descendants()
+        .filter_map(ast::LetStmt::cast)
+        .filter_map(|stmt| {
+            let mut patterns = stmt.patterns();
+            let (Some(ast::Pattern::Wildcard(p)), None) = (patterns.next(), patterns.next()) else {
+                return None;
+            };
+            let ast::Expr::Call(call) = stmt.value()? else {
+                return None;
+            };
+            let (name, _) = callee_name(call.callee()?)?;
+            let at = name.span();
+            let i = index.names.partition_point(|n| n.at.start < at.start);
+            let entry = index.names.get(i)?;
+            (entry.at == at
+                && &entry.site.as_ref()?.0 == file
+                && matches!(entry.item_kind, Some(OfferKind::Fn | OfferKind::Method)))
+            .then(|| p.syntax().span())
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

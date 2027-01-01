@@ -1703,20 +1703,9 @@ pub(super) enum Test {
     Bound(next::BoundCond),
     Broken,
 }
-/// Whether `e` is an `is` test, or an `and` chain holding one, whose names the rest of the chain
-/// and what the condition guards see.
-pub(super) fn binds_names(e: &next::Expr) -> bool {
-    match e {
-        next::Expr::Is(_) => true,
-        next::Expr::Bin(b) if b.op_kind() == Some(BinOp::And) => {
-            b.lhs().is_some_and(|l| binds_names(&l)) || b.rhs().is_some_and(|r| binds_names(&r))
-        }
-        _ => false,
-    }
-}
 /// The tests `e` makes, in order: one per operand of an `and` chain that binds names.
 fn tests_of(e: next::Expr, out: &mut Vec<Test>) {
-    if binds_names(&e) {
+    if cpl_syntax::grammar::binds_names(&e) {
         match &e {
             next::Expr::Is(i) => {
                 out.push(match (i.pattern(), i.value()) {

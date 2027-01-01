@@ -6,7 +6,7 @@ use super::member::Called;
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_items::{decls::Role, sym::SymMap};
-use cpl_syntax::grammar::Contextual;
+use cpl_syntax::grammar::{binds_names, Contextual};
 use cpl_syntax::literal::{self, FmtKind};
 use cpl_syntax::ops::Kind;
 use cpl_syntax::TokenKind;
@@ -559,7 +559,7 @@ impl<'a> Infer<'a> {
                 None => self.unread(span),
             },
             next::Expr::Prefix(p) => self.prefix(p, want, span),
-            next::Expr::Bin(_) if super::stmt::binds_names(e) => self.matched_value(e, span),
+            next::Expr::Bin(_) if binds_names(e) => self.matched_value(e, span),
             next::Expr::Bin(b) => self.bin_expr(b, want, span),
             next::Expr::Compare(c) => self.compare(c, want, span),
             next::Expr::Range(r) => self.range(r, want, span),

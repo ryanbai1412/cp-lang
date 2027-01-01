@@ -10854,7 +10854,7 @@ lib-ops-ranges/range-fenwick-no-act.cp	check	next	pass	E0705: `RangeFenwick` tak
 lints/by-twin.cp	check	next	pass	E0201: no `min_by` in scope = help: write `min(by: ..)`
 lints/copy-sort-writeback.cp	check	next	unbuilt	a lint
 lints/dimension-suffixed-prefix.cp	check	next	pass	E0201: no `prefix_n` in scope = help: did you mean `prefix`?
-lints/discarded-result.cp	check	next	unbuilt	a lint
+lints/discarded-result.cp	check	next	pass
 lints/domain-keyed-map.cp	check	next	unbuilt	a lint
 lints/domain-spelling.cp	check	next	unbuilt	a lint
 lints/free-fold.cp	check	next	unbuilt	a lint
@@ -10872,7 +10872,7 @@ lints/hand-rolled-sieve.cp	check	next	unbuilt	a lint
 lints/hand-rolled-string-algo.cp	check	next	unbuilt	a lint
 lints/idiom-lint-lives-beside-its-fn.cp	check	next	unbuilt	a lint
 lints/index-only-loop.cp	check	next	unbuilt	a lint
-lints/is-in-cond-header.cp	check	next	unbuilt	a lint
+lints/is-in-cond-header.cp	check	next	pass
 lints/library-lint.cp	check	next	unbuilt	a lint
 lints/loop-invariant-mod-div.cp	check	next	unbuilt	a lint
 lints/loop-reduction.cp	check	next	unbuilt	a lint

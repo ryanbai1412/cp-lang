@@ -1125,6 +1125,7 @@ crates/cpl-syntax/src/grammar.rs	enum MultitestArg
 crates/cpl-syntax/src/grammar.rs	enum RoleMember
 crates/cpl-syntax/src/grammar.rs	enum SaidArg
 crates/cpl-syntax/src/grammar.rs	enum StressKind
+crates/cpl-syntax/src/grammar.rs	fn binds_names
 crates/cpl-syntax/src/grammar.rs	fn contextual
 crates/cpl-syntax/src/grammar.rs	fn lint_setting
 crates/cpl-syntax/src/items.rs	fn split_items

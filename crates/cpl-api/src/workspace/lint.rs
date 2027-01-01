@@ -38,6 +38,28 @@ impl FileApi<'_> {
                 }
                 diagnostics.push(warning);
             };
+            for span in cpl_ide::discarded_calls(&tree, names, self.id) {
+                let rule = &cpl_diag::lint::DISCARDED_RESULT;
+                report(
+                    rule,
+                    Diagnostic::warning(rule.code, span, "this call discards the return value")
+                        .with_help(
+                        "use the result, or return nothing if the function only has side effects",
+                    ),
+                );
+            }
+            for (span, edit) in cpl_ide::header_tests(&tree, self.text) {
+                let rule = &cpl_diag::lint::IS_IN_COND_HEADER;
+                let mut warning = Diagnostic::warning(
+                    rule.code,
+                    span,
+                    "use let to bind a pattern in a condition",
+                );
+                if let Some(edit) = edit {
+                    warning.fix("use let and comma-separated guards", span, edit);
+                }
+                report(rule, warning);
+            }
             for span in cpl_ide::shadows(names) {
                 report(
                     &cpl_diag::lint::SHADOWS_TOP_LEVEL,

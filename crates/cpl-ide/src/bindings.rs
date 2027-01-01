@@ -138,3 +138,58 @@ pub fn lint_settings(tree: &crate::Tree) -> Vec<(Span, String, cpl_diag::lint::L
     }
     settings
 }
+
+/// Preserve boolean expressions in value position and inside nested operands.
+pub fn header_tests(tree: &crate::Tree, text: &str) -> Vec<(Span, Option<String>)> {
+    let mut edits = Vec::new();
+    for cond in tree.0.descendants().filter_map(ast::Condition::cast) {
+        if !matches!(
+            cond.syntax().parent().map(|p| p.kind()),
+            Some(NodeKind::IfStmt | NodeKind::ElifClause | NodeKind::IfExpr | NodeKind::WhileStmt)
+        ) {
+            continue;
+        }
+        for part in cond.parts() {
+            let ast::CondPart::Expr(expr) = part else {
+                continue;
+            };
+            if cpl_syntax::grammar::binds_names(&expr) {
+                edits.push((expr.syntax().span(), guard_text(&expr, text)));
+            }
+        }
+    }
+    edits
+}
+
+fn guard_text(expr: &ast::Expr, text: &str) -> Option<String> {
+    let source = |at: Span| text.get(at.start as usize..at.end as usize);
+    let gap = |left: Span, right: Span| source(Span::new(left.end, right.start)).map(str::trim);
+    match expr {
+        ast::Expr::Is(test) => {
+            let value = test.value()?.syntax().span();
+            // A binding or wildcard in `if let` can implicitly unwrap an
+            // optional. Only rewrite explicit constructor matches here.
+            let ast::Pattern::Path(pattern) = test.pattern()? else {
+                return None;
+            };
+            pattern.args()?;
+            let pat = pattern.syntax().span();
+            if gap(value, pat)? != "is" {
+                return None;
+            }
+            Some(format!("let {} = {}", source(pat)?, source(value)?))
+        }
+        ast::Expr::Bin(bin) if cpl_syntax::grammar::binds_names(expr) => {
+            let (left, right) = (bin.lhs()?, bin.rhs()?);
+            if gap(left.syntax().span(), right.syntax().span())? != "and" {
+                return None;
+            }
+            Some(format!(
+                "{}, {}",
+                guard_text(&left, text)?,
+                guard_text(&right, text)?
+            ))
+        }
+        _ => Some(source(expr.syntax().span())?.to_owned()),
+    }
+}
