@@ -443,8 +443,8 @@ pub const REGISTRY: &[CodeInfo] = &[
     CodeInfo {
         code: Code("E0311"),
         title: "Invalid `@memo` function",
-        summary: "A `@memo` function has parameters or mutations that cannot be memoized safely.",
-        explanation: "`@memo` requires finite-domain or hashable value parameters, a return value, and no `mut` parameters.",
+        summary: "Choose `@memo(array)` for finite index domains or `@memo(map)` for hashable keys.",
+        explanation: "A bare `@memo` leaves the table unspecified. Give the function a return type and use value parameters. A cached call skips the body, so it cannot replay changes to a `mut` argument.",
         trigger: "@memo\nfn bad(mut x: Int) -> Int:\n    x += 1\n    return x\n",
         fix: "@memo(array)\nfn fib(n: 0..=20) -> Int:\n    if n <= 1: return n\n    return fib(n - 1) + fib(n - 2)\nprint(fib(10))\n",
         mode: "check",
@@ -612,9 +612,9 @@ pub const REGISTRY: &[CodeInfo] = &[
     },
     CodeInfo {
         code: Code("E0606"),
-        title: "Missing trait implementation for operator",
-        summary: "An operator (`+`, `-`, `*`, etc.) was used on a struct that does not implement the corresponding trait.",
-        explanation: "Implement the required operator trait (`Add`, `Sub`, `Mul`, ...) for the struct.",
+        title: "Missing trait implementation",
+        summary: "The operation requires a trait that the supplied type does not implement.",
+        explanation: "Read the type and trait named in the message. For example, `print` requires `Show` and `+` requires `Add`. Pass a value that supports the operation or implement the trait for your type. For membership in a list, use `xs.contains(x)` for a linear scan.",
         trigger: "struct Vec2(x: Int, y: Int)\nlet a = Vec2(1, 2) + Vec2(3, 4)\n",
         fix: "struct Vec2(x: Int, y: Int)\nimpl Add for Vec2:\n    fn add(self, other: Vec2) -> Vec2: Vec2(self.x + other.x, self.y + other.y)\nlet a = Vec2(1, 2) + Vec2(3, 4)\nprint(a.x, a.y)\n",
         mode: "check",

@@ -4,14 +4,32 @@
 // search dialog does, so it scores ranking as a contestant sees it.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { cplBin } from '../scripts/cpl-bin.mjs';
 
 const out = new URL('../out', import.meta.url).pathname;
-const { searchClient } = await import('../lib/search-client.ts');
+const { searchClient, syntax } = await import('../lib/search-client.ts');
 const raw = readFileSync(`${out}/api/search`, 'utf8');
 const hits = JSON.parse(raw);
 const client = searchClient(async () => hits);
+
+const headings = new Set(hits.filter(h => h.type === 'heading').map(h => h.url));
+for (const [symbol, example, detail, url] of syntax) {
+  assert.ok(headings.has(url), `missing syntax destination ${url}`);
+  const results = await client.search(symbol);
+  assert.ok(results.some(r => r.url === url && r.content === example && r.detail === detail), symbol);
+  assert.ok((await client.search(example)).some(r => r.url === url && r.content === example), example);
+}
+const codes = readdirSync(`${out}/errors`).filter(name => /^[EWR]\d{4}$/.test(name));
+assert.ok(codes.includes('E0311'));
+for (const code of codes) {
+  for (const query of [code, `error[${code.toLowerCase()}]: extra pasted text`]) {
+    const [hit] = await client.search(query);
+    assert.equal(hit?.url, `/errors/${code}`, query);
+    assert.ok(hit.content && hit.detail, code);
+  }
+}
+console.log(`search-quality: ${syntax.length} syntax examples and ${codes.length} diagnostic pages`);
 
 // A mention elsewhere on the same page can pass the ranking check even
 // when the actual entry has lost its aliases or its fragment.
@@ -29,6 +47,11 @@ assert.equal(entries.get('/docs/ref/std/list:List.is_empty')?.call, 'self.is_emp
 assert.equal(entries.get('/docs/ref/std/seq:adjacent')?.call, 'self.adjacent');
 assert.equal(entries.get('/docs/ref/std/mod:Mod.zero')?.call, 'Mod.zero');
 assert.equal(entries.get('/docs/ref/std/list:List.clear')?.call, 'self.clear()');
+assert.match(entries.get('/docs/ref/std/algebra:Semigroup').summary, /associative/i);
+const count = entries.get('/docs/ref/std/bag:BucketCount.count');
+assert.match(count.summary, /multiplicity/i);
+assert.equal(count.cost, 'O(1)');
+assert.equal((await client.search('sort in place'))[0]?.url, '/docs/ref/std/seq#sort');
 
 for (const [query, destination] of [
   ['append', 'list#listpush'], ['push_back', 'list#listpush'], ['pop_back', 'list#listpop'],
@@ -36,6 +59,8 @@ for (const [query, destination] of [
   ['isEmpty', 'list#listis_empty'], ['size', 'seq#sizedlen'], ['addAll', 'list#listextend'],
   ['lcp_array', 'strings#suffixarraylcp'], ['min_element', 'seq#min'], ['binary_search', 'seq#bsearch'],
   ['max_element', 'seq#max'], ['partition_point', 'seq#bsearch'], ['binary search on the answer', 'range#first_true'],
+  ['tree depth', 'tree#rooteddepth'], ['n choose k mod p', 'mod#combchoose'],
+  ['modular exponentiation', 'math#pow_mod'], ['bitmask subsets', 'subset#subset'], ['print with spaces', 'show#print'],
 ]) {
   const [hit] = await client.search(query);
   const url = `/docs/ref/std/${destination}`;
@@ -69,7 +94,8 @@ assert.deepEqual(conversions.map(({ definition: { line, character } }) => defini
 
 const queries = new Map();
 const want = (q, page, kind) => {
-  const key = q.toLowerCase();
+  // Adding a library alias must not remove the query from the task sample.
+  const key = kind + ':' + q.toLowerCase();
   const had = queries.get(key);
   if (had) had.pages.add(page);
   else queries.set(key, { query: q, pages: new Set([page]), kind });

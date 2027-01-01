@@ -43,7 +43,7 @@ function LibraryRow({ entry, alias, url }: { entry: Entry; alias?: string; url: 
 
 // Fumadocs' default dialog, except that Ctrl/Cmd-click or a middle click on a
 // result opens it in a new tab, the way a link would.
-function Item({ item, onClick }: { item: SearchItemType & { entry?: Entry; alias?: string }; onClick: () => void }) {
+function Item({ item, onClick }: { item: SearchItemType & Pick<Result, 'entry' | 'alias' | 'detail'>; onClick: () => void }) {
   const url = 'url' in item ? item.url : undefined;
   const newTab = (e: MouseEvent) => {
     if (!url) return false;
@@ -58,7 +58,14 @@ function Item({ item, onClick }: { item: SearchItemType & { entry?: Entry; alias
       onClick={(e: MouseEvent) => ((e.metaKey || e.ctrlKey) && newTab(e)) || onClick()}
       onAuxClick={(e: MouseEvent) => e.button === 1 && newTab(e)}
     >
-      {url && item.entry ? <LibraryRow entry={item.entry} alias={item.alias} url={url} /> : undefined}
+      {item.detail && 'content' in item ? (
+        <div className="flex min-w-0 flex-col gap-1 px-1 py-0.5 [overflow-wrap:anywhere]">
+          <div className="font-semibold">
+            {url?.startsWith('/errors/') ? <><code>{item.id}</code> · {item.content}</> : <code>{item.content}</code>}
+          </div>
+          <div className="text-sm text-fd-muted-foreground">{item.detail}</div>
+        </div>
+      ) : url && item.entry ? <LibraryRow entry={item.entry} alias={item.alias} url={url} /> : undefined}
     </SearchDialogListItem>
   );
 }

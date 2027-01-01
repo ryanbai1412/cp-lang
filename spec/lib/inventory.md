@@ -167,14 +167,18 @@ for any of these finds the std item on the right.
 | Algorithm | `centroid decomposition`, `centroid` | `Centroids` |
 | Algorithm | `euler tour tree`, `ett`, `dynamic forest` | `EulerTourTree` |
 | Algorithm | `tree diameter` | `Rooted`: `t.diameter()` |
+| Algorithm | `tree depth`, `depth of a node` | `Rooted`: `t.depth(v)` |
 | Algorithm | `ncr`, `binomial coefficient`, `n choose k`, `combinations count` | `choose(n, k)`, `Comb` |
+| Algorithm | `n choose k mod p`, `binomial coefficient modulo a prime` | `Comb`: `c.choose(n, k)` |
 | Algorithm | `factorize`, `prime factorization`, `pollard rho` | `factor(x)` |
 | Algorithm | `sieve of eratosthenes`, `prime sieve`, `primes` | `Sieve` |
 | Algorithm | `modular inverse`, `modinv` | `inv_mod(a, m)` |
-| Algorithm | `binary exponentiation`, `fast power`, `modpow` | `pow_mod(a, e, m)` |
+| Algorithm | `binary exponentiation`, `fast power`, `modpow`, `modular exponentiation` | `pow_mod(a, e, m)` |
 | Algorithm | `matrix exponentiation`, `matrix power`, `matrix fast power` | `Mat`, `MatPow` |
 | Algorithm | `fft`, `fast fourier transform`, `polynomial multiplication` | `ntt(mut a)`, `convolve(a, b)` |
 | Algorithm | `sum over subsets`, `sos dp`, `subset dp`, `bitmask dp` | `sos(mut a)`, `subset_sums(a)` |
+| Algorithm | `bitmask subsets`, `subset mask` | `Subset` |
+| Algorithm | `print with spaces` | `print(a, b)` |
 | Algorithm | `xor basis`, `linear basis`, `gaussian elimination mod 2` | `XorBasis` |
 | Algorithm | `binary search`, `bisect` | `std.seq`: `a.bsearch(ok)` for a false prefix followed by a true suffix |
 | Algorithm | `binary search on the answer` | `r.first_true(ok)` on an integer range |

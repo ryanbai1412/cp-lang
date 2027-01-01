@@ -52,6 +52,29 @@ Range types such as `0..=1_000_000_000` or `-100..=100` check bounds on entry (i
 - **Logic and comparison:** `and`, `or`, `not`, `in`, `not in`, `==`, `!=`, `<`, `<=`, `>`, `>=`.
 - **General compound updates:** In addition to `+=`, `-=`, `*=`, `/=`, `%=`, any two-argument function `f` can be written as `x f= y` — most commonly `best min= cand`, `best max= cand`, and `g gcd= x`.
 
+### Membership
+
+Use `i in a` or `i not in a` for a set, a subset, a map's keys or a range.
+For a list or array, `xs.contains(i)` scans up to all `n` elements. Use
+`xs.any(x => x > i)` to test a condition instead of equality.
+
+```cp
+domain K = 0..4
+let i = K(2)
+let a = Subset<K>.single(i)
+let b = a.with(K(3))
+let xs = [1, 2, 3]
+if i in a: print("in subset")
+if (a & b) == a: print("a is a subset of b")
+if 2 in 0..3: print("in range")
+if xs.contains(2): print("in list")
+```
+
+For masks, `i in a` checks one bit. To check whether **a is a subset of b**,
+use `(a & b) == a`. The intersection keeps every bit of `a` exactly when
+`b` contains them all. Both tests take constant time.
+See [reading masks and intersecting them](/docs/guides/indices#domain-vs-type-subset-intersection).
+
 ## Tropical Optionals (`?T`)
 
 Optional types replace sentinel constants like `1e18` or `-1` across the entire language and standard library. `?Int`, `?F64`, `?V` (domain indices), `?Bool`, `?Char`, and `?Enum` are niche-packed with zero extra bytes.

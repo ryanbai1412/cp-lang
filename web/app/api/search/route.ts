@@ -2,6 +2,7 @@ import type { StructuredData } from 'fumadocs-core/mdx-plugins';
 import { getBreadcrumbItems } from 'fumadocs-core/breadcrumb';
 import { readFile } from 'node:fs/promises';
 import { source } from '@/lib/source';
+import { shown } from '@/lib/errors';
 import { plainMathSpans } from '@/lib/plain-math';
 import type { Entry, Hit } from '@/lib/search-client';
 
@@ -78,5 +79,9 @@ export async function GET() {
     }
     return hits;
   }));
-  return Response.json(pages.flat());
+  const diagnostics: Hit[] = shown().map(({ code, title, summary }) => ({
+    id: code, page_id: code, url: `/errors/${code}`, type: 'page',
+    content: title.replaceAll('`', ''), detail: summary.replaceAll('`', ''),
+  }));
+  return Response.json([...pages.flat(), ...diagnostics]);
 }

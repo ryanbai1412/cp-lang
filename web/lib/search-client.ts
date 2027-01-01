@@ -21,7 +21,7 @@ export const tokenizer = {
 // (std/bag) wins. This client ranks a page whose heading is the query itself
 // (`first`, `SortedBag.first`) above the rest, then by each page's best hit.
 type Kind = 'page' | 'heading' | 'text';
-export type Hit = { id: string; page_id: string; type: Kind; content: string; url: string; breadcrumbs?: string[]; table?: string; entry?: Entry };
+export type Hit = { id: string; page_id: string; type: Kind; content: string; url: string; breadcrumbs?: string[]; table?: string; entry?: Entry; detail?: string };
 export type Entry = { name: string; kind?: 'struct' | 'enum' | 'type' | 'trait'; aliases?: string[]; summary?: string; call?: string; gives?: string; cost?: string };
 export type Result = Omit<Hit, 'page_id'> & { alias?: string };
 
@@ -30,12 +30,91 @@ const PAGES = 20;
 const EXACT_HEADING = 2;
 const EXACT_ENTRY = 3;
 
+// Word tokenization loses the distinction between e.g. .. and ..=.
+// Keep the runnable spelling beside its explanation and destination.
+const control = '/docs/guides/types-and-control#';
+const indices = '/docs/guides/indices#';
+const operators = control + 'operators-and-compound-updates';
+const optional = control + 'tropical-optionals-t';
+const ranges = indices + 'ranges-open-ends-and-slices';
+const memo = '/docs/guides/testing#memoization-with-memo';
+export const syntax: [symbol: string, example: string, explanation: string, url: string][] = [
+  ['=>', 'x => x * 2', 'A lambda takes x and returns twice its value.', control + 'loops-parallel-assignment-and-closures'],
+  ['=>', 'Event.Open(x) => active += 1', 'A match arm runs when its pattern matches.', control + 'pattern-matching-match-and-if-let--while-let'],
+  ['..', '0..n', 'Half-open range. Includes 0 and excludes n.', ranges],
+  ['..=', '1..=n', 'Inclusive range. Includes both 1 and n.', ranges],
+  ['[n]', 'let a: [n]Int = read()', 'Read n integers indexed from 0 to n − 1.', indices + 'structural-range-arrays-0nt-nt-0kt'],
+  ['in', 'i in a', 'Test a set, subset, map key or range. For a list, use a.contains(i) to scan in O(n).', control + 'membership'],
+  ['not in', 'i not in a', 'Test for absence from a set, subset, map or range.', control + 'membership'],
+  ['.contains', 'xs.contains(i)', 'On a list or array, scan for i in O(n). On a set, use i in xs.', control + 'membership'],
+  ['subset of', '(a & b) == a', 'Every member of a also belongs to b. For two Subset masks this takes O(1).', control + 'membership'],
+  ['?', '?Int', 'An integer or None.', optional],
+  ['!', 'opt!', 'Take the value. Traps on None.', optional],
+  ['??', 'opt ?? 0', 'Use the value when present and 0 when it is None.', optional],
+  ['??=', 'p ??= init', 'Evaluate and store init only when p is None.', control + 'lifting-rules-and-guardrails'],
+  ['min=', 'best min= cand', 'Keep the smaller value.', operators],
+  ['max=', 'best max= cand', 'Keep the larger value.', operators],
+  ['**', '2 ** k', 'Raise 2 to the power k.', operators],
+  ['&', 'a & b', 'Bitwise AND. For two Subset masks, keep the members common to both.', indices + 'domain-vs-type-subset-intersection'],
+  ['|', 'a | b', 'Bitwise OR. For two Subset masks, take their union.', operators],
+  ['^', 'a ^ b', 'Bitwise XOR. Use ** for exponentiation.', operators],
+  ['@memo', '@memo(array)', 'Cache calls in a dense table indexed by the arguments.', memo],
+  ['@memo', '@memo(map)', 'Cache calls in a hash table for sparse or unbounded keys.', memo],
+  ['@!multitest', '@!multitest', 'Read the test count and run the program once per case.', '/docs/guides/io-and-formatting#single-test-vs-multitest'],
+];
+
+// Recognize short snippets before tokenizing. Anchor the whole expression
+// so a question or a loop containing "in" still gets ordinary search.
+function syntaxKey(query: string): string {
+  const membership = /^\w+ (in|not in) \w+(?:\s*\.\.=?\s*\w+)?$/.exec(query);
+  if (membership) return membership[1];
+  if (/^(?:\w+ )?(?:is )?(?:a )?subset of(?: \w+)?$/.test(query)) return 'subset of';
+  if (/^\w+\.contains\(\w+\)$/.test(query)) return '.contains';
+  if (/^\[\w+\]\w+$/.test(query)) return '[n]';
+  if (/^(?:\w+|\([^()]*\))\s*=>/.test(query)) return '=>';
+  const binary = /^\w+\s*(\.\.=?|\?\?=?|\*\*|[&|^])\s*\w+$/.exec(query);
+  return binary?.[1] ?? query;
+}
+
+function syntaxRows(query: string): Result[] {
+  const symbol = syntaxKey(query);
+  return syntax.flatMap(([key, content, detail, url]) =>
+    key === symbol || content.toLowerCase() === query ? [{ id: content, type: 'heading' as const, content, detail, url }] : []);
+}
+
+// Exact codes and diagnostic titles stay out of fuzzy matching. A mistyped
+// code must never suggest a different error as if it were the same one.
+function diagnosticRows(diagnostics: Map<string, Hit>, query: string): Result[] | undefined {
+  const codes = query.match(/\b[ewr]\d{4}\b/gi);
+  if (codes) {
+    const unique = new Set(codes.map(code => code.toUpperCase()));
+    return [...unique].flatMap(code => diagnostics.get(code) ?? []);
+  }
+  // The editor also lets a user copy just the message, without its code.
+  if (/\bdoes not implement\b|\bin is for sets, maps and ranges\b/.test(query)) {
+    const hit = diagnostics.get('E0606');
+    if (hit) return [hit];
+  }
+  if (/^@memo (spells its table|can't remember|has nothing to remember)/.test(query)) {
+    const hit = diagnostics.get('E0311');
+    if (hit) return [hit];
+  }
+  const matching = [...diagnostics.values()].filter(h => h.content.toLowerCase() === query);
+  return matching.length ? matching : undefined;
+}
+
 async function index(hits: Hit[]) {
   const d = create({ schema: { content: 'string' } as const, sort: { enabled: false }, components: { tokenizer } });
-  await insertMultiple(d, hits.map((hit) => hit.entry?.aliases
+  const diagnostics = new Map<string, Hit>();
+  const docs: Hit[] = [];
+  for (const hit of hits) {
+    if (hit.url.startsWith('/errors/')) diagnostics.set(hit.id, hit);
+    else docs.push(hit);
+  }
+  await insertMultiple(d, docs.map((hit) => hit.entry?.aliases
     ? { ...hit, content: [hit.entry.name, ...hit.entry.aliases].join(' ') }
     : hit));
-  return d;
+  return { d, diagnostics };
 }
 
 export function searchClient(fetchIndex: () => Promise<Hit[]> = async () => {
@@ -43,7 +122,7 @@ export function searchClient(fetchIndex: () => Promise<Hit[]> = async () => {
   if (!res.ok) throw new Error(`Search unavailable (${res.status})`);
   return res.json();
 }) {
-  let db: Promise<Db> | undefined;
+  let db: ReturnType<typeof index> | undefined;
   const open = () => db ??= fetchIndex().then(index).catch((error) => {
     db = undefined;
     throw error;
@@ -52,11 +131,20 @@ export function searchClient(fetchIndex: () => Promise<Hit[]> = async () => {
     open,
     async search(query: string): Promise<Result[]> {
       if (!query.trim()) return [];
-      const d = await open();
+      const literal = query.replaceAll('`', '').trim().replace(/\s+/g, ' ').toLowerCase();
+      // "sort in place" names a mutating operation, even though it has
+      // the same three-word shape as a membership expression.
+      const operation = /^(\w+) in place$/i.exec(query.trim())?.[1];
+      const cards = operation ? [] : syntaxRows(literal);
+      if (cards.length) return cards;
+      const { d, diagnostics } = await open();
+      const errors = diagnosticRows(diagnostics, literal);
+      if (errors) return errors;
       // A word the index has never seen is run together (`prefixsum`) or a typo (`binery`):
       // search for its respelling, so the ranking below sees the name meant. A word still
       // unseen may be an edit or two away, more for a longer word.
-      const said = (await respell(d, query)) ?? query;
+      const term = operation ?? query;
+      const said = (await respell(d, term)) ?? term;
       const q = unfilled(said);
       const exact = { term: q, properties: ['content'] as ['content'], limit: 2000 };
       const longest = Math.max(0, ...(await unseen(d, q)).map((w) => w.length));
@@ -112,7 +200,7 @@ function results(head: Result, hits: Hit[], name: string, exactEntry: boolean): 
   return exactEntry ? rows : [head, ...rows];
 }
 
-type Db = Awaited<ReturnType<typeof index>>;
+type Db = Awaited<ReturnType<typeof index>>['d'];
 
 // Articles name nothing, and as search terms they match a prefix of nearly every word (`a` of
 // `add`, `and`, `array`), so `read a grid` ranked Fenwick first. Longer filler (`the`, `my`)

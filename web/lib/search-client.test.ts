@@ -11,6 +11,37 @@ const docs: Hit[] = [
   { id: '0-2', page_id: '0', type: 'heading', url: `${url}#intro`, content: 'Introduction' },
 ];
 
+it('keeps pasted codes in order, deduplicates them and never autocorrects an unknown code', async () => {
+  const client = searchClient(async () => [
+    ...docs,
+    { type: 'page', content: 'Type mismatch', id: 'E0302', page_id: 'E0302', url: '/errors/E0302' },
+    { type: 'page', content: 'Division by zero', id: 'R0203', page_id: 'R0203', url: '/errors/R0203' },
+  ]);
+  const rows = await client.search('trap: R0203: division by zero\nerror[E0302] see R0203');
+  expect(rows.map(h => h.id)).toEqual(['R0203', 'E0302']);
+  expect((await client.search('division by zero'))[0].id).toBe('R0203');
+  expect(await client.search('E0303')).toEqual([]);
+});
+
+it('recognizes membership with different names without intercepting a loop', async () => {
+  const client = searchClient(async () => docs);
+  expect((await client.search('`vertex not in seen`'))[0].url).toMatch(/#membership$/);
+  expect((await client.search('for vertex in seen')).some(r => r.url.endsWith('#membership'))).toBe(false);
+});
+
+it('preserves punctuation when searching for a short expression', async () => {
+  const client = searchClient(async () => docs);
+  for (const [expression, operator] of [
+    ['x in 1..=n', 'in'], ['lo..hi', '..'], ['lo ..= hi', '..='],
+    ['left & right', '&'], ['x|y', '|'], ['a.contains(i)', '.contains'], ['a is a subset of b', 'subset of'],
+    ['a ?? b', '??'], ['cache ??= value', '??='], ['[m]Int', '[n]'], ['x => x + 1', '=>'],
+  ]) {
+    const results = await client.search(expression);
+    expect(results.length).toBeGreaterThan(0);
+    expect(results).toEqual(await client.search(operator));
+  }
+});
+
 it('shares a single load, retries failures, and keeps ordinary headings navigable', async () => {
   const fetch = vi.fn(async () => docs).mockRejectedValueOnce(new Error('offline'));
   const client = searchClient(fetch);

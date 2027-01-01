@@ -220,6 +220,18 @@ const cell = (code) => (code ? `\`${code.replace(/\|/g, '\\|')}\`` : '');
 
 const resultText = (s) => s ? plainMathSpans(s).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replaceAll('`', '') : undefined;
 
+// Some declarations lead with a cost sentence ("O(1)."). Use the same
+// paragraph as hover so the row also explains what the operation does.
+function searchSummary(item, cost) {
+  if (item.short) return item.short;
+  const first = item.summary;
+  if (!first?.startsWith('\\(O(')) return first;
+  const paragraph = item.card?.summary?.replace(/\s+/g, ' ');
+  if (!paragraph?.startsWith(first + ' ')) return paragraph || first;
+  const description = paragraph.slice(first.length + 1);
+  return cost ? description : `${description} ${first}`;
+}
+
 // `impl<V: Domain, S: Seq<A>> Next<V> for [V]S` without its parameter list: `impl Next<V> for [V]S`.
 function implTitle(sig) {
   if (!sig.startsWith('impl<')) return sig;
@@ -292,7 +304,7 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
     ctx.results[key] ??= {
       name, call: call || undefined, gives: item.gives || undefined, cost: resultText(cost),
       kind: ['struct', 'enum', 'type', 'trait'].includes(item.kind) ? item.kind : undefined,
-      summary: resultText(item.short || item.summary),
+      summary: resultText(searchSummary(item, cost)),
     };
     // A heading shared by several impls has one search destination.
     if (item.aliases?.length) {

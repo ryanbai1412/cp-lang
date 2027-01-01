@@ -91,6 +91,16 @@ async function checkEntry(query, anchor, ...expected) {
   assert.ok(matches, `${query}: expected ${anchor} with ${expected}; saw ${await first.textContent()}`);
   assert.equal(await first.evaluate((el) => el.scrollWidth > el.clientWidth), false, `${query}: clipped row`);
 }
+await checkEntry('=>', '#loops-parallel-assignment-and-closures', 'x => x * 2');
+await checkEntry('..=', '#ranges-open-ends-and-slices', '1..=n');
+await checkEntry('??', '#tropical-optionals-t', 'opt ?? 0');
+await checkEntry('i in a', '#membership', 'a.contains(i)', 'O(n)');
+if (process.env.SEARCH_SHOTS) await page.screenshot({ path: `${process.env.SEARCH_SHOTS}/membership.png` });
+await checkEntry('subset of', '#membership', '(a & b) == a', 'O(1)');
+await checkEntry('`@memo` spells its table: write `@memo(array)` or `@memo(map)`', '/errors/E0311', '@memo(map)');
+await checkEntry('`in` is for sets, maps and ranges', '/errors/E0606', 'E0606');
+await checkEntry('error[E0311]: bare @memo', '/errors/E0311', 'E0311', '@memo(array)');
+await checkEntry('does not implement Show', '/errors/E0606', 'E0606', 'Missing trait implementation');
 await checkEntry('Gen', '/seq#gen', 'lazy sequence', 'List(g)');
 await checkEntry('gen', '/rand#gen', 'gen()');
 await checkEntry('Tree', '/graph#tree', 'pairs of vertices');
