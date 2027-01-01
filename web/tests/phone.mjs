@@ -3,6 +3,7 @@
 // lists what sticks out past the viewport, outside any element that scrolls
 // sideways on purpose. Run with `pnpm --dir web phone`.
 import { base, done, open } from './browser.mjs';
+import assert from 'node:assert/strict';
 
 const routes = ['/', '/docs/guides/tour', '/docs/ref/std/algebra', '/learn', '/learn/start', '/learn/intro', '/learn/read/standard-library', '/learn/practice/prime-ranges', '/learn/read/graphs', '/learn/read/dynamic-programming', '/learn/read/greedy-and-two-pointers', '/learn/practice/maze-walk', '/play', '/corpus', '/tools', '/performance', '/setup', '/docs/ref/std/tree', '/errors', '/errors/E0301', '/decisions',
   '/learn/language/ownership-and-mutation',
@@ -26,6 +27,18 @@ await page.setViewportSize({ width: 390, height: 844 });
 let bad = 0;
 for (const path of routes) {
   await page.goto(base + path, { waitUntil: 'networkidle' });
+  if (path === '/setup') {
+    const editors = page.getByRole('tablist', { name: 'Editor' });
+    const panel = page.getByRole('tabpanel');
+    await editors.getByRole('tab', { name: 'VS Code' }).waitFor();
+    for (const tab of await editors.getByRole('tab').all()) {
+      await tab.click();
+      await page.getByRole('tabpanel', { name: await tab.innerText(), exact: true }).waitFor();
+      const button = await tab.boundingBox();
+      const content = await panel.boundingBox();
+      assert.ok(button.y + button.height <= content.y, `${await tab.innerText()} overlaps its instructions`);
+    }
+  }
   const found = await page.evaluate(() => {
     const width = document.documentElement.clientWidth;
     const scrolls = (e) => {

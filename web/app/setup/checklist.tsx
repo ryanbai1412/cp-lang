@@ -19,39 +19,26 @@ function Code({ children }: { children: string }) {
   );
 }
 
-type Asset = { url: string; size: number } | undefined;
-const downloads = published as unknown as Record<
-  string,
-  Record<"vscode" | "jetbrains", Asset>
->;
+type Channel = { jetbrains?: { url: string; size: number } };
 
-// One button per release channel that ships the file, from the releases' own latest.json.
-function Downloads({
-  asset,
-  label,
-}: {
-  asset: "vscode" | "jetbrains";
-  label: string;
-}) {
-  const shipped = Object.keys(downloads).filter((c) => downloads[c][asset]);
+function JetBrainsDownloads() {
+  const channels: Record<string, Channel> = published;
   return (
     <div className="mt-2 flex flex-wrap gap-2">
-      {shipped.map((c) => {
-        const file = downloads[c][asset]!;
-        return (
-          <a
-            key={c}
-            href={file.url}
-            className="inline-flex items-center gap-1.5 rounded-md border bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
-          >
+      {Object.entries(channels).map(([name, { jetbrains }]) =>
+        jetbrains && (
+          <a key={name} href={jetbrains.url} className={downloadClass}>
             <Download className="size-3.5" />
-            {label} ({c}, {Math.round(file.size / 1024)} KB)
+            Download cp-lang-jetbrains.zip ({name}, {Math.round(jetbrains.size / 1024)} KB)
           </a>
-        );
-      })}
+        ),
+      )}
     </div>
   );
 }
+
+const downloadClass =
+  "inline-flex items-center gap-1.5 rounded-md border bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90";
 
 function Soon() {
   return (
@@ -67,25 +54,24 @@ const editors: { id: string; name: string; body: ReactNode }[] = [
     name: "VS Code",
     body: (
       <>
-        <p>
-          Download the extension, then in VS Code (or Cursor, Windsurf,
-          VSCodium) open Extensions → ⋯ → Install from VSIX… and pick the file.
-          Marketplace and Open VSX installs <Soon />.
+        <a href="/cp-lang.vsix" download className={downloadClass}>
+          <Download className="size-3.5" />
+          Download cp-lang.vsix
+        </a>
+        <p className="mt-3">
+          In VS Code, Cursor, Windsurf or VSCodium, open Extensions → ⋯ →
+          Install from VSIX… and select the downloaded file.
         </p>
         <p className="mt-3">
-          In a folder VS Code hasn&apos;t been told to trust (Restricted Mode),
-          a <code>.cp</code> file is highlighted but gets no diagnostics,
-          completion or runs: trust the folder and the server starts.
+          Open a saved <code>.cp</code> file in a trusted folder. Click the play
+          button or choose <strong>CP: Run File…</strong> and select an input file, paste a
+          sample in the terminal or choose <strong>No input</strong>.
+          Finish pasted input with Ctrl+D on a new line (Ctrl+Z then Enter on Windows).
         </p>
-        <Downloads asset="vscode" label="Download cp-lang.vsix" />
         <p className="mt-3">
-          Or from a terminal (on Windows, the same two lines in PowerShell):
+          If the editor can’t find <code>cpl</code>, set <code>cp.server.path</code>{" "}
+          to the executable’s full path in User Settings.
         </p>
-        <Code>
-          {
-            "curl.exe -fLO https://github.com/ryanbai1412/cp-lang/releases/download/edge/cp-lang.vsix\ncode --install-extension cp-lang.vsix"
-          }
-        </Code>
       </>
     ),
   },
@@ -95,32 +81,13 @@ const editors: { id: string; name: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          Neovim 0.10 or later (Ubuntu 22.04&apos;s apt has 0.6: take the
-          AppImage or tarball from{" "}
-          <a href="https://github.com/neovim/neovim/releases">
-            Neovim&apos;s releases
-          </a>
-          ). One command installs the plugin as a package, with nothing to add
-          to your config: every <code>.cp</code> buffer gets highlighting and{" "}
-          <code>cpl lsp</code> (diagnostics, completion, hover, go to definition
-          with <code>vim.lsp.buf.definition()</code>, formatting with{" "}
-          <code>vim.lsp.buf.format()</code>).
+          With Neovim 0.11 or later, add this line to <code>init.lua</code>.
+          Replace the path with your checkout and restart Neovim.
         </p>
-        <p className="mt-3">Linux and macOS:</p>
-        <Code>
-          {
-            "mkdir -p ~/.local/share/nvim/site/pack/cpl/start\ncurl -fsSL https://github.com/ryanbai1412/cp-lang/releases/download/edge/editors.tar.gz |\n  tar -xzf - --strip-components=1 -C ~/.local/share/nvim/site/pack/cpl/start cp-lang-editors/neovim"
-          }
-        </Code>
-        <p className="mt-3">Windows (PowerShell):</p>
-        <Code>
-          {
-            '$d = "$env:LOCALAPPDATA\\nvim-data\\site\\pack\\cpl\\start"; mkdir -Force $d\ncurl.exe -fsSLo "$env:TEMP\\cpl-editors.tar.gz" https://github.com/ryanbai1412/cp-lang/releases/download/edge/editors.tar.gz\ntar -xzf "$env:TEMP\\cpl-editors.tar.gz" --strip-components=1 -C $d cp-lang-editors/neovim'
-          }
-        </Code>
+        <Code>{'vim.opt.rtp:append("/path/to/cp-lang/editors/neovim")'}</Code>
         <p className="mt-3">
-          Run it again to update. With lazy.nvim, point a spec at the same
-          folder instead.
+          In a <code>.cp</code> file, use <code>gd</code> to go to a definition
+          and <code>:lua vim.lsp.buf.format()</code> to format the file.
         </p>
       </>
     ),
@@ -131,28 +98,15 @@ const editors: { id: string; name: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          That gives Vim 8.2 or later the filetype, highlighting and indent,
-          and installs{" "}
-          <a
-            className="underline"
-            href="https://github.com/prabirshrestha/vim-lsp"
-          >
-            vim-lsp
-          </a>{" "}
-          beside it, through which <code>cpl lsp</code> gives live
-          diagnostics, completion, hover and go to definition. If vim-lsp or
-          yegappan/lsp is already installed, it uses that one instead. Without
-          any LSP client, <code>:make</code> runs <code>cpl check</code> and
-          puts each error in the quickfix list (<code>:copen</code>), and{" "}
-          <code>gq</code> formats through <code>cpl fmt</code>. On Windows,
-          use <code>~/vimfiles</code> for <code>~/.vim</code>.
+          In Vim 8.2 or later, add these lines to your vimrc.
+          Replace the path with your checkout.
         </p>
-        <p className="mt-3">To install it:</p>
-        <Code>
-          {
-            "mkdir -p ~/.vim/pack/cpl/start\ncurl -fsSL https://github.com/ryanbai1412/cp-lang/releases/download/edge/editors.tar.gz |\n  tar -xzf - --strip-components=1 -C ~/.vim/pack/cpl/start cp-lang-editors/neovim\ngit clone https://github.com/prabirshrestha/vim-lsp ~/.vim/pack/cpl/start/vim-lsp"
-          }
-        </Code>
+        <Code>{"set runtimepath+=/path/to/cp-lang/editors/neovim\nfiletype plugin on"}</Code>
+        <p className="mt-3">
+          Save the file, then use <code>:make</code> to run <code>cpl check</code>{" "}
+          and <code>:copen</code> to see the errors. Use <code>gggqG</code> to
+          format the whole file.
+        </p>
       </>
     ),
   },
@@ -163,7 +117,7 @@ const editors: { id: string; name: string; body: ReactNode }[] = [
       <>
         <p>
           Append <code>editors/helix/languages.toml</code> to{" "}
-          <code>~/.config/helix/languages.toml</code>, then:
+          <code>~/.config/helix/languages.toml</code>, set the grammar path to your checkout and run
         </p>
         <Code>
           {
@@ -189,11 +143,15 @@ const editors: { id: string; name: string; body: ReactNode }[] = [
     id: "emacs",
     name: "Emacs",
     body: (
-      <Code>
-        {
-          "(add-to-list 'load-path \"/path/to/cp-lang/editors/emacs\")\n(require 'cp-mode)\n(add-hook 'cp-mode-hook #'eglot-ensure)"
-        }
-      </Code>
+      <>
+        <p>For Emacs 29 or later, add this to your init file and restart Emacs.</p>
+        <Code>{String.raw`(require 'eglot)
+(define-derived-mode cp-mode prog-mode "CP Lang"
+  (setq-local comment-start "// "))
+(add-to-list 'auto-mode-alist '("\\.cp\\'" . cp-mode))
+(add-to-list 'eglot-server-programs '(cp-mode . ("cpl" "lsp")))
+(add-hook 'cp-mode-hook #'eglot-ensure)`}</Code>
+      </>
     ),
   },
   {
@@ -208,13 +166,7 @@ const editors: { id: string; name: string; body: ReactNode }[] = [
           plugin, which you install from the Marketplace first.
           Marketplace install <Soon />.
         </p>
-        <Downloads asset="jetbrains" label="Download cp-lang-jetbrains.zip" />
-        <p className="mt-3">Or from a terminal (on Windows, in PowerShell):</p>
-        <Code>
-          {
-            "curl.exe -fLO https://github.com/ryanbai1412/cp-lang/releases/download/edge/cp-lang-jetbrains.zip"
-          }
-        </Code>
+        <JetBrainsDownloads />
         <p className="mt-3">
           Then Settings → Plugins → ⚙ → Install Plugin from Disk, pick the zip
           as it is, and restart. A <code>.cp</code> file gets diagnostics,
@@ -260,18 +212,18 @@ const steps: { id: string; title: string; body: ReactNode }[] = [
   },
   {
     id: "editor",
-    title: "Install the editor extension",
+    title: "Connect your editor",
     body: (
       <>
         <p>
-          Every editor talks to the same language server, <code>cpl lsp</code>:
-          diagnostics as you type, hover, completion, go to definition, rename
-          and quick fixes.
+          For live diagnostics, completion and navigation, connect your editor
+          to <code>cpl lsp</code>. For instructions that use a source checkout,
+          clone the repository first.
         </p>
         <Tabs defaultValue="vscode" className="mt-3">
-          <TabsList className="flex-wrap">
+          <TabsList aria-label="Editor" className="flex-wrap group-data-[orientation=horizontal]/tabs:h-auto">
             {editors.map((e) => (
-              <TabsTrigger key={e.id} value={e.id}>
+              <TabsTrigger key={e.id} value={e.id} className="h-9 flex-auto">
                 {e.name}
               </TabsTrigger>
             ))}
@@ -295,10 +247,14 @@ const steps: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          Open a <code>.cp</code> file and type <code>let x = </code>; an error
-          should appear as you type. Then:
+          Save <code>print("hi")</code> as <code>hi.cp</code> and create an
+          empty file named <code>empty.in</code> beside it. In that directory, run
         </p>
-        <Code>{"echo 'print(\"hi\")' > hi.cp\ncpl run hi.cp"}</Code>
+        <Code>{"cpl check hi.cp\ncpl run hi.cp empty.in"}</Code>
+        <p className="mt-2">
+          Look for <code>hi</code>. To check the language server, remove the
+          closing parenthesis and undo the edit once the error appears.
+        </p>
       </>
     ),
   },
@@ -313,8 +269,12 @@ const steps: { id: string; title: string; body: ReactNode }[] = [
         </p>
         <Code>{"cpl check a.cp\ncpl run a.cp sample.in\ncpl fmt a.cp"}</Code>
         <p className="mt-2">
-          Contest folders, saved tests, stress testing and C++ for the judge
-          come back in a later release.
+          In the <Link href="/play" className="underline">Playground</Link>,
+          save samples in <strong>Tests</strong>, compare with a brute in{" "}
+          <Link className="underline" href="/docs/guides/stress">Stress</Link>{" "}
+          and inspect a failing input in <strong>Debug</strong>. Choose{" "}
+          <Link className="underline" href="/learn/language/cpp-and-the-judge">Copy C++</Link>{" "}
+          to submit.
         </p>
       </>
     ),

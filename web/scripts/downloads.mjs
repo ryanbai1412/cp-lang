@@ -12,7 +12,7 @@ try {
     if (!res.ok) throw new Error(`${channel}/latest.json: HTTP ${res.status}`);
     const meta = await res.json();
     const file = (name) => meta.files?.[name] && { url: `${repo}/${channel}/${meta.files[name].file}`, size: meta.files[name].size };
-    channels[channel] = { version: meta.version, date: meta.date, vscode: file('cp-lang.vsix'), jetbrains: file('cp-lang-jetbrains.zip') };
+    channels[channel] = { version: meta.version, date: meta.date, jetbrains: file('cp-lang-jetbrains.zip') };
   }
 } catch (e) {
   if (existsSync(out)) {

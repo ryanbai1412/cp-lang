@@ -11,7 +11,7 @@ Build `cpl` once from the repository root, then install and test the extension:
 ```bash
 cargo build --release -p cpl-cli
 cd editors/vscode
-npm install
+npm ci
 npm test
 ```
 
