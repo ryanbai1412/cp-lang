@@ -1171,9 +1171,15 @@ fn agree(c: Option<&dyn ConstInts>, a: &Ty, b: &Ty) -> bool {
 /// Whether impl pattern `p` fits `t`, binding the impl's parameters in `binds`; a constant
 /// argument fits one of the same value however each is written (decision 688).
 pub(super) fn fit(c: Option<&dyn ConstInts>, p: &Ty, t: &Ty, binds: &mut [Option<Ty>]) -> bool {
+    // A range may use an Int impl (R08.4.5). Its enclosing type cannot:
+    // a container of bounded integers and one of Int have different storage.
+    matches!((p, t), (r, Ty::Int) | (Ty::Int, r) if r.is_int_range()) || fit_nested(c, p, t, binds)
+}
+
+fn fit_nested(c: Option<&dyn ConstInts>, p: &Ty, t: &Ty, binds: &mut [Option<Ty>]) -> bool {
     match (p, t) {
         (Ty::AnyRange(i), t) if t.is_int_range() || matches!(t, Ty::Var(_) | Ty::Error(_)) => {
-            fit(c, &Ty::Param(*i), t, binds)
+            fit_nested(c, &Ty::Param(*i), t, binds)
         }
         (Ty::AnyRange(_), _) => false,
         // A parameter binds even to a type not known yet, so the method's own
@@ -1188,21 +1194,22 @@ pub(super) fn fit(c: Option<&dyn ConstInts>, p: &Ty, t: &Ty, binds: &mut [Option
         },
         (_, Ty::Var(_) | Ty::Error(_)) => true,
         (Ty::Raw(a), Ty::Raw(b)) | (Ty::Ref(a), Ty::Ref(b)) | (Ty::Mut(a), Ty::Mut(b)) => {
-            fit(c, a, b, binds)
+            fit_nested(c, a, b, binds)
         }
         (Ty::RangeTo(a, m, x, k), Ty::RangeTo(b, n, y, j)) => {
-            m == n && x == y && k == j && fit(c, a, b, binds)
+            m == n && x == y && k == j && fit_nested(c, a, b, binds)
         }
         (Ty::Struct(d1, a, _), Ty::Struct(d2, b, _)) => {
-            d1 == d2 && a.len() == b.len() && a.iter().zip(b).all(|(x, y)| fit(c, x, y, binds))
+            d1 == d2
+                && a.len() == b.len()
+                && a.iter().zip(b).all(|(x, y)| fit_nested(c, x, y, binds))
         }
-        (r, Ty::Int) | (Ty::Int, r) if r.is_int_range() => true,
         (Ty::Clo(x), Ty::Clo(y)) => same_item(x, y),
         // A fn type is a type like any other: `impl<T> Op<T> for (T, T) -> T` fits any set.
         (Ty::Fn(pa, ra, _), Ty::Fn(pb, rb, _)) => {
             pa.len() == pb.len()
-                && pa.iter().zip(pb).all(|(x, y)| fit(c, x, y, binds))
-                && fit(c, ra, rb, binds)
+                && pa.iter().zip(pb).all(|(x, y)| fit_nested(c, x, y, binds))
+                && fit_nested(c, ra, rb, binds)
         }
         (Ty::Const(_) | Ty::RangeEnds { .. }, _) => same_constants(c, p, t),
         _ => p == t,

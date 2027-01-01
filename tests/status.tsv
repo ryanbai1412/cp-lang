@@ -8612,6 +8612,11 @@ core-08/pow-on-u64-takes-an-int-exponent.cp	run	cpp	pass
 core-08/pow-on-u64-takes-an-int-exponent.cp	run	engine	pass	
 core-08/pow-on-u64-takes-an-int-exponent.cp	run	interp	pass	
 core-08/pow-without-impl-is-an-error.cp	check	next	pass	E0606: `Q` does not implement `Pow`
+core-08/range-impl-head.cp	check	next	pass
+core-08/range-impl-head.cp	run	canonical	pass
+core-08/range-impl-head.cp	run	cpp	pass
+core-08/range-impl-head.cp	run	engine	pass
+core-08/range-impl-head.cp	run	interp	pass
 core-08/range-impl-waits-for-inline-array.cp	check	next	pass
 core-08/range-impl-waits-for-inline-array.cp	run	canonical	pass
 core-08/range-impl-waits-for-inline-array.cp	run	cpp	pass
@@ -8706,7 +8711,11 @@ core-08/static-getter-beside-method.cp	run	canonical	pass
 core-08/static-getter-beside-method.cp	run	cpp	pass
 core-08/static-getter-beside-method.cp	run	engine	pass
 core-08/static-getter-beside-method.cp	run	interp	pass
-core-08/struct-arg-reaches-new-bound-args.cp	check	next	wrong-reject	check: program:21:17: E0606: `E` does not implement `Clone`
+core-08/struct-arg-reaches-new-bound-args.cp	check	next	pass
+core-08/struct-arg-reaches-new-bound-args.cp	run	canonical	pass
+core-08/struct-arg-reaches-new-bound-args.cp	run	cpp	pass
+core-08/struct-arg-reaches-new-bound-args.cp	run	engine	pass
+core-08/struct-arg-reaches-new-bound-args.cp	run	interp	pass
 core-08/struct-bound-assoc-type-reaches-methods.cp	check	next	wrong-reject	check: program:11:16: E0606: `a function` does not implement `Op`
 core-08/struct-bound-checked-where-built.cp	check	next	pass	E0606: `Str` does not implement `Tg`
 core-08/struct-bound-checked-where-written.cp	check	next	pass	E0606: `Str` does not implement `Tg`
