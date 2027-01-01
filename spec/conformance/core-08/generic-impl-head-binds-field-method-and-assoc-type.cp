@@ -14,7 +14,7 @@ struct S<V, G: Nx<V>>(g: G, keep: V -> Bool):
     fn out(self, u: V) -> yields G.Arc:
         if not keep(u): return
         for a in g.out(u): yield a
-impl Show for S<V: Domain, G: Nx<V>>:
+impl Show for S<V: Domain + Show, G: Nx<V>>:
     fn show(o):
         var s = ""
         for i in 0..V.count:

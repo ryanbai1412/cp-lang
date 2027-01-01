@@ -1593,7 +1593,7 @@ core-08/fn-type-impl-has-trait-default-methods.cp	46	3	46
 core-08/generic-bound-allows-op.cp	31	1	31
 core-08/generic-domain-position-step.cp	37	2	37
 core-08/generic-for-walks-a-domain-value.cp	59	3	59
-core-08/generic-impl-head-binds-field-method-and-assoc-type.cp	55	3	55
+core-08/generic-impl-head-binds-field-method-and-assoc-type.cp	52	3	52
 core-08/generic-method-call.cp	32	2	32
 core-08/generic-operator-impl-result-binds-its-params.cp	35	3	35
 core-08/generic-over-seq-capability.cp	43	2	43
