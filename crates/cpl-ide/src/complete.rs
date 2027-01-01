@@ -341,6 +341,16 @@ pub(crate) struct Candidate<'a> {
 }
 
 impl<'a> Candidate<'a> {
+    // Hover has a separate type line for locals. Completion clients that
+    // render only LSP detail need the declaration and type together.
+    fn head(&self) -> Option<String> {
+        let shown = self.shown?;
+        if let (CompletionKind::Local, Some(ty)) = (self.kind, &shown.ty) {
+            return Some(format!("{}: {ty}", shown.title));
+        }
+        Some(shown.title.clone())
+    }
+
     /// A name this file declares, a local or a type parameter, which ranks by `own` alone.
     fn own(name: &'a str, kind: CompletionKind, shown: Option<&'a host::Shown>) -> Candidate<'a> {
         Candidate {
@@ -476,27 +486,30 @@ pub(crate) fn ranked<'a>(text: &str, range: Span, candidates: Vec<Candidate<'a>>
     });
     let truncated = fits.len() > MAX_ITEMS;
     let items = (fits.into_iter().take(MAX_ITEMS).zip(0..))
-        .map(|((_, alias, c), sort)| Completion {
-            alias,
-            label: c.name.to_string(),
-            kind: c.kind,
-            detail: match c.import {
-                Some(m) => format!("use {m}.{}", c.name),
-                None if c.kind == CompletionKind::Keyword => "keyword".to_string(),
-                None => c.shown.map_or_else(String::new, |s| s.title.clone()),
-            },
-            insert: (range, c.name.to_string()),
-            call_empty: c.call_empty,
-            edits: (c.import.iter())
-                .map(|m| cpl_diag::use_edit(text, m, c.name))
-                .collect(),
-            head: c.shown.map(|s| s.title.clone()),
-            gives: c.shown.and_then(|s| gives(&s.title)),
-            docs: c
-                .shown
-                .and_then(|s| s.docs.as_deref().map(crate::plain::hover)),
-            card: c.shown.and_then(crate::shown_card),
-            sort,
+        .map(|((_, alias, c), sort)| {
+            let head = c.head();
+            Completion {
+                alias,
+                label: c.name.to_string(),
+                kind: c.kind,
+                detail: match c.import {
+                    Some(m) => format!("use {m}.{}", c.name),
+                    None if c.kind == CompletionKind::Keyword => "keyword".to_string(),
+                    None => head.clone().unwrap_or_default(),
+                },
+                insert: (range, c.name.to_string()),
+                call_empty: c.call_empty,
+                edits: (c.import.iter())
+                    .map(|m| cpl_diag::use_edit(text, m, c.name))
+                    .collect(),
+                gives: head.as_deref().and_then(gives),
+                head,
+                docs: c
+                    .shown
+                    .and_then(|s| s.docs.as_deref().map(crate::plain::hover)),
+                card: c.shown.and_then(crate::shown_card),
+                sort,
+            }
         })
         .collect();
     Completions { items, truncated }

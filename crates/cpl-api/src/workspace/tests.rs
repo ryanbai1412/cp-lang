@@ -732,6 +732,11 @@ fn completion_offers_the_locals_and_params_a_name_sees() {
             .collect();
         assert_eq!(labels, want, "{tail:?}");
         assert_eq!(got.items[0].label, want[0], "a local before a fn");
+        let total = got.items.iter().find(|c| c.label == "total").unwrap();
+        assert_eq!(total.detail, "let total: Int");
+        assert_eq!(total.gives.as_deref(), Some("Int"));
+        let count = got.items.iter().find(|c| c.label == "count").unwrap();
+        assert_eq!(count.detail, "count: Int");
         let fns = got
             .items
             .iter()
