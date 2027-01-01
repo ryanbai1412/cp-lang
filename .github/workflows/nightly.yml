@@ -157,7 +157,8 @@ jobs:
         shell: bash
         run: |
           python3 -m unittest bench/test_zero_cost.py
-          python3 bench/zero_cost.py --cpl-dev target/release/cpl-dev --reps 5 --baseline bench/zero_cost.json | tee -a "$GITHUB_STEP_SUMMARY"
+          cargo build -q --release -p cpl-cases --example storage
+          python3 bench/zero_cost.py --cpl-dev target/release/cpl-dev --reps 5 --baseline bench/zero_cost.json --storage target/release/examples/storage | tee -a "$GITHUB_STEP_SUMMARY"
 
   # The tier-N suites and nightly checks that need no matrix (tests/suites.toml, plan/next/checks.toml).
   suites:

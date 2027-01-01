@@ -17,6 +17,7 @@ import sys
 import tempfile
 import tomllib
 
+import contest_storage
 import v03_perf_bench as bench
 from dp import per_bit_sos
 
@@ -173,6 +174,8 @@ def main():
     parser.add_argument("--reps", type=int, default=9)
     parser.add_argument("-j", type=int, default=4, help="parallel builds, timings always serial")
     parser.add_argument("--keep", type=Path, help="new directory for generated C++, inputs and runs")
+    parser.add_argument("--storage", type=Path, metavar="PROFILER",
+                        help="check matched programs' copied bytes after timing using the storage example")
     parser.add_argument("--check", action="store_true", help="fail on any runtime or abstraction miss")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--baseline", type=Path, help="fail on dropped cases or confirmed regressions")
@@ -219,6 +222,9 @@ def main():
             except (OSError, ValueError, subprocess.SubprocessError) as error:
                 print(f"| {name} | | | | | | | | ERROR {error} |", flush=True)
                 failures += 1
+        if args.storage:
+            ports = {name: packages[name].port for name in recorded if name in MATCHED}
+            failures += contest_storage.check(directory, ports, args.cpl_dev, args.storage, args.j)
     if MATCHED.intersection(recorded):
         contest_summary({name: row["hand"] for name, row in recorded.items()})
     print(f"\n{len(names)} cases, {failures} errors, {misses} over budget, {slower} regressions")

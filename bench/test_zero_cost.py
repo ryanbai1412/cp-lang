@@ -1,6 +1,7 @@
 """Exercise the performance gate without depending on host timings."""
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -8,6 +9,35 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import zero_cost as suite
+import contest_storage
+
+
+class Storage(unittest.TestCase):
+    def test_limits_only_cover_matched_programs_with_existing_copies(self):
+        limits = json.loads(Path(__file__).with_name("copy_limits.json").read_text())
+        self.assertLessEqual(limits.keys(), suite.MATCHED)
+        self.assertTrue(all(type(value) is int and value > 0 for value in limits.values()))
+
+    def test_new_copy_at_an_unknown_line_fails_even_if_timing_passes(self):
+        report = "line allocated_bytes copied_bytes allocations clones\n0 128 64 2 1\n7 8 0 1 0"
+        sites = contest_storage.copies(report)
+        self.assertEqual(sites, {0: 64, 7: 0})
+        with patch.object(contest_storage, "profile", return_value=sites), \
+                patch.object(contest_storage.bench, "big_stack"), patch("builtins.print"):
+            self.assertEqual(contest_storage.check(Path(), {"new": None}, None, None, 1), 1)
+
+    def test_missing_report_is_not_zero_copies(self):
+        with self.assertRaisesRegex(ValueError, "missing storage report"):
+            contest_storage.copies("")
+
+    def test_storage_run_must_reproduce_reference_answer(self):
+        result = subprocess.CompletedProcess([], 0, b"43\n", b"")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(subprocess, "run", return_value=result):
+            directory = Path(tmp)
+            (directory / "input").touch()
+            (directory / "hand.out").write_text("42\n")
+            with self.assertRaisesRegex(ValueError, "disagrees"):
+                contest_storage.profile(directory, "port.cp", "cpl-dev", "storage")
 
 
 class Comparison(unittest.TestCase):
