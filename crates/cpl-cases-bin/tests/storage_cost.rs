@@ -77,6 +77,19 @@ fn counted_comprehension_allocates_once() {
 }
 
 #[test]
+fn bounded_comprehensions_reserve_their_exact_width() {
+    let bin = build("spec/conformance/core-01/bounded-list-room.cp");
+    for n in [1usize, 255, 512, 1025] {
+        let expected = format!("1 {n} {n} {} 0 0", n - 1);
+        let input = format!("{n} 7 {}\n", n + 6);
+        let (allocated, copied) = work(&bin, &input, &expected);
+        assert_eq!(copied, 0);
+        // Three lists of at most n Ints each and a small allowance for IO.
+        assert!(allocated <= 3 * 8 * n + 256, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
 fn bfs_reuses_the_queue_for_settling_order() {
     let bin = build("corpus/problems/btoi16p1/port.cp");
     // On a ring, each of n searches visits all n vertices. At powers of

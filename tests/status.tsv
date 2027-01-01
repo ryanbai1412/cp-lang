@@ -111,6 +111,11 @@ core-01/bool-ne-is-xor.cp	run	canonical	pass
 core-01/bool-ne-is-xor.cp	run	cpp	pass	
 core-01/bool-ne-is-xor.cp	run	engine	pass	
 core-01/bool-ne-is-xor.cp	run	interp	pass	
+core-01/bounded-list-room.cp	check	next	pass	
+core-01/bounded-list-room.cp	run	canonical	pass	
+core-01/bounded-list-room.cp	run	cpp	pass	
+core-01/bounded-list-room.cp	run	engine	pass	
+core-01/bounded-list-room.cp	run	interp	pass	
 core-01/bracket-layout.cp	check	next	pass	
 core-01/bracket-layout.cp	run	canonical	pass	
 core-01/bracket-layout.cp	run	cpp	pass	

@@ -282,8 +282,8 @@ impl Infer<'_> {
         self.close_scope(span);
         e
     }
-    /// A single unfiltered walk over 0..end pushes once per position. Save
-    /// the checked end once for both the allocation and the loop. A custom
+    /// A single unfiltered counted walk pushes once per position. Save
+    /// the bounds in source order for both allocation and the loop. A custom
     /// literal constructor can observe its hint and must still receive zero.
     fn counted_room(
         &mut self,
@@ -293,19 +293,60 @@ impl Infer<'_> {
         pre: &mut Vec<TStmt>,
     ) -> Option<TExpr> {
         let [clause] = clauses else { return None };
-        let [TStmt::For(_, lo, hi, body, false)] = walk else {
+        let [TStmt::For(_, lo, hi, body, inclusive)] = walk else {
             return None;
         };
         if clause.filters().next().is_some()
-            || !matches!(lo.kind, TK::Int(0))
             || !matches!(&list.read.ty, Ty::Struct(d, ..) if Some(*d) == self.role_structs.role_struct(Role::List))
             || exits_early(body)
         {
             return None;
         }
-        let end = std::mem::replace(hi, room(0, hi.span));
+        // Both 0..n and 1..=n need n slots. List.reserve ignores
+        // nonpositive hints, including those from reversed ranges.
+        let direct = matches!(lo.kind, TK::Int(k) if k == i64::from(*inclusive));
+        if !direct {
+            // A hint must never introduce an overflow, even for an empty
+            // walk. Check both extremes before emitting any arithmetic.
+            let (first, last) = self.count_bound(lo)?;
+            let (low, high) = self.count_bound(hi)?;
+            low.checked_sub(last)?;
+            high.checked_sub(first)?
+                .checked_add(i64::from(*inclusive))?;
+            let start = std::mem::replace(lo, room(0, lo.span));
+            *lo = self.hold(start, "$start", pre);
+        }
+        let span = hi.span;
+        let end = std::mem::replace(hi, room(0, span));
         *hi = self.hold(end, "$count", pre);
-        Some(hi.clone())
+        if direct {
+            return Some(hi.clone());
+        }
+        let int = |op, a, b| TExpr {
+            kind: TK::Bin(op, Box::new(a), Box::new(b)),
+            ty: Ty::Int,
+            span,
+        };
+        let width = int(BinOp::Sub, hi.clone(), lo.clone());
+        Some(if *inclusive {
+            int(BinOp::Add, width, room(1, span))
+        } else {
+            width
+        })
+    }
+    fn count_bound(&self, e: &TExpr) -> Option<(i64, i64)> {
+        let facts = &self.b.env.let_ranges;
+        if let TK::Var(v) = e.kind {
+            let ty = self.var_ty(v);
+            if let Ty::RangeOf(r) = ty {
+                let range = self.range_info(&r);
+                return Some((facts.get(&range.lo?)?.0, facts.get(&range.hi?)?.1));
+            }
+            if let Some(bounds) = ty.proven() {
+                return Some(bounds);
+            }
+        }
+        unify::known_range(facts, &|v| self.var_ty(v), e)
     }
 
     /// A table's fill, `[D] k => e`: a new list, then `body` pushed for each element of the
