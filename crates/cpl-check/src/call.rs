@@ -117,28 +117,6 @@ impl Infer<'_> {
         let said = self.fail_help(span, msg, Some(help));
         Some(Self::error_said(span, said))
     }
-    /// The overload of `first`'s name the labels `args` give pick, or else E0310 (R06.1.6), with
-    /// every fn of the name as what the callee written at `at` names.
-    pub(super) fn overload_for(
-        &mut self,
-        first: FnId,
-        args: &[CallArg],
-        by_name: bool,
-        span: Span,
-        at: Option<NodeId>,
-    ) -> Result<FnId, Cause> {
-        let given: Vec<&str> = (args.iter()).filter_map(|a| a.label.as_deref()).collect();
-        let positional = args.iter().filter(|a| a.label.is_none()).count();
-        let call = (positional, by_name);
-        let found = decls::overload(self.items, self.facts, first, &given, call, self.log);
-        let Some(found) = found else {
-            let msg = self.no_form_takes(first, args, &given, call, span);
-            let said = self.fail(span, msg);
-            self.resolve_candidates(at, first);
-            return Err(said);
-        };
-        Ok(found)
-    }
     /// A call of `named`, which the call writes as `n`.
     pub(super) fn call_of(
         &mut self,
@@ -152,7 +130,7 @@ impl Infer<'_> {
         let n = callee.name;
         let mk = |kind, ty| TExpr { kind, ty, span };
         if let Named::Fn(first) = named {
-            match self.overload_for(first, args, true, span, callee.id) {
+            match self.overload_for(first, args, None, true, span, callee.id) {
                 Ok(f) => named = Named::Fn(f),
                 Err(said) => return Self::error_said(span, said),
             }
@@ -267,7 +245,7 @@ impl Infer<'_> {
             }
             // R02.6.3: outside its own body, `T(args)` calls `T`'s static `new` when it has one.
             (Some(first), _) => {
-                let new = match self.overload_for(first, args, false, span, callee.id) {
+                let new = match self.overload_for(first, args, None, false, span, callee.id) {
                     Ok(f) => f,
                     Err(said) => return Self::error_said(span, said),
                 };

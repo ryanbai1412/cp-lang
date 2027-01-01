@@ -8310,7 +8310,11 @@ core-08/chained-bounds-bind-struct-params.cp	run	canonical	pass
 core-08/chained-bounds-bind-struct-params.cp	run	cpp	pass	
 core-08/chained-bounds-bind-struct-params.cp	run	engine	pass	
 core-08/chained-bounds-bind-struct-params.cp	run	interp	pass	
-core-08/concrete-self-beats-bounded-generic.cp	check	next	unbuilt	decls: slice: methods of one name in one module (`look`)
+core-08/concrete-self-beats-bounded-generic.cp	check	next	pass
+core-08/concrete-self-beats-bounded-generic.cp	run	canonical	pass
+core-08/concrete-self-beats-bounded-generic.cp	run	cpp	pass
+core-08/concrete-self-beats-bounded-generic.cp	run	engine	pass
+core-08/concrete-self-beats-bounded-generic.cp	run	interp	pass
 core-08/conditional-on-bound.cp	check	next	pass	
 core-08/conditional-on-bound.cp	run	canonical	pass	
 core-08/conditional-on-bound.cp	run	cpp	pass	
@@ -8374,8 +8378,12 @@ core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	run	canonical	pass
 core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	run	cpp	pass	
 core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	run	engine	pass	
 core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	run	interp	pass	
-core-08/extension-concrete-receiver-beats-generic-one.cp	check	next	wrong-reject	check: program:9:40: E0203: `Range<V>` has no member `first_true`
-core-08/extension-hidden-by-trait-default.cp	check	next	wrong-error	wanted E0701 on line 7, got: check: program:8:14: E0701: `(0..3).sum` never calls the `fn sum` that takes it: `Range.sum` is the type's own member, and members 
+core-08/extension-concrete-receiver-beats-generic-one.cp	check	next	pass
+core-08/extension-concrete-receiver-beats-generic-one.cp	run	canonical	pass
+core-08/extension-concrete-receiver-beats-generic-one.cp	run	cpp	pass
+core-08/extension-concrete-receiver-beats-generic-one.cp	run	engine	pass
+core-08/extension-concrete-receiver-beats-generic-one.cp	run	interp	pass
+core-08/extension-hidden-by-trait-default.cp	check	next	pass	E0701: `(0..3).sum` never calls the `fn sum` that takes it: `Range.sum` is the type's own member, and members are found before extension fns = help: rename the
 core-08/f64-operators-are-trait-impls.cp	check	next	pass	
 core-08/f64-operators-are-trait-impls.cp	run	canonical	pass	
 core-08/f64-operators-are-trait-impls.cp	run	cpp	pass	
@@ -8684,7 +8692,11 @@ core-08/lambda-to-type-param-beside-a-seq-stays-a-fn.cp	run	canonical	pass
 core-08/lambda-to-type-param-beside-a-seq-stays-a-fn.cp	run	cpp	pass	
 core-08/lambda-to-type-param-beside-a-seq-stays-a-fn.cp	run	engine	pass	
 core-08/lambda-to-type-param-beside-a-seq-stays-a-fn.cp	run	interp	pass	
-core-08/later-concrete-overload-beats-earlier-generic.cp	check	next	unbuilt	decls: slice: methods of one name in one module (`tot`)
+core-08/later-concrete-overload-beats-earlier-generic.cp	check	next	pass
+core-08/later-concrete-overload-beats-earlier-generic.cp	run	canonical	pass
+core-08/later-concrete-overload-beats-earlier-generic.cp	run	cpp	pass
+core-08/later-concrete-overload-beats-earlier-generic.cp	run	engine	pass
+core-08/later-concrete-overload-beats-earlier-generic.cp	run	interp	pass
 core-08/law-calls-trait-method.cp	check	next	pass	
 core-08/law-calls-trait-method.cp	run	canonical	pass	
 core-08/law-calls-trait-method.cp	run	cpp	pass	
@@ -8851,6 +8863,16 @@ core-08/range-impl-waits-for-inline-array.cp	run	canonical	pass
 core-08/range-impl-waits-for-inline-array.cp	run	cpp	pass
 core-08/range-impl-waits-for-inline-array.cp	run	engine	pass
 core-08/range-impl-waits-for-inline-array.cp	run	interp	pass
+core-08/receiver-overload-free-call.cp	check	next	pass
+core-08/receiver-overload-free-call.cp	run	canonical	pass
+core-08/receiver-overload-free-call.cp	run	cpp	pass
+core-08/receiver-overload-free-call.cp	run	engine	pass
+core-08/receiver-overload-free-call.cp	run	interp	pass
+core-08/receiver-overload-predicate-value.cp	check	next	pass
+core-08/receiver-overload-predicate-value.cp	run	canonical	pass
+core-08/receiver-overload-predicate-value.cp	run	cpp	pass
+core-08/receiver-overload-predicate-value.cp	run	engine	pass
+core-08/receiver-overload-predicate-value.cp	run	interp	pass
 core-08/record-exact-fields.cp	check	next	pass	
 core-08/record-exact-fields.cp	run	canonical	pass	
 core-08/record-exact-fields.cp	run	cpp	pass	
@@ -8892,7 +8914,11 @@ core-08/row-without.cp	run	canonical	pass
 core-08/row-without.cp	run	cpp	pass	
 core-08/row-without.cp	run	engine	pass	
 core-08/row-without.cp	run	interp	pass	
-core-08/same-module-concrete-receiver-beats-generic-one.cp	check	next	unbuilt	decls: slice: methods of one name in one module (`kind`)
+core-08/same-module-concrete-receiver-beats-generic-one.cp	check	next	pass
+core-08/same-module-concrete-receiver-beats-generic-one.cp	run	canonical	pass
+core-08/same-module-concrete-receiver-beats-generic-one.cp	run	cpp	pass
+core-08/same-module-concrete-receiver-beats-generic-one.cp	run	engine	pass
+core-08/same-module-concrete-receiver-beats-generic-one.cp	run	interp	pass
 core-08/same-module-receivers-of-other-arity-overload.cp	check	next	pass	
 core-08/same-module-receivers-of-other-arity-overload.cp	run	canonical	pass	
 core-08/same-module-receivers-of-other-arity-overload.cp	run	cpp	pass	

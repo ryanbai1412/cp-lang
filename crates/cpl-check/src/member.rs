@@ -447,7 +447,7 @@ impl<'a> Infer<'a> {
                 f.getter && f.self_mode == SelfMode::None
             });
             if let (Some(m), Some(args)) = (own, call.or(get.then_some(&[][..]))) {
-                let m = match self.overload_for(m, args, false, span, name.id) {
+                let m = match self.overload_for(m, args, None, false, span, name.id) {
                     Ok(m) => m,
                     Err(said) => return Some(Self::error_said(span, said)),
                 };
@@ -999,7 +999,7 @@ impl<'a> Infer<'a> {
                     .map(|(k, t)| self.written_argument(Some(d), k, t, &mut pre))
                     .collect();
                 let given = self.shapes.with_defaults_of(d, &given);
-                let m = match self.overload_for(m, args, false, span, name.id) {
+                let m = match self.overload_for(m, args, None, false, span, name.id) {
                     Ok(m) => m,
                     Err(said) => return Self::error_said(span, said),
                 };
@@ -1219,7 +1219,8 @@ impl<'a> Infer<'a> {
         };
         if let Some(decls::Named::Fn(first)) = ext {
             let fid = match call {
-                Some(args) => match self.overload_for(first, args, false, span, name.id) {
+                Some(args) => match self.overload_for(first, args, Some(&rt), false, span, name.id)
+                {
                     Ok(f) => f,
                     Err(said) => return Self::error_said(span, said),
                 },

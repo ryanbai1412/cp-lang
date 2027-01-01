@@ -1,6 +1,6 @@
 //! Choosing among the fns of one name: by the labels a call gives and its count of
 //! positional arguments (R06.1.6).
-use super::{FnDecl, FnId, SelfMode};
+use super::{FnDecl, FnId, SelfMode, Ty};
 use cpl_base::log::{Level, Log, Topic};
 
 /// How many positional arguments a call of `f` may give: its positional parameters with no
@@ -75,6 +75,27 @@ pub fn overload(
     (positional, by_name): (usize, bool),
     log: Log,
 ) -> Option<FnId> {
+    choose_overload(
+        items,
+        facts,
+        first,
+        given,
+        (positional, by_name),
+        log,
+        |forms| forms.first().copied(),
+    )
+}
+
+/// Only ask for receiver types when labels and arity leave competing forms.
+pub fn choose_overload(
+    items: &dyn crate::views::Items,
+    facts: &dyn crate::views::FnFacts,
+    first: FnId,
+    given: &[&str],
+    (positional, by_name): (usize, bool),
+    log: Log,
+    choose: impl FnOnce(&[FnId]) -> Option<FnId>,
+) -> Option<FnId> {
     let rest = facts.overloads(first);
     // One form is checked against the call's arguments where it is typed, not passed over.
     let counted = !rest.is_empty();
@@ -85,10 +106,19 @@ pub fn overload(
         counted,
     };
     let forms = || std::iter::once(first).chain(rest.iter().copied());
+    let mut fitting = forms().filter(|&f| misfit(items, f, &call).is_none());
+    let chosen = match (fitting.next(), fitting.next()) {
+        (Some(a), Some(b)) => {
+            let mut candidates = vec![a, b];
+            candidates.extend(fitting);
+            choose(&candidates)
+        }
+        (one, _) => one,
+    };
     if log.wants(Topic::Decls, Level::Trace) {
-        trace(log, items, &forms().collect::<Vec<_>>(), &call);
+        trace(log, items, &forms().collect::<Vec<_>>(), &call, chosen);
     }
-    forms().find(|&f| misfit(items, f, &call).is_none())
+    chosen
 }
 
 /// A call as overload choice sees it: the labels it gives and its count of positional
@@ -125,14 +155,19 @@ fn misfit(items: &dyn crate::views::Items, f: FnId, call: &Call) -> Option<&'sta
 /// Overload choice as `log` events (signals.md 4.2): `decls=trace@NAME` shows each call of the
 /// fns named NAME (`decls.overload`), and in its scope each form with why it was or was not
 /// chosen: `chosen`, `later` (an earlier form took it), or its misfit.
-fn trace(log: Log, items: &dyn crate::views::Items, forms: &[FnId], call: &Call) {
+fn trace(
+    log: Log,
+    items: &dyn crate::views::Items,
+    forms: &[FnId],
+    call: &Call,
+    chosen: Option<FnId>,
+) {
     let log = log.at(&items.f(forms[0]).name);
     if !log.on(Topic::Decls, Level::Trace) {
         return;
     }
     let (given, positional) = (call.given, call.positional);
     let why: Vec<Option<&str>> = forms.iter().map(|&f| misfit(items, f, call)).collect();
-    let chosen = why.iter().position(Option::is_none);
     cpl_base::ev!(
         log,
         Decls,
@@ -144,8 +179,8 @@ fn trace(log: Log, items: &dyn crate::views::Items, forms: &[FnId], call: &Call)
         found = chosen.is_some()
     );
     let _scope = log.open();
-    for (k, (&f, why)) in forms.iter().zip(why).enumerate() {
-        let why = why.unwrap_or(if Some(k) == chosen { "chosen" } else { "later" });
+    for (&f, why) in forms.iter().zip(why) {
+        let why = why.unwrap_or(if Some(f) == chosen { "chosen" } else { "later" });
         let fd = items.f(f);
         let params: Vec<&str> = fd.params.iter().map(|p| p.label.as_str()).collect();
         cpl_base::ev!(
@@ -183,6 +218,27 @@ fn place_pair(a: &FnDecl, b: &FnDecl) -> bool {
         && positional_range(read) == positional_range(write)
 }
 
+/// R08.1.4 compares the declared receiver patterns in both directions.
+/// A repeated parameter must bind to the same type throughout the pattern.
+fn accepts_receiver(pattern: &FnDecl, other: &FnDecl) -> bool {
+    let (Some(head), Some(ty)) = (&pattern.self_ty, &other.self_ty) else {
+        return false;
+    };
+    super::impls::fit(None, head, ty, &mut vec![None; pattern.generics.len()])
+}
+
+pub fn more_specific_receiver(a: &FnDecl, b: &FnDecl) -> bool {
+    accepts_receiver(b, a) && !accepts_receiver(a, b)
+}
+
+fn distinguished_by_receiver(a: &FnDecl, b: &FnDecl) -> bool {
+    if a.getter || b.getter || a.self_mode == SelfMode::None || b.self_mode == SelfMode::None {
+        return false;
+    }
+    matches!((&a.self_ty, &b.self_ty), (Some(Ty::Struct(x, ..)), Some(Ty::Struct(y, ..))) if x != y)
+        || accepts_receiver(a, b) != accepts_receiver(b, a)
+}
+
 /// How fn `fid` meets `first`, a fn of its name declared before it in one scope, whose other
 /// overloads are `rest` and which is `paired` already: the first stands for the name (R06.1.6).
 pub(super) enum Join {
@@ -196,8 +252,27 @@ pub(super) enum Join {
     ByType,
 }
 
+/// Functions have no equality. A required callback slot and an equality-bound
+/// value slot cannot take the same argument (R08.1.4).
+fn disjoint_arguments(items: &super::Decls, a: &FnDecl, b: &FnDecl) -> bool {
+    let ([x], [y]) = (a.params.as_slice(), b.params.as_slice()) else {
+        return false;
+    };
+    if x.default.is_some() || y.default.is_some() || x.variadic || y.variadic {
+        return false;
+    }
+    let excludes_function = |f: &FnDecl, ty: &Ty| {
+        let Ty::Param(i) = ty else { return false };
+        f.bounds
+            .iter()
+            .any(|(k, r)| k == i && items.operator_traits("==").any(|tr| tr == r.tr))
+    };
+    (matches!(x.ty, Ty::Fn(..)) && excludes_function(b, &y.ty))
+        || (matches!(y.ty, Ty::Fn(..)) && excludes_function(a, &x.ty))
+}
+
 pub(super) fn join_as(
-    items: &dyn crate::views::Items,
+    items: &super::Decls,
     (first, rest, paired): (FnId, &[FnId], bool),
     fid: FnId,
 ) -> Join {
@@ -206,11 +281,15 @@ pub(super) fn join_as(
     let clash = (std::iter::once(&first).chain(rest)).any(|o| {
         required_labels(items, *o) == required_labels(items, fid)
             && positional_overlap(items.f(*o), g)
+            && !distinguished_by_receiver(items.f(*o), g)
+            && !(f.self_ty.is_some()
+                && g.self_ty.is_some()
+                && disjoint_arguments(items, items.f(*o), g))
     });
-    if free && !clash {
-        Join::Overload
-    } else if place_pair(f, g) && !paired {
+    if place_pair(f, g) && !paired {
         Join::PlacePair
+    } else if free && !clash {
+        Join::Overload
     } else if f.self_ty.is_some() && g.self_ty.is_some() {
         Join::MethodsOfOneName
     } else {

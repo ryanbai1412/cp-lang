@@ -351,7 +351,7 @@ cases = "core-02/fill-reads-on-as-the-place.cp"
 [[form]]
 id = "syntax:LambdaExpr"
 spec = "R01.8.1"
-check = "crates/cpl-check/src/call.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/fold.rs crates/cpl-check/src/stmt.rs"
+check = "crates/cpl-check/src/call.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/fold.rs crates/cpl-check/src/lookup.rs crates/cpl-check/src/stmt.rs"
 cases = "std-dp/knuth-three-cuts.cp"
 
 [[form]]

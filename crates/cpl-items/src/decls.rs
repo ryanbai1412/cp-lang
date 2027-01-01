@@ -87,7 +87,8 @@ pub use impls::{
 pub use layer::{Keyed, Layer};
 pub use members::{method_for, self_fits, shaped_member, with_defaults};
 pub use overload::{
-    overload, positional_overlap, positional_range, required_labels, takes_call, takes_positional,
+    choose_overload, more_specific_receiver, overload, positional_overlap, positional_range,
+    required_labels, takes_call, takes_positional,
 };
 use tyconv::*;
 pub use tyconv::{

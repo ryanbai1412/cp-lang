@@ -4,6 +4,8 @@
 use super::call::CallArg;
 use super::resolved::Called;
 use super::*;
+use cpl_base::ids::NodeId;
+use cpl_ty::ty::Cause;
 
 impl<'a> Infer<'a> {
     /// The impls of `r` that fit `t`, of the most specific rank: one written for the type
@@ -130,14 +132,95 @@ impl<'a> Infer<'a> {
         // A free fn with no `self` in view does not hide the method a module declares.
         // Nor does one whose generic `self` bound `rt` has no impl of: the prelude's
         // `step` over a sequence does not hide the grid's `step` on a cell.
-        (self.named(self.b.module, name.text))
-            .filter(|n| !matches!(n, decls::Named::Fn(f) if self.self_refuses(*f, rt)))
-            .or_else(|| {
-                (name.sym)
-                    .and_then(|n| self.method_for(n, rt))
-                    .map(decls::Named::Fn)
-            })
-            .or_else(|| self.coerced_receiver(rt, name).map(decls::Named::Fn))
+        let local = self.named(self.b.module, name.text);
+        let library = || name.sym.and_then(|n| self.method_for(n, rt));
+        let fallback = match local {
+            Some(decls::Named::Fn(first)) => {
+                let mut forms =
+                    std::iter::once(first).chain(self.facts.overloads(first).iter().copied());
+                if forms.any(|f| !self.self_refuses(f, rt) && self.self_fits(f, rt)) {
+                    return local;
+                }
+                // A local specialization leaves the library's other receivers in scope.
+                // Keep the local declaration for coercion and diagnostics if none fit.
+                (!self.self_refuses(first, rt)).then_some(first)
+            }
+            Some(_) => return local,
+            None => None,
+        };
+        library()
+            .or(fallback)
+            .or_else(|| self.coerced_receiver(rt, name))
+            .map(decls::Named::Fn)
+    }
+    /// The overload of `first`'s name the labels `args` give pick, or else E0310 (R06.1.6), with
+    /// every fn of the name as what the callee written at `at` names.
+    pub(super) fn overload_for(
+        &mut self,
+        first: FnId,
+        args: &[CallArg],
+        receiver: Option<&Ty>,
+        by_name: bool,
+        span: Span,
+        at: Option<NodeId>,
+    ) -> Result<FnId, Cause> {
+        let given: Vec<&str> = (args.iter()).filter_map(|a| a.label.as_deref()).collect();
+        let positional = args.iter().filter(|a| a.label.is_none()).count();
+        let call = (positional, by_name);
+        let found = decls::choose_overload(
+            self.items,
+            self.facts,
+            first,
+            &given,
+            call,
+            self.log,
+            |forms| {
+                if let Some(rt) = receiver {
+                    return self.best_receiver(forms, rt, args);
+                }
+                if by_name {
+                    let arg = args.first()?;
+                    return self.probe(|cx| {
+                        let value = cx.arg_expr(arg, None);
+                        let ty = cx.recv_ty(&value.ty);
+                        cx.best_receiver(forms, &ty, &args[1..])
+                    });
+                }
+                forms.first().copied()
+            },
+        );
+        let Some(found) = found else {
+            let msg = self.no_form_takes(first, args, &given, call, span);
+            let said = self.fail(span, msg);
+            self.resolve_candidates(at, first);
+            return Err(said);
+        };
+        Ok(found)
+    }
+    /// Pick the extension whose receiver is more specific than every other
+    /// fitting receiver, after labels and arity have narrowed the call.
+    fn best_receiver(&mut self, forms: &[FnId], rt: &Ty, args: &[CallArg]) -> Option<FnId> {
+        let mut candidates: Vec<_> = forms
+            .iter()
+            .copied()
+            .filter(|&f| self.self_fits(f, rt) && !self.self_refuses(f, rt))
+            .collect();
+        if let [arg] = args {
+            let callback = |f: FnId| matches!(self.items.f(f).params.as_slice(), [p] if matches!(p.ty, Ty::Fn(..)));
+            if candidates.iter().any(|&f| callback(f)) && candidates.iter().any(|&f| !callback(f)) {
+                let is_fn = matches!(arg.written(), Some(next::Expr::Lambda(_)))
+                    || self.probe(|cx| {
+                        let value = cx.arg_expr(arg, None);
+                        matches!(cx.shallow(&value.ty), Ty::Clo(_) | Ty::Fn(..))
+                    });
+                candidates.retain(|&f| callback(f) == is_fn);
+            }
+        }
+        candidates.iter().copied().find(|&a| {
+            candidates
+                .iter()
+                .all(|&b| a == b || decls::more_specific_receiver(self.items.f(a), self.items.f(b)))
+        })
     }
     /// Whether `f` cannot take `rt` as `self`: it has none, or its `self` is a generic bounded
     /// by a trait the known type `rt` has no impl of.

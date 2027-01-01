@@ -1214,12 +1214,12 @@ core-06/nested-function-parameter-pattern.cp	30	2	30
 core-06/nested-generator-walks-restart.cp	30	1	30
 core-06/operator-is-fn.cp	28	2	28
 core-06/optional-coerce-operator.cp	40	3	40
-core-06/overloaded-fn-value-takes-the-wanted-count.cp	36	2	36
-core-06/overloads-by-label-set-a-key-of-arity-one-stays-a-key.cp	35	2	35
-core-06/overloads-by-label-set-pick-the-fitting-fn.cp	47	3	47
-core-06/overloads-by-positional-count-take-both-spellings.cp	67	3	67
+core-06/overloaded-fn-value-takes-the-wanted-count.cp	32	2	32
+core-06/overloads-by-label-set-a-key-of-arity-one-stays-a-key.cp	31	2	31
+core-06/overloads-by-label-set-pick-the-fitting-fn.cp	43	3	43
+core-06/overloads-by-positional-count-take-both-spellings.cp	52	3	52
 core-06/pattern-params.cp	29	2	29
-core-06/program-fn-shadows-each-std-form-of-its-name.cp	30	1	30
+core-06/program-fn-shadows-each-std-form-of-its-name.cp	26	1	26
 core-06/rb1-q06-closure-mutates-capture.cp	30	1	30
 core-06/rb1-q41-generator-sum.cp	36	1	36
 core-06/recipe-pack-captures-once.cp	50	3	50
@@ -1563,6 +1563,7 @@ core-08/bound-trait-method-yields-the-impl-types.cp	45	2	45
 core-08/bounds-three-ways.cp	63	4	63
 core-08/call-gen-alias.cp	29	1	29
 core-08/chained-bounds-bind-struct-params.cp	56	3	56
+core-08/concrete-self-beats-bounded-generic.cp	40	4	40
 core-08/conditional-on-bound.cp	32	2	32
 core-08/const-param-arithmetic.cp	33	2	33
 core-08/const-param.cp	37	2	37
@@ -1575,6 +1576,7 @@ core-08/derived-structural.cp	74	3	74
 core-08/domain-kind-param.cp	45	2	45
 core-08/explicit-conversion.cp	31	1	31
 core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	76	3	76
+core-08/extension-concrete-receiver-beats-generic-one.cp	42	2	42
 core-08/f64-operators-are-trait-impls.cp	78	5	78
 core-08/false-law-no-ub.cp	37	2	37
 core-08/field-bound-met-by-the-callers-own.cp	35	1	35
@@ -1627,6 +1629,7 @@ core-08/indexed-bound-types-the-body.cp	55	3	55
 core-08/inherent-before-trait.cp	30	1	30
 core-08/inherent-methods.cp	33	2	33
 core-08/lambda-to-type-param-beside-a-seq-stays-a-fn.cp	45	3	45
+core-08/later-concrete-overload-beats-earlier-generic.cp	38	3	38
 core-08/law-calls-trait-method.cp	29	1	29
 core-08/law-declared.cp	30	1	30
 core-08/laws-are-a-derived-member.cp	131	7	131
@@ -1646,7 +1649,7 @@ core-08/one-generic-fn-at-four-types.cp	73	6	73
 core-08/operator-compound.cp	28	2	28
 core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	34	3	34
 core-08/operator-mixed-operand.cp	29	2	29
-core-08/overloaded-fn-value-defaults-to-int.cp	55	6	55
+core-08/overloaded-fn-value-defaults-to-int.cp	51	6	51
 core-08/partial-struct-args-infer-the-rest.cp	60	4	60
 core-08/pow-is-an-operator-trait.cp	36	3	36
 core-08/pow-on-i128-past-int.cp	33	2	33
@@ -1655,6 +1658,8 @@ core-08/pow-on-u64-takes-an-int-exponent.cp	32	2	32
 core-08/range-impl-head.cp	58	3	58
 core-08/range-impl-through-blanket-bound.cp	52	2	52
 core-08/range-impl-waits-for-inline-array.cp	56	3	56
+core-08/receiver-overload-free-call.cp	36	4	36
+core-08/receiver-overload-predicate-value.cp	40	4	40
 core-08/record-exact-fields.cp	30	1	30
 core-08/recursion-at-the-same-type-is-fine.cp	38	2	38
 core-08/return-type-dispatch.cp	31	1	31
@@ -1662,7 +1667,8 @@ core-08/row-bound.cp	47	3	47
 core-08/row-fn-keeps-extra-fields.cp	47	2	47
 core-08/row-per-record-type.cp	33	2	33
 core-08/row-without.cp	31	1	31
-core-08/same-module-receivers-of-other-arity-overload.cp	33	2	33
+core-08/same-module-concrete-receiver-beats-generic-one.cp	30	2	30
+core-08/same-module-receivers-of-other-arity-overload.cp	29	2	29
 core-08/self-default-getter-met-by-its-type.cp	35	2	35
 core-08/seq-supertraits-come-from-std.cp	51	3	51
 core-08/shaped-method-before-trait.cp	42	3	42

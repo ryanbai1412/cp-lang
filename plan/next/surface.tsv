@@ -745,6 +745,8 @@ crates/cpl-items/src/decls/members.rs	fn shaped_member
 crates/cpl-items/src/decls/members.rs	fn with_defaults
 crates/cpl-items/src/decls/method_index.rs	struct MethodIndex
 crates/cpl-items/src/decls/module_answer.rs	struct ModuleAnswer
+crates/cpl-items/src/decls/overload.rs	fn choose_overload
+crates/cpl-items/src/decls/overload.rs	fn more_specific_receiver
 crates/cpl-items/src/decls/overload.rs	fn overload
 crates/cpl-items/src/decls/overload.rs	fn positional_overlap
 crates/cpl-items/src/decls/overload.rs	fn positional_range

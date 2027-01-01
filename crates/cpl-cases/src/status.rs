@@ -86,7 +86,8 @@ impl Row {
     /// The row for a run's verdict: `detail` cut to one line short enough to read in a diff.
     pub fn new(verdict: &str, detail: &str) -> Row {
         let line = detail.lines().next().unwrap_or("").replace('\t', " ");
-        let note: String = line.chars().take(160).collect();
+        let mut note: String = line.chars().take(160).collect();
+        note.truncate(note.trim_end().len());
         Row {
             verdict: verdict.to_string(),
             note,
@@ -632,6 +633,13 @@ mod tests {
             "a new case has no row"
         );
         assert_eq!(first(&["b.cp2"]).as_deref(), Some("b.cp2"));
+    }
+
+    #[test]
+    fn truncated_notes_do_not_end_in_whitespace() {
+        let prefix = "x".repeat(159);
+        let detail = format!("{prefix} more");
+        assert_eq!(Row::new("pass", &detail).note, prefix);
     }
 
     #[test]
