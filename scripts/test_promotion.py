@@ -47,6 +47,15 @@ class Coverage(unittest.TestCase):
         self.assertIn("std-models/rand-uniform-gen.cp", rand)
         self.assertNotIn(rand[0], fast_models({"std/rand.cp", "spec/conformance/" + rand[0]}))
 
+    def test_suggestions_follow_the_hook_but_search_can_find_more_models(self):
+        registry = tomllib.loads(Path("tests/suites.toml").read_text())
+        changed = {"std/rand.cp", "spec/conformance/std-models/rand-uniform-gen.cp"}
+        tests = list(suggestion_inputs(registry, changed, ""))
+        rows = suggest(tests, changed, set(), set())
+        self.assertEqual(rows[0][1], "std-models/rand-uniform-gen.cp")
+        self.assertEqual([r[1] for r in rows[1:]], fast_models(changed))
+        self.assertGreater(len(suggest(tests, changed, set(), set(), "std-models")), len(rows))
+
     def test_every_group_is_scheduled_with_all_its_parts(self):
         registry = tomllib.loads(Path("tests/suites.toml").read_text())
         groups = selectors(registry)

@@ -15,9 +15,11 @@ and prebuild the isolated test binaries. During an edit, use
 them. Search by name or path with `cargo xtask tests --list completion`.
 Search and edits to Rust tests may build test binaries. If compilation
 fails, suggestions still include cases, suites and affected packages.
-For standard library edits, look for model tests that import the edited
-module. When no case file changed, the conformance suggestion runs the
-focused sample. Both use `cargo xtask cases --check` to compare against
+For standard library edits, suggestions include the same six or fewer
+models the hook selects by module name and imports. Use
+`cargo xtask tests --suggest std-models` to see all matching models.
+When no case file changed, the conformance suggestion runs the focused
+sample. Both use `cargo xtask cases --check` to compare against
 the recorded verdicts and instance counts without rewriting them.
 A missing time means there is no local JUnit or case timing for that test.
 

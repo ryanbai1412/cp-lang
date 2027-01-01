@@ -263,53 +263,65 @@ def changed_modules(changed):
     return {Path(p).stem for p in changed if re.fullmatch(r"std/\w+\.cp", p)}
 
 
-def model_imports(test, modules):
+MODEL_LIMIT = 6
+
+
+def model_match(test, modules):
     if not modules or not test.name.startswith("std-models/"):
-        return set()
-    return modules.intersection(re.findall(r"^use std\.(\w+)", Path(test.path).read_text(), re.M))
+        return None
+    imports = modules.intersection(re.findall(r"^use std\.(\w+)", Path(test.path).read_text(), re.M))
+    # Prefer a module's own models, including prelude names that need no import.
+    stem = Path(test.name).stem
+    direct = {name for name in modules if stem == name or stem.startswith(name + "-")}
+    if not direct and not imports:
+        return None
+    priority = (not direct, not (direct & imports), test.ms or 0, test.name)
+    reason = "model imports " if imports else "model named for "
+    return priority, reason + ", ".join("std." + m for m in sorted(imports or direct))
 
 
 def fast_models(changed):
-    # Common helpers such as std.rand reach nearly every model. Prefer a
-    # module's own models (including prelude names that need no import).
     modules = changed_modules(changed)
     ranked = []
     for test in cases():
-        if not test.name.startswith("std-models/") or test.path in changed:
-            continue
-        imports = model_imports(test, modules)
-        stem = Path(test.name).stem
-        direct = {name for name in modules if stem == name or stem.startswith(name + "-")}
-        if direct or imports:
-            ranked.append((not direct, not (direct & imports), test.ms or 0, test.name))
-    return [row[-1] for row in sorted(ranked)[:6]]
+        if test.path not in changed and (match := model_match(test, modules)):
+            priority, _ = match
+            ranked.append(priority)
+    return [name for *_, name in sorted(ranked)[:MODEL_LIMIT]]
 
 
 def suggest(tests, changed, affected, reached, query=""):
-    ranked = []
+    edited = []
+    models = []
+    broader = []
     packages = {p for p in affected if query.lower() in p.lower()}
     modules = changed_modules(changed)
     edited_case = any(p.endswith(".cp") and p.startswith(("spec/conformance/", "crates/cpl-driver/tests/programs/"))
                       and Path(p).is_file() for p in changed)
     for test in tests:
         if test.path in changed:
-            ranked.append((0, test.name, "edited " + test.path, test.command, test.ms))
-        elif matched := model_imports(test, modules):
-            reason = "model imports " + ", ".join("std." + m for m in sorted(matched))
-            ranked.append((1, test.name, reason, test.command + " --check", test.ms))
+            edited.append((0, test.name, "edited " + test.path, test.command, test.ms))
+        elif match := model_match(test, modules):
+            priority, reason = match
+            models.append((priority, (1, test.name, reason, test.command + " --check", test.ms)))
         elif test.suite and test.name in reached:
             if test.name == "cases.conformance" and not edited_case:
                 # --changed selects case files only. Compiler and library edits
                 # still need a runnable sample from the conformance suite.
-                ranked.append((2, test.name, "focused sample", "cargo xtask cases --focused --check", None))
+                broader.append((2, test.name, "focused sample", "cargo xtask cases --focused --check", None))
             else:
-                ranked.append((2, test.name, "suite inputs changed", test.command, test.ms))
+                broader.append((2, test.name, "suite inputs changed", test.command, test.ms))
         elif test.package in affected:
             packages.add(test.package)
     # The fast profile excludes the case harness. Use its reached suites above.
     for package in packages - {"cpl-cases-bin"}:
-        ranked.append((3, package, "affected package", "cargo xtask test " + package, None))
-    return sorted(ranked)
+        broader.append((3, package, "affected package", "cargo xtask test " + package, None))
+    # A shared helper like std.rand reaches hundreds of models. Keep the
+    # default list aligned with the hook, but allow searches across all hits.
+    models.sort()
+    if not query:
+        models = models[:MODEL_LIMIT]
+    return sorted(edited) + [row for _, row in models] + sorted(broader)
 
 
 def audit(groups, parts, archives=None):
