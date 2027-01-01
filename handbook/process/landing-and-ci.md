@@ -43,7 +43,7 @@ A missing time means there is no local JUnit or case timing for that test.
    Operator conversion, fold diagnostics, algebra and segment tree edits
    check custom accumulators and distinguish a plain closure (E0706)
    from an operator missing an identity for the element type (E0606).
-   Lexer, parser, IDE, API and editor fixture edits run the golden cursor
+   Function declaration, lexer, parser, IDE, API and editor fixture edits run the golden cursor
    cases. Lexer edits also check which incomplete programs the formatter
    can safely format. IDE, API, LSP and transcript edits replay the native
    protocol transcripts. Standard library source edits also replay them

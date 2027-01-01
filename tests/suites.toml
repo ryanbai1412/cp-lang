@@ -127,7 +127,7 @@ budget_s = 15
 reqs = []
 cmd = "cargo test -p cpl-cases-bin --test editor_cursor"
 files = ["crates/cpl-cases-bin/tests/editor_cursor.rs", "tests/editor/**"]
-reach = ["crates/cpl-ide/src/**", "crates/cpl-api/src/**", "crates/cpl-syntax/src/parser**", "crates/cpl-syntax/src/lexer**"]
+reach = ["crates/cpl-items/src/decls/build.rs", "crates/cpl-ide/src/**", "crates/cpl-api/src/**", "crates/cpl-syntax/src/parser**", "crates/cpl-syntax/src/lexer**"]
 
 [[suite]]
 id = "cases.editor"

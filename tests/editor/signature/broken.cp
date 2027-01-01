@@ -1,6 +1,6 @@
 struct P(x: Int)
 fn pick<T>(xs: List<T>, at: Int) -> T = xs[at]
-fn h(xs: List<Int>, q: Q) -> Int:
+fn h(xs: List<Int>, q: Unknown) -> Int:
     let a = P(‸1)
     let b = pick(xs, ‸2)
     let c = q.go(1, ‸3)
@@ -14,4 +14,4 @@ fn h(xs: List<Int>, q: Q) -> Int:
 // expect 4: fn pick<T>(xs: List<T>, at: Int) -> T @ at: Int
 // expect 5: nothing
 // expect 6: fn pick<T>(xs: List<T>, at: Int) -> T @ xs: List<T>
-// expect-diags: E0603@57..63, E0204@87..88, E0303@110..113, E0303@126..136, E0101@175..176, E0101@221..222
+// expect-diags: E0603@57..63, E0204@87..94, E0303@116..119, E0303@132..142, E0101@181..182, E0101@227..228
