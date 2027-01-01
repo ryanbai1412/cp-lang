@@ -2749,6 +2749,7 @@ std-bitset/counts.cp	109	9	109
 std-bitset/dyn-basic.cp	90	8	90
 std-bitset/dyn-nav.cp	79	6	79
 std-bitset/dyn-ops.cp	89	3	89
+std-bitset/matrix-membership.cp	62	2	62
 std-bitset/or-with-empty-is-self.cp	59	3	59
 std-bitset/prev-counts-the-position-itself.cp	52	2	52
 std-bitset/ranges.cp	96	6	96

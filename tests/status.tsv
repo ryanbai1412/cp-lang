@@ -14762,6 +14762,11 @@ std-bitset/dyn-ops.cp	run	cpp	pass
 std-bitset/dyn-ops.cp	run	engine	pass	
 std-bitset/dyn-ops.cp	run	interp	pass	
 std-bitset/folds-take-its-positions.cp	check	next	wrong-reject	check: program:8:10: E0310: no `fn max` takes `by:`
+std-bitset/matrix-membership.cp	check	next	pass	
+std-bitset/matrix-membership.cp	run	canonical	pass	
+std-bitset/matrix-membership.cp	run	cpp	pass	
+std-bitset/matrix-membership.cp	run	engine	pass	
+std-bitset/matrix-membership.cp	run	interp	pass	
 std-bitset/or-with-empty-is-self.cp	check	next	pass	
 std-bitset/or-with-empty-is-self.cp	run	canonical	pass	
 std-bitset/or-with-empty-is-self.cp	run	cpp	pass	

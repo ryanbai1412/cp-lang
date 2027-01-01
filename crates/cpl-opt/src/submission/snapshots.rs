@@ -5,7 +5,7 @@ use super::*;
 
 /// A lending call with one possible source. The owner may change on
 /// the next loop turn, but must have no outstanding address or loan.
-fn source(e: &Expr<CTy>, available: &[bool]) -> Option<usize> {
+fn source(e: &Expr<CTy>, available: &[bool], plain: &dyn Fn(&CTy) -> bool) -> Option<usize> {
     let (CTy::Lent(_), EK::Call(Target::Inst(_), args, _)) = (&e.ty, &e.kind) else {
         return None;
     };
@@ -18,7 +18,8 @@ fn source(e: &Expr<CTy>, available: &[bool]) -> Option<usize> {
                 };
                 owner = Some(*l);
             }
-            Arg::Value(v) if scalar(&v.ty) => {}
+            // A plain key (including a tuple of indices) cannot supply the loan.
+            Arg::Value(v) if plain(&v.ty) => {}
             Arg::View(_) | Arg::Value(_) | Arg::Lend(_) => return None,
         }
     }
@@ -111,7 +112,7 @@ pub(super) fn borrow(f: &mut Func<CTy>, readers: &[bool], plain: &dyn Fn(&CTy) -
             let Stmt::Let(pointer, call) = stmt else {
                 continue;
             };
-            let Some(owner) = source(call, &available) else {
+            let Some(owner) = source(call, &available, plain) else {
                 continue;
             };
             if uses[*pointer] == 2 {

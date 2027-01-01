@@ -81,6 +81,16 @@ fn bit_counts_only_allocate_the_three_bitsets() {
 }
 
 #[test]
+fn matrix_membership_only_copies_the_initial_bitset() {
+    let bin = build("spec/conformance/std-bitset/matrix-membership.cp");
+    for n in [63usize, 64, 65, 256, 512, 1024] {
+        let (_, copied) = work(&bin, &format!("{n}\n"), &n.to_string());
+        // Filling the one-cell matrix may copy its initializer once.
+        assert!(copied <= n.div_ceil(64) * 8, "n={n}: copied {copied}");
+    }
+}
+
+#[test]
 fn computed_keys_never_copy_the_row() {
     let bin = build("bench/zero-cost/computed_index/abstract.cp");
     for n in [256, 512, 1024] {
