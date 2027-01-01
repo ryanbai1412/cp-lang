@@ -285,6 +285,7 @@ pub const HABITS: &[Habit] = &[
     call("heap", &["heapq"], "Python", "a heap is std's `Heap`, not a list: `var h: Heap<Int> = Heap()` (`use std.heap.{{Heap}}`), then `h.push(x)` and `h.pop()!`", "a list becomes a `Heap` where it is declared, another line than the call"),
     value("true", &["True", "TRUE"], "Python/C", "CP Lang spells it `true`", "true"),
     value("false", &["False", "FALSE"], "Python/C", "CP Lang spells it `false`", "false"),
+    value("pass", &["pass"], "Python", "use `()` for an empty branch, as in `if done: ()`", "()"),
     value("null", &["null", "nil", "none", "NULL", "nullptr"], "C/C++/Java/Go/Python", "CP Lang spells it `None`", "None"),
     value("int_max", &["INT_MAX", "LLONG_MAX", "LONG_MAX"], "C/C++", "CP Lang spells it `inf`", "inf"),
     value("int_min", &["INT_MIN", "LLONG_MIN", "LONG_MIN"], "C/C++", "CP Lang spells it `-inf`", "-inf"),
