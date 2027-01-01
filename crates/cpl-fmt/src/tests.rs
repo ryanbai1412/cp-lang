@@ -528,6 +528,7 @@ fn refuses_a_file_the_lexer_cannot_read() {
         "{err:?}"
     );
     assert!(matches!(format("if x:\n\ty\n"), Err(FormatError::Lex(_))));
+    assert!(matches!(format("x = = )\n"), Err(FormatError::Lex(_))));
     assert!(!is_formatted("let x = f(1, 2\n"));
 }
 
@@ -537,7 +538,7 @@ fn formats_code_the_parser_rejects() {
         fmt("let (l, r) = read()   where l<=r\n"),
         "let (l, r) = read() where l <= r\n"
     );
-    assert_eq!(fmt("x = = )\n"), "x = =)\n");
+    assert_eq!(fmt("f(x = = )\n"), "f(x = =)\n");
 }
 
 #[test]
