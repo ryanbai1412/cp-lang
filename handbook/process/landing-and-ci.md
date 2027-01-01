@@ -40,6 +40,8 @@ A missing time means there is no local JUnit or case timing for that test.
    Ownership and checker edits also verify that guarded borrow, escape
    and sequence errors still reject. Declaration and trait obligation
    edits check associated types across bounds and supertrait implementations.
+   Domain and formatting edits check that generic implementations have
+   the bounds needed to print their fields.
    Operator conversion, fold diagnostics, algebra and segment tree edits
    check custom accumulators and distinguish a plain closure (E0706)
    from an operator missing an identity for the element type (E0606).

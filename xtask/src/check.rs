@@ -764,6 +764,8 @@ mod tests {
             "crates/cpl-check/src/from_op.rs",
             "std/algebra.cp",
             "std/segtree.cp",
+            "std/domains.cp",
+            "std/show.cp",
         ] {
             assert!(checks(path).iter().any(|id| id == "cases.trait-bounds"));
         }
