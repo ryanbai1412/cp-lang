@@ -57,7 +57,7 @@ impl Lw<'_> {
                 if let EK::Pass(_, true, _) = d.kind {
                     let t = self.temp(d.ty.clone());
                     out.push(Stmt::Let(t, d.clone()));
-                } else if !constant(d) {
+                } else {
                     let t = self.temp(d.ty.clone());
                     let ty = d.ty.clone();
                     let old = std::mem::replace(
@@ -76,8 +76,9 @@ impl Lw<'_> {
         }
         out.extend(tail);
         // A binding nothing can write reads the same after any call, so it is not saved.
-        s.fixed.push(matches!(e.kind, TK::Var(VarRef::Local(l))
-            if !self.body.var_locals.get(l).copied().unwrap_or(true)));
+        let immutable = matches!(e.kind, TK::Var(VarRef::Local(l))
+            if !self.body.var_locals.get(l).copied().unwrap_or(true));
+        s.fixed.push(immutable || constant(&v));
         s.done.push(Some(v));
         Slot {
             seq: s.id,
@@ -313,6 +314,13 @@ pub(super) fn writes_nothing<T: IrStage>(s: &Stmt<T>) -> bool {
     }
 }
 
-pub(super) fn constant<T: IrStage>(e: &Expr<T>) -> bool {
-    matches!(e.kind, EK::Int(_) | EK::F64(_) | EK::Bool(_) | EK::Unit)
+/// A literal aggregate, including an absent value's unset payload, reads no place.
+fn constant<T: IrStage>(e: &Expr<T>) -> bool {
+    if let EK::MakeStruct(fields) = &e.kind {
+        return fields.iter().all(constant);
+    }
+    matches!(
+        e.kind,
+        EK::Int(_) | EK::F64(_) | EK::Bool(_) | EK::Unit | EK::Intr(Intr::Unset, _, _)
+    )
 }
