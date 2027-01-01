@@ -101,7 +101,11 @@ export function ReportDialog({ snapshot, close, restore }: { snapshot: string; c
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-fd-overlay" />
         <Dialog.Content onOpenAutoFocus={e => { e.preventDefault(); description.current?.focus(); }}
-          onCloseAutoFocus={e => { e.preventDefault(); restore(); }}
+          onCloseAutoFocus={e => {
+            e.preventDefault();
+            // Radix defers this callback; the user may already be typing elsewhere.
+            if (document.activeElement === document.body) restore();
+          }}
           className="fixed top-1/2 left-1/2 z-50 flex max-h-[90dvh] w-[min(38rem,94vw)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-auto rounded-xl border bg-background p-4 text-foreground shadow-xl">
           <div className="flex items-center justify-between">
             <Dialog.Title className="text-lg font-semibold">Report editor issue</Dialog.Title>

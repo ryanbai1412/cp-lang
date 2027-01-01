@@ -656,9 +656,21 @@ await editor.locator(".cm-lintRange-error").first().hover();
 await page.locator(".cm-diag-card").first().waitFor({ timeout: 5000 });
 const diagnostic = await capture();
 if (!diagnostic.includes("Diagnostic at") || !diagnostic.includes("prnt")) fail(`missing diagnostic: ${diagnostic}`);
+const input = page.getByLabel("Input", { exact: true });
+// Move focus as soon as the modal leaves, before deferred focus restoration.
+await input.evaluate(field => {
+  const dialog = document.querySelector('[role="dialog"]');
+  const observer = new MutationObserver(() => {
+    if (dialog.isConnected) return;
+    observer.disconnect();
+    field.focus();
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+});
 await page.keyboard.press("Escape");
 await report.waitFor({ state: "hidden" });
-await page.getByLabel("Input", { exact: true }).fill("sample123");
+if (!await input.evaluate(field => field === document.activeElement)) fail("closing Report stole focus back from Input");
+await input.fill("sample123");
 await page.keyboard.press("Alt+Shift+KeyR");
 if (await report.isVisible()) fail("editor shortcut stole a key from the input field");
 const reportButton = page.getByRole("button", { name: "Report editor issue" });
