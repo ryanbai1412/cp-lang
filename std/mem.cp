@@ -20,11 +20,6 @@ impl<S: IndexedMut<K, T>, K: Domain, T> SwapCells for Slice<S>:
 impl<G: IndexedMut<(R, C), T>, R: Domain, C: Domain, T> SwapCells for Row<R, C, T, G>:
     fn exchange(mut self, mut other: Row<R, C, T, G>) = exchange_cells(mut self, mut other)
 
-// Keep the parallel assignment as a whole function so ownership can
-// transfer the two buffers directly (R05.5.3).
-fn exchange_values<T>(mut a: T, mut b: T):
-    (a, b) = (b, a)
-
 /// `swap(mut a, mut b)`: each place takes the other's value (R05.8.2).
 ///
 /// cost: constant time for lists, linear in the number of cells for rows and slices
@@ -34,4 +29,4 @@ pub fn swap<T>(mut a: T, mut b: T):
     if T: SwapCells:
         a.exchange(mut b)
     else:
-        exchange_values(mut a, mut b)
+        (a, b) = (b, a)

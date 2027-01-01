@@ -149,7 +149,22 @@ pub fn lower_one(
 /// Match the whole body before drop placement: no projection, intervening
 /// call or early exit can observe a vacant slot or keep a saved value.
 fn move_exchange(f: &mut Func<CTy>, t: &dyn Types) {
-    let [Stmt::Let(x, save_b), Stmt::Let(y, save_a), put_a, put_b] = f.body.as_mut_slice() else {
+    // Specialization leaves the selected branch under a literal condition.
+    // It still accounts for the entire executed body.
+    let body = match f.body.as_mut_slice() {
+        [Stmt::If(test, yes, no)] => {
+            let EK::Bool(take_yes) = test.kind else {
+                return;
+            };
+            if take_yes {
+                yes.as_mut_slice()
+            } else {
+                no.as_mut_slice()
+            }
+        }
+        body => body,
+    };
+    let [Stmt::Let(x, save_b), Stmt::Let(y, save_a), put_a, put_b] = body else {
         return;
     };
     let (Stmt::Assign(Place::Local(a), from_x), Stmt::Assign(Place::Local(b), from_y)) =
@@ -175,7 +190,7 @@ fn move_exchange(f: &mut Func<CTy>, t: &dyn Types) {
     save_b.kind = EK::Move(Place::Local(*b));
     // Take a first and restore its value last. Even a broken disjointness
     // promise passing the same slot twice then leaves it intact (R05.1.1).
-    f.body.swap(0, 1);
+    body.swap(0, 1);
 }
 
 /// The last read of an owned local's heap value moves it (R05.5.3): `EK::Move`. A local whose
