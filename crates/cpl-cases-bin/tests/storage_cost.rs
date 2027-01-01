@@ -67,6 +67,20 @@ fn work(bin: &Path, input: &str, expected: &str) -> (usize, usize) {
 }
 
 #[test]
+fn bit_counts_only_allocate_the_three_bitsets() {
+    let bin = build("spec/conformance/std-bitset/count-storage.cp");
+    for n in [0usize, 1, 63, 64, 65, 256, 512, 1024] {
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &(2 * n * n).to_string());
+        assert_eq!(copied, 0, "n={n}");
+        let words = n.div_ceil(64);
+        assert!(
+            allocated <= 3 * words * 8 + 64,
+            "n={n}: allocated {allocated}"
+        );
+    }
+}
+
+#[test]
 fn computed_keys_never_copy_the_row() {
     let bin = build("bench/zero-cost/computed_index/abstract.cp");
     for n in [256, 512, 1024] {

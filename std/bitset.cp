@@ -200,7 +200,7 @@ pub struct Bitset<D>:
     /// cost: \(O(1)\) after single-bit updates, \(O(K / 64)\) after a word-parallel op
     /// traps: never
     /// example: `domain D = 0..10; Bitset<D>.of([D(1), D(3), D(8)]).len == 3`
-    @get pub fn len(self) -> Int = if n != -1: n else: self.count_words()
+    @get pub fn len(self) -> Int = if n != -1: n else: self.count_words(w.len)
 
     /// The same number as `len`, under the name C++ gives it.
     ///
@@ -415,9 +415,7 @@ pub struct Bitset<D>:
     pub fn count_below(self, i: D) -> Int:
         let idx = i.ord
         let (words, bits) = (idx / 64, idx % 64)
-        var ans = sum(popcount(w[k]) for k in 0..words)
-        ans += popcount(w[words] & low(bits))
-        ans
+        self.count_words(words) + popcount(w[words] & low(bits))
 
     /// All subset sums in `0..D.count` reachable from non-negative `weights`: the position with
     /// ordinal `s` is set exactly when some sub-multiset of `weights` sums to `s`.
@@ -541,7 +539,11 @@ pub struct Bitset<D>:
     fn forget_count(mut self):
         n = -1
 
-    fn count_words(self) -> Int = sum(popcount(x) for x in w)
+    // Count the complete words before end without storing per-word counts.
+    fn count_words(self, end: Int) -> Int:
+        var count = 0
+        for k in 0..end: count += popcount(w[k])
+        count
 
     // `w |= w << k` for k > 0, leaving bits past `D` and `n` for the caller to fix.
     fn or_shifted(mut self, k: Int):
@@ -776,7 +778,8 @@ pub struct DynBitset:
         let (lo, hi) = (Int(r.start), Int(r.end))
         if lo >= hi: return 0
         assert 0 <= lo and hi <= _cap
-        let c = sum(popcount(_w[k] & span(k, lo, hi)) for k in lo / 64..=(hi - 1) / 64)
+        var c = 0
+        for k in lo / 64..=(hi - 1) / 64: c += popcount(_w[k] & span(k, lo, hi))
         c
 
     /// The `k`-th set bit index (0-based, in increasing order), or `None` if `k >= len`.

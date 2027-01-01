@@ -14676,6 +14676,11 @@ std-bitset/bitxor-self-is-empty.cp	run	canonical	pass
 std-bitset/bitxor-self-is-empty.cp	run	cpp	pass	
 std-bitset/bitxor-self-is-empty.cp	run	engine	pass	
 std-bitset/bitxor-self-is-empty.cp	run	interp	pass	
+std-bitset/count-storage.cp	check	next	pass	
+std-bitset/count-storage.cp	run	canonical	pass	
+std-bitset/count-storage.cp	run	cpp	pass	
+std-bitset/count-storage.cp	run	engine	pass	
+std-bitset/count-storage.cp	run	interp	pass	
 std-bitset/counts.cp	check	next	pass	
 std-bitset/counts.cp	run	canonical	pass	
 std-bitset/counts.cp	run	cpp	pass	
