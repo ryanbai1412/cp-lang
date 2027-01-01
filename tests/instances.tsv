@@ -1563,6 +1563,7 @@ core-08/an-impl-for-a-range-trait-argument-is-found.cp	43	3	43
 core-08/an-impl-for-a-struct-assumes-its-bounds.cp	45	3	45
 core-08/an-impl-restating-its-structs-bound-keeps-one.cp	44	3	44
 core-08/an-omitted-default-takes-int-for-its-open-param.cp	52	3	52
+core-08/an-overload-set-for-an-unfixed-parameter-takes-int.cp	47	3	47
 core-08/assoc-bound-met-by-a-type-with-its-own-assoc-type.cp	32	1	32
 core-08/assoc-bound-met-through-a-supertrait-bound.cp	32	1	32
 core-08/assoc-default-bound-met-through-its-default.cp	32	1	32
@@ -1578,7 +1579,7 @@ core-08/bare-op-at-a-bound-takes-the-monoid-impl.cp	52	3	52
 core-08/bare-op-at-a-generic-bound-waits-for-its-arg.cp	58	3	58
 core-08/bare-op-binds-its-monoid-after-later-args.cp	52	3	52
 core-08/bare-op-takes-any-from-op-struct-impl.cp	43	2	43
-core-08/bare-operator-at-a-bound-its-item-has-an-impl-of-runs-that-impl.cp	57	4	57
+core-08/bare-operator-at-a-bound-its-item-has-an-impl-of-runs-that-impl.cp	56	4	56
 core-08/bare-operator-at-a-bound-only-a-from-op-struct-has-is-its-call.cp	43	3	43
 core-08/bare-operator-meets-a-fn-type-impl.cp	38	3	38
 core-08/blanket-impl.cp	33	2	33
@@ -1682,6 +1683,7 @@ core-08/numbers-char-and-bool-meet-the-constant-traits.cp	107	13	107
 core-08/one-generic-fn-at-four-types.cp	73	6	73
 core-08/op-through-fn-param.cp	77	5	77
 core-08/operator-compound.cp	28	2	28
+core-08/operator-default-waits-for-optional.cp	65	4	65
 core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	34	3	34
 core-08/operator-mixed-operand.cp	29	2	29
 core-08/overloaded-fn-value-defaults-to-int.cp	51	6	51
@@ -4485,7 +4487,7 @@ std-window/undoing-push-pop-dsu.cp	95	6	95
 std-window/window-expire-by-place.cp	83	2	83
 std-window/window-expire-unkeyed-traps.cp	32	2	32
 std-window/window-fold-picks-op-strategy.cp	112	3	112
-std-window/window-min-after-pop.cp	62	2	62
+std-window/window-min-after-pop.cp	58	2	58
 std-window/window-pop-checks-front.cp	60	2	60
 std-window/window-pop-empty-traps.cp	58	2	58
 std-window/window-pop-to-empty.cp	68	2	68

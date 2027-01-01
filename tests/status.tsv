@@ -8289,7 +8289,11 @@ core-08/an-omitted-default-takes-int-for-its-open-param.cp	run	canonical	pass
 core-08/an-omitted-default-takes-int-for-its-open-param.cp	run	cpp	pass	
 core-08/an-omitted-default-takes-int-for-its-open-param.cp	run	engine	pass	
 core-08/an-omitted-default-takes-int-for-its-open-param.cp	run	interp	pass	
-core-08/an-overload-set-for-an-unfixed-parameter-takes-int.cp	check	next	wrong-reject	check: program:5:28: E0701: `a function` has 2 impls of `FromOp` that fit here: write the trait's arguments
+core-08/an-overload-set-for-an-unfixed-parameter-takes-int.cp	check	next	pass
+core-08/an-overload-set-for-an-unfixed-parameter-takes-int.cp	run	canonical	pass
+core-08/an-overload-set-for-an-unfixed-parameter-takes-int.cp	run	cpp	pass
+core-08/an-overload-set-for-an-unfixed-parameter-takes-int.cp	run	engine	pass
+core-08/an-overload-set-for-an-unfixed-parameter-takes-int.cp	run	interp	pass
 core-08/assoc-bound-met-by-a-type-with-its-own-assoc-type.cp	check	next	pass	
 core-08/assoc-bound-met-by-a-type-with-its-own-assoc-type.cp	run	canonical	pass	
 core-08/assoc-bound-met-by-a-type-with-its-own-assoc-type.cp	run	cpp	pass	
@@ -8957,6 +8961,11 @@ core-08/operator-compound.cp	run	canonical	pass
 core-08/operator-compound.cp	run	cpp	pass
 core-08/operator-compound.cp	run	engine	pass
 core-08/operator-compound.cp	run	interp	pass
+core-08/operator-default-waits-for-optional.cp	check	next	pass
+core-08/operator-default-waits-for-optional.cp	run	canonical	pass
+core-08/operator-default-waits-for-optional.cp	run	cpp	pass
+core-08/operator-default-waits-for-optional.cp	run	engine	pass
+core-08/operator-default-waits-for-optional.cp	run	interp	pass
 core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	check	next	pass	
 core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	run	canonical	pass	
 core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	run	cpp	pass	

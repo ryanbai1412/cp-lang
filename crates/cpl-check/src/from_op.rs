@@ -170,6 +170,24 @@ impl Infer<'_> {
         let arity = self.clo_sig(&c).0.len();
         self.fn_impl_for(v, arity);
     }
+    /// A lift through M: FromOp<T> leaves T to later uses, then to the
+    /// body's Int defaults (R08.2.11). Only a unique operand qualifies.
+    fn default_operand(&mut self, f: &FnRef) {
+        let fd = self.items.f(f.decl);
+        let Ty::Param(input) = fd.params[0].ty else {
+            return;
+        };
+        let mut operands = fd.bounds.iter().filter_map(|(i, bound)| {
+            let [Ty::Param(k)] = bound.args.as_slice() else {
+                return None;
+            };
+            (*i == input).then_some(*k)
+        });
+        let Some(k) = operands.next() else { return };
+        if operands.all(|other| other == k) {
+            self.b.close.default_int.push(f.targs[k].clone());
+        }
+    }
     /// `e` as the `@from_op` fn's call when `want` asks for one (R08.1.9); otherwise `e`.
     pub(super) fn lift_item(&mut self, e: TExpr, want: &Ty) -> TExpr {
         let m = match (&e.kind, self.shallow(want)) {
@@ -191,6 +209,9 @@ impl Infer<'_> {
         .ty(&self.items.f(m).params[0].ty);
         self.guide(&ret, want);
         self.oblige(&f, span);
+        if self.operator_item(&e.ty) {
+            self.default_operand(&f);
+        }
         let arg = self.coerce(e, &param, Why::Param(m, 0));
         TExpr {
             kind: TK::Call {
