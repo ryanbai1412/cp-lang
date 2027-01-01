@@ -561,10 +561,28 @@ fn runtime_agrees_with_ops() {
 }
 "#,
     );
-    let flags = ["-std=c++17", "-O1", "-w", "-x", "c++"];
+    // A correct final value can hide undefined intermediate arithmetic,
+    // e.g. negating I128.MIN to correct a negative remainder.
+    let flags = [
+        "-std=c++17",
+        "-O1",
+        "-fsanitize=signed-integer-overflow",
+        "-fno-sanitize-recover=signed-integer-overflow",
+        "-w",
+        "-x",
+        "c++",
+    ];
     let (bin, _) = cxx::build(cpp.as_bytes(), &flags).unwrap();
     let out = std::process::Command::new(bin).output().unwrap();
-    assert!(out.status.success(), "runtime comparison: {}", out.status);
+    assert!(
+        out.status.success(),
+        "runtime comparison: {}\n{}",
+        out.status,
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .last()
+            .unwrap_or_default()
+    );
     let got = String::from_utf8_lossy(&out.stdout);
     for ((c, g), w) in cases
         .iter()

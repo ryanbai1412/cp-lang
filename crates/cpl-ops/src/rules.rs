@@ -183,8 +183,10 @@ kernels! {
     wdiv(a: i128, b: i128) -> i128 { a.checked_div_euclid(b).ok_or(Fault::Overflow) }
         "if (a == I128_MIN && b == -1) cpl_fail(CPL_OVERFLOW); __int128 q = a / b, r = a % b; if (r < 0) q += b > 0 ? -1 : 1; return q;"
     // `MIN % -1` is 0 (R01.5.2), though C++'s `%` of it is undefined.
+    // For a negative remainder, subtract a negative divisor directly:
+    // the corrected remainder fits even when negating the divisor would overflow.
     wrem(a: i128, b: i128) -> i128 { Ok(if b == -1 { 0 } else { a.rem_euclid(b) }) }
-        "if (b == -1) return 0; __int128 r = a % b; if (r < 0) r += b > 0 ? b : -b; return r;"
+        "if (b == -1) return 0; __int128 r = a % b; if (r < 0) return b > 0 ? r + b : r - b; return r;"
     wshl(a: i128, b: i64) -> i128 { let r = ((a as u128) << b) as i128; Some(r).filter(|r| r >> b == a).ok_or(Fault::Overflow) }
         "__int128 r = (__int128)((unsigned __int128)a << b); if ((r >> b) != a) cpl_fail(CPL_OVERFLOW); return r;"
     wshr(a: i128, b: i64) -> i128 { Ok(a >> b) } "return a >> b;"
