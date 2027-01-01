@@ -10,7 +10,10 @@ pub const SUITES: &str = "tests/suites.toml";
 pub fn inventory(root: &Path, args: &[String]) -> bool {
     let mut cmd = std::process::Command::new("python3");
     cmd.current_dir(root).arg("scripts/test_map.py").args(args);
-    if args.iter().any(|a| a == "--check-models") {
+    if args
+        .iter()
+        .any(|a| a == "--check-models" || a == "--check-editor")
+    {
         for file in crate::check::changed(root) {
             cmd.arg("--changed").arg(file);
         }

@@ -190,6 +190,23 @@ def case_paths():
         yield "next/" + path.name, path
 
 
+def check_editor(changed):
+    ids = [ident for ident, path in case_paths() if str(path) in changed and path.is_file()]
+    if not ids:
+        print("No edited cases to replay in the editor.")
+        return 0
+    print("Checking editor and session agreement for", *ids, flush=True)
+    env = os.environ.copy()
+    env.pop("CPL_NEXT_ONLY", None)
+    env.pop("CPL_NEXT_SHARD", None)
+    with tempfile.TemporaryDirectory() as tmp:
+        listing = Path(tmp).resolve() / "cases.txt"
+        listing.write_text("".join(ident + "\n" for ident in ids))
+        env["CPL_NEXT_CASES"] = str(listing)
+        return subprocess.call(["cargo", "test", "-p", "cpl-cases-bin", "--test", "diag_spans",
+                                "every_case_holds_in_the_editor"], env=env)
+
+
 def cases():
     with open("tests/case-ms.tsv") as f:
         times = {r["case"]: int(r["ms"]) for r in csv.DictReader(f, delimiter="\t")}
@@ -401,6 +418,7 @@ def main():
     mode.add_argument("--list", action="store_true")
     mode.add_argument("--suggest", action="store_true")
     mode.add_argument("--check-models", action="store_true")
+    mode.add_argument("--check-editor", action="store_true")
     mode.add_argument("--audit", action="store_true")
     mode.add_argument("--ci")
     mode.add_argument("--matrix", nargs="?", const="all", choices=["all", *ARCHIVES])
@@ -414,6 +432,8 @@ def main():
     parser.add_argument("--affected", action="append", default=[], help=argparse.SUPPRESS)
     parser.add_argument("query", nargs="?", default="")
     args = parser.parse_args()
+    if args.check_editor:
+        sys.exit(check_editor(set(args.changed)))
     if args.check_models:
         models = fast_models(set(args.changed))
         if models:

@@ -497,6 +497,18 @@ pub fn without_cxx(root: &Path, ids: &BTreeSet<String>) -> Option<String> {
     status::without_cxx(&status::read(&root.join(STATUS)), ids)
 }
 
+/// Exact case ids for a focused conformance or editor run.
+pub fn listed_cases() -> Option<BTreeSet<String>> {
+    cpl_env::NEXT_CASES.text().map(|f| {
+        let ids = std::fs::read_to_string(&f).unwrap_or_else(|e| panic!("CPL_NEXT_CASES={f}: {e}"));
+        ids.lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .map(String::from)
+            .collect()
+    })
+}
+
 /// The ids of the case files changed since origin/main: committed, staged, edited or new.
 pub fn changed(root: &Path) -> BTreeSet<String> {
     let git = |args: &[&str]| {

@@ -15,8 +15,8 @@
 //!
 //! The corpus is dealt to `PARTS` tests, each on every core, so none needs more than the
 //! gate's 5 min. CI first deals the cases to the
-//! conformance run's shards (`CPL_NEXT_SHARD`); `CPL_NEXT_ONLY` narrows them for a quick
-//! local loop.
+//! conformance run's shards (`CPL_NEXT_SHARD`). Local runs can select substrings
+//! (`CPL_NEXT_ONLY`) or exact case ids (`CPL_NEXT_CASES`).
 
 use cpl_api::{Change, Depth, Diagnostic, FileId, Snapshot, Workspace};
 use cpl_cases::run::all_cases;
@@ -32,9 +32,6 @@ static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 /// The tests the corpus is dealt to.
 const PARTS: u64 = 4;
-
-/// How many cases built and ran as sessions.
-static BUILT: AtomicUsize = AtomicUsize::new(0);
 
 /// Every span of `d`, its own, its labels' and its fix edits', that is not in `text` on char
 /// boundaries.
@@ -88,7 +85,7 @@ fn every_case_holds_in_the_editor_4() {
 }
 
 fn holds_in_the_editor(part: u64) {
-    let ([said, rejected, reads], failures) = over_cases(part, |snapshot, file| {
+    let (counts, failures) = over_cases(part, |snapshot, file| {
         let f = snapshot.file(file).expect("the file is in the workspace");
         let mut failures = Vec::new();
         let (full, bad) = answers(snapshot, file);
@@ -114,10 +111,13 @@ fn holds_in_the_editor(part: u64) {
         };
         ([full.len(), usize::from(rejected), reads], failures)
     });
-    assert!(BUILT.load(Ordering::Relaxed) > 0, "no case builds");
-    assert!(said > 0, "no case has a diagnostic");
-    assert!(rejected > 0, "no case is rejected");
-    assert!(reads > 0, "no case reads a name");
+    // A focused selection can consist entirely of rejected programs.
+    if let Some([said, rejected, reads, built]) = counts {
+        assert!(built > 0, "no case builds");
+        assert!(said > 0, "no case has a diagnostic");
+        assert!(rejected > 0, "no case is rejected");
+        assert!(reads > 0, "no case reads a name");
+    }
     let (missed, rest): (Vec<&String>, Vec<&String>) = failures
         .iter()
         .partition(|f| f.contains(&format!(": {SCOPE}: ")));
@@ -206,20 +206,30 @@ fn scope_reads(f: &cpl_api::FileApi<'_>) -> (usize, Vec<String>) {
     (meets.len(), differ)
 }
 
-/// `judge` of each case in `part` of this shard (`CPL_NEXT_ONLY` narrows them), on as many
-/// threads as the machine has: the sum of its counts, and its failures by case. Without a
+/// Judge each case in this part on as many threads as the machine has. Return
+/// coverage counts for full runs and failures by case for every run. Without a
 /// shard the parts are dealt by recorded cost; within one, by a hash of the case.
-fn over_cases<const N: usize>(
+fn over_cases(
     part: u64,
-    judge: impl Fn(&Snapshot, &FileId) -> ([usize; N], Vec<String>) + Sync,
-) -> ([usize; N], Vec<String>) {
+    judge: impl Fn(&Snapshot, &FileId) -> ([usize; 3], Vec<String>) + Sync,
+) -> (Option<[usize; 4]>, Vec<String>) {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let root = here.parent().and_then(Path::parent).unwrap();
     let only = cpl_env::NEXT_ONLY.text();
+    let listed = cpl_cases::run::listed_cases();
     let shard = cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s));
     let mine = picker(root, shard.or(Some((part, PARTS)))).unwrap();
     let ours = |id: &str| shard.is_none() || hashed(id, PARTS) == part;
-    let cases: Vec<(String, PathBuf)> = all_cases(root)
+    let mut cases = all_cases(root);
+    if let Some(ids) = &listed {
+        cases.retain(|(id, _)| ids.contains(id));
+        assert_eq!(
+            cases.len(),
+            ids.len(),
+            "unknown editor case in CPL_NEXT_CASES"
+        );
+    }
+    let cases: Vec<_> = cases
         .into_iter()
         .filter(|(id, _)| {
             only.as_ref()
@@ -227,38 +237,31 @@ fn over_cases<const N: usize>(
         })
         .filter(|(id, _)| mine(id) && ours(id))
         .collect();
-    if cases.is_empty() {
-        return ([1; N], Vec::new());
-    }
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let threads = std::thread::available_parallelism()
+        .map_or(4, |n| n.get())
+        .min(cases.len());
     let next = AtomicUsize::new(0);
-    let (counts, failures): (Vec<[usize; N]>, Vec<Vec<String>>) = std::thread::scope(|sc| {
+    let (counts, failures): (Vec<_>, Vec<_>) = std::thread::scope(|sc| {
         let jobs: Vec<_> = (0..threads)
             .map(|_| sc.spawn(|| check(&cases, &next, &judge)))
             .collect();
         jobs.into_iter().map(|j| j.join().unwrap()).unzip()
     });
-    // A run `CPL_NEXT_ONLY` narrows vouches for no count: its cases may say nothing.
-    let floor = usize::from(only.is_some());
-    let sum = |k: usize| counts.iter().map(|c| c[k]).sum::<usize>().max(floor);
-    (
-        std::array::from_fn(sum),
-        failures.into_iter().flatten().collect(),
-    )
+    let total = (only.is_none() && listed.is_none())
+        .then(|| std::array::from_fn(|k| counts.iter().map(|c| c[k]).sum()));
+    (total, failures.into_iter().flatten().collect())
 }
 
 /// The cases this thread takes from `cases`, the next not taken each time, each judged by
 /// `judge`: the sum of its counts, and its failures by case.
-fn check<const N: usize>(
+fn check(
     cases: &[(String, PathBuf)],
     next: &AtomicUsize,
-    judge: &(impl Fn(&Snapshot, &FileId) -> ([usize; N], Vec<String>) + Sync),
-) -> ([usize; N], Vec<String>) {
-    let (mut said, mut failures) = ([0; N], Vec::new());
+    judge: &(impl Fn(&Snapshot, &FileId) -> ([usize; 3], Vec<String>) + Sync),
+) -> ([usize; 4], Vec<String>) {
+    let (mut counts, mut failures) = ([0; 4], Vec::new());
     while let Some((id, path)) = cases.get(next.fetch_add(1, Ordering::Relaxed)) {
-        let Ok(text) = std::fs::read_to_string(path) else {
-            continue;
-        };
+        let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{id}: {e}"));
         // Each case forks the process's warm std, so no case pays to drop another's answers.
         let mut ws = Workspace::disk_warm();
         let file = FileId::new(path.to_string_lossy().as_ref());
@@ -269,14 +272,16 @@ fn check<const N: usize>(
         ws.apply(vec![set]);
         let snap = ws.snapshot();
         let (n_said, bad) = judge(&snap, &file);
-        (0..N).for_each(|k| said[k] += n_said[k]);
+        for (count, n) in counts.iter_mut().zip(n_said) {
+            *count += n;
+        }
         failures.extend(bad.into_iter().map(|b| format!("{id}: {b}")));
         if let Some(found) = session::agree(id, &text, &snap, &file) {
-            BUILT.fetch_add(1, Ordering::Relaxed);
+            counts[3] += 1;
             failures.extend(found);
         }
     }
-    (said, failures)
+    (counts, failures)
 }
 
 #[test]

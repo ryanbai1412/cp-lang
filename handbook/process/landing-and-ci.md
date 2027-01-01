@@ -26,7 +26,10 @@ A missing time means there is no local JUnit or case timing for that test.
 2. Stage the intended change and commit. The hook checks an isolated copy
    of the index. It refreshes generated status, scans for private data,
    checks architecture and formatting, runs Clippy on touched crates and
-   tests affected crates and smoke cases. IDE, API and editor fixture
+   tests affected crates and smoke cases. For edited conformance and
+   driver programs, `cargo xtask tests --check-editor` checks diagnostics,
+   name resolution and session agreement on those exact cases.
+   IDE, API and editor fixture
    edits run the golden cursor cases. IDE, API, LSP and transcript edits
    replay the native protocol transcripts. Parser, item and checker edits
    also run the diagnostic marker tests. Those edits and changes to

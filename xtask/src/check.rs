@@ -104,6 +104,7 @@ fn harness_checks(root: &Path, files: &BTreeSet<String>) -> impl Iterator<Item =
             matches!(
                 id.as_str(),
                 "cases.cursor"
+                    | "cases.editor"
                     | "cases.markers"
                     | "cases.unbuilt"
                     | "cases.registry-debt"
@@ -659,6 +660,12 @@ mod tests {
         assert_eq!(checks("crates/cpl-ide/src/complete.rs"), ["cases.cursor"]);
         assert_eq!(checks("std/math.cp"), ["cases.models"]);
         assert_eq!(checks("tests/editor/complete/types.cp"), ["cases.cursor"]);
+        assert_eq!(checks("spec/conformance/core-06/a.cp"), ["cases.editor"]);
+        assert_eq!(
+            checks("crates/cpl-driver/tests/programs/a.cp"),
+            ["cases.editor"]
+        );
+        assert!(checks("tests/status.tsv").is_empty());
         assert_eq!(
             checks("crates/cpl-cases-bin/tests/check/scenarios/s01-unclosed-push.cp"),
             ["cases.markers"]

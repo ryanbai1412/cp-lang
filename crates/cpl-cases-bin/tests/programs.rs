@@ -51,17 +51,9 @@ fn all_cases() -> Vec<(String, PathBuf)> {
 #[test]
 fn every_case_has_its_recorded_status() {
     setup();
-    let listed = cpl_env::NEXT_CASES.text().map(|f| {
-        let ids = std::fs::read_to_string(&f).unwrap_or_else(|e| panic!("CPL_NEXT_CASES={f}: {e}"));
-        ids.lines()
-            .map(str::trim)
-            .filter(|l| !l.is_empty())
-            .map(String::from)
-            .collect()
-    });
     let r = run::Record {
         only: cpl_env::NEXT_ONLY.text(),
-        listed,
+        listed: run::listed_cases(),
         shard: cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s)),
         ledger: cpl_cases::Ledger::recording(cpl_env::BLESS.is_set()),
         focused: false,
