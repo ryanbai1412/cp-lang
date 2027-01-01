@@ -407,9 +407,6 @@ pub(crate) struct Reached<'a> {
     puts: Arc<std::collections::BTreeMap<(usize, usize), ty::SetTy>>,
     /// The top level's fns by key.
     given: Arc<inputs::Given>,
-    /// The globals' types as the top level's marks left them; which are `var`s.
-    marked: Vec<ty::Ty>,
-    mutable: Vec<bool>,
     /// The top level, a body like any other: its lowered fns as marked, the domains it
     /// declares and what it gives sets.
     top: Arc<inst::Reached>,
@@ -424,10 +421,9 @@ impl<'a> Reached<'a> {
         d: &'a D,
         root: &FileId,
     ) -> Result<Self, DbError> {
-        let (_, low) = keyed.top_of(root)?;
         let ctx = linked::LinkCtx::Program(root.clone(), build.checking());
         let t = linked::link_top(keyed.db(), &ctx)?;
-        Ok(Self::of(keyed, build, d, &low, &t, ctx))
+        Ok(Self::of(keyed, build, d, &t, ctx))
     }
     /// The bodies constant run `run` reaches: its slice of the top level and what it calls.
     pub(crate) fn run<D: Views + 'a>(
@@ -436,10 +432,9 @@ impl<'a> Reached<'a> {
         d: &'a D,
         run: &consts::RunKey,
     ) -> Result<Self, DbError> {
-        let (_, low) = keyed.run_of(run)?;
         let ctx = linked::LinkCtx::Run(run.clone());
         let t = linked::link_top(keyed.db(), &ctx)?;
-        Ok(Self::of(keyed, build, d, &low, &t, ctx))
+        Ok(Self::of(keyed, build, d, &t, ctx))
     }
     /// The bodies a shared home reaches: those reading no top level (`LinkCtx::Shared`).
     pub(crate) fn shared<D: Views + 'a>(
@@ -460,8 +455,6 @@ impl<'a> Reached<'a> {
             lends: keyed.lends(),
             puts: t.puts,
             given: t.given,
-            marked: Vec::new(),
-            mutable: Vec::new(),
             top: t.top,
         }
     }
@@ -483,7 +476,6 @@ impl<'a> Reached<'a> {
         keyed: &'a linked::DbKeyed<'a>,
         build: &Build,
         d: &'a D,
-        low: &lower::Lowered,
         t: &reached::LinkTop,
         ctx: linked::LinkCtx,
     ) -> Self {
@@ -498,8 +490,6 @@ impl<'a> Reached<'a> {
             lends: keyed.lends(),
             puts: t.puts.clone(),
             given: t.given.clone(),
-            marked: low.globals.iter().map(|g| g.ty.clone()).collect(),
-            mutable: low.globals.iter().map(|g| g.row.mutable).collect(),
             top: t.top.clone(),
         }
     }
@@ -544,10 +534,9 @@ impl<'a> Reached<'a> {
     /// One body group lowered, marked against what each fn it calls lends and the globals
     /// as the top level marked them.
     fn marked_in(&self, fs: &[ir::Func<ty::Ty>]) -> Vec<ir::Func<ty::Ty>> {
-        let mut globals = self.marked.clone();
         let group = fs.iter().cloned();
         let d = inputs::OwnView(self.items);
-        own::mark_group(&d, group, &mut globals, &self.mutable, &self.lends)
+        own::mark_group(&d, group, &self.top.globals, &self.lends)
     }
     fn reached(
         &self,

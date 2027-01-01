@@ -184,11 +184,24 @@ impl cpl_own::Cx for OwnView<'_> {
     fn generator(&self, f: FnId) -> bool {
         matches!(self.0.f(f).region, Some((false, _)))
     }
-    fn literal_maker(&self, f: FnId) -> bool {
-        let d = self.0;
-        let list = d.sym("[]").and_then(|op| d.literal_trait(op));
-        d.role_fn(Role::StrLiteral) == Some(f)
-            || matches!(d.f(f).owner, Some(Owner::Impl(k)) if Some(d.imp(k).trait_.tr) == list)
+    fn list_literal(&self) -> Option<TraitId> {
+        self.0.literal_trait(self.0.sym("[]")?)
+    }
+    fn impl_shape(&self, tr: TraitId, ty: &Ty, args: &[Ty]) -> Option<cpl_own::ImplShape<'_>> {
+        let impls = Impls::of(self.0);
+        let choice = impls.choose(
+            ty,
+            &TraitRef {
+                tr,
+                args: args.to_vec(),
+            },
+        )?;
+        let head = impls.imp(choice.imp);
+        Some(cpl_own::ImplShape {
+            receiver: &head.for_,
+            args: &head.trait_.args,
+            binds: choice.binds,
+        })
     }
     fn fields(&self, s: StructId) -> &[(Sym, Ty)] {
         &self.0.s(s).fields

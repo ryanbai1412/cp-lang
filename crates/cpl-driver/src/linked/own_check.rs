@@ -485,7 +485,7 @@ fn group(
         (Some(g), _) => {
             let key = (scope.clone(), build.clone(), tops, g);
             with_lowered(db, &key, |view, funcs, lends| {
-                crate::own::mark_group(view, funcs.iter().cloned(), &mut [], &[], lends)
+                crate::own::mark_group(view, funcs.iter().cloned(), &[], lends)
             })?
             .unwrap_or_default()
         }

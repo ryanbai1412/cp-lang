@@ -32,3 +32,33 @@ fn lent_marks(decl: &Ty, t: &Ty) -> Ty {
         (d, _t) => d.clone(),
     }
 }
+
+/// `t` with the lent marks `shape` (the same type, maybe written otherwise) has.
+pub(super) fn mark_lent(t: &Ty, shape: &Ty) -> Ty {
+    match (t, shape) {
+        (Ty::Lent(_), _) => t.clone(),
+        (_, Ty::Lent(s)) => Ty::Lent(Box::new(mark_lent(t, s))),
+        (Ty::Struct(d, ts, ss), Ty::Struct(e, us, _)) if d == e && ts.len() == us.len() => {
+            Ty::Struct(
+                *d,
+                ts.iter().zip(us).map(|(t, u)| mark_lent(t, u)).collect(),
+                ss.clone(),
+            )
+        }
+        (other, _) => other.clone(),
+    }
+}
+
+/// The written type: `t` without the lent marks.
+pub(super) fn strip_lent(t: &Ty) -> Ty {
+    match t {
+        Ty::Lent(e) => strip_lent(e),
+        Ty::Struct(d, ts, ss) => Ty::Struct(*d, ts.iter().map(strip_lent).collect(), ss.clone()),
+        other => other.clone(),
+    }
+}
+
+/// Only struct arguments carry nested marks in a value's storage.
+pub(super) fn has_marks(t: &Ty) -> bool {
+    matches!(t, Ty::Lent(_)) || matches!(t, Ty::Struct(_, args, _) if args.iter().any(has_marks))
+}

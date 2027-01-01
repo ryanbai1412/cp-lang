@@ -26,7 +26,7 @@ mod show;
 mod steer;
 
 pub use facts::{BodyFacts, Facts, ItemFacts};
-pub use inputs::Cx;
+pub use inputs::{Cx, ImplShape};
 pub use lend::{lent_copy, mark_group, mark_top, signature, LendSig, LendSigs};
 
 /// The bodies of one item (a fn's body and the lambdas it makes, or the top level's), in

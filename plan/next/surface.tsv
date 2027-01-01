@@ -1027,6 +1027,7 @@ crates/cpl-own/src/drops.rs	use cpl_ir::prog::ClosureMember as Member
 crates/cpl-own/src/facts.rs	struct BodyFacts
 crates/cpl-own/src/facts.rs	struct ItemFacts
 crates/cpl-own/src/facts.rs	trait Facts
+crates/cpl-own/src/inputs.rs	struct ImplShape
 crates/cpl-own/src/inputs.rs	trait Cx
 crates/cpl-own/src/lend.rs	struct LendSig
 crates/cpl-own/src/lend.rs	trait LendSigs
@@ -1041,7 +1042,7 @@ crates/cpl-own/src/lib.rs	fn in_order
 crates/cpl-own/src/lib.rs	fn lent_result
 crates/cpl-own/src/lib.rs	use drops::{expand_calls, expand_calls_by, Member}
 crates/cpl-own/src/lib.rs	use facts::{BodyFacts, Facts, ItemFacts}
-crates/cpl-own/src/lib.rs	use inputs::Cx
+crates/cpl-own/src/lib.rs	use inputs::{Cx, ImplShape}
 crates/cpl-own/src/lib.rs	use lend::{lent_copy, mark_group, mark_top, signature, LendSig, LendSigs}
 crates/cpl-own/src/lib.rs	use lower::{lends, lower, lower_one, views, Callee, Types}
 crates/cpl-own/src/lower.rs	fn lends

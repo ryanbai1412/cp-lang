@@ -5182,6 +5182,22 @@ core-05/runs-walk-lends-parent.cp	check	next	pass	E0602: `a` is lent to the loop
 core-05/same-field-lent-twice.cp	check	next	pass	E0601: `s` is lent for writing twice in the same call
 core-05/same-field-mut-twice.cp	check	next	pass	E0601: `s` is lent for writing twice in the same call
 core-05/same-place-lint.cp	check	next	unbuilt	a lint
+core-05/saved-window-comprehension.cp	check	next	pass	
+core-05/saved-window-comprehension.cp	run	canonical	pass	
+core-05/saved-window-comprehension.cp	run	cpp	pass	
+core-05/saved-window-comprehension.cp	run	engine	pass	
+core-05/saved-window-comprehension.cp	run	interp	pass	
+core-05/saved-window-fields.cp	check	next	pass	
+core-05/saved-window-fields.cp	run	canonical	pass	
+core-05/saved-window-fields.cp	run	cpp	pass	
+core-05/saved-window-fields.cp	run	engine	pass	
+core-05/saved-window-fields.cp	run	interp	pass	
+core-05/saved-window-records.cp	check	next	pass	
+core-05/saved-window-records.cp	run	canonical	pass	
+core-05/saved-window-records.cp	run	cpp	pass	
+core-05/saved-window-records.cp	run	engine	pass	
+core-05/saved-window-records.cp	run	interp	pass	
+core-05/saved-windows-keep-source-lent.cp	check	next	pass	E0602: `a` is written here, but `moved` borrows it and is used after; use `moved` first or write a `.clone()`
 core-05/sequential-lends.cp	check	next	pass	
 core-05/sequential-lends.cp	run	canonical	pass	
 core-05/sequential-lends.cp	run	cpp	pass	
@@ -6687,7 +6703,7 @@ core-07/last-bang-is-the-last-element.cp	run	canonical	pass
 core-07/last-bang-is-the-last-element.cp	run	cpp	pass	
 core-07/last-bang-is-the-last-element.cp	run	engine	pass	
 core-07/last-bang-is-the-last-element.cp	run	interp	pass	
-core-07/list-first-is-optional.cp	check	next	pass	E0606: `?Int` does not implement `Show`
+core-07/list-first-is-optional.cp	check	next	pass	E0606: `xs.first` may be None: it is a `?Int`, and `print` needs the `Int` inside
 core-07/list-key-domain-is-int.cp	check	next	pass	
 core-07/list-key-domain-is-int.cp	run	canonical	pass	
 core-07/list-key-domain-is-int.cp	run	cpp	pass	
@@ -7826,7 +7842,7 @@ core-08/if-bound-builtin-impl.cp	run	canonical	pass
 core-08/if-bound-builtin-impl.cp	run	cpp	pass	
 core-08/if-bound-builtin-impl.cp	run	engine	pass	
 core-08/if-bound-builtin-impl.cp	run	interp	pass	
-core-08/if-bound-domain.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+core-08/if-bound-domain.cp	check	next	unbuilt	link: slice: `mk` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 core-08/if-bound-field-trait-record.cp	check	next	pass	
 core-08/if-bound-field-trait-record.cp	run	canonical	pass	
 core-08/if-bound-field-trait-record.cp	run	cpp	pass	

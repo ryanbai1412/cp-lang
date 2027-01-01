@@ -12,15 +12,16 @@
 use crate::calls::each_call;
 use crate::inputs::Cx;
 use cpl_ir::ir::{
-    visit_places, visit_types, Arg, Expr, Func, FuncKey, IrStage, Mode, Place, Stmt, Target, EK,
+    visit_places, Arg, Expr, Func, FuncKey, GlobalDecl, IrStage, Mode, Place, Stmt, Target, EK,
 };
 use cpl_ty::ty::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod group;
 mod shape;
+mod storage;
 pub use group::{lent_copy, mark_group, mark_top, signature};
-use shape::lent_shape;
+use shape::{lent_shape, mark_lent, strip_lent};
 
 /// What a declared fn lends its callers: its parameter types as lowered, receiver first, its
 /// result type and what it hands the caller's code, each with the lent marks its body gives.
@@ -43,12 +44,12 @@ pub trait LendSigs {
 
 /// Marks one body group: a body and the lambdas it makes (the top level's, a fn's, or a
 /// copy's), each lambda through the fn it is written in; `globals` are the globals' types,
-/// marked where the group puts a lent value in one, and `mutable` says which are `var`s.
+/// marked where the group puts a lent value in one, and `decls` describes their bindings.
 pub(crate) fn mark(
     d: &dyn Cx,
     funcs: &mut BTreeMap<FuncKey, Func<Ty>>,
     globals: &mut [Ty],
-    mutable: &[bool],
+    decls: &[GlobalDecl<Ty>],
     sigs: &dyn LendSigs,
 ) {
     let mut keys: Vec<FuncKey> = funcs.keys().cloned().collect();
@@ -58,7 +59,7 @@ pub(crate) fn mark(
         sigs,
         funcs,
         globals,
-        mutable,
+        decls,
         done: BTreeSet::new(),
     };
     for k in keys.iter().filter(|k| !matches!(k, FuncKey::Lambda(_))) {
@@ -67,11 +68,6 @@ pub(crate) fn mark(
     // A lambda no body of the group makes is still marked on its own.
     for k in keys.iter().filter(|k| matches!(k, FuncKey::Lambda(_))) {
         w.func(k, Vec::new());
-    }
-    for k in &keys {
-        if let Some(f) = funcs.get_mut(k) {
-            settle(d, f, globals);
-        }
     }
 }
 
@@ -93,101 +89,13 @@ fn sig_of(lowered: &Func<Ty>, marked: &Func<Ty>) -> LendSig {
     }
 }
 
-/// Gives each value put in a binding the marks the binding took from another, back through
-/// the temps it was built in: a `None` it starts as is an option of the view a loop later
-/// puts there (R05.7.6), so all its values have one form.
-fn settle(d: &dyn Cx, f: &mut Func<Ty>, globals: &[Ty]) {
-    // The fields of each struct the fn builds, for the values settled into them.
-    let mut fields: BTreeMap<StructId, Vec<Ty>> = BTreeMap::new();
-    visit_types(
-        f,
-        &mut |t| {
-            if let Ty::Struct(s, ..) = t.unlent() {
-                (fields.entry(*s))
-                    .or_insert_with(|| d.fields(*s).iter().map(|(_, t)| t.clone()).collect());
-            }
-        },
-        &mut |_| {},
-    );
-    while settle_block(&fields, &mut f.body, &mut f.locals, &f.names, globals) {}
-}
-
-fn settle_block(
-    fields: &BTreeMap<StructId, Vec<Ty>>,
-    b: &mut [Stmt<Ty>],
-    locals: &mut [Ty],
-    names: &[String],
-    globals: &[Ty],
-) -> bool {
-    let mut changed = false;
-    for s in b {
-        changed |= match s {
-            Stmt::Let(l, v) | Stmt::Assign(Place::Local(l), v) => match locals.get(*l).cloned() {
-                Some(t) => settle_value(fields, v, &t, false, locals, names),
-                None => false,
-            },
-            Stmt::Assign(Place::Global(g), v) => match globals.get(*g) {
-                Some(t) => settle_value(fields, v, t, false, locals, names),
-                None => false,
-            },
-            Stmt::If(_, a, b) | Stmt::Loop(a, b, _) => {
-                settle_block(fields, a, locals, names, globals)
-                    | settle_block(fields, b, locals, names, globals)
-            }
-            Stmt::Switch(_, arms) => (arms.iter_mut())
-                .map(|a| settle_block(fields, a, locals, names, globals))
-                .fold(false, |a, b| a | b),
-            Stmt::Region { body, .. } => settle_block(fields, body, locals, names, globals),
-            _ => false,
-        };
-    }
-    changed
-}
-
-/// Gives `v` the marks of `slot` where it is built, not read from a named place: a temp it
-/// copies takes them in turn. `field` when `slot` is a struct's field, which may be lent whole.
-fn settle_value(
-    fields: &BTreeMap<StructId, Vec<Ty>>,
-    v: &mut Expr<Ty>,
-    slot: &Ty,
-    field: bool,
-    locals: &mut [Ty],
-    names: &[String],
-) -> bool {
-    let t = mark_lent(&v.ty, slot);
-    if t == v.ty || strip_lent(&v.ty) != strip_lent(slot) {
-        return false;
-    }
-    let whole = matches!(t, Ty::Lent(_)) && !matches!(v.ty, Ty::Lent(_));
-    match &mut v.kind {
-        EK::Copy(Place::Local(x)) if !whole && names.get(*x).is_none_or(String::is_empty) => {
-            if let Some(l) = locals.get_mut(*x) {
-                *l = mark_lent(l, slot);
-            }
-        }
-        EK::MakeStruct(xs) if !whole => {
-            let Ty::Struct(s, ts, ss) = &t else {
-                return false;
-            };
-            let sub = Subst { tys: ts, sets: ss };
-            for (x, f) in xs.iter_mut().zip(fields.get(s).into_iter().flatten()) {
-                settle_value(fields, x, &sub.ty(f), true, locals, names);
-            }
-        }
-        EK::Intr(op, ..) if op.untyped() && (field || !whole) => {}
-        _ => return false,
-    }
-    v.ty = t;
-    true
-}
-
 /// A fn's declared parameter types, receiver first, and its result type.
 struct Lw<'a> {
     d: &'a dyn Cx,
     sigs: &'a dyn LendSigs,
     funcs: &'a mut BTreeMap<FuncKey, Func<Ty>>,
     globals: &'a mut [Ty],
-    mutable: &'a [bool],
+    decls: &'a [GlobalDecl<Ty>],
     done: BTreeSet<LambdaId>,
 }
 
@@ -201,6 +109,10 @@ struct Fr {
     packs: BTreeSet<usize>,
     params: Vec<usize>,
     last: cpl_ir::last::Last,
+    storage_changed: bool,
+    revisit: bool,
+    temps: Vec<bool>,
+    has_closures: bool,
 }
 
 impl Lw<'_> {
@@ -250,8 +162,33 @@ impl Lw<'_> {
             packs,
             params: f.params.iter().map(|(l, _)| *l).collect(),
             last,
+            storage_changed: false,
+            revisit: false,
+            temps: std::mem::take(&mut f.temps),
+            has_closures: false,
         };
         self.block(&mut fr, &mut f.body);
+        // A write can add marks to a binding after an earlier use (e.g.
+        // reserve before push). Revisit its calls with the same last uses.
+        // Only adding a nested mark can request another walk.
+        while fr.storage_changed {
+            fr.storage_changed = false;
+            fr.revisit = true;
+            fr.last = cpl_ir::last::Last::new(&f.body);
+            self.block(&mut fr, &mut f.body);
+        }
+        // A closure can precede the write that determines a captured
+        // container's layout. Mark its body once the captures have settled.
+        if fr.has_closures {
+            cpl_ir::ir::visit_exprs(&f, &mut |e| {
+                if let (EK::MakeClosure(xs), Ty::Clo(c)) = (&e.kind, &e.ty) {
+                    if let CloRef::Lambda(id, ..) = **c {
+                        self.lambda(&fr, id, xs);
+                    }
+                }
+            });
+        }
+        f.temps = fr.temps;
         f.locals = fr.locals;
         // A local lent whole is the source's (`Func::lent`); one holding lent parts owns the
         // rest, so it is released, and the release skips the lent parts (ownership.md 3d).
@@ -276,6 +213,7 @@ impl Lw<'_> {
         match s {
             Stmt::Walk { body, .. } => self.block(fr, body),
             Stmt::Let(l, v) => {
+                self.initializer(fr, &Place::Local(*l), v);
                 let pack = fr.packs.contains(l);
                 self.expr_in(fr, v, pack);
                 // A binding takes the marks of the value it is bound to, keeping its own
@@ -288,6 +226,7 @@ impl Lw<'_> {
                 }
             }
             Stmt::Assign(p, v) => {
+                self.initializer(fr, p, v);
                 self.expr(fr, v);
                 // A binding takes the marks of each value put in it.
                 let slot = match p {
@@ -295,12 +234,13 @@ impl Lw<'_> {
                     Place::Local(l) => fr.locals.get_mut(*l),
                     _ => None,
                 };
-                {
-                    if let Some(t) = slot {
-                        let marked = mark_lent(t, &v.ty);
-                        if marked != *t && strip_lent(&marked) == *t && strip_lent(t) == *t {
-                            *t = marked;
-                        }
+                if let Some(t) = slot {
+                    let marked = mark_lent(t, &v.ty);
+                    if marked != *t && strip_lent(&marked) == *t {
+                        // An earlier initializer (including None) must have
+                        // the same representation as a later assignment.
+                        fr.storage_changed = true;
+                        *t = marked;
                     }
                 }
             }
@@ -384,31 +324,54 @@ impl Lw<'_> {
         match target {
             Target::Fn(f) => self.lent_targs(fr, f, args),
             Target::Trait {
+                tr,
+                method,
                 self_ty,
                 args: tr_args,
+                targs,
                 ..
             } => {
-                if let Some(t) = args.first().and_then(|a| self.arg_ty(fr, a)) {
-                    if t != *self_ty && strip_lent(&t) == *self_ty {
-                        *self_ty = t;
+                // Use the declaration to locate each argument, even if two
+                // different parameters happen to have the same written type.
+                let mut marked = args
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, a)| {
+                        let t = self.arg_ty(fr, a)?;
+                        shape::has_marks(&t).then_some((i, t))
+                    })
+                    .peekable();
+                if marked.peek().is_none() {
+                    return;
+                }
+                let Some(id) = self.d.trait_method(*tr, *method) else {
+                    return;
+                };
+                let params = self.d.param_tys(id);
+                let mut slots = std::iter::once(self_ty.clone())
+                    .chain(tr_args.iter().chain(targs.iter()).cloned())
+                    .collect::<Vec<_>>();
+                let mut stored = false;
+                for (i, ty) in marked {
+                    if let Some(param) = params.get(i) {
+                        stored |= rebind(param, &ty, &mut slots);
                     }
                 }
-                // A trait argument an argument fills (`Add<S>`'s `S`) takes that argument's
-                // marks, as a fn's type argument does: the impl is picked for the type given.
-                let given: Vec<Ty> = (args.iter().skip(1))
-                    .filter_map(|a| self.arg_ty(fr, a))
-                    .collect();
-                for t in tr_args.iter_mut() {
-                    if let Some(g) = given.iter().find(|g| *g != t && strip_lent(g) == *t) {
-                        *t = g.clone();
+                let (head, method_args) = slots.split_at_mut(1 + tr_args.len());
+                if stored {
+                    if let Some(Arg::Lend(place)) = args.first() {
+                        self.trait_storage(fr, place, *tr, head);
                     }
                 }
+                *self_ty = head[0].clone();
+                tr_args.clone_from_slice(&head[1..]);
+                targs.clone_from_slice(method_args);
             }
             Target::Value(v) => self.expr(fr, v),
             Target::Case | Target::Inst(_) => {}
         }
     }
-    fn lent_targs(&self, fr: &Fr, f: &mut FnRef, args: &[Arg<Ty>]) {
+    fn lent_targs(&mut self, fr: &mut Fr, f: &mut FnRef, args: &[Arg<Ty>]) {
         let Some(LendSig {
             params: ps,
             modes,
@@ -419,9 +382,10 @@ impl Lw<'_> {
             return;
         };
         let holds = self.d.lends(f.decl);
+        let mut stored = false;
         for (i, (decl, a)) in ps.iter().zip(args).enumerate() {
             if let Some(t) = self.arg_ty(fr, a) {
-                rebind(decl, &t, &mut f.targs);
+                stored |= rebind(decl, &t, &mut f.targs);
                 if f.ctx == 0 && modes.get(i) == Some(&Mode::Read) {
                     if let Some(s) = lent_shape(decl, &t) {
                         f.lent.resize(ps.len(), None);
@@ -446,7 +410,11 @@ impl Lw<'_> {
                 }
             }
         }
+        if stored {
+            self.mutated(fr, &ps, f, args);
+        }
     }
+
     fn expr(&mut self, fr: &mut Fr, e: &mut Expr<Ty>) {
         self.expr_in(fr, e, false)
     }
@@ -471,11 +439,7 @@ impl Lw<'_> {
             }
             EK::MakeClosure(xs) => {
                 xs.iter_mut().for_each(|x| self.capture(fr, x));
-                if let Ty::Clo(c) = &e.ty {
-                    if let CloRef::Lambda(id, ..) = **c {
-                        self.lambda(fr, id, xs);
-                    }
-                }
+                fr.has_closures = true;
             }
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.expr(fr, x),
             EK::Intr(_, args, _) => (args.iter_mut()).for_each(|a| match a {
@@ -526,10 +490,10 @@ impl Lw<'_> {
     fn capture(&mut self, fr: &mut Fr, x: &mut Expr<Ty>) {
         // A binding whose address the closure holds is lent where nothing can reassign it, else
         // held by reference (R05.10.1); an address a capture already holds is copied as it is.
-        if let EK::AddrOf(p) = &x.kind {
+        if let (EK::AddrOf(p), false) = (&x.kind, fr.revisit) {
             let var = match p {
                 Place::Local(l) => fr.vars.get(*l).copied(),
-                Place::Global(g) => self.mutable.get(*g).copied(),
+                Place::Global(g) => self.decls.get(*g).map(|d| d.row.mutable),
                 _ => None,
             };
             let t = Box::new(x.ty.clone());
@@ -625,8 +589,7 @@ impl Lw<'_> {
         }
         e.ty = Ty::Struct(*d, ts, ss.clone());
     }
-    /// The type a lowered argument has, with any lent mark it took; `None` for a path
-    /// into a value, whose type is not tracked.
+    /// The type a lowered argument has, including marks on its place.
     fn arg_ty(&self, fr: &Fr, a: &Arg<Ty>) -> Option<Ty> {
         match a {
             Arg::Value(Expr {
@@ -710,52 +673,32 @@ fn placed<T: IrStage>(a: &Arg<T>) -> bool {
     }
 }
 
-/// `t` with the lent marks `shape` (the same type, maybe written otherwise) has.
-fn mark_lent(t: &Ty, shape: &Ty) -> Ty {
-    match (t, shape) {
-        (Ty::Lent(_), _) => t.clone(),
-        (_, Ty::Lent(s)) => Ty::Lent(Box::new(mark_lent(t, s))),
-        (Ty::Struct(d, ts, ss), Ty::Struct(e, us, _)) if d == e && ts.len() == us.len() => {
-            Ty::Struct(
-                *d,
-                ts.iter().zip(us).map(|(t, u)| mark_lent(t, u)).collect(),
-                ss.clone(),
-            )
-        }
-        _ => t.clone(),
-    }
-}
-
-/// The written type: `t` without the lent marks.
-fn strip_lent(t: &Ty) -> Ty {
-    match t {
-        Ty::Lent(e) => strip_lent(e),
-        Ty::Struct(d, ts, ss) => Ty::Struct(*d, ts.iter().map(strip_lent).collect(), ss.clone()),
-        _ => t.clone(),
-    }
-}
-
 /// Bind type parameter `k` of `decl` to `arg`'s lent form where `arg` is `targs[k]` lent.
-fn rebind(decl: &Ty, arg: &Ty, targs: &mut [Ty]) {
+/// Report any added mark, including a whole parameter: in a field like
+/// `List<Slice<B>>` that parameter is a nested part of the owner.
+fn rebind(decl: &Ty, arg: &Ty, targs: &mut [Ty]) -> bool {
     match (decl, arg) {
         (Ty::Param(k), a) => {
             if let Some(t) = targs.get_mut(*k) {
                 if a != t && strip_lent(a) == *t {
                     *t = a.clone();
+                    return true;
                 }
             }
         }
         (Ty::Struct(d, ts, _), Ty::Struct(e, us, _)) if d == e => {
+            let mut changed = false;
             for (t, u) in ts.iter().zip(us) {
-                rebind(t, u, targs);
+                changed |= rebind(t, u, targs);
             }
+            return changed;
         }
-        (Ty::Lent(t), Ty::Lent(u)) => rebind(t, u, targs),
+        (Ty::Lent(t), Ty::Lent(u)) => return rebind(t, u, targs),
         _ => {}
     }
+    false
 }
 
-/// Calls `f` with each call in `b`, its target and arguments.
 /// Calls `f` with the type of each value `b` returns.
 fn returns(b: &[Stmt<Ty>], f: &mut impl FnMut(&Ty)) {
     for s in b {

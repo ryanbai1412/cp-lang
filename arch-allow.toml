@@ -262,7 +262,7 @@
 "crates/cpl-opt/src/lib.rs" = 4
 "crates/cpl-own/src/drops.rs" = 8
 "crates/cpl-own/src/escape.rs" = 3
-"crates/cpl-own/src/lend.rs" = 14
+"crates/cpl-own/src/lend.rs" = 10
 "crates/cpl-own/src/pointers.rs" = 9
 "crates/cpl-syntax/src/ast.rs" = 7
 "crates/cpl-syntax/src/doc.rs" = 7

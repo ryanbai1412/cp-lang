@@ -2,8 +2,16 @@
 //! holds no declaration table and does not depend on decls; the driver answers these.
 use cpl_base::sym::Sym;
 use cpl_ty::roles::Role;
-use cpl_ty::ty::{FnId, StructId, Ty};
+use cpl_ty::ty::{FnId, StructId, TraitId, Ty};
 use std::collections::BTreeSet;
+
+/// Where the selected impl binds Self and the trait arguments. A type
+/// parameter can appear in either, in both, or in a nested field.
+pub struct ImplShape<'a> {
+    pub receiver: &'a Ty,
+    pub args: &'a [Ty],
+    pub binds: Vec<Ty>,
+}
 
 pub trait Cx: cpl_ir::order::Keys {
     /// The parameters, receiver first, whose values fn `f`'s result borrows (R05.6.1).
@@ -42,9 +50,10 @@ pub trait Cx: cpl_ir::order::Keys {
     fn bodiless(&self, f: FnId) -> bool;
     /// Whether fn `f` is a generator (`yields T`), whose frame ends with its walk.
     fn generator(&self, f: FnId) -> bool;
-    /// Whether fn `f` makes a literal the program wrote: `@role(str_literal)` or a method of
-    /// the `@literal("[]")` trait's impls (R07.5.10).
-    fn literal_maker(&self, f: FnId) -> bool;
+    /// The trait used to build a collection literal (R01.8.8).
+    fn list_literal(&self) -> Option<TraitId>;
+    /// The impl head for a mutable call whose arguments carry lent parts.
+    fn impl_shape(&self, tr: TraitId, ty: &Ty, args: &[Ty]) -> Option<ImplShape<'_>>;
     /// Struct `s`'s fields, in order.
     fn fields(&self, s: StructId) -> &[(Sym, Ty)];
     /// The payload structs of enum `s`'s variants, each over `s`'s type parameters.

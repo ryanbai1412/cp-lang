@@ -308,3 +308,16 @@ fn rewalking_a_generator_borrows_each_row_for_one_turn() {
         assert!(allocated <= 2 * n * 8 + 64, "n={n}: allocated {allocated}");
     }
 }
+
+#[test]
+fn saving_windows_allocates_records_without_copying_the_source() {
+    let bin = build("spec/conformance/core-05/saved-window-records.cp");
+    for n in [256, 512, 1024] {
+        let expected = format!("0 {0} {0}\n{1}", n - 1, n + 1);
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert_eq!(copied, 0, "n={n}");
+        // Doubling buffers for the source (including its final growth)
+        // and n - 1 view records, plus decimal I/O.
+        assert!(allocated <= 144 * n + 256, "n={n}: allocated {allocated}");
+    }
+}

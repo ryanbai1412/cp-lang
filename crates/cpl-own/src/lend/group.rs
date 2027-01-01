@@ -12,13 +12,13 @@ use std::collections::BTreeMap;
 pub fn mark_group(
     d: &dyn Cx,
     group: impl IntoIterator<Item = Func<Ty>>,
-    globals: &mut [Ty],
-    mutable: &[bool],
+    globals: &[GlobalDecl<Ty>],
     sigs: &dyn LendSigs,
 ) -> Vec<Func<Ty>> {
     let mut by_key: BTreeMap<FuncKey, Func<Ty>> =
         (group.into_iter()).map(|f| (f.key.clone(), f)).collect();
-    mark(d, &mut by_key, globals, mutable, sigs);
+    let mut types: Vec<Ty> = globals.iter().map(|g| g.ty.clone()).collect();
+    mark(d, &mut by_key, &mut types, globals, sigs);
     let mut keys: Vec<FuncKey> = by_key.keys().cloned().collect();
     cpl_ir::order::sort_in(&mut keys, d);
     keys.iter().filter_map(|k| by_key.remove(k)).collect()
@@ -33,7 +33,7 @@ pub fn signature(d: &dyn Cx, funcs: &[Func<Ty>], id: FnId, sigs: &dyn LendSigs) 
     if !slots(&f.ret) && !f.region.as_ref().is_some_and(|(_, y)| slots(y)) {
         return Some(super::sig_of(f, f));
     }
-    let group = mark_group(d, funcs.iter().cloned(), &mut [], &[], sigs);
+    let group = mark_group(d, funcs.iter().cloned(), &[], sigs);
     let marked = group.iter().find(|m| m.key == f.key)?;
     Some(super::sig_of(f, marked))
 }
@@ -46,14 +46,11 @@ pub fn mark_top(
     globals: &mut [GlobalDecl<Ty>],
     sigs: &dyn LendSigs,
 ) {
-    let mutable: Vec<bool> = globals.iter().map(|g| g.row.mutable).collect();
     let mut marked: Vec<Ty> = globals.iter().map(|g| g.ty.clone()).collect();
     let order: Vec<FuncKey> = funcs.iter().map(|f| f.key.clone()).collect();
-    let marked_fns = mark_group(d, funcs.drain(..), &mut marked, &mutable, sigs);
-    let mut by_key: BTreeMap<FuncKey, Func<Ty>> = (marked_fns.into_iter())
-        .map(|f| (f.key.clone(), f))
-        .collect();
-    *funcs = order.iter().filter_map(|k| by_key.remove(k)).collect();
+    let mut by_key: BTreeMap<_, _> = funcs.drain(..).map(|f| (f.key.clone(), f)).collect();
+    mark(d, &mut by_key, &mut marked, globals, sigs);
+    funcs.extend(order.iter().filter_map(|k| by_key.remove(k)));
     for (g, t) in globals.iter_mut().zip(marked) {
         g.ty = t;
     }
