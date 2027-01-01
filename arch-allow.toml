@@ -256,7 +256,7 @@
 "crates/cpl-ops/src/lib.rs" = 4
 "crates/cpl-ops/src/rules.rs" = 2
 "crates/cpl-opt/src/facts.rs" = 13
-"crates/cpl-opt/src/lib.rs" = 4
+"crates/cpl-opt/src/lib.rs" = 2
 "crates/cpl-own/src/drops.rs" = 8
 "crates/cpl-own/src/escape.rs" = 3
 "crates/cpl-own/src/lend.rs" = 9

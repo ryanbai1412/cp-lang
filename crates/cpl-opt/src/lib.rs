@@ -357,40 +357,39 @@ fn fold(b: &mut Vec<Stmt<CTy>>, flags: &[bool]) {
 /// or lend is lost) and named nowhere else, and the place assigned is
 /// reached by fields alone, so finding it reads nothing `e` could change.
 fn forward(b: &mut Vec<Stmt<CTy>>, uses: &[usize], plain: &[bool]) {
-    let once = |e: &Expr<CTy>| match &e.kind {
-        EK::Copy(Place::Local(t)) if uses[*t] == 2 && plain[*t] => Some(*t),
-        _ => None,
-    };
-    let mut i = 0;
-    while i < b.len() {
-        match &mut b[i] {
-            Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
-                forward(x, uses, plain);
-                forward(y, uses, plain);
-            }
-            Stmt::Switch(_, arms) => arms.iter_mut().for_each(|a| forward(a, uses, plain)),
-            Stmt::Region { body, .. } => forward(body, uses, plain),
-            _ => {}
-        }
-        let fixed = match b.get(i + 1) {
-            Some(Stmt::Assign(p, _)) => by_fields(p),
-            _ => true,
-        };
-        let (head, tail) = b.split_at_mut(i + 1);
-        if let (
-            Stmt::Let(t, v),
-            Some(Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Return(Some(e))),
-        ) = (&mut head[i], tail.first_mut())
-        {
-            // A value of another type than its temporary's (a domain's `Int`) keeps the temporary.
-            if fixed && once(e) == Some(*t) && v.ty == e.ty {
-                std::mem::swap(v, e);
-                b.remove(i);
+    borrow::rewrite_blocks(b, &mut |block| {
+        // Leave a forwarded value in the next statement so a chain folds in
+        // one scan. Compact survivors in place instead of shifting the tail.
+        let mut kept = 0;
+        for i in 0..block.len() {
+            if forward_pair(&mut block[i..], uses, plain) {
                 continue;
             }
+            if kept != i {
+                block.swap(kept, i);
+            }
+            kept += 1;
         }
-        i += 1;
+        block.truncate(kept);
+    });
+}
+
+fn forward_pair(tail: &mut [Stmt<CTy>], uses: &[usize], plain: &[bool]) -> bool {
+    let [Stmt::Let(t, value), next, ..] = tail else {
+        return false;
+    };
+    let read = match next {
+        Stmt::Let(_, e) | Stmt::Return(Some(e)) => e,
+        Stmt::Assign(p, e) if by_fields(p) => e,
+        _ => return false,
+    };
+    // A domain temporary may hold an Int with a different type.
+    if uses[*t] != 2 || !plain[*t] || value.ty != read.ty || read.kind != EK::Copy(Place::Local(*t))
+    {
+        return false;
     }
+    std::mem::swap(value, read);
+    true
 }
 
 /// Whether `p` is a local or global or a field of one, through lent slots at most.
@@ -535,6 +534,30 @@ mod tests {
             panic!("not folded: {b:?}")
         };
         assert!(matches!(&x[..], [Stmt::Continue]) && matches!(&y[..], [Stmt::Break]));
+    }
+
+    #[test]
+    fn forwarding_compacts_chains_in_order_inside_branches() {
+        let copy = |l| e(EK::Copy(Place::Local(l)));
+        let mut b = vec![Stmt::If(
+            e(EK::Bool(true)),
+            vec![
+                Stmt::Let(0, e(EK::Bool(true))),
+                Stmt::Let(1, copy(0)),
+                Stmt::Assign(Place::Local(2), copy(1)),
+                Stmt::Let(3, e(EK::Bool(false))),
+                Stmt::Return(Some(copy(3))),
+            ],
+            vec![],
+        )];
+        forward(&mut b, &[2; 4], &[true; 4]);
+        let [Stmt::If(_, yes, _)] = &b[..] else {
+            panic!()
+        };
+        assert!(matches!(&yes[..],
+            [Stmt::Assign(Place::Local(2), a), Stmt::Return(Some(r))]
+                if a.kind == EK::Bool(true) && r.kind == EK::Bool(false)
+        ));
     }
 
     #[test]
