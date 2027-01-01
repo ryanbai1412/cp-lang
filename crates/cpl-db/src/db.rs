@@ -132,6 +132,8 @@ type Stored<Q> = (Answer<Q>, Vec<Dep>, u64, u64, Option<(ThreadId, usize)>);
 #[derive(Default)]
 struct State {
     revision: u64,
+    /// At the next collection, keep ordinary answers verified since this revision.
+    last_collection: u64,
     /// The last revision a durable input changed in, or an absent input a query read was set in.
     durable_changed: u64,
     /// The input keys a query read as absent, by input type and key hash: an absent read is
@@ -166,6 +168,8 @@ trait Table: Any + Send {
     fn unsettle(&mut self, owner: ThreadId);
     fn as_any_mut(&mut self) -> &mut dyn Any;
     fn len(&self) -> usize;
+    /// Only for query tables, never inputs or removal timestamps.
+    fn collect_before(&mut self, before: u64);
     /// Drops the answers that read a key of `dead`, adding their keys to it under `me`;
     /// whether it dropped any. `dead` holds only ordinary inputs and the answers above them,
     /// so an answer durably fresh since `since` is kept with no look at its reads.
@@ -186,6 +190,13 @@ impl<K: Clone + Eq + Hash + Send + 'static, V: Clone + Send + 'static> Table
     }
     fn len(&self) -> usize {
         HashMap::len(self)
+    }
+    fn collect_before(&mut self, before: u64) {
+        self.retain(|_, m| m.durable || m.verified >= before);
+        // Release the high-water allocation after a large paste and undo.
+        if self.capacity() / 4 > self.len() {
+            self.shrink_to_fit();
+        }
     }
     fn sweep(&mut self, me: TypeId, dead: &mut dep::Dead, since: u64) -> bool {
         let gone: Vec<K> = (self.iter())
@@ -398,6 +409,7 @@ impl Db {
         let memos = (st.memos.iter()).map(|(t, m)| (*t, m.fork())).collect();
         let state = State {
             revision: st.revision,
+            last_collection: st.last_collection,
             durable_changed: st.durable_changed,
             read_absent: st.read_absent.clone(),
             memos,

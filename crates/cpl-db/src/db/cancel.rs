@@ -52,9 +52,10 @@ impl Db {
             .unwrap_or_else(|e| e.into_inner());
         st.writing = true;
         self.cancelling.store(true, SeqCst);
-        let st = (self.released)
+        let mut st = (self.released)
             .wait_while(st, |s| s.readers > 0)
             .unwrap_or_else(|e| e.into_inner());
+        st.collect_idle();
         self.cancelling.store(false, SeqCst);
         drop(st);
         let _writing = Writing(self);
@@ -108,6 +109,25 @@ impl Drop for Settling<'_> {
 }
 
 impl State {
+    /// At a writer boundary all readers have returned, including threads settling
+    /// cycles. A non-durable answer verifies its reads with it (a cycle as one),
+    /// so retaining recently verified answers also retains their dependencies.
+    /// A later request for a cold key computes it again through the normal miss path.
+    fn collect_idle(&mut self) {
+        // Batch table walks and keep one full interval for undo and queries
+        // requested less often than diagnostics.
+        const INTERVAL: u64 = 16;
+        if self.revision - self.last_collection < INTERVAL {
+            return;
+        }
+        for t in self.names.keys() {
+            if let Some(table) = self.memos.get_mut(t) {
+                table.collect_before(self.last_collection);
+            }
+        }
+        self.last_collection = self.revision;
+    }
+
     /// Forgets this thread once it computes nothing, with the answers of cycles it was
     /// settling: unsettled, they are no other thread's to read.
     pub(super) fn forget_if_idle(&mut self) {

@@ -235,6 +235,33 @@ fn a_settled_cycle_is_verified_without_computing_it_again() {
     }
 }
 
+/// A cold cycle can go away together. Its inputs survive, as do a hot chain of
+/// ordinary answers and a durable cycle whose keys need no verification.
+#[test]
+fn collecting_idle_queries_preserves_inputs_and_active_reads() {
+    for durable in [false, true] {
+        let db = Db::default();
+        if durable {
+            db.set_durable::<Num>(5, 7).unwrap();
+        } else {
+            db.set::<Num>(5, 7).unwrap();
+        }
+        db.set::<Num>(1, 2).unwrap();
+        assert_eq!(db.get::<Ring>(&0), Ok(vec![0, 1, 7]));
+        assert_eq!(db.get::<Twice>(&()), Ok(4));
+        let before = db.computed();
+        for i in 0..64 {
+            db.write(|db| db.set::<Num>(6, i)).unwrap();
+            assert_eq!(db.get::<Twice>(&()), Ok(4));
+        }
+        assert_eq!(db.computed(), before);
+        assert_eq!(db.keys()[Ring::NAME], if durable { 2 } else { 0 });
+        assert_eq!(db.get::<Ring>(&1), Ok(vec![0, 1, 7]));
+        db.write(|db| db.set::<Num>(5, 9)).unwrap();
+        assert_eq!(db.get::<Ring>(&0), Ok(vec![0, 1, 9]));
+    }
+}
+
 /// A settled cycle that read only durable inputs is durable: an ordinary edit reuses it with
 /// no walk, a durable edit it never read walks its reads and keeps it, and a durable edit it
 /// read settles it anew, durable again.

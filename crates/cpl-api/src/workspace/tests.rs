@@ -780,6 +780,27 @@ fn completion_survives_unfinished_calls_and_brackets() {
     assert!(failed.is_empty(), "{failed:#?}");
 }
 
+/// Renaming both the declaration and its use creates fresh item identities. After
+/// warmup, the number of held answers must stop growing even while the file stays open.
+#[test]
+fn renames_in_an_open_file_stop_accumulating_answers() {
+    let mut ws = workspace();
+    let mut rename = |i| {
+        let file = set(&mut ws, &format!("fn f{i}() -> Int = {i}\nprint(f{i}())\n"));
+        let s = ws.snapshot();
+        let f = s.file(&file).unwrap();
+        assert!(f.diagnostics(Depth::Full).unwrap().is_empty());
+        assert!(f.hover(3).unwrap().is_some());
+        ws.db.keys().values().sum::<usize>()
+    };
+    let warm = (0..48).map(&mut rename).max().unwrap();
+    let later = (48..64).map(rename).max().unwrap();
+    assert!(
+        later <= warm,
+        "held {later} answers after warming up to {warm}"
+    );
+}
+
 /// A removed file's answers go with it: opening, checking, running and closing many programs
 /// in one workspace leaves about as many answers held as after the first.
 #[test]
