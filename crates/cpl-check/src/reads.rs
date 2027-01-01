@@ -180,28 +180,56 @@ impl Infer<'_> {
         self.reads_by_coerce(&t) && (self.op_trait_of(op, binary)).is_none_or(lacks)
     }
     /// The `@operator(text)` trait, binary or prefix.
-    fn op_trait_of(&self, text: &str, binary: bool) -> Option<TraitId> {
+    pub(super) fn op_trait_of(&self, text: &str, binary: bool) -> Option<TraitId> {
         let traits = self.rows.operator_traits(self.syms.get(text)?);
         traits.into_iter().find(|&tr| {
             (self.rows.operator_method(tr))
                 .is_some_and(|(_, m)| self.items.f(m).params.len() == usize::from(binary))
         })
     }
-    /// `l op r`'s operands lifted beside each other, a struct with no impl of the operator's
-    /// trait read through its `@coerce` fn; the right one too when the left takes the operator
-    /// no other way.
+    /// Read through `@coerce` where the operator is missing (R06.4.12).
+    /// For lifted arithmetic, read the payload before lifting its neighbour:
+    /// `1 + xs.max()` needs `?Int`, not a conversion from 1 to an entry.
     pub(super) fn read_beside(&mut self, op: BinOp, l: TExpr, r: TExpr) -> (TExpr, TExpr) {
-        let (l, r) = self.lift_beside(op, l, r);
-        let text = op.to_string();
-        let l_reads = self.reads_through_at(&text, true, &l.ty);
-        let l_has = !l_reads && self.declares_operators(&l.ty);
-        let r_reads = !l_has && self.reads_through_at(&text, true, &r.ty);
-        if !l_reads && !r_reads {
+        // An ordinary operator may take an integer by FromInt before either side reads.
+        let (l, r) = self.int_beside(op, l, r);
+        let (left, right) = (self.optional_of(&l.ty), self.optional_of(&r.ty));
+        let lifted = left.is_some() || right.is_some();
+        let reads = |ty: &Ty| self.reads_through_at(op.spelling(), true, ty);
+        let read_left = reads(left.as_ref().unwrap_or(&l.ty));
+        let defer_right = !lifted && !read_left && self.declares_operators(&l.ty);
+        let read_right = !defer_right && reads(right.as_ref().unwrap_or(&r.ty));
+        // An explicit operator on the original pair wins over reading a payload.
+        if lifted && self.declares_operators(&l.ty) && self.takes_pair(op, &l.ty, &r.ty) {
             return (l, r);
         }
-        let l = if l_reads { self.read(l) } else { l };
-        let r = if r_reads { self.read(r) } else { r };
-        self.lift_beside(op, l, r)
+        let l = if read_left {
+            self.read_maybe(l, left)
+        } else {
+            l
+        };
+        let r = if read_right {
+            self.read_maybe(r, right)
+        } else {
+            r
+        };
+        if self.lifts_beside(op, &l.ty, &r.ty) {
+            return (self.coerce(l, &r.ty, Why::Beside(r.span)), r);
+        }
+        if read_left || read_right {
+            return self.int_beside(op, l, r);
+        }
+        (l, r)
+    }
+    fn takes_pair(&self, op: BinOp, l: &Ty, r: &Ty) -> bool {
+        let Some(tr) = self.op_trait_of(op.spelling(), true) else {
+            return false;
+        };
+        let takes = decls::TraitRef {
+            tr,
+            args: vec![self.zonk(r)],
+        };
+        self.impls().holds(&self.zonk(l), &takes)
     }
     /// A prefix operator's operand, read through its `@coerce` fn when it lacks the operator.
     pub(super) fn read_prefix(&mut self, op: UnOp, v: TExpr) -> TExpr {

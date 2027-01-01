@@ -163,9 +163,8 @@ const OVERLAPS: &[(Row, Row)] = &[
 
 impl Infer<'_> {
     /// An `Int` operand of `+`, `-` or `*` beside a struct whose impl of it takes that struct
-    /// is one, by the struct's `from_int`: `before[i] + 1` on a `Mod<P>` (R04.4.28); a `T`
-    /// beside a `?T` lifts into it (R02.4.4).
-    pub(super) fn lift_beside(&mut self, op: BinOp, l: TExpr, r: TExpr) -> (TExpr, TExpr) {
+    /// is one, by the struct's `from_int`: `before[i] + 1` on a `Mod<P>` (R04.4.28).
+    pub(super) fn int_beside(&mut self, op: BinOp, l: TExpr, r: TExpr) -> (TExpr, TExpr) {
         if !matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mul) {
             return (l, r);
         }
@@ -175,7 +174,7 @@ impl Infer<'_> {
             int_conversion(self.rows, self.impls(), t).is_some()
                 && (self.op_rhs(op, t)).is_some_and(|rhs| self.shallow(&rhs) == *t)
         };
-        if (int(&lt) && takes(&rt)) || self.lifts_beside(&lt, &rt) {
+        if int(&lt) && takes(&rt) {
             (self.coerce(l, &rt, Why::Beside(r.span)), r)
         } else if int(&rt) && takes(&lt) {
             let beside = Why::Beside(l.span);

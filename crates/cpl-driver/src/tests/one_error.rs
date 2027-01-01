@@ -3,6 +3,22 @@
 use super::*;
 
 #[test]
+fn lifted_arithmetic_only_needs_a_fallback_when_the_value_fits() {
+    let xs = "let xs = [1, 2]\n";
+    for (body, expected) in [
+        ("let a = xs.max() + 1\nprint(a)", "`a` may be None"),
+        (
+            "let a = xs.max() + \"x\"",
+            "`?Int` does not implement `Add<Str>`",
+        ),
+    ] {
+        let ds = diags(&format!("{xs}{body}\n"));
+        assert_eq!(ds.len(), 1, "{ds:#?}");
+        assert!(ds[0].to_string().contains(expected), "{}", ds[0]);
+    }
+}
+
+#[test]
 fn operator_help_only_suggests_impls_the_module_can_declare() {
     let source = "domain K = 0..4\nlet s = Subset<K>.full\n";
     for (rhs, help) in [

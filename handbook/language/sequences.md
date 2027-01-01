@@ -372,6 +372,8 @@ Now a found element remembers where it was (decision 749):
   source, through slices and filters.
 - `vals.min()! += 1` writes through it.
 - Optional chaining gives an optional key: `a.find(p)?.key`.
+- Arithmetic keeps the possibility of an empty input. Over integers,
+  `a.max() - a.min()` gives the spread, or `None` when `a` is empty.
 
 The parts are ordinary language features:
 - a std struct, `Entry<K, T>`;

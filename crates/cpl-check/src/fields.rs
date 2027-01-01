@@ -661,7 +661,7 @@ impl Infer<'_> {
         Some(paired)
     }
     /// `r` as a bound names it: `Eq`, or `FromOp<Int>`.
-    fn show_trait(&self, r: &decls::TraitRef) -> String {
+    pub(super) fn show_trait(&self, r: &decls::TraitRef) -> String {
         let name = self.items.t(r.tr).name.clone();
         if r.args.is_empty() {
             return name;

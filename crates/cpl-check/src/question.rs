@@ -13,8 +13,15 @@ pub(super) struct Extent {
 impl Infer<'_> {
     /// Whether a `T` beside the `?T` `r` lifts into it, so `?T`'s operator impl takes both
     /// (R02.4.4): `1 + d` with `d: ?Int`.
-    pub(super) fn lifts_beside(&self, l: &Ty, r: &Ty) -> bool {
-        self.optional_of(r).is_some() && !matches!(l, Ty::Struct(..))
+    pub(super) fn lifts_beside(&self, op: BinOp, l: &Ty, r: &Ty) -> bool {
+        let Some(inner) = self.optional_of(r) else {
+            return false;
+        };
+        if self.declares_operators(l) && self.zonk(l) != self.zonk(&inner) {
+            return false;
+        }
+        self.op_trait_of(op.spelling(), true)
+            .is_some_and(|tr| self.has_impl(self.shallow_ref(r), tr))
     }
 
     /// Whether a call of `fd` wanting the `?T` `want` lets its arguments fix the result's type

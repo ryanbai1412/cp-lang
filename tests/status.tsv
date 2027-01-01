@@ -5947,6 +5947,11 @@ core-06/no-mut-fn-marker.cp	check	next	pass	E0102: expected an expression, found
 core-06/no-overload-by-type.cp	check	next	pass	E0702: `f` is already a fn; one name is one fn
 core-06/operator-is-fn.cp	check	next	wrong-reject	check: program:7:9: E0606: `Frac` does not implement `Add`
 core-06/operator-on-a-fn-for-a-trait-operator.cp	check	next	pass	E0505: `@operator("+")` on a fn, but a trait already gives `+` = help: `+` is its `@operator` trait's: impl that trait
+core-06/optional-coerce-operator.cp	check	next	pass	
+core-06/optional-coerce-operator.cp	run	canonical	pass	
+core-06/optional-coerce-operator.cp	run	cpp	pass	
+core-06/optional-coerce-operator.cp	run	engine	pass	
+core-06/optional-coerce-operator.cp	run	interp	pass	
 core-06/overloaded-fn-value-needs-a-fn-type.cp	check	next	pass	E0701: `area` names 2 fns: `area(r)`, `area(w, h)` = help: say which by the fn type it goes to: `let f: (Int, Int) -> Int = area`
 core-06/overloaded-fn-value-takes-the-wanted-count.cp	check	next	pass	
 core-06/overloaded-fn-value-takes-the-wanted-count.cp	run	canonical	pass	
@@ -6848,6 +6853,11 @@ core-07/next-permutation.cp	run	cpp	pass
 core-07/next-permutation.cp	run	engine	pass	
 core-07/next-permutation.cp	run	interp	pass	
 core-07/op-first-fold-fixes-to-method.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-07/optional-entry-arithmetic.cp	check	next	pass	
+core-07/optional-entry-arithmetic.cp	run	canonical	pass	
+core-07/optional-entry-arithmetic.cp	run	cpp	pass	
+core-07/optional-entry-arithmetic.cp	run	engine	pass	
+core-07/optional-entry-arithmetic.cp	run	interp	pass	
 core-07/overlapping-mut-views.cp	check	next	pass	E0601: a mutable slice overlaps another argument or their ranges cannot be proved apart
 core-07/pairs.cp	check	next	pass	
 core-07/pairs.cp	run	canonical	pass	

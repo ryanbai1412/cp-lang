@@ -32,9 +32,17 @@ once, at the output, which is the only place the statement mentions it.
 
 ## Getting the value out
 
-You cannot use a `?Int` as an `Int` by accident; `best + 1` on a
-`?Int` stays a `?Int`. To get the number out you say what happens when
-it is missing:
+`best + 1` on a `?Int` stays a `?Int`. This works directly on search
+results too. To find the spread of a list, subtract first and choose
+the fallback once, at the end.
+
+```cp run
+fn spread(xs: List<Int>) -> ?Int = xs.max() - xs.min()
+print(spread([3, 8, 4]) ?? -1)  // 5
+print(spread([]) ?? -1)         // -1
+```
+
+Use `if let` when a missing value needs its own branch.
 
 ```cp run input="3\n1 2 3\n"
 let n: 1..=2e5 = read()

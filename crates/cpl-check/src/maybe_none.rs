@@ -92,6 +92,11 @@ impl Infer<'_> {
     ) -> Option<(SourceId, Option<String>)> {
         let inner = (self.optional_of(root)).filter(|i| self.has_impl(i, r.tr))?;
         let (shown, was) = (self.show(root), self.show(&inner));
+        // Unwrapping cannot fix a mismatch with the trait argument, e.g. `?Int + Str`.
+        if !r.args.is_empty() && !self.impls().holds(&inner, r) {
+            msg.text = format!("`{shown}` does not implement `{}`", self.show_trait(r));
+            return None;
+        }
         let tr = self.items.t(r.tr).name.clone();
         msg.text = format!("`{shown}` may be None, and `{tr}` needs the `{was}` inside");
         let help =

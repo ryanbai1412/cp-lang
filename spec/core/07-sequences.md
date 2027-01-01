@@ -432,6 +432,10 @@ a `// gap:` line until the engines implement entries.
   and operators.
   - So `a.max()! + 1`, `print(a.max()!)`, `best.to` and `x == a.min()!`
     all read the value.
+  - A lifted operator (R02.4.4) reads an optional entry as an optional
+    value on either side. For integer elements, `a.max() + 1` and
+    `a.max() - a.min()` give `?Int`, absent on empty input. An applicable
+    operator on the original types takes precedence (R06.4.12).
   - The value's members come first (decision 808): `.key` and `.val`
     reach the entry only when the value has no member of that name.
   - An entry never reads as `K`: `a[a.max()!]` is a mismatch unless `T`
