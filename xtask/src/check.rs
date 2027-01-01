@@ -107,6 +107,7 @@ fn focused_checks(root: &Path, files: &BTreeSet<String>) -> impl Iterator<Item =
                     | "cases.cursor"
                     | "cases.storage-cost"
                     | "cases.rejections"
+                    | "cases.trait-bounds"
                     | "cases.lending"
                     | "cases.rooted"
                     | "cases.editor"
@@ -735,6 +736,10 @@ mod tests {
                 "cases.lending",
                 "cases.registry-debt"
             ]
+        );
+        assert_eq!(
+            checks("crates/cpl-items/src/decls/impls/agree.rs"),
+            ["cases.trait-bounds", "cases.markers", "cases.registry-debt"]
         );
         assert_eq!(checks("tests/debt.toml"), ["cases.registry-debt"]);
         assert_eq!(checks("crates/cpl-ide/src/complete.rs"), ["cases.cursor"]);

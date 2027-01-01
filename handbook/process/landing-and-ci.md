@@ -38,7 +38,8 @@ A missing time means there is no local JUnit or case timing for that test.
    and judge build tests. Ownership edits check when indexed values
    keep a list borrowed, including in the segment tree model.
    Ownership and checker edits also verify that guarded borrow, escape
-   and sequence errors still reject.
+   and sequence errors still reject. Declaration and trait obligation
+   edits check associated types across bounds and supertrait implementations.
    IDE, API and editor fixture edits run the
    golden cursor cases. IDE, API, LSP and transcript edits
    replay the native protocol transcripts. Markdown edits in the README,

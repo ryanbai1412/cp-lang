@@ -95,6 +95,17 @@ files = ["crates/cpl-cases-bin/tests/programs.rs"]
 reach = ["crates/cpl-own/src/**", "crates/cpl-check/src/**"]
 
 [[suite]]
+id = "cases.trait-bounds"
+component = "cases"
+tier = "F"
+budget_s = 10
+reqs = []
+# Check omitted outputs, conflicting supertrait choices and generic impl heads together.
+cmd = "cargo xtask cases --check core-08/bound-test-with-associated-output.cp core-08/an-impl-and-its-supertraits-impl-agree-on-an-associated-type.cp core-12/impl-head-bound-names-the-element.cp"
+files = ["spec/conformance/core-08/bound-test-with-associated-output.cp", "spec/conformance/core-08/an-impl-and-its-supertraits-impl-agree-on-an-associated-type.cp", "spec/conformance/core-12/impl-head-bound-names-the-element.cp"]
+reach = ["crates/cpl-items/src/decls.rs", "crates/cpl-items/src/decls/**", "crates/cpl-check/src/oblige.rs", "crates/cpl-check/src/one_bound.rs", "std/seq.cp"]
+
+[[suite]]
 id = "cases.lending"
 component = "cases"
 tier = "F"
