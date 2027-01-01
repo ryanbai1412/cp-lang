@@ -59,7 +59,7 @@ pub trait BitAnd<Rhs = Self>:
     fn bitand(self, other: Rhs) -> Self
 
 /// `x in s`: whether `s` holds `x`, sub-linear; `x not in s` is its negation (R12.4.7). A
-/// linear search is `s.any(x)`.
+/// linear search on a list is `s.contains(x)`.
 @operator("in")
 pub trait Contains<T>:
     fn contains(self, x: T) -> Bool

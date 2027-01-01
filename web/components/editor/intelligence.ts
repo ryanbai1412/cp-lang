@@ -544,7 +544,7 @@ export function intelligence(
       return note(word.from, "The compiler didn't load, so there are no suggestions. Press Ctrl+Space to try again.");
     }
     reopened = false;
-    const pending = ask<{ items: Item[] } | Item[]>(
+    const pending = ask<{ items: Item[]; isIncomplete?: boolean } | Item[]>(
       view,
       "textDocument/completion",
       ctx.pos,
@@ -561,7 +561,8 @@ export function intelligence(
     }
     const res = await pending;
     if (!res || ctx.aborted) return null;
-    const options = (Array.isArray(res) ? res : res.items).map(
+    const items = Array.isArray(res) ? res : res.items;
+    const options = items.map(
       (it): Completion => {
         const doc = text(it.documentation);
         return withRow({
@@ -584,10 +585,16 @@ export function intelligence(
     // so the next word asks again rather than filtering those.
     // An item offered for another library's name (`lower_b` → `first_ge`) does not hold the
     // typed letters: the server's choice and order stand, and the next letter asks again.
-    if ((Array.isArray(res) ? res : res.items).some((it) => it.alias)) {
+    if (items.some((it) => it.alias)) {
       return { from: word.from, options, filter: false };
     }
-    return { from: word.from, options, validFor: opener ? undefined : /^\w*$/ };
+    // Aliases and imports can first appear on the second letter. A shorter
+    // prefix or a truncated response doesn't contain everything we can offer.
+    const partial = !Array.isArray(res) && res.isIncomplete;
+    const validFor = opener || partial || word.text.length < 2
+      ? undefined
+      : (next: string) => next.startsWith(word.text) && /^\w*$/.test(next);
+    return { from: word.from, options, validFor };
   }
 
   async function definition(view: EditorView, pos: number) {
@@ -995,9 +1002,12 @@ export function intelligence(
       "@media (max-width: 640px)": {
         ".cm-row-gloss, .cm-tooltip-autocomplete > ul > li > .cm-completionIcon": { display: "none" },
         ".cm-tooltip-autocomplete > ul": {
-          gridTemplateColumns: "auto minmax(0, auto) minmax(0, 1fr) auto",
+          width: "min(26rem, 94vw)",
+          gridTemplateColumns: "fit-content(34vw) fit-content(30vw) minmax(0, 1fr) fit-content(22vw)",
         },
         ".cm-tooltip-autocomplete > ul > li": { columnGap: "6px" },
+        ".cm-tooltip-autocomplete .cm-completionLabel": { overflow: "hidden", textOverflow: "ellipsis" },
+        ".cm-row-alias:not(:empty)": { marginLeft: "0" },
       },
       ".cm-tooltip.cm-completionInfo": { padding: "0", maxWidth: "none" },
       ".cm-completionInfo.cm-completionInfo-under": { margin: "2px 0" },

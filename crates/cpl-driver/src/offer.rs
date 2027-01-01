@@ -47,12 +47,14 @@ impl Offer {
 }
 
 /// How a member is written, in the order completion ranks members.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Standing {
     /// A variant or const a type's name offers: `Dir.Up`, `P.ORIGIN`.
     Named,
     /// Read like a field: a field, or a getter (`xs.len`).
     Read,
+    /// A method also spelled with a word, such as `x in s`. Keep it near the getters.
+    WordOperator(String),
     /// Called by name: a method of the receiver's own type or of a trait it has.
     Called,
     /// A library method every receiver meeting its bounds has (`self: S` with `S: Seq<T>`).

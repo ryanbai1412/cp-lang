@@ -15,7 +15,7 @@ export type Row = {
   gloss?: string;
   /** The std module an item outside the file's view comes from. */
   from?: string;
-  /** The other library's name the typed text matched: `C++ lower_bound`. */
+  /** Alternative spelling the typed text matched, like `C++ lower_bound` or `operator in`. */
   alias?: string;
 };
 
@@ -102,5 +102,7 @@ export function beside(list: Box, option: Box, info: Box, space: Box) {
     return { style: `top: ${top}px`, class: `cm-completionInfo-${width <= right ? "right" : "left"}` };
   }
   const under = space.bottom - list.bottom >= height || space.bottom - list.bottom > list.top - space.top;
-  return { style: `${under ? "top" : "bottom"}: 100%; left: 0`, class: "cm-completionInfo-under" };
+  // The list can be narrower than the card and anchored near the right edge.
+  const offset = Math.max(-left, Math.min(0, space.right - list.left - width));
+  return { style: `${under ? "top" : "bottom"}: 100%; left: ${offset}px`, class: "cm-completionInfo-under" };
 }

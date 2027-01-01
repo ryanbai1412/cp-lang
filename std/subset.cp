@@ -2,8 +2,8 @@
 //! Use `a & b` for subset intersection, `a | b` for union, `a - b` for difference and
 //! `a ^ b` for symmetric difference.
 //!
-//! start: `Subset`, `Subset.with`, `Subset.len`, `Subset.full`
-//! example: `domain B = 0..4; Subset<B>.empty.with(1).with(3).len == 2`
+//! start: `Subset`, `Subset.contains`, `Subset.with`, `Subset.len`, `Subset.full`
+//! example: `domain B = 0..4; let a = Subset<B>.single(B(1)); let b = a.with(B(3)); B(3) in b and (a & b) == a`
 
 use std.math.{popcount, ctz}
 use std.seq.{Seq}
@@ -23,6 +23,9 @@ impl<B: Domain> Seq<B> for Subset<B>:
             m &= m - U64(1)
 
 /// A subset of a domain `B` of at most 64 members, stored as one word.
+/// Test a member with `i in a` or `i not in a`. Test whether all of `a` is in `b`
+/// with `(a & b) == a`. Both tests take \(O(1)\).
+///
 /// For two subsets of the same domain, use `a & b` for intersection, `a | b` for union,
 /// `a - b` for difference and `a ^ b` for symmetric difference (members of exactly one).
 /// Each returns a new subset in \(O(1)\).
@@ -189,7 +192,7 @@ pub struct Subset<B>(var bits: U64):
             g = (g + U64(1)) | bits
 
 impl<B: Domain> Contains<B> for Subset<B>:
-    /// Whether `b` is a member; `b in s` calls it and `b not in s` negates it.
+    /// `b in s` tests membership. `b not in s` negates it.
     ///
     /// cost: \(O(1)\)
     /// traps: never

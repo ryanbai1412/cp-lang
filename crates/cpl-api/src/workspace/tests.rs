@@ -637,6 +637,40 @@ fn completion_offers_a_holes_members_best_first() {
 }
 
 #[test]
+fn member_completion_finds_the_operator_the_receiver_supports() {
+    let mut ws = workspace();
+    let mut complete = |src: &str| {
+        let file = set(&mut ws, src);
+        let snapshot = ws.snapshot();
+        snapshot
+            .file(&file)
+            .unwrap()
+            .complete(src.len() as u32)
+            .unwrap()
+            .items
+    };
+    let mask = "domain B = 0..4\ntype A = B.subsets\nlet a = A.full\n";
+    let menu = complete(&format!("{mask}a."));
+    assert!(menu.iter().take(8).any(|c| c.label == "contains"));
+    assert!(!menu.iter().take(8).any(|c| c.label == "bitand"));
+    for init in [mask, "let a = 0..4\n"] {
+        let src = format!("{init}if a.in");
+        let menu = complete(&src);
+        let first = &menu[0];
+        assert_eq!(first.label, "contains");
+        assert_eq!(first.alias.as_ref().unwrap().name, "in");
+        let end = src.len() as u32;
+        assert_eq!(first.insert, (Span::new(end - 2, end), "contains".into()));
+        assert_eq!(first.call_empty, Some(false));
+    }
+    // A list's linear scan shares the name, but doesn't implement the operator.
+    let scan = complete("let a = [1, 2]\nif a.in");
+    assert!(scan
+        .iter()
+        .any(|c| c.label == "contains" && c.alias.is_none()));
+}
+
+#[test]
 fn completion_gives_a_member_its_doc_in_parts() {
     let src = "struct P(x: Int)\nimpl P:\n    /// The length, squared.\n    ///\n    /// short: squared length\n    /// cost: \\( O(1) \\)\n    fn norm(self) -> Int:\n        self.x * self.x\nfn use_it(p: P, xs: List<Int>) -> Int:\n    let a = p.\n    xs.\n";
     let mut ws = workspace();

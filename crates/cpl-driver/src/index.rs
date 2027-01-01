@@ -491,7 +491,21 @@ impl<'a> Keys<'a> {
         // A blanket impl's (`impl<T> ReadsAs<T> for T`) is every type's alike.
         let blanket = matches!(fd.owner,
             Some(decls::Owner::Impl(k)) if matches!(self.d.imp(k).for_, Ty::Param(_)));
-        if blanket || tr.is_some_and(|t| self.d.is_operator_trait(t) || self.d.t(t).derived) {
+        if let Some(t) = tr {
+            if let Some(op) = self.d.operator_of(t) {
+                let word = self.d.text(op);
+                if word.starts_with(char::is_alphabetic)
+                    && self
+                        .d
+                        .operator_method(t)
+                        .is_some_and(|(name, _)| name == fd.name)
+                {
+                    return Standing::WordOperator(word.to_owned());
+                }
+                return Standing::Common;
+            }
+        }
+        if blanket || tr.is_some_and(|t| self.d.t(t).derived) {
             return Standing::Common;
         }
         match (fd.getter, &fd.self_ty) {

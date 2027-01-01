@@ -276,6 +276,31 @@ await row("zero arguments", xs + "xs.po", async () => {
   await page.keyboard.type("!");
 }, xs + "xs.pop()!");
 await row("getter alias", xs + "xs.siz", () => accept("len"), xs + "xs.len");
+const mask = "domain B = 0..4\ntype A = B.subsets\nlet a = A.full\nlet found = a";
+await row("discover membership through the open dot menu", mask, async () => {
+  await page.keyboard.type(".");
+  const menu = page.locator(".cm-tooltip-autocomplete");
+  const contains = menu.locator("li").filter({ has: page.getByText("contains", { exact: true }) });
+  await contains.locator(".cm-row-gloss").filter({ hasText: "b in s" }).waitFor({ timeout: 5000 });
+  await page.keyboard.type("i");
+  await menu.locator(".cm-completionLabel").filter({ hasText: /^into$/ }).waitFor({ timeout: 5000 });
+  await page.keyboard.type("n");
+  const alias = menu.locator('[aria-selected=true] .cm-row-alias').filter({ hasText: "operator in" });
+  await alias.waitFor({ timeout: 5000 });
+  if (process.env.CARD_SHOTS) await page.screenshot({ path: `${process.env.CARD_SHOTS}/membership.png` });
+  await page.setViewportSize({ ...viewport, width: 375 });
+  const card = page.locator(".cm-completionInfo .cm-hover-card");
+  const fits = await until(async () => {
+    const box = await card.boundingBox();
+    return box && box.x >= 0 && box.x + box.width <= 375 &&
+      await alias.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth);
+  });
+  if (!fits) fails.push("membership: operator spelling or card clipped on phone");
+  if (process.env.CARD_SHOTS) await page.screenshot({ path: `${process.env.CARD_SHOTS}/membership-phone.png` });
+  await accept("contains", "Enter", 0, false);
+  await page.keyboard.type("B(2)");
+}, mask + ".contains(B(2))");
+await page.setViewportSize(viewport);
 await row("primitive static getter", "let limit = Int", async () => {
   await page.keyboard.type(".MA");
   await accept("MAX", "Enter", 0, false);

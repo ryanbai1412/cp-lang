@@ -35,8 +35,7 @@ pub struct Completion {
     pub docs: Option<String>,
     /// The doc in parts, for a client that lays out a row's cost and gloss and a card.
     pub card: Option<crate::Card>,
-    /// What another library calls it, when that name is what the typed text matched:
-    /// `lower_b` offers `first_ge` and says `C++ lower_bound`.
+    /// The alternative spelling that matched, e.g. `C++ lower_bound` or `operator in`.
     pub alias: Option<host::Foreign>,
     /// Its rank, from 0: the items come in this order.
     pub sort: u32,
@@ -65,6 +64,7 @@ pub enum CompletionKind {
 /// How a label matches the typed prefix, best first (complete.md §3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Fit {
+    Operator,
     Prefix,
     CaselessPrefix,
     Subsequence,
@@ -323,7 +323,7 @@ pub(crate) struct Candidate<'a> {
     /// Declared in this file, as every local is: it ranks before a library's names.
     pub(crate) own: bool,
     /// How a member is written: it ranks members.
-    pub(crate) standing: host::Standing,
+    pub(crate) standing: &'a host::Standing,
     pub(crate) call_empty: Option<bool>,
     /// A member the file names elsewhere: it ranks before one it never names.
     pub(crate) named: bool,
@@ -348,7 +348,7 @@ impl<'a> Candidate<'a> {
             kind,
             shown,
             own: true,
-            standing: host::Standing::Called,
+            standing: &host::Standing::Called,
             call_empty: None,
             named: false,
             fit: host::TypeFit::Open,
@@ -366,7 +366,7 @@ impl<'a> Candidate<'a> {
             kind,
             shown,
             own: o.own,
-            standing: o.standing,
+            standing: &o.standing,
             call_empty: o.call_empty,
             named: false,
             fit: o.fit,
@@ -434,13 +434,31 @@ pub(crate) fn ranked<'a>(text: &str, range: Span, candidates: Vec<Candidate<'a>>
     };
     // A foreign name ranks as if it were the name, after a real name that matches as well; a
     // name that only holds the typed letters in order gives way to it.
-    let matched = |c: Candidate<'a>| match (fit(prefix, c.name), alias(prefix, c.foreign)) {
-        (None | Some(Fit::Subsequence), Some(a)) => Some((Fit::CaselessPrefix, Some(a), c)),
-        (fit, _) => Some((fit?, None, c)),
+    let matched = |c: Candidate<'a>| {
+        // An entire operator word is more specific than the start of a method name.
+        if let host::Standing::WordOperator(op) = c.standing {
+            if prefix == op && prefix != c.name {
+                let spelling = host::Foreign {
+                    lib: "operator",
+                    name: op.clone(),
+                };
+                return Some((Fit::Operator, Some(spelling), c));
+            }
+        }
+        match (fit(prefix, c.name), alias(prefix, c.foreign)) {
+            (None | Some(Fit::Subsequence), Some(a)) => {
+                Some((Fit::CaselessPrefix, Some(a.clone()), c))
+            }
+            (fit, _) => Some((fit?, None, c)),
+        }
     };
     let mut fits: Vec<_> = candidates.into_iter().filter_map(matched).collect();
     fits.sort_by_key(|(fit, alias, c)| {
-        let common = c.standing == host::Standing::Common;
+        let standing = match c.standing {
+            host::Standing::WordOperator(_) => &host::Standing::Read,
+            other => other,
+        };
+        let common = *standing == host::Standing::Common;
         let fits = c.fit == host::TypeFit::Fits;
         (
             *fit,
@@ -451,7 +469,7 @@ pub(crate) fn ranked<'a>(text: &str, range: Span, candidates: Vec<Candidate<'a>>
             !fits,
             !c.own,
             !c.named,
-            c.standing,
+            standing,
             c.kind,
             c.name,
         )
@@ -459,7 +477,7 @@ pub(crate) fn ranked<'a>(text: &str, range: Span, candidates: Vec<Candidate<'a>>
     let truncated = fits.len() > MAX_ITEMS;
     let items = (fits.into_iter().take(MAX_ITEMS).zip(0..))
         .map(|((_, alias, c), sort)| Completion {
-            alias: alias.cloned(),
+            alias,
             label: c.name.to_string(),
             kind: c.kind,
             detail: match c.import {
@@ -597,7 +615,7 @@ mod tests {
             kind: CompletionKind::Method,
             shown: None,
             own: true,
-            standing: cpl_driver::host::Standing::Called,
+            standing: &host::Standing::Called,
             call_empty: None,
             named: false,
             fit: cpl_driver::host::TypeFit::Open,

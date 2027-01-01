@@ -44,7 +44,8 @@ added `use` line for an unimported std item, `Safety::Safe`), `docs` the first d
 `head` the declaration head on one line, `gives` the type it gives there (a fn's result, a
 field's or local's type), `card` the doc in parts (`features/hover.md`), `alias` the other library's name the typed text
 matched (`lower_b` offers `first_ge` with `C++ lower_bound`; names from `spec/lib/inventory.md`,
-from the second letter, ranked as a caseless prefix after names that match themselves), `sort` the rank.
+from the second letter, ranked as a caseless prefix after names that match themselves)
+or an operator spelling (`a.in` offers `contains` with `operator in`), `sort` the rank.
 `call_empty` (LSP `callEmpty`) is present only for a callable member after a dot, never
 for a getter, field or bare name. It says whether any overload accepts zero arguments
 besides the receiver. The plain text edit remains the name; a client can add parentheses
@@ -53,6 +54,9 @@ Declaration keywords use `CompletionKind::Keyword` (LSP kind 14). The edit inser
 the word, not a space or a declaration template.
 
 ## 3. Ranking
+
+An exact word operator on the receiver ranks before prefixes. Its method ranks alongside
+getters on a bare dot. Symbolic operators stay with the other common methods.
 
 Lexicographic key: prefix match (exact case, then case-insensitive, then subsequence); context
 fit (a member whose result fits the expected type of the hole ranks first, from the checker's
