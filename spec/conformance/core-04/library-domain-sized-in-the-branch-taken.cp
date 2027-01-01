@@ -12,5 +12,5 @@ fn solve() -> Int:
 if m < 22:
     print(solve())
     var t: [Subset<Letter>]Int = 1
-    print(t.sum)
+    print(t.sum())
 else: print("NO")

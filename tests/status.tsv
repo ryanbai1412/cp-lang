@@ -1135,7 +1135,11 @@ core-02/alias-walks-as-aliased-type.cp	run	canonical	pass
 core-02/alias-walks-as-aliased-type.cp	run	cpp	pass	
 core-02/alias-walks-as-aliased-type.cp	run	engine	pass	
 core-02/alias-walks-as-aliased-type.cp	run	interp	pass	
-core-02/an-if-over-two-read-positions-is-a-position.cp	check	next	wrong-reject	check: program:11:1: E0606: `Bool` does not implement `Show`
+core-02/an-if-over-two-read-positions-is-a-position.cp	check	next	pass
+core-02/an-if-over-two-read-positions-is-a-position.cp	run	canonical	pass
+core-02/an-if-over-two-read-positions-is-a-position.cp	run	cpp	pass
+core-02/an-if-over-two-read-positions-is-a-position.cp	run	engine	pass
+core-02/an-if-over-two-read-positions-is-a-position.cp	run	interp	pass
 core-02/and-let-is-rejected.cp	check	next	pass	E0503: a `let` condition is joined to the next one with `,`, not `and`
 core-02/and-then-skips-none.cp	check	next	pass	
 core-02/and-then-skips-none.cp	run	canonical	pass	
@@ -1605,7 +1609,11 @@ core-02/optional-min-assign-skips-none.cp	run	canonical	pass
 core-02/optional-min-assign-skips-none.cp	run	cpp	pass	
 core-02/optional-min-assign-skips-none.cp	run	engine	pass	
 core-02/optional-min-assign-skips-none.cp	run	interp	pass	
-core-02/optional-min-max-skip-none-on-either-side.cp	check	next	wrong-reject	check: program:10:1: E0606: `?I` does not implement `Show`
+core-02/optional-min-max-skip-none-on-either-side.cp	check	next	pass
+core-02/optional-min-max-skip-none-on-either-side.cp	run	canonical	pass
+core-02/optional-min-max-skip-none-on-either-side.cp	run	cpp	pass
+core-02/optional-min-max-skip-none-on-either-side.cp	run	engine	pass
+core-02/optional-min-max-skip-none-on-either-side.cp	run	interp	pass
 core-02/optional-not-implicit-down.cp	check	next	pass	E0302: `x` may be None: it is a `?Int`, and here the `Int` inside is needed
 core-02/optional-struct-fields-read-copy-and-refill.cp	check	next	pass	
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	canonical	pass	
@@ -3384,7 +3392,11 @@ core-04/library-domain-sized-after-read.cp	run	canonical	pass
 core-04/library-domain-sized-after-read.cp	run	cpp	pass	
 core-04/library-domain-sized-after-read.cp	run	engine	pass	
 core-04/library-domain-sized-after-read.cp	run	interp	pass	
-core-04/library-domain-sized-in-the-branch-taken.cp	check	next	wrong-reject	check: program:15:11: E0203: `sum` is a method: call it with `()`
+core-04/library-domain-sized-in-the-branch-taken.cp	check	next	pass
+core-04/library-domain-sized-in-the-branch-taken.cp	run	canonical	pass
+core-04/library-domain-sized-in-the-branch-taken.cp	run	cpp	pass
+core-04/library-domain-sized-in-the-branch-taken.cp	run	engine	pass
+core-04/library-domain-sized-in-the-branch-taken.cp	run	interp	pass
 core-04/library-domain-sized-per-generic-fn.cp	check	next	pass	
 core-04/library-domain-sized-per-generic-fn.cp	run	canonical	pass	
 core-04/library-domain-sized-per-generic-fn.cp	run	cpp	pass	
@@ -3638,7 +3650,11 @@ core-04/position-arithmetic-forms.cp	run	canonical	pass
 core-04/position-arithmetic-forms.cp	run	cpp	pass	
 core-04/position-arithmetic-forms.cp	run	engine	pass	
 core-04/position-arithmetic-forms.cp	run	interp	pass	
-core-04/position-offset-steps-by-order.cp	check	next	wrong-reject	check: program:6:1: E0606: `?V` does not implement `Show`
+core-04/position-offset-steps-by-order.cp	check	next	pass
+core-04/position-offset-steps-by-order.cp	run	canonical	pass
+core-04/position-offset-steps-by-order.cp	run	cpp	pass
+core-04/position-offset-steps-by-order.cp	run	engine	pass
+core-04/position-offset-steps-by-order.cp	run	interp	pass
 core-04/position-ord-counts-from-zero.cp	check	next	pass	
 core-04/position-ord-counts-from-zero.cp	run	canonical	pass	
 core-04/position-ord-counts-from-zero.cp	run	cpp	pass	
@@ -3691,7 +3707,11 @@ core-04/product-alias-pair-index.cp	run	canonical	pass
 core-04/product-alias-pair-index.cp	run	cpp	pass	
 core-04/product-alias-pair-index.cp	run	engine	pass	
 core-04/product-alias-pair-index.cp	run	interp	pass	
-core-04/product-alias-table.cp	check	next	wrong-reject	check: program:7:64: E0203: `City` has no member `idx`
+core-04/product-alias-table.cp	check	next	pass
+core-04/product-alias-table.cp	run	canonical	pass
+core-04/product-alias-table.cp	run	cpp	pass
+core-04/product-alias-table.cp	run	engine	pass
+core-04/product-alias-table.cp	run	interp	pass
 core-04/product-alias-walks.cp	check	next	pass	
 core-04/product-alias-walks.cp	run	canonical	pass	
 core-04/product-alias-walks.cp	run	cpp	pass	
@@ -6594,7 +6614,11 @@ core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	run	canonical	pass
 core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	run	cpp	pass	
 core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	run	engine	pass	
 core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	run	interp	pass	
-core-07/bsearch-on-list-is-int.cp	check	next	wrong-reject	check: program:6:12: E0302: expected `Int`, found `Cut<a range with run-time ends>`
+core-07/bsearch-on-list-is-int.cp	check	next	pass
+core-07/bsearch-on-list-is-int.cp	run	canonical	pass
+core-07/bsearch-on-list-is-int.cp	run	cpp	pass
+core-07/bsearch-on-list-is-int.cp	run	engine	pass
+core-07/bsearch-on-list-is-int.cp	run	interp	pass
 core-07/chain-fn.cp	check	next	pass	
 core-07/chain-fn.cp	run	canonical	pass	
 core-07/chain-fn.cp	run	cpp	pass	
@@ -6692,7 +6716,11 @@ core-07/cut-keyed-table-keys-are-cuts.cp	run	canonical	pass
 core-07/cut-keyed-table-keys-are-cuts.cp	run	cpp	pass	
 core-07/cut-keyed-table-keys-are-cuts.cp	run	engine	pass	
 core-07/cut-keyed-table-keys-are-cuts.cp	run	interp	pass	
-core-07/cyclic-pairs.cp	check	next	wrong-reject	check: program:3:7: E0203: `cyclic_pairs` is a method: call it with `()`
+core-07/cyclic-pairs.cp	check	next	pass
+core-07/cyclic-pairs.cp	run	canonical	pass
+core-07/cyclic-pairs.cp	run	cpp	pass
+core-07/cyclic-pairs.cp	run	engine	pass
+core-07/cyclic-pairs.cp	run	interp	pass
 core-07/domain-map-sorted-is-list.cp	check	next	pass	
 core-07/domain-map-sorted-is-list.cp	run	canonical	pass	
 core-07/domain-map-sorted-is-list.cp	run	cpp	pass	
@@ -8506,7 +8534,11 @@ core-08/lazy-method-sig.cp	run	canonical	pass
 core-08/lazy-method-sig.cp	run	cpp	pass	
 core-08/lazy-method-sig.cp	run	engine	pass	
 core-08/lazy-method-sig.cp	run	interp	pass	
-core-08/list-bsearch-never-picks-range-bsearch.cp	check	next	wrong-reject	check: program:11:29: E0606: `Cut<a range with run-time ends>` does not implement `Add`
+core-08/list-bsearch-never-picks-range-bsearch.cp	check	next	pass
+core-08/list-bsearch-never-picks-range-bsearch.cp	run	canonical	pass
+core-08/list-bsearch-never-picks-range-bsearch.cp	run	cpp	pass
+core-08/list-bsearch-never-picks-range-bsearch.cp	run	engine	pass
+core-08/list-bsearch-never-picks-range-bsearch.cp	run	interp	pass
 core-08/list-built-struct-keeps-its-domain-through-a-bound.cp	check	next	pass	
 core-08/list-built-struct-keeps-its-domain-through-a-bound.cp	run	canonical	pass	
 core-08/list-built-struct-keeps-its-domain-through-a-bound.cp	run	cpp	pass	
@@ -8710,7 +8742,11 @@ core-08/static-fn-explicit-args.cp	run	canonical	pass
 core-08/static-fn-explicit-args.cp	run	cpp	pass	
 core-08/static-fn-explicit-args.cp	run	engine	pass	
 core-08/static-fn-explicit-args.cp	run	interp	pass	
-core-08/static-fn-struct-generic-from-lambda-body.cp	check	next	wrong-reject	check: program:6:29: E0203: `V` has no member `idx`
+core-08/static-fn-struct-generic-from-lambda-body.cp	check	next	pass
+core-08/static-fn-struct-generic-from-lambda-body.cp	run	canonical	pass
+core-08/static-fn-struct-generic-from-lambda-body.cp	run	cpp	pass
+core-08/static-fn-struct-generic-from-lambda-body.cp	run	engine	pass
+core-08/static-fn-struct-generic-from-lambda-body.cp	run	interp	pass
 core-08/static-getter-beside-method.cp	check	next	pass
 core-08/static-getter-beside-method.cp	run	canonical	pass
 core-08/static-getter-beside-method.cp	run	cpp	pass

@@ -4,5 +4,5 @@
 domain City = 0..2
 domain Corner = 0..3
 type Airport = (City, Corner)
-var cost: [Airport, Airport]Int = [Airport, Airport] (u, v) => u.0.idx * 10 + v.1.idx
+var cost: [Airport, Airport]Int = [Airport, Airport] (u, v) => u.0.ord * 10 + v.1.ord
 print(cost.len, cost[(City(1), Corner(2)), (City(0), Corner(2))], cost[(City(0), Corner(0)), (City(1), Corner(1))])

@@ -7,8 +7,8 @@ domain I = 0..n
 let none: ?I = None
 let zero: ?I = Some(I.first!)
 let two: ?I = Some(I.first!.next!.next!)
-print(min(none, zero), min(zero, none), max(none, zero), max(zero, none), min(none, none))
-print(max(zero, two), min(two, zero), max(none, none), max(none, zero, two), min(two, none, zero))
+print(min(none, zero), min(zero, none), max(none, zero), max(zero, none), min(none, none), none: "none")
+print(max(zero, two), min(two, zero), max(none, none), max(none, zero, two), min(two, none, zero), none: "none")
 let cells = [none, two, none, zero]
 print(
     cells.fold(max),
@@ -16,17 +16,18 @@ print(
     [none, none].fold(max),
     [zero, none].fold(min),
     SegTree<I, ?I>(min).all ?? zero,
+    none: "none",
 )
 var at = SegTree<I, ?I>(max)
 at.set(I.first!, two)
 at.set(I.last!, Some(I.last!))
-print(at.fold(I.first!..I.last!), at.all, SegTree<I, ?I>(max).all)
+print(at.fold(I.first!..I.last!), at.all, SegTree<I, ?I>(max).all, none: "none")
 let big: ?Int = Some(7)
 let neg: ?Int = Some(-5)
 let gone: ?Int = None
 print(
     max(gone, big, neg) ?? 0,
-    max(neg, 3),
+    max(neg, 3)!,
     min(gone, gone) ?? 0,
     min(neg, gone) ?? 0,
     min(big, neg, gone) ?? 0,

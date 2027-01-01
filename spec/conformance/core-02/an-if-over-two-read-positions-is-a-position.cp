@@ -8,4 +8,4 @@ let a: Pos = read()
 let b: Pos = read()
 var kept: [Pos]Bool = false
 kept[if n > 2: a else: b] = true
-print(kept[a])
+print(if kept[a]: "true" else: "false")
