@@ -5,7 +5,6 @@ use cpl_diag::codes;
 use cpl_ir::ir::{Arg, Expr, Place, Target, EK};
 use cpl_ty::roles::Role;
 use cpl_ty::ty::Ty;
-use std::collections::BTreeSet;
 
 impl Conflicts<'_> {
     /// Keeps a call whose value lowering put in temp `l`, for a `debug` that reads it.
@@ -50,12 +49,7 @@ impl Conflicts<'_> {
         match u {
             Use::Write(_) => true,
             Use::Read(_) => false,
-            Use::Call(t) => (self.b.direct(t)).is_some_and(|k| {
-                !self
-                    .body_touch(&k, &[], &mut BTreeSet::new())
-                    .writes
-                    .is_empty()
-            }),
+            Use::Call(t) => !self.direct_touch(Some(t)).writes.is_empty(),
             Use::CallValue(g) => !self.value(g).writes.is_empty(),
         }
     }

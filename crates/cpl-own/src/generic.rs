@@ -22,9 +22,9 @@ struct FactCache {
 
 /// Set arguments are written in the caller. Follow them lazily, without
 /// specializing closure type arguments in a generic body.
-struct SetArgs<'a> {
-    sets: &'a [SetTy],
-    caller: Option<&'a SetArgs<'a>>,
+pub(crate) struct SetArgs<'a> {
+    pub sets: &'a [SetTy],
+    pub caller: Option<&'a SetArgs<'a>>,
 }
 
 pub(crate) struct Bodies<'a> {
@@ -124,10 +124,14 @@ impl<'a> Bodies<'a> {
     /// set is filled by the callee, in terms of the sets passed at that call.
     /// Visit each global once and stop recursive call edges on the active path.
     pub(crate) fn members(&self, set: &SetTy) -> BTreeSet<FuncKey> {
+        self.members_at(set, None)
+    }
+
+    pub(crate) fn members_at(&self, set: &SetTy, args: Option<&SetArgs<'_>>) -> BTreeSet<FuncKey> {
         let mut out = BTreeSet::new();
         self.collect(
             set,
-            None,
+            args,
             &mut out,
             &mut BTreeSet::new(),
             &mut BTreeSet::new(),

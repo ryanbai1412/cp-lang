@@ -162,6 +162,8 @@ pub(super) struct Conflicts<'a> {
     lent: Vec<Touch>,
     /// What using each variable's closure, or the closures its value holds, touches.
     vals: BTreeMap<Var, Touch>,
+    /// File bindings still waiting for their initializer in main or this test case.
+    pending: BTreeSet<usize>,
     /// The cells the lender regions the walk is inside lend.
     cells: Vec<cells::Cell>,
     /// Pairs of variables a condition proved unequal here (`if i != j`).
@@ -180,6 +182,7 @@ impl<'a> Conflicts<'a> {
             held: Vec::new(),
             lent: Vec::new(),
             vals: BTreeMap::new(),
+            pending: BTreeSet::new(),
             cells: Vec::new(),
             ne: Vec::new(),
             hoisted: BTreeMap::new(),
@@ -188,6 +191,7 @@ impl<'a> Conflicts<'a> {
     }
     pub(super) fn run(&mut self) {
         let f = self.f;
+        self.pending = initializers(self.b, f);
         self.block(&f.body);
     }
     fn block(&mut self, b: &[Stmt<Ty>]) {
@@ -204,6 +208,9 @@ impl<'a> Conflicts<'a> {
             }
             Stmt::Assign(p, e) => {
                 self.bind(root(self.b, p), e);
+                if let Place::Global(g) = p {
+                    self.pending.remove(g);
+                }
                 if let Some(v) =
                     root(self.b, p).filter(|_| matches!(p, Place::Local(_) | Place::Global(_)))
                 {
@@ -318,12 +325,27 @@ impl<'a> Conflicts<'a> {
     fn call(&mut self, site: u32, t: Option<&Target<Ty>>, g: Option<&Expr<Ty>>, args: &[Arg<Ty>]) {
         self.twice_in_call(site, args);
         let parts: Vec<Part> = args.iter().map(|a| self.part(a)).collect();
-        let mut callee = match t.and_then(|t| self.b.direct(t)) {
-            Some(k) => self.body_touch(&k, &[], &mut BTreeSet::new()),
-            None => Touch::default(),
-        };
+        let mut callee = self.direct_touch(t);
         if let Some(g) = g {
             callee.add(&self.value(g));
+        }
+        // R06.1.7. Follow the same transitive calls as the lend check. Passing
+        // a closure alone does not call it, so inspect only the callee here.
+        let pending = |p: &&Pl| matches!(p.var, Var::Global(g) if self.pending.contains(&g));
+        if let Some(p) = callee.reads.iter().chain(&callee.writes).find(pending) {
+            let name = var_name(self.b, self.f, p.var);
+            self.err_as(
+                codes::USED_BEFORE_SET,
+                site,
+                format!("this call uses {name} before it is initialized"),
+            );
+        }
+        // A callback write also appears in the callee's transitive writes.
+        // Prefer the diagnostic that identifies the closure in that case.
+        if let Some(v) = inner_clash(&callee, &parts) {
+            let n = var_name(self.b, self.f, v);
+            self.err(site, format!("{n} is lent to this call, and a closure it runs uses it too; one of the two writes it"));
+            return;
         }
         self.written_arg(site, &callee, args);
         let mut brought = callee.clone();
@@ -331,10 +353,7 @@ impl<'a> Conflicts<'a> {
             .iter()
             .filter(|p| p.closure)
             .for_each(|p| brought.add(&p.touch));
-        if let Some(v) = inner_clash(&callee, &parts) {
-            let n = var_name(self.b, self.f, v);
-            self.err(site, format!("{n} is lent to this call, and a closure it runs uses it too; one of the two writes it"));
-        } else if let Some((v, h)) = self
+        if let Some((v, h)) = self
             .held
             .iter()
             .find_map(|h| brought.clash(h).map(|v| (v, h)))
@@ -494,7 +513,7 @@ impl<'a> Conflicts<'a> {
                     let caps: Vec<Option<Pl>> = (xs.iter())
                         .map(|x| named(x).first().and_then(|p| pl(self.b, p)))
                         .collect();
-                    self.body_touch(&k, &caps, &mut BTreeSet::new())
+                    self.body_touch(&k, &caps, None, &mut BTreeSet::new())
                 }
                 None => Touch::default(),
             },
@@ -533,12 +552,12 @@ impl<'a> Conflicts<'a> {
     fn typed(&self, t: &Ty) -> Touch {
         t.fold_layout(Touch::default(), |t, visit| {
             if let Some(k) = self.b.closure(t) {
-                self.body_touch(&k, &[], &mut BTreeSet::new())
+                self.body_touch(&k, &[], None, &mut BTreeSet::new())
             } else if let Ty::Fn(_, _, set) = t {
                 let mut touch = Touch::default();
                 let mut seen = BTreeSet::new();
                 for key in self.b.members(set) {
-                    touch.add(&self.body_touch(&key, &[], &mut seen));
+                    touch.add(&self.body_touch(&key, &[], None, &mut seen));
                 }
                 touch
             } else if let Ty::Mut(t) = t {
@@ -552,35 +571,6 @@ impl<'a> Conflicts<'a> {
                 Touch::default()
             }
         })
-    }
-    /// What running body `k` touches in this body's terms: top-level state, and its captures
-    /// as `caps` names them; the bodies it calls by name included. Read from `k`'s facts.
-    fn body_touch(&self, k: &FuncKey, caps: &[Option<Pl>], seen: &mut BTreeSet<FuncKey>) -> Touch {
-        let mut t = Touch::default();
-        if !seen.insert(k.clone()) {
-            return t;
-        }
-        let Some(f) = self.b.facts(k) else { return t };
-        t.add(&f.reach.globals);
-        for (write, c, path) in &f.reach.caps {
-            let Some(Some(mut p)) = caps.get(*c).cloned() else {
-                continue;
-            };
-            p.path.extend(path.iter().copied());
-            match write {
-                true => t.writes.insert(p),
-                false => t.reads.insert(p),
-            };
-        }
-        for set in &f.reach.callbacks {
-            for callback in self.b.members(set) {
-                t.add(&self.body_touch(&callback, &[], seen));
-            }
-        }
-        for g in &f.reach.calls {
-            t.add(&self.body_touch(&FuncKey::Decl(*g), &[], seen));
-        }
-        t
     }
     /// Whether a fn value of type `t` takes a fn among its parameters.
     fn takes_fn(&self, t: &Ty) -> bool {
@@ -602,6 +592,31 @@ impl<'a> Conflicts<'a> {
         let at = self.f.sites.get(site as usize).cloned();
         self.errors.push(at.map_or(m.clone(), |at| Msg::at(at, m)));
     }
+}
+
+/// A binding becomes available after its first store. A case may also
+/// replace file variables initialized above the multitest divider.
+fn initializers(b: &Bodies, f: &Func<Ty>) -> BTreeSet<usize> {
+    fn stores(f: &Func<Ty>) -> impl Iterator<Item = usize> + '_ {
+        f.body.iter().filter_map(|s| {
+            let Stmt::Assign(Place::Global(g), _) = s else {
+                return None;
+            };
+            Some(*g)
+        })
+    }
+    if !matches!(f.key, FuncKey::Main | FuncKey::Case) {
+        return BTreeSet::new();
+    }
+    let mut pending: BTreeSet<_> = stores(f).collect();
+    if f.key == FuncKey::Case {
+        if let Some(main) = b.local(&FuncKey::Main) {
+            for g in stores(b.funcs[main]) {
+                pending.remove(&g);
+            }
+        }
+    }
+    pending
 }
 
 /// A conflict among one call's accesses that a closure brings: the called fn's or a closure
@@ -744,10 +759,7 @@ pub(super) fn call_touch(
 ) -> Touch {
     let mut c = Conflicts::new(b, i);
     c.vals = vals.clone();
-    let mut touch = match t.and_then(|t| b.direct(t)) {
-        Some(k) => c.body_touch(&k, &[], &mut BTreeSet::new()),
-        None => Touch::default(),
-    };
+    let mut touch = c.direct_touch(t);
     if let Some(g) = g {
         touch.add(&c.value(g));
     }

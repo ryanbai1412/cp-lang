@@ -5552,6 +5552,7 @@ core-06/block-local-generator-runs-as-far-as-pulled.cp	check	next	unbuilt	check:
 core-06/bound-method-as-sort-key.cp	check	next	wrong-reject	check: program:9:28: E0203: `key` is a method: call it with `()`
 core-06/brute-fn-is-removed.cp	check	next	pass	E0503: `@brute` was removed in CP Lang 0.3; write `@alt(program)` or `@alt(f)` = help: `@alt(program)` marks a whole slow program for `cpl stress`, `@alt(f)` a 
 core-06/brute-main-is-removed.cp	check	next	pass	E0503: `@brute` was removed in CP Lang 0.3; write `@alt(program)` or `@alt(f)` = help: `@alt(program)` marks a whole slow program for `cpl stress`, `@alt(f)` a 
+core-06/callback-before-initialization.cp	check	next	pass	E0205: this call uses `k` before it is initialized
 core-06/capture-uninitialized-at-call.cp	check	next	pass	E0205: `h` uses `k`, which is not set yet where `h` is called
 core-06/captured-fn-param-holds-each-callers-closure.cp	check	next	pass	
 core-06/captured-fn-param-holds-each-callers-closure.cp	run	canonical	pass	
@@ -5893,7 +5894,12 @@ core-06/multitest-branch-array-size.cp	run	canonical	pass
 core-06/multitest-branch-array-size.cp	run	cpp	pass	
 core-06/multitest-branch-array-size.cp	run	engine	pass	
 core-06/multitest-branch-array-size.cp	run	interp	pass	
-core-06/multitest-call-before-capture.cp	check	next	wrong-accept	wanted E0205 on line 8, ran and printed: 
+core-06/multitest-call-before-capture.cp	check	next	pass	E0205: this call uses `k` before it is initialized
+core-06/multitest-callback-after-initialization.cp	check	next	pass	
+core-06/multitest-callback-after-initialization.cp	run	canonical	pass	
+core-06/multitest-callback-after-initialization.cp	run	cpp	pass	
+core-06/multitest-callback-after-initialization.cp	run	engine	pass	
+core-06/multitest-callback-after-initialization.cp	run	interp	pass	
 core-06/multitest-capture-before-shadow.cp	check	next	pass	
 core-06/multitest-capture-before-shadow.cp	run	canonical	pass	
 core-06/multitest-capture-before-shadow.cp	run	cpp	pass	
