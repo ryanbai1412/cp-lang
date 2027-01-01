@@ -37,8 +37,9 @@ jobs:
           minimal: ${{ matrix.compiler == 'native' }}
           just: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Only the site generator trades binary size for a faster driver build.
       - if: matrix.compiler == 'native'
-        run: cargo build --locked --release -p cpl-cli
+        run: cargo build --locked --release -p cpl-cli --config 'profile.release.package.cpl-driver.codegen-units=8'
       - if: matrix.compiler == 'wasm'
         run: scripts/build-wasm.sh
       - uses: actions/upload-artifact@v4
