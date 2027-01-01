@@ -760,6 +760,7 @@ mod tests {
             ["cases.trait-bounds", "cases.markers", "cases.registry-debt"]
         );
         for path in [
+            "crates/cpl-check/src/fold.rs",
             "crates/cpl-check/src/from_op.rs",
             "std/algebra.cp",
             "std/segtree.cp",

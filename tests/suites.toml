@@ -102,9 +102,9 @@ budget_s = 10
 reqs = []
 # Check omitted outputs, conflicting supertrait choices and generic impl heads together.
 # A bare operator must still select the fold for custom accumulators.
-cmd = "cargo xtask cases --check core-08/bound-test-with-associated-output.cp core-08/an-impl-and-its-supertraits-impl-agree-on-an-associated-type.cp core-12/impl-head-bound-names-the-element.cp std-algebra/max-count-folds-with-plus.cp std-algebra/maxsub-plus-takes-zero-as-identity.cp std-segtree/closure-and-operator-identities.cp"
-files = ["spec/conformance/core-08/bound-test-with-associated-output.cp", "spec/conformance/core-08/an-impl-and-its-supertraits-impl-agree-on-an-associated-type.cp", "spec/conformance/core-12/impl-head-bound-names-the-element.cp", "spec/conformance/std-algebra/max-count-folds-with-plus.cp", "spec/conformance/std-algebra/maxsub-plus-takes-zero-as-identity.cp", "spec/conformance/std-segtree/closure-and-operator-identities.cp"]
-reach = ["crates/cpl-items/src/decls.rs", "crates/cpl-items/src/decls/**", "crates/cpl-check/src/oblige.rs", "crates/cpl-check/src/one_bound.rs", "crates/cpl-check/src/from_op.rs", "std/algebra.cp", "std/segtree.cp", "std/seq.cp"]
+cmd = "cargo xtask cases --check core-08/bound-test-with-associated-output.cp core-08/an-impl-and-its-supertraits-impl-agree-on-an-associated-type.cp core-12/impl-head-bound-names-the-element.cp std-algebra/max-count-folds-with-plus.cp std-algebra/maxsub-plus-takes-zero-as-identity.cp std-segtree/closure-and-operator-identities.cp std-algebra/user-ord-fold-max-needs-ends.cp core-07/fold-no-identity-is-optional.cp"
+files = ["spec/conformance/core-08/bound-test-with-associated-output.cp", "spec/conformance/core-08/an-impl-and-its-supertraits-impl-agree-on-an-associated-type.cp", "spec/conformance/core-12/impl-head-bound-names-the-element.cp", "spec/conformance/std-algebra/max-count-folds-with-plus.cp", "spec/conformance/std-algebra/maxsub-plus-takes-zero-as-identity.cp", "spec/conformance/std-segtree/closure-and-operator-identities.cp", "spec/conformance/std-algebra/user-ord-fold-max-needs-ends.cp", "spec/conformance/core-07/fold-no-identity-is-optional.cp"]
+reach = ["crates/cpl-items/src/decls.rs", "crates/cpl-items/src/decls/**", "crates/cpl-check/src/oblige.rs", "crates/cpl-check/src/one_bound.rs", "crates/cpl-check/src/fold.rs", "crates/cpl-check/src/from_op.rs", "std/algebra.cp", "std/segtree.cp", "std/seq.cp"]
 
 [[suite]]
 id = "cases.lending"
