@@ -97,16 +97,23 @@ jobs:
           overwrite: true
           retention-days: 1
 
+  # Both jobs consume the same generated reference and compiler artifacts.
+  # Browser shards wait for both, and only the build produces the site.
   site-build:
-    name: site build
+    name: site ${{ matrix.task }}
     needs: prebuild
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [build, tests]
     env:
       CPL: ${{ github.workspace }}/target/release/cpl
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-rust
+      - if: matrix.task == 'tests'
+        uses: ./.github/actions/setup-rust
         with:
           shared-key: ci-site-docs
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -124,14 +131,19 @@ jobs:
       # The normal prebuild rechecks both input and output hashes, rerunning
       # any mismatched stage before Next sees its results.
       - run: tar -xf gen-ref.tar && tar -xf gate.tar
-      - run: pnpm --filter cp-lang-web build
-      # After gen-ref: every `cp` block of the generated reference is `cpl fmt`'s layout.
-      - run: cargo test --release -p cpl-fmt --lib docs_tests
-      # After the build: every std name and alias finds its page (search's own index).
-      - run: node web/tests/search-quality.mjs
-      # After the build: the LSP parity test drives the cpl.wasm it builds.
-      - run: pnpm --dir web test
-      - uses: actions/upload-artifact@v4
+      # Recreate the other generated docs read by docs_tests. The LSP
+      # parity test uses dist/wasm directly, so neither needs Next.
+      - if: matrix.task == 'tests'
+        run: |
+          node web/scripts/prebuild.mjs releases practice gen-tools
+          cargo test --release -p cpl-fmt --lib docs_tests
+          pnpm --dir web test
+      - if: matrix.task == 'build'
+        run: |
+          pnpm --filter cp-lang-web build
+          node web/tests/search-quality.mjs
+      - if: matrix.task == 'build'
+        uses: actions/upload-artifact@v4
         with:
           name: site
           path: web/out
