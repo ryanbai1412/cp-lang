@@ -1,19 +1,29 @@
-//! `borrow`: a local of storage bound once to a copy of a part of a variable nothing writes,
-//! and itself never written, moved or addressed, where nothing writes a part of that variable
-//! that may overlap it, reads that part where it is: the copy and its
-//! drop go (ownership-v2 design, p1.7.6 rule 3). `if let Some(s) = sep` on a read param is one.
+//! `borrow`: read a copied local in place when its source is stable for
+//! the entire borrow (ownership-v2 design, p1.7.6 rule 3). Usually we prove
+//! stability for the whole function. For a single temporary view we can
+//! bound the borrow by the call that consumes it.
 use cpl_ir::ir::*;
 use cpl_ir::prog::CTy;
 
 pub(crate) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
     let mut tried = vec![false; f.locals.len()];
-    while let Some((l, p)) = next(&f.body, f, plain, &mut tried) {
+    while let Some((l, p, tail)) = next(&f.body, f, plain, &mut tried) {
         let mut body = f.body.clone();
         strip(&mut body, l);
-        let root = p.local().unwrap_or(l);
-        let kept = [sets(&body, l), addressed(&body, l), moves(&body, l)];
-        if kept.contains(&true) || written(&body, root, &p) || addressed(&body, root) {
+        let root = p.local().expect("a copy candidate is rooted in a local");
+        if writes(&body, l) || moves(&body, l) || addressed(&body, root) {
             continue;
+        }
+        if written(&body, root, &p) {
+            let temporary = f.temps.get(l).copied().unwrap_or(true);
+            if !temporary || !read_before_write(tail, l, root, &p, plain) {
+                continue;
+            }
+            // The binding and its drops are already stripped. A second use
+            // anywhere, even on a different path, invalidates the proof.
+            if super::local_uses(f.locals.len(), &f.params, &mut body)[l] != 1 {
+                continue;
+            }
         }
         visit_places(&mut body, &mut |q| {
             if q.local() == Some(l) {
@@ -24,18 +34,50 @@ pub(crate) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
     }
 }
 
+/// Lowering saves an earlier operand across a call in a later operand,
+/// e.g. the container in `a[key(i)]`. A single view returning a plain
+/// result ends the borrow. Writes after that call (including a loop's
+/// next iteration) cannot affect it. Stay in the binding's basic block.
+fn read_before_write(
+    tail: &[Stmt<CTy>],
+    temp: usize,
+    root: usize,
+    place: &Place<CTy>,
+    plain: &dyn Fn(&CTy) -> bool,
+) -> bool {
+    for stmt in tail {
+        let Stmt::Let(_, value) = stmt else {
+            return false;
+        };
+        if written(std::slice::from_ref(stmt), root, place) {
+            return false;
+        }
+        if let EK::Call(Target::Inst(_), args, _) = &value.kind {
+            if args
+                .iter()
+                .any(|a| matches!(a, Arg::View(Place::Local(l)) if *l == temp))
+            {
+                return plain(&value.ty);
+            }
+        }
+    }
+    false
+}
+
+type Binding<'a> = (usize, Place<CTy>, &'a [Stmt<CTy>]);
+
 /// The first local not yet tried that one `let` binds to a copy of another local's part.
-fn next(
-    b: &[Stmt<CTy>],
+fn next<'a>(
+    b: &'a [Stmt<CTy>],
     f: &Func<CTy>,
     plain: &dyn Fn(&CTy) -> bool,
     tried: &mut [bool],
-) -> Option<(usize, Place<CTy>)> {
+) -> Option<Binding<'a>> {
     let mut lets = vec![0usize; f.locals.len()];
     let mut found = Vec::new();
     collect(b, &mut lets, &mut found);
     let params: Vec<usize> = f.params.iter().map(|(l, _)| *l).collect();
-    let pick = found.into_iter().find(|(l, p)| {
+    let pick = found.into_iter().find(|(l, p, _)| {
         !tried[*l]
             && lets[*l] == 1
             && !params.contains(l)
@@ -123,14 +165,14 @@ fn parts(p: &Place<CTy>) -> bool {
     }
 }
 
-fn collect(b: &[Stmt<CTy>], lets: &mut [usize], found: &mut Vec<(usize, Place<CTy>)>) {
-    for s in b {
+fn collect<'a>(b: &'a [Stmt<CTy>], lets: &mut [usize], found: &mut Vec<Binding<'a>>) {
+    for (i, s) in b.iter().enumerate() {
         match s {
             Stmt::Walk { gen, .. } => match *gen {},
             Stmt::Let(l, e) => {
                 lets[*l] += 1;
                 if let EK::Copy(p) = &e.kind {
-                    found.push((*l, p.clone()));
+                    found.push((*l, p.clone(), &b[i + 1..]));
                 }
             }
             Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
@@ -240,4 +282,56 @@ fn any_in(e: &Expr<CTy>, is: &mut dyn FnMut(&Expr<CTy>) -> bool) -> bool {
 fn any_arg(xs: &[Arg<CTy>], is: &mut dyn FnMut(&Expr<CTy>) -> bool) -> bool {
     xs.iter()
         .any(|a| matches!(a, Arg::Value(v) if any_in(v, is)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tests::{e, func};
+
+    #[test]
+    fn a_single_view_must_finish_before_the_first_write() {
+        let buf = CTy::Raw(Box::new(CTy::Int));
+        let source = Place::Local(0);
+        let saved = Stmt::Let(
+            1,
+            Expr {
+                ty: buf.clone(),
+                ..e(EK::Copy(source.clone()))
+            },
+        );
+        let view = |l, ty| {
+            let args = vec![Arg::View(Place::Local(l))];
+            Stmt::Let(
+                2,
+                Expr {
+                    ty,
+                    ..e(EK::Call(Target::Inst(1), args, 0))
+                },
+            )
+        };
+        let read = |l| view(l, CTy::Bool);
+        let lend = e(EK::Call(Target::Inst(2), vec![Arg::Lend(source)], 0));
+        let write = Stmt::Expr(lend.clone());
+        let optimize = |body| {
+            let mut f = func(body);
+            f.locals = vec![buf.clone(), buf.clone(), CTy::Bool];
+            f.params = vec![(0, Mode::Mut)];
+            borrow(&mut f, &|t| *t == CTy::Bool);
+            f.body
+        };
+        assert_eq!(
+            optimize(vec![saved.clone(), read(1), write.clone()]),
+            [read(0), write.clone()]
+        );
+        let escaping = view(1, CTy::Lent(Box::new(buf.clone())));
+        for body in [
+            vec![saved.clone(), Stmt::Let(2, lend), read(1)],
+            vec![saved.clone(), escaping, write.clone()],
+            vec![saved.clone(), write.clone(), read(1)],
+            vec![saved, read(1), write, read(1)],
+        ] {
+            assert_eq!(optimize(body.clone()), body);
+        }
+    }
 }

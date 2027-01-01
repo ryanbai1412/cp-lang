@@ -186,6 +186,20 @@ fn a_cell_of_a_list_of_lists_reads_its_row_in_place() {
     );
 }
 
+/// Saving the generic receiver across the index call in a[ks.nth(mask | bit)]
+/// would copy the whole row per cell, a quadratic scan per bit.
+#[test]
+fn a_computed_index_in_an_update_reads_the_row_in_place() {
+    let src = "fn update<S: IndexedMut<K, Int>, K>(mut row: S):\n    let ks = row.keys\n\
+               \x20   for i in 0..row.len: row[ks.nth(i)] += row[ks.nth(i | 1)]\n\
+               domain K = 0..4\nvar row = [K.subsets]0\nupdate(mut row)\nprint(row.len)\n";
+    let c = compile(src, &Roots::std(), false, None, Checks::NONE).expect("builds");
+    let cpp = c.cpp_readable();
+    let (_, rest) = cpp.split_once("// update\n").expect("update");
+    let (update, _) = rest.split_once("\n}").expect("end of update");
+    assert!(!update.contains("cpl_clone"), "{update}");
+}
+
 /// A `for` counter stays below its loop's end, so its step adds with no overflow check: a loop
 /// over a domain whose body does no checked arithmetic emits no checked add, and arithmetic in
 /// the body still emits one (R09.3.4).

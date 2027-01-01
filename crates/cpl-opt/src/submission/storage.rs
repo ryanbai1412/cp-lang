@@ -48,6 +48,38 @@ pub(super) fn simplify(f: &mut Func<CTy>) {
         out.push(stmt);
     }
     f.body = out;
+    move_returned_fields(f, &owned);
+}
+
+/// Repacking an owned record at the end of a function can transfer its
+/// buffers directly. Require disjoint field reads and no other expressions
+/// in the constructor: even a later read through a borrow could observe an
+/// emptied field. The frame still releases every field left behind.
+fn move_returned_fields(f: &mut Func<CTy>, owned: &[bool]) {
+    let Some(Stmt::Return(Some(Expr {
+        kind: EK::MakeStruct(fields),
+        ..
+    }))) = f.body.last_mut()
+    else {
+        return;
+    };
+    let mut seen = BTreeSet::new();
+    for field in fields.iter() {
+        let EK::Copy(Place::Field(base, index)) = &field.kind else {
+            return;
+        };
+        let Place::Local(local) = **base else {
+            return;
+        };
+        if !owned[local] || !seen.insert((local, *index)) {
+            return;
+        }
+    }
+    for field in fields {
+        if let EK::Copy(place) = &field.kind {
+            field.kind = EK::Move(place.clone());
+        }
+    }
 }
 
 fn receiver<'a>(s: &'a mut Stmt<CTy>, owned: &[bool]) -> Option<&'a mut Expr<CTy>> {
@@ -70,6 +102,30 @@ mod tests {
             ty: CTy::Raw(Box::new(CTy::Int)),
             ..e(kind)
         }
+    }
+
+    #[test]
+    fn repacking_transfers_only_distinct_owned_fields() {
+        let field = |i| Place::Field(Box::new(Place::Local(0)), i);
+        let pack = |parts| Stmt::Return(Some(e(EK::MakeStruct(parts))));
+        let first = raw(EK::Copy(field(0)));
+        let second = raw(EK::Copy(field(1)));
+        let distinct = pack(vec![first.clone(), second]);
+        let mut f = func(vec![distinct.clone()]);
+        simplify(&mut f);
+        assert_eq!(f.body, [distinct]);
+
+        f.drops = vec![0];
+        simplify(&mut f);
+        assert_eq!(
+            f.body,
+            [pack(vec![raw(EK::Move(field(0))), raw(EK::Move(field(1)))])]
+        );
+
+        let repeated = pack(vec![first.clone(), first]);
+        f.body = vec![repeated.clone()];
+        simplify(&mut f);
+        assert_eq!(f.body, [repeated]);
     }
 
     #[test]
