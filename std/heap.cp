@@ -301,6 +301,8 @@ impl<T: Ord + Clone> Seq<T> for ErasableHeap<T>:
 /// Min-heap supporting \(O(\log n)\) arbitrary-value `remove(x)` via a lazy deletion heap.
 /// `push` and `remove` are \(O(\log n)\); `peek` and `pop` are \(O(\log n)\) amortized; `len`, `is_empty`,
 /// `clear`, and `take` are \(O(1)\).
+///
+/// example: `var h = ErasableHeap<Int>(); h.push(2); h.push(2); h.remove(2); h.pop() == Some(2) and h.is_empty`
 pub struct ErasableHeap<T: Ord>:
     live: Heap<T>
     dead: Heap<T>
@@ -425,6 +427,8 @@ impl<D: Domain, K: Ord> Seq<(D, K)> for IndexedHeap<D, K>:
 ///
 /// Each `v: D` is in the heap at most once, with one key `K`. Ties between equal keys go to the
 /// smaller `v` in `D`'s order, so the pop order is fully determined. Memory is \(O(\lvert D \rvert)\).
+///
+/// example: `domain V = 0..3; var h = IndexedHeap<V, Int>(); h.set(V(1), 9); h.set(V(2), 5); h.decrease(V(1), 3); h.peek == Some((V(1), 3))`
 pub struct IndexedHeap<D: Domain, K: Ord>:
     heap: List<D>
     pos: [D]Int
@@ -624,6 +628,8 @@ impl<T: Ord + Clone> Seq<T> for MinMaxHeap<T>:
 
 /// Double-ended priority queue (min-max heap).
 /// `first` and `last` are \(O(1)\); `push`, `pop_first`, and `pop_last` are \(O(\log n)\).
+///
+/// example: `var h = MinMaxHeap<Int>(); h.push(5); h.push(1); h.push(9); h.first == Some(1) and h.last == Some(9)`
 pub struct MinMaxHeap<T: Ord>:
     var _xs: List<T>
     lt: ?((T, T) -> Bool)
@@ -834,6 +840,8 @@ impl<T: Ord> Seq<T> for MeldHeap<T>:
 /// when `T: Add`. `peek` / `top` is \(O(1)\); `push` and `pop` are \(O(\log n)\) amortized.
 /// `meld` copies the smaller heap's nodes; to meld many heaps (one per vertex or component) in
 /// \(O(\log n)\) with no copying, keep them in one `MeldHeaps` pool.
+///
+/// example: `var h = MeldHeap.of([5, 1]); h.meld(MeldHeap.of([4])); h.drain() == [1, 4, 5]`
 pub struct MeldHeap<T: Ord + Clone>:
     var _pool: MeldHeaps<T> = MeldHeaps()
     var _h: Meld<T> = Meld()
@@ -1017,6 +1025,8 @@ struct MeldNode<T>:
 /// changes: using a copy taken before a `push`, `pop` or `meld` traps.
 ///
 /// not a container: a handle; `len` counts its heap's elements, which only the pool reads.
+///
+/// example: `var p = MeldHeaps<Int>(); var h = Meld<Int>(); p.push(mut h, 8); h.len == 1 and p.top(h) == Some(8)`
 pub struct Meld<T>:
     var _root: Int = -1
     var _len: Int = 0
@@ -1043,6 +1053,8 @@ pub struct Meld<T>:
 /// A popped element's node is reused by a later push, so the pool holds one node per element
 /// live at its peak, not one per element ever pushed.
 /// Use `MeldHeap` for a few heaps that own their nodes.
+///
+/// example: `var p = MeldHeaps<Int>(); let a = p.of([5, 1]); let b = p.of([2]); var c = p.meld(a, b); p.drain(mut c) == [1, 2, 5]`
 pub struct MeldHeaps<T: Ord>:
     var _nodes: List<MeldNode<T>> = []
     // Per-node pending offsets, parallel to `_nodes`; empty until the first `add_all`.
@@ -1399,6 +1411,8 @@ impl<T: Ord + Clone> Seq<T> for MaxHeap<T>:
 
 /// `Heap<T>(by: desc)` under its own name: pops the largest first, with the same operations and
 /// costs as `Heap`; it holds each element as `desc(x)`. For a mixed order use `Heap` with `desc(x)` in the entry.
+///
+/// example: `var h = MaxHeap<Int>(); h.push(8); h.push(3); h.pop() == Some(8) and h.pop() == Some(3)`
 pub struct MaxHeap<T: Ord>:
     h: Heap<Desc<T>>
 
@@ -1529,6 +1543,8 @@ pub struct MaxHeap<T: Ord>:
 ///
 /// `best` picks the better of two priorities and must return one of its arguments, like `min`
 /// and `max`; with any other function the popped priorities are unspecified. Keys are hashed.
+///
+/// example: `var s = Settle<Char, Int>(); s.offer('x', 7); s.offer('x', 9); s.get('x') == Some(7)`
 pub struct Settle<K: Hash + Eq, P>(best: (P, P) -> P = min):
     cur: HashMap<K, P> = HashMap()
     done: HashMap<K, Bool> = HashMap()

@@ -68,14 +68,6 @@ dp.LineContainer	example
 dp.MongePath	example
 dp.MonotoneHull	example
 dp.Step	example
-dsu.DsuNode	example
-dsu.DsuOf	example
-dsu.Mark	example
-dsu.ParityDsu	example
-dsu.PersistentDsu	example
-dsu.PersistentDsuWithin	example
-dsu.PotentialDsu	example
-dsu.RollbackArray	example
 fenwick.DualFenwick	example
 fenwick.Fenwick2D	example
 fenwick.RangeFenwick	example
@@ -128,14 +120,6 @@ hash.Hash	example
 hash.Hash.hash	summary, example, cost
 hash.HashMap	example
 hashmap.FlatMap	example
-heap.ErasableHeap	example
-heap.IndexedHeap	example
-heap.MaxHeap	example
-heap.Meld	example
-heap.MeldHeap	example
-heap.MeldHeaps	example
-heap.MinMaxHeap	example
-heap.Settle	example
 interval.IntervalMap	example
 interval.SparseIntervalMap	example
 interval.SparseIntervalSet	example
@@ -236,17 +220,6 @@ ntt.Transform	example
 optional.Optional	example
 optional.Some	example, cost
 pair.Pair	example
-persistent.PArena	example
-persistent.PersistentArray	example
-persistent.PersistentLazySegTree	example
-persistent.PersistentSegTree	example
-persistent.PMultiset	example
-persistent.PMultisetWithin	example
-persistent.RangeKth	example
-persistent.Version	example
-persistent.Versioned	example
-persistent.Versioned.get	example, cost
-persistent.VersionWithin	example
 pieces.Piece	example
 pieces.Piece.drop	example, cost
 pieces.Piece.drop_last	example, cost
@@ -265,13 +238,6 @@ prefix.FillOrder	example
 prefix.FillPrefix	example
 prefix.Prefix	example
 prefix.SweepAdd	example
-rand.Gen	example
-rand.Gen.gen	example, cost
-rand.Random	example
-rand.Random.gen	example, cost
-rand.Rng	example
-rand.Uniform	example
-rand.Uniform.gen	summary, example, cost
 range.RingRange	example
 raw.check_key	example, cost
 raw.check_range	example, cost

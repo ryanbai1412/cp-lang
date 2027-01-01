@@ -10,10 +10,15 @@ use std.seq.{IndexedMut, Perm, Positional, swap_idx}
 /// is drawn like a std one, and an impl may take named options (R06.4.3). A `gen()` with no type
 /// draws the type its value goes to: `let x: 1..=9 = gen()`. A struct, record or tuple with no
 /// impl of its own draws each field in declaration order (decision 709).
+///
+/// example: `let x: 1..=6 = gen(); 1 <= x <= 6`
 @role(random)
 @derive
 pub trait Random:
     /// A value of `Self` drawn from the program's `rand` stream, within its contract.
+    ///
+    /// cost: depends on the type, \(O(1)\) for a bounded integer
+    /// example: `gen<3..=3>() == 3`
     fn gen() -> Self
 
 /// `gen<Bool>()`: `true` or `false`, each with chance 1/2.
@@ -24,8 +29,14 @@ impl Random for Bool:
 /// so a range type `gen<1..=9>()` draws as `rand(1, 9)` does. Each declared domain and each enum
 /// without payloads has an impl of this and a `Random` whose `gen` is this one, registered once
 /// beside its `Domain` row; its own written `Random` impl replaces that row (decision 702).
+///
+/// example: `domain D = 0..4; let x = gen<D>(); x.ord < D.count`
 @role(uniform)
 pub trait Uniform(Domain):
+    /// Draw one position uniformly from this nonempty domain.
+    ///
+    /// cost: one random draw and one call to `Self.nth`
+    /// example: `domain D = 0..1; gen<D>() == D(0)`
     fn gen() -> Self = drawn<Self>()
 
 /// `gen<1..=9>()`: a range type draws as a declared domain does.
@@ -40,10 +51,15 @@ impl<D: Domain, E: Random> Random for [D]E:
 
 /// A value a draw is made from: `gen(x)` is `x.gen()` (R06.4.3). `Random` draws a type, `gen<T>()`;
 /// `Gen` draws from a value, `gen(1..=8)`.
+///
+/// example: `let x = gen(1..=9 by 2); x % 2 == 1`
 pub trait Gen:
     /// What one draw gives.
     type Out
     /// One value drawn from `self` on the program's `rand` stream.
+    ///
+    /// cost: depends on the source, \(O(1)\) for an integer range
+    /// example: `gen(4..5) == 4`
     @free_form
     fn gen(self) -> Self.Out
 
@@ -77,6 +93,8 @@ impl<V> Random for Perm<V>:
 
 /// A seeded random source, for a run you can replay: `Rng.new(seed)` gives the same stream each
 /// time, and `int`, `float`, `chance`, `pick`, `shuffle`, `perm` and `sample` draw from it.
+///
+/// example: `var a = Rng(42); var b = Rng(42); a.next() == b.next()`
 pub struct Rng(var s: U64):
     /// A deterministic stream of random bits seeded by `seed`.
     ///

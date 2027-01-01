@@ -20,6 +20,8 @@ use std.seq.{Seq, deduped, all, sorted}
 ///
 /// not a container: a pool; it has no `set` or `clear`, since either would change a node some
 /// version still reads.
+///
+/// example: `var ar = PArena<Int>(); let i = ar.alloc(13); ar.get(i) == 13`
 pub struct PArena<T>:
     _xs: List<T>
 
@@ -78,12 +80,19 @@ pub struct PArena<T>:
 /// One version of a persistent tree or array of type `S`: the root of its nodes in the `S` value
 /// that made it. Only `S`'s own methods build one, so a version of one structure type can't be
 /// read through another.
+///
+/// example: `var p = PersistentArray(a: [3, 5, 7]); let v = p.set(p.base, 1, 0); p.get(p.base, 1) == 5 and p.get(v, 1) == 0`
 pub struct Version<S>(root: Int)
 
 /// A store of versions read one position at a time: `PersistentSegTree`, `PersistentLazySegTree`
 /// and `PersistentArray`. `v.within(store)` reads any version of one as a container.
+///
+/// example: `var p = PersistentArray(a: [3, 5, 7]); let v = p.set(p.base, 1, 0); v.within(p).each().collect() == [3, 0, 7]`
 pub trait Versioned<D, T>:
     /// The value at position `i` in version `v`.
+    ///
+    /// cost: one lookup in the store, \(O(\log n)\) for a persistent segment tree
+    /// example: `var p = PersistentArray(a: [3, 5, 7]); let v = p.set(p.base, 1, 0); p.get(v, 1) == 0`
     fn get(self, v: Version<Self>, i: D) -> T
 
 impl<S: Versioned<D, T>, D: Domain, T> Version<S>:
@@ -111,6 +120,8 @@ impl<S: Versioned<D, T>, D: Domain, T> Seq<T> for VersionWithin<S, D, T>:
 
 /// One version of a `Versioned` store read through it, from `v.within(store)`. It lends the store,
 /// so it lives no longer than it and copies nothing.
+///
+/// example: `var p = PersistentArray(a: [3, 5, 7]); let v = p.set(p.base, 1, 0); v.within(p).len == 3`
 pub struct VersionWithin<S: Versioned<D, T>, D: Domain, T>(store: S, v: Version<S>):
     /// The number of positions, `D.count`.
     ///
@@ -138,6 +149,8 @@ pub struct VersionWithin<S: Versioned<D, T>, D: Domain, T>(store: S, v: Version<
 
 /// Path-copying persistent segment tree over a domain `D` and monoid `Monoid<T>`.
 /// `set` and `update` return a new `Version` in \(O(\log n)\) time and memory; `fold` and `get` take \(O(\log n)\).
+///
+/// example: `var t = PersistentSegTree(+, a: [2, 4, 6]); let v = t.set(t.base, 0, 9); t.all(t.base) == 12 and t.all(v) == 19`
 pub struct PersistentSegTree<D, T: Sub + Clone>(m: Monoid<T>):
     left: List<0..=2_000_000_000>
     right: List<0..=2_000_000_000>
@@ -397,6 +410,8 @@ struct KthNode(left: 0..=2_000_000_000, right: 0..=2_000_000_000, cnt: 0..=2_000
 
 /// Static range k-th smallest and range rank queries over `[D]T`.
 /// Built in \(O(n \log n)\) using prefix versions of a persistent count tree; queries run in \(O(\log n)\).
+///
+/// example: `RangeKth([9, 3, 6, 1]).kth(1..4, 1) == 3`
 pub struct RangeKth<D, T>:
     vals: List<T>
     // One list of nodes, so a query step reads one cache line per version, not three.
@@ -539,6 +554,8 @@ pub struct RangeKth<D, T>:
 
 /// \(O(q \log \lvert D \rvert)\) space. Path-copying persistent segment tree with lazy range updates:
 /// every `apply`/`set` returns a new `Version` in \(O(\log \lvert D \rvert)\) time and memory.
+///
+/// example: `var t = PersistentLazySegTree(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: [2, 4, 6]); let v = t.apply(t.base, 1..3, 3); t.all(t.base) == 12 and t.all(v) == 18`
 pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
     left: List<0..=2_000_000_000>
     right: List<0..=2_000_000_000>
@@ -684,6 +701,8 @@ pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
 
 /// Persistent array over domain `D`: \(O(\log \lvert D \rvert)\) `get` and path-copying `set`.
 /// \(O(q \log \lvert D \rvert)\) space.
+///
+/// example: `var p = PersistentArray(a: [3, 5, 7]); let v = p.set(p.base, 1, 0); let w = p.set(p.base, 1, 9); p.get(v, 1) == 0 and p.get(w, 1) == 9`
 pub struct PersistentArray<D, T: Clone>:
     left: List<0..=2_000_000_000>
     right: List<0..=2_000_000_000>
@@ -782,6 +801,8 @@ pub struct PersistentArray<D, T: Clone>:
 /// keys in it, and the hash adds a fixed 64-bit weight per copy of a key; two different multisets
 /// share a hash with probability about \(2^{-64}\) per comparison. A multiset only reads nodes of
 /// the arena that built it.
+///
+/// example: `var ar = PArena<PMultiset<0..8>>(); let a = PMultiset<0..8>.empty().with(mut ar, 5); let b = a.with(mut ar, 2); a.count(ar, 2) == 0 and b.count(ar, 2) == 1`
 pub struct PMultiset<D>:
     var _len: Int = 0
     var _hash: U64 = U64(0)
@@ -920,6 +941,8 @@ impl<D> Seq<D> for PMultisetWithin<D>:
 
 /// A `PMultiset` read through its `PArena`, from `s.within(ar)`. It lends both, so it lives no
 /// longer than either and copies nothing.
+///
+/// example: `var ar = PArena<PMultiset<0..8>>(); let a = PMultiset<0..8>.empty().with(mut ar, 5); let b = a.with(mut ar, 2); b.within(ar).each().collect() == [2, 5]`
 pub struct PMultisetWithin<D>(ar: PArena<PMultiset<D>>, set: PMultiset<D>):
     /// The number of elements, counting copies.
     ///

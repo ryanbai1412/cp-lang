@@ -8,6 +8,8 @@ use std.persistent.{PArena}
 
 /// A point in the history of a structure that can step back in time, returned by `mark()`
 /// and taken by `undo_to`. Its own type, so it can't be mixed up with a count or an index.
+///
+/// example: `var d = Dsu<0..2>(); let m: Mark = d.mark(); d.unite(0, 1); d.undo_to(m); not d.same(0, 1)`
 pub struct Mark(at: 0..=2_000_000_000)
 
 /// Union-find with path halving and union by size.
@@ -221,6 +223,8 @@ pub struct Dsu<V>:
 ///
 /// `mark` and `undo_to` step back in time like `Dsu`'s, and restore the values too: every
 /// merge and every `set` since the mark is undone, \(O(1)\) each.
+///
+/// example: `var d = DsuOf<0..3, Int>(init: i => i + 1, join: (x, y) => x + y); d.unite(0, 2); d.get(0) == 4`
 pub struct DsuOf<V, T>:
     /// As `Dsu.p`: a root holds minus its set's size, any other position its parent.
     @cache p: List<-2_147_483_648..=2_147_483_647>
@@ -420,6 +424,8 @@ pub struct DsuOf<V, T>:
 /// or on opposite sides: two-colouring, parity constraints, `x[a] xor x[b] == d`.
 /// `unite` and `diff` are \(O(\log n)\) (union by size; paths are never shortened, so `mark` and
 /// `undo_to` work at any time, \(O(1)\) per undone `unite`). Memory is three `[V]` arrays.
+///
+/// example: `var d = ParityDsu<0..3>(); d.unite(0, 1); d.unite(1, 2); d.diff(0, 2) == Some(false)`
 pub struct ParityDsu<V>:
     up: [V]V
     sz: [V]1..=V.count
@@ -571,6 +577,8 @@ pub struct ParityDsu<V>:
 /// commutative group on `W`: `+` on `Int` by default, `^` for xor potentials, or any `Group`.
 /// All operations are \(O(\log n)\); `mark` and `consistent` are \(O(1)\); `undo_to` is \(O(1)\) per
 /// undone step.
+///
+/// example: `var d = PotentialDsu<0..3>(); d.unite(0, 1, 7); d.unite(1, 2, -4); d.diff(0, 2) == Some(3)`
 pub struct PotentialDsu<V, W = Int>:
     g: Group<W>
     up: [V]V
@@ -718,6 +726,8 @@ impl Show for PotentialDsu<V, W: Show>:
 
 /// Domain-indexed array `[D]T` with `Mark` rollback.
 /// `get`, `set`, and `mark` are \(O(1)\); `undo_to` is \(O(1)\) per undone write.
+///
+/// example: `var a = RollbackArray<0..3, Int>(init: i => Int(i)); let m = a.mark(); a.set(2, 8); a.undo_to(m); a.get(2) == 2`
 pub struct RollbackArray<D, T>:
     data: [D]T
     log: List<(D, T)>
@@ -768,6 +778,8 @@ pub struct RollbackArray<D, T>:
 /// One node of a `PersistentDsu<V>`'s path-copied array: a leaf holds one position's parent and,
 /// at a root, its set's size; an inner node holds its two halves. Nodes live in a
 /// `PArena<DsuNode<V>>` the caller holds.
+///
+/// example: `use std.persistent.{PArena}; domain V = 0..4; var ar = PArena<DsuNode<V>>(); let d = PersistentDsu<V>.new(mut ar); ar.len == 7 and d.size(ar, 0) == 1`
 pub struct DsuNode<V>:
     _l: ?Id<DsuNode<V>> = None
     _r: ?Id<DsuNode<V>> = None
@@ -781,6 +793,8 @@ pub struct DsuNode<V>:
 /// Union by size without path compression keeps every tree \(O(\log n)\) deep, and each parent
 /// lookup walks one \(O(\log n)\) path of the array, so queries take \(O(\log^2 n)\). A version only
 /// reads nodes of the arena that built it.
+///
+/// example: `use std.persistent.{PArena}; domain V = 0..4; var ar = PArena<DsuNode<V>>(); let d = PersistentDsu<V>.new(mut ar); let e = d.unite(mut ar, 1, 3); e.same(ar, 1, 3) and not d.same(ar, 1, 3)`
 pub struct PersistentDsu<V>:
     _root: Id<DsuNode<V>>
 
@@ -1197,6 +1211,8 @@ impl Show for DsuNode<V>:
 
 /// A `PersistentDsu` version read through its `PArena`, from `d.within(ar)`. It lends both, so it
 /// lives no longer than either and copies nothing.
+///
+/// example: `use std.persistent.{PArena}; domain V = 0..4; var ar = PArena<DsuNode<V>>(); let d = PersistentDsu<V>.new(mut ar); let e = d.unite(mut ar, 1, 3); "{e.within(ar)}" == "0 1 2 1"`
 pub struct PersistentDsuWithin<V>(ar: PArena<DsuNode<V>>, dsu: PersistentDsu<V>):
     /// The number of positions, `V.count`.
     ///
