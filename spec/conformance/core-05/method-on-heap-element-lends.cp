@@ -1,10 +1,10 @@
-// expect: ok
+// expect: ok, output "28"
 // rule: 05.3.5 07.12.5
-// tool: build -o -
-// lacks: "-> std::vector<ll> {"
-// `cand[q].bsearch(ok)` reads the row in place; the C++ must not copy it per call (acceptance run 6, row 2: cf2285E 2x TL).
-let cand: List<List<Int>> = [[1, 3, 5], [2, 4]]
-var t = 0
-for q in 0..2:
-    t += cand[q].bsearch(x => x >= 4)
-print(t)
+// input: "8\n"
+// cf2285E: search the indexed receiver in place on every call.
+let n = read<Int>()
+let cand: List<List<Int>> = [List(0..n), List(1..=n)]
+var total = 0
+for q in 0..n:
+    total += Int(cand[q % 2].bsearch(x => x >= q + q % 2))
+print(total)

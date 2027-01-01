@@ -2,6 +2,23 @@
 //! local empties it. Other engines can keep a holder until the next drop.
 use super::*;
 
+/// Borrowed bindings copy the owner's bits. Neither an overwrite nor
+/// frame cleanup may release the buffers they point to.
+pub(super) fn mark_lent(f: &mut Func<CTy>, lent: &BTreeSet<usize>) {
+    if lent.is_empty() {
+        return;
+    }
+    f.lent.resize(f.locals.len(), false);
+    for &l in lent {
+        f.lent[l] = true;
+    }
+    f.drops.retain(|l| !lent.contains(l));
+    borrow::retain(
+        &mut f.body,
+        &|s| !matches!(s, Stmt::Drop(Place::Local(l)) if lent.contains(l)),
+    );
+}
+
 pub(super) fn simplify(f: &mut Func<CTy>) {
     let mut owned = vec![false; f.locals.len()];
     for &l in &f.drops {

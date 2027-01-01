@@ -187,6 +187,26 @@ fn forwarded_predicates_borrow_the_captured_list() {
 }
 
 #[test]
+fn indexed_rows_are_borrowed_for_bindings_and_method_calls() {
+    for (case, rows) in [
+        ("let-heap-element-lends-no-copy", 1),
+        ("method-on-heap-element-lends", 2),
+    ] {
+        let bin = build(&format!("spec/conformance/core-05/{case}.cp"));
+        for n in [256, 512, 1024] {
+            let sum = n * (n - 1) / 2;
+            let (allocated, copied) = work(&bin, &format!("{n}\n"), &sum.to_string());
+            assert_eq!(copied, 0, "{case}, n={n}");
+            // Each row grows geometrically. The outer list and I/O have fixed cost.
+            assert!(
+                allocated <= rows * 2 * n * 8 + 256,
+                "{case}, n={n}: allocated {allocated}"
+            );
+        }
+    }
+}
+
+#[test]
 fn unpacking_map_entries_borrows_each_list() {
     let bin = build("spec/conformance/core-05/map-walk-lends-entry-list.cp");
     for n in [256, 512, 1024] {

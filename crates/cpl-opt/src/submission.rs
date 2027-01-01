@@ -10,6 +10,7 @@ mod fields;
 mod headers;
 mod leaves;
 mod operands;
+mod snapshots;
 mod storage;
 mod values;
 use values::{constant, Known, Scalars};
@@ -363,7 +364,8 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
             let mut runner = runner(i, proved);
             runner.pass(!f.drops.is_empty(), "storage", f, |f, _| {
                 headers::borrow(f, &headers, &|t| p.plain(t));
-                storage::simplify(f)
+                storage::simplify(f);
+                snapshots::borrow(f);
             });
             assert!(runner.faults.is_empty(), "{:?}", runner.faults);
         }

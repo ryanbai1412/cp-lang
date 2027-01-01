@@ -1,8 +1,8 @@
-// expect: ok
+// expect: ok, output "28"
 // rule: 05.3.5
-// tool: build -o -
-// lacks: "std::vector<ll> r;"
-// `let r = rows[1]` lends the heap element; the C++ must not copy it into a fresh vector (acceptance run 6, row 4).
-let rows: List<List<Int>> = [[1, 2], [3, 4]]
+// input: "8\n"
+// Binding the row for a read borrows its buffer.
+let n = read<Int>()
+let rows: List<List<Int>> = [[], List(0..n)]
 let r = rows[1]
 print(r.sum())

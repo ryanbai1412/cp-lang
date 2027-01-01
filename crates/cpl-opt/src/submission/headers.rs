@@ -205,17 +205,7 @@ pub(super) fn borrow(
             lent.insert(*l);
         }
     });
-    if !lent.is_empty() {
-        f.lent.resize(f.locals.len(), false);
-        for &l in &lent {
-            f.lent[l] = true;
-        }
-        f.drops.retain(|l| !lent.contains(l));
-        borrow::retain(
-            &mut f.body,
-            &|s| !matches!(s, Stmt::Drop(Place::Local(l)) if lent.contains(l)),
-        );
-    }
+    storage::mark_lent(f, &lent);
 }
 
 #[cfg(test)]
