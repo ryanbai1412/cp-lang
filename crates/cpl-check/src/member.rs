@@ -78,11 +78,7 @@ impl<'a> Infer<'a> {
                     format!("`{}` has no `{name}`", self.show(&rt)),
                 ),
             );
-            return TExpr {
-                kind: TK::Error,
-                ty: Ty::Error(said),
-                span,
-            };
+            return Self::error_said(span, said);
         };
         self.call_member(recv, (m, ts, ss), args, span, mutates)
     }
@@ -971,11 +967,7 @@ impl<'a> Infer<'a> {
                             format!("`{n}` has no `{}`", name.text),
                         ),
                     );
-                    return TExpr {
-                        kind: TK::Error,
-                        ty: Ty::Error(said),
-                        span,
-                    };
+                    return Self::error_said(span, said);
                 };
                 if written.len() > s.generics.len() {
                     self.err(
@@ -1207,11 +1199,7 @@ impl<'a> Infer<'a> {
             && self.member_called(&rt, name.sym, call).is_none()
         {
             let said = self.two_imports(name.text, name.span);
-            return TExpr {
-                kind: TK::Error,
-                ty: Ty::Error(said),
-                span,
-            };
+            return Self::error_said(span, said);
         }
         // A free fn whose `self` the receiver fits extends it; members are found first (R08.1.4).
         let ext = match self.member_called(&rt, name.sym, call) {

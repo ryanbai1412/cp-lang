@@ -390,6 +390,89 @@ fn an_unknown_name_in_an_alias_is_said_in_the_alias_once() {
     assert!(ds[0].contains("program:1:20: E0204"), "{ds:?}");
 }
 
+/// A static getter can resolve even with a broken type argument. Never execute
+/// that getter with a fabricated domain size.
+#[test]
+fn a_domain_alias_reports_its_bad_argument_once_across_static_reads() {
+    for (arg, code) in [("Missing", "E0204"), ("k", "E0302"), ("4", "E0302")] {
+        let src = format!(
+            "let k: Int = read()\ntype A = Subset<{arg}>\nprint(A.count)\nprint(A.full.len)\n"
+        );
+        let ds = diags(&src);
+        assert_eq!(ds.len(), 1, "{arg}: {ds:?}");
+        let message = ds[0].to_string();
+        assert!(
+            message.contains("program:2:") && message.contains(code),
+            "{message}"
+        );
+        if arg == "k" {
+            assert!(
+                ds[0]
+                    .help
+                    .as_deref()
+                    .unwrap_or_default()
+                    .contains("domain D = 0..k"),
+                "{ds:?}"
+            );
+        }
+    }
+    let src = "let k: Int = read()\ndomain K = 0..k\ntype A = Subset<K>\nprint(A.count)\n";
+    let program = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
+    assert_eq!(program.run("4\n").output, "16\n");
+}
+
+#[test]
+fn static_reads_check_the_arity_of_the_written_type() {
+    for body in [
+        "print(Subset<K, K>.count)",
+        "type A = Subset<K, K>\nprint(A.count)",
+        "domain A = Subset<K, K>\nprint(A.count)",
+    ] {
+        let ds = diags(&format!("domain K = 0..4\n{body}\n"));
+        assert_eq!(ds.len(), 1, "{body}: {ds:?}");
+        assert!(ds[0].to_string().contains("E0303"), "{body}: {ds:?}");
+    }
+}
+
+#[test]
+fn a_count_in_angle_brackets_gets_a_domain_and_alias_example() {
+    let ds = diags("let k = 4\ndomain A = Subset<k>\nprint(A.count)\n");
+    assert_eq!(ds.len(), 1, "{ds:?}");
+    let help = ds[0].help.as_deref().unwrap_or_default();
+    assert!(
+        help.contains("domain D = 0..k") && help.contains("type A = Subset<D>"),
+        "{ds:?}"
+    );
+}
+
+#[test]
+fn direct_domain_uses_reject_bad_type_arguments() {
+    for (arg, code) in [("Missing", "E0204"), ("k", "E0302"), ("4", "E0302")] {
+        for use_site in [
+            format!("domain A = Subset<{arg}>\nprint(A.count)"),
+            format!("print(Subset<{arg}>.count)"),
+        ] {
+            let ds = diags(&format!("let k = 4\n{use_site}\n"));
+            assert_eq!(ds.len(), 1, "{use_site}: {ds:?}");
+            assert!(ds[0].to_string().contains(code), "{use_site}: {ds:?}");
+        }
+    }
+}
+
+#[test]
+fn a_position_from_a_domain_type_suggests_the_alias_that_keeps_its_operations() {
+    for original in ["Subset<K>", "K.subsets"] {
+        let src =
+            format!("domain K = 0..4\ndomain A = {original}\nfn both(a: A, b: A) -> A = a & b\n");
+        let ds = diags(&src);
+        assert_eq!(ds.len(), 1, "{ds:?}");
+        let help = ds[0].help.as_deref().unwrap_or_default();
+        assert!(help.contains(&format!("type A = {original}")), "{ds:?}");
+        let fixed = src.replace("domain A", "type A");
+        compile(&fixed, &Roots::std(), false, None, Checks::CHECKED).expect("alias keeps &");
+    }
+}
+
 /// A top-level `let` whose written type the parser could not read binds its global to the
 /// error type: the parser's error is the one said, not an internal one.
 #[test]

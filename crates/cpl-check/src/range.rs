@@ -29,6 +29,10 @@ impl Infer<'_> {
         });
         let found = dty.and_then(|dty| {
             let found = match &dty {
+                Ty::Error(cause) => {
+                    self.args_on_error(&dty, call.unwrap_or_default());
+                    Some(Self::error_said(span, cause.clone()))
+                }
                 Ty::Dom(_) => self.domain_fn(dty.clone(), name, call, span),
                 Ty::Struct(..) => self.type_static(dty.clone(), name, call, span),
                 _ => None,
@@ -215,7 +219,7 @@ impl Infer<'_> {
         &mut self,
         base: &next::Expr,
         args: Option<next::GenericArgs>,
-        _span: Span,
+        span: Span,
         pre: &mut Vec<TStmt>,
     ) -> Option<Ty> {
         let next::Expr::Name(n) = base else {
@@ -235,6 +239,21 @@ impl Infer<'_> {
             a.push(self.body_ty_open(&t, &[], pre, true));
         }
         let (d, a) = decls::struct_args(self.tables, d, a);
+        // Static access and a bare domain check the same parameter kinds as
+        // a written type. A getter can otherwise succeed even with a bad key.
+        let takes = self.shapes.n_params(d);
+        let mut error = a.iter().find_map(|t| self.error_cause(t));
+        if a.len() != takes {
+            let msg = decls::wrong_type_arg_count(n.text(), takes, a.len());
+            error = Some(self.fail(span, msg));
+        } else {
+            for msg in decls::targ_kinds(n.text(), &self.shapes.value_params(d), &a) {
+                error = Some(self.fail(span, msg));
+            }
+        }
+        if let Some(cause) = error {
+            return Some(Ty::Error(cause));
+        }
         let sets = (0..self.shapes.n_sets(d)).map(|_| self.new_set()).collect();
         Some(Ty::Struct(d, a, sets))
     }
@@ -269,46 +288,6 @@ impl Infer<'_> {
             ty: dty,
             span,
         }
-    }
-    /// A name that is a domain: one declared in a body, or a type parameter used as one.
-    pub(super) fn domain_ty(&self, n: &str) -> Option<Ty> {
-        let sym = self.b.env.syms.of(self.syms, n);
-        // A fn's own type parameter is nearer than any domain declared outside it.
-        if let Some(p) = sym.and_then(|s| self.b.generics.iter().position(|g| *g == s)) {
-            return Some(Ty::Param(p));
-        }
-        if let Some(t) = self.product_named(sym) {
-            return Some(t);
-        }
-        // A declared domain shadows a prelude alias of its name (R11.2.3).
-        if let Some(Ty::Dom(i)) = sym.and_then(|s| self.b_doms().get(&s).cloned()) {
-            return Some(Ty::Dom(i));
-        }
-        // `type Cell = (Row, Col)` names the product domain too (R04.2.10).
-        if let Some(decls::Named::Alias(id)) = self.named(self.b.module, n) {
-            let scoped = |n: &str| self.owned_named(n);
-            let at = decls::BodyScope {
-                tables: self.tables,
-                names: self.names,
-                syms: &self.b.env.syms.over(self.syms),
-                m: self.b.module,
-                generics: &self.b.generics,
-                doms: self.b_doms(),
-                scoped: &scoped,
-                item: self.b.item.clone(),
-                seen: false,
-            };
-            let (t, _) = decls::alias_type(&at, id, Vec::new());
-            return Some(t).filter(|t| self.is_domain(t));
-        }
-        // So does a struct that is a domain by its impl: a payload-free enum (R04.2.22).
-        if let Some(decls::Named::Struct(s)) = self.named(self.b.module, n) {
-            let t = Ty::Struct(s, Vec::new(), Vec::new());
-            if self.items.s(s).generics.is_empty() && self.is_domain(&t) {
-                return Some(t);
-            }
-        }
-        None
     }
     /// `lo..hi`, `lo..=hi` and `lo..hi by k` as a value: core's `Range` (R01.8.4).
     pub(super) fn range_value(
@@ -712,6 +691,9 @@ impl Infer<'_> {
     }
     /// A domain named as a value: its whole range (R04.2.21).
     pub(super) fn domain_value(&mut self, d: Ty, span: Span) -> TExpr {
+        if let Ty::Error(cause) = d {
+            return Self::error_said(span, cause);
+        }
         self.ord_piece(None, None, d, span)
     }
     /// `..` where a `Range<d>` is taken: `d`'s whole range, or for `Int`, which has no count,
@@ -870,7 +852,8 @@ impl Infer<'_> {
                 let name = self.show(&v.ty);
                 let text = cpl_diag::msgs::check::BAD_OPERANDS_ON_A_POSITION
                     .say(&[&op.to_string(), &name]);
-                let said = self.fail(span, Msg::verdict(cpl_diag::codes::BAD_OPERANDS, text));
+                let msg = Msg::verdict(cpl_diag::codes::BAD_OPERANDS, text);
+                let said = self.fail_help(span, msg, self.position_alias_help(&v.ty));
                 Ok(Self::error_said(span, said))
             }
         }

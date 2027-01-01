@@ -30,7 +30,7 @@ impl Infer<'_> {
                 // positions, as a domain's name alone is (R04.2.27).
                 let mut pre = Vec::new();
                 if let Some(t) = self.struct_at(&base, g.args(), span, &mut pre) {
-                    if self.is_domain(&t) {
+                    if matches!(t, Ty::Error(_)) || self.is_domain(&t) {
                         let v = self.domain_value(t, span);
                         return block(pre, v);
                     }
@@ -117,16 +117,9 @@ impl Infer<'_> {
         let fd = self.items.f(m);
         let takes = fd.generics.len().saturating_sub(ts.len());
         if written.len() > takes {
-            let name = fd.name.clone();
             self.err(
                 span,
-                Msg::verdict(
-                    cpl_diag::codes::WRONG_ARG_COUNT,
-                    format!(
-                        "`{name}` takes {takes} type arguments, found {}",
-                        written.len()
-                    ),
-                ),
+                decls::wrong_type_arg_count(&fd.name, takes, written.len()),
             );
             return ts;
         }

@@ -1,9 +1,47 @@
 //! What converting a type says, and the error type each saying causes.
 
+use super::{path_text, Named, TyCx};
 use cpl_base::ids::ItemId;
 use cpl_base::msg::Msg;
 use cpl_base::unbuilt::Unbuilt;
+use cpl_syntax::ast::{self as next, AstNode, Expr, Type};
 use cpl_ty::ty::{Cause, DiagRef, Layer, Ty};
+
+/// Use the parameter kind of the enclosing type when known. A value read
+/// from input in a type slot needs different advice from a runtime modulus.
+pub(super) fn type_argument_error(cx: &TyCx, t: &Type, value: &str) -> Option<Msg> {
+    let args = next::GenericArgs::cast(t.syntax().parent()?)?;
+    let parent = args.syntax().parent()?;
+    let name = if let Some(path) = next::PathType::cast(parent.clone()) {
+        path_text(&path)
+    } else {
+        let Expr::Name(base) = next::GenericExpr::cast(parent.clone())?.base()? else {
+            return None;
+        };
+        base.ident()?.text().to_string()
+    };
+    let Named::Struct(id) = cx.names.named(cx.syms.get(&name)?)? else {
+        return None;
+    };
+    let id = cx.env.by_arity(id, args.args().count());
+    if cx.env.n_params(id) != 1 || !cx.env.value_params(id).is_empty() {
+        return None;
+    }
+    let text = format!("`{name}` expects a type, but `{value}` is a value");
+    let mut msg = Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text);
+    let mut use_type = format!("`{name}<D>`");
+    if let Some(alias) = parent
+        .parent()
+        .and_then(next::DomainDecl::cast)
+        .and_then(|d| d.name())
+    {
+        use_type = format!("`type {} = {name}<D>` to keep its operations", alias.text());
+    }
+    msg.help = Some(format!(
+        "if `{value}` counts positions, declare `domain D = 0..{value}` and use {use_type}"
+    ));
+    Some(msg)
+}
 
 /// `Str<1..=n>`: more type arguments than `name` declares parameters.
 pub(crate) fn type_arg_count(
@@ -16,10 +54,7 @@ pub(crate) fn type_arg_count(
     said_ty(
         item,
         errors,
-        Msg::verdict(
-            cpl_diag::codes::WRONG_ARG_COUNT,
-            format!("`{name}` takes {takes} type arguments, found {found}"),
-        ),
+        super::wrong_type_arg_count(name, takes, found),
     )
 }
 

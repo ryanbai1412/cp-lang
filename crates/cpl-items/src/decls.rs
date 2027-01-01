@@ -92,7 +92,7 @@ pub use overload::{
 use tyconv::*;
 pub use tyconv::{
     alias_type, body_type, literal_int, prim_type, range_type, static_axis, struct_args,
-    takes_values, targ_kinds, top_type, BodyScope, Doms, TypeName, TypeNames,
+    takes_values, targ_kinds, top_type, wrong_type_arg_count, BodyScope, Doms, TypeName, TypeNames,
 };
 pub(crate) use tyconv::{
     by_arity, fields_of_record, fill_defaults, generic_args, path_text, record_of, unnamed,

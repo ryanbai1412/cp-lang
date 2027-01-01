@@ -498,11 +498,9 @@ fn conv_targ(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
                     }
                 }
                 if run_time(s) {
-                    return said_ty(
-                        &cx.item,
-                        errors,
-                        at(&cx.item, seg.span(), run_time_value(seg.text())),
-                    );
+                    let msg = said::type_argument_error(cx, t, seg.text())
+                        .unwrap_or_else(|| run_time_value(seg.text()));
+                    return said_ty(&cx.item, errors, at(&cx.item, seg.span(), msg));
                 }
             }
         }
@@ -689,6 +687,15 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
             errors,
         ),
     }
+}
+
+/// Arity of a type as written, whether in an annotation, a call, or a static read.
+pub fn wrong_type_arg_count(name: &str, takes: usize, found: usize) -> Msg {
+    let noun = if takes == 1 { "argument" } else { "arguments" };
+    Msg::verdict(
+        cpl_diag::codes::WRONG_ARG_COUNT,
+        format!("`{name}` takes {takes} type {noun}, found {found}"),
+    )
 }
 
 /// What is wrong with `name`'s arguments `a`, each of the kind its parameter takes: a constant

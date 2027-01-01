@@ -765,6 +765,7 @@ crates/cpl-items/src/decls/tyconv.rs	fn range_type
 crates/cpl-items/src/decls/tyconv.rs	fn struct_args
 crates/cpl-items/src/decls/tyconv.rs	fn takes_values
 crates/cpl-items/src/decls/tyconv.rs	fn targ_kinds
+crates/cpl-items/src/decls/tyconv.rs	fn wrong_type_arg_count
 crates/cpl-items/src/decls/tyconv.rs	struct Doms
 crates/cpl-items/src/decls/tyconv.rs	use axis::static_axis
 crates/cpl-items/src/decls/tyconv.rs	use konst::literal_int

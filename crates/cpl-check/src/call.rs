@@ -221,13 +221,7 @@ impl Infer<'_> {
             _ => 0,
         };
         if given.len() > takes {
-            self.err(
-                span,
-                Msg::verdict(
-                    cpl_diag::codes::WRONG_ARG_COUNT,
-                    format!("`{n}` takes {takes} type arguments, found {}", given.len()),
-                ),
-            );
+            self.err(span, decls::wrong_type_arg_count(n, takes, given.len()));
         }
         given.truncate(takes);
         if let Named::Struct(d) = named {

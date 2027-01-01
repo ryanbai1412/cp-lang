@@ -74,6 +74,74 @@ pub(crate) enum End {
 }
 
 impl Infer<'_> {
+    /// `D.find(p)` on a domain struct with no fn `find`: its walk of positions answers (R04.2.20).
+    pub(super) fn walks_for(&self, d: StructId, name: super::resolved::Called<'_>) -> bool {
+        let s = self.items.s(d);
+        super::member::member_of(&s.methods, name).is_none()
+            && s.generics.is_empty()
+            && self.is_domain(&Ty::Struct(d, Vec::new(), Vec::new()))
+    }
+
+    /// A name that is a domain: one declared in a body, or a type parameter used as one.
+    /// A lookup can be speculative. Keep alias errors with the result until the
+    /// caller actually reads this name as a domain.
+    pub(super) fn domain_ty(&self, n: &str) -> Option<(Ty, Vec<Msg>)> {
+        let sym = self.b.env.syms.of(self.syms, n);
+        // A fn's own type parameter is nearer than any domain declared outside it.
+        if let Some(p) = sym.and_then(|s| self.b.generics.iter().position(|g| *g == s)) {
+            return Some((Ty::Param(p), Vec::new()));
+        }
+        if let Some(t) = self.product_named(sym) {
+            return Some((t, Vec::new()));
+        }
+        // A declared domain shadows a prelude alias of its name (R11.2.3).
+        if let Some(Ty::Dom(i)) = sym.and_then(|s| self.b_doms().get(&s).cloned()) {
+            return Some((Ty::Dom(i), Vec::new()));
+        }
+        // `type Cell = (Row, Col)` names the product domain too (R04.2.10).
+        if let Some(decls::Named::Alias(id)) = self.named(self.b.module, n) {
+            let (t, errors) = self.with_body_scope(|at| decls::alias_type(at, id, Vec::new()));
+            // A failed expansion can lose the outer type itself. Keep the
+            // declaration error rather than reporting the alias as unknown.
+            let broken = !errors.is_empty() && self.tables.alias(id).generics.is_empty();
+            return (broken || self.is_domain(&t)).then_some((t, errors));
+        }
+        // So does a struct that is a domain by its impl: a payload-free enum (R04.2.22).
+        if let Some(decls::Named::Struct(s)) = self.named(self.b.module, n) {
+            let t = Ty::Struct(s, Vec::new(), Vec::new());
+            if self.items.s(s).generics.is_empty() && self.is_domain(&t) {
+                return Some((t, Vec::new()));
+            }
+        }
+        None
+    }
+
+    /// A position in a newly named domain has lost the operations of the
+    /// original type. Show the alias using the spelling in its declaration.
+    pub(super) fn position_alias_help(&self, ty: &Ty) -> Option<String> {
+        let Ty::Dom(id) = self.shallow_ref(ty) else {
+            return None;
+        };
+        let next::Decl::Domain(decl) = self.bodies.item(&id.item)?.decl()? else {
+            return None;
+        };
+        let def = decl.size()?;
+        if let next::Expr::Generic(g) = &def {
+            let base = super::member::bare_name(&g.base()?)?;
+            self.struct_named(self.b.module, &base)?;
+        } else if let next::Expr::Field(f) = &def {
+            self.shapes.member(self.syms.get(f.name()?.text())?)?;
+        } else {
+            return None;
+        }
+        let name = decl.name()?;
+        let original = def.syntax().text();
+        Some(format!(
+            "`domain {name}` creates fresh positions. To keep the operations of `{original}`, write `type {name} = {original}`",
+            name = name.text()
+        ))
+    }
+
     /// The signatures' ranges whose last read is the top-level `let` of `item`, filled after
     /// it, once for the whole run (R02.10.3).
     pub(super) fn top_ranges_after(&mut self, item: &ItemId, out: &mut Vec<TStmt>) {

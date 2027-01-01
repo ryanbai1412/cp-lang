@@ -9,13 +9,6 @@ use cpl_ty::walk::Part;
 use std::collections::HashMap;
 
 impl Infer<'_> {
-    /// `D.find(p)` on a domain struct with no fn `find`: its walk of positions answers (R04.2.20).
-    pub(super) fn walks_for(&self, d: StructId, name: super::resolved::Called<'_>) -> bool {
-        let s = self.items.s(d);
-        super::member::member_of(&s.methods, name).is_none()
-            && s.generics.is_empty()
-            && self.is_domain(&Ty::Struct(d, Vec::new(), Vec::new()))
-    }
     /// The start of a domain `lo..hi` or `lo..=hi`, the integer after its last position, and
     /// what the types of the two ends say every position lies within.
     pub(super) fn domain_ends(
@@ -61,6 +54,13 @@ impl Infer<'_> {
         // A form this checker cannot build yet (`read(1..=100)`, `V + K`) leaves no trace.
         // An owed bound no impl meets (`Range<V>: Add`) is a form not built yet too.
         let (mark, unmet) = (trial.mark, self.unmet_since(trial.mark));
+        // A generic domain with bad arguments is understood. Keep the cause at
+        // the argument instead of replacing it with a refusal of the whole form.
+        if let (next::Expr::Generic(_) | next::Expr::Name(_), Ty::Error(cause)) = (def, &t) {
+            self.commit(trial);
+            self.domain_refused(name, cause.clone());
+            return true;
+        }
         if self.erred_since(mark) || unmet || matches!(t, Ty::Error(_) | Ty::Var(_) | Ty::Param(_))
         {
             self.discard(trial);

@@ -523,7 +523,12 @@ impl Parser<'_> {
             }
             if at_top && matches!(k, T::Comma | T::Gt | T::Shr) {
                 if seg == 1 && lower {
-                    return false;
+                    // A type at line end or with an attached member (`T<n>.m`).
+                    // Let type checking explain what `n` must be.
+                    return upper
+                        && depth == 0
+                        && (matches!(self.nth(n + 1), T::Newline | T::Eof | T::Dedent | T::Semi)
+                            || self.nth(n + 1) == T::Dot && self.glued(n + 1));
                 }
                 seg = 0;
             } else if n > 0 && at_top {
