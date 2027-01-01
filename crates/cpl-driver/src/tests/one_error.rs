@@ -713,3 +713,31 @@ fn equally_spelled_domains_explain_which_name_is_shadowed() {
         assert!(text.contains(reason), "{body}: {text}");
     }
 }
+
+#[test]
+fn a_range_distinguishes_its_keys_from_the_whole_domain() {
+    for (setup, help, replacement) in [
+        (
+            "domain K = 0..3\nlet arr = [K]0",
+            "write `K.subsets`",
+            "print(K.subsets.count)",
+        ),
+        (
+            "let arr = [1, 2, 3]",
+            "domain D = arr.keys",
+            "domain D = arr.keys\nprint(D.subsets.count)",
+        ),
+    ] {
+        let ds = diags(&format!("{setup}\nprint(arr.keys.subsets.count)\n"));
+        assert_eq!(ds.len(), 1, "{ds:#?}");
+        assert!(ds[0].to_string().contains(help), "{}", ds[0]);
+        compile(
+            &format!("{setup}\n{replacement}\n"),
+            &Roots::std(),
+            false,
+            None,
+            Checks::CHECKED,
+        )
+        .expect("suggestion compiles");
+    }
+}

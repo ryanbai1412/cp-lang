@@ -72,6 +72,7 @@ impl<'a> Infer<'a> {
             .or_else(|| self.partition_point(base, name, call, span))
             .unzip();
         let help = (help.or_else(|| self.free_fn_help(base, name, call)))
+            .or_else(|| self.range_domain_help(rt, base, name))
             .or_else(|| self.lacked_trait_help(rt, name))
             .or_else(|| self.tuple_parts(rt));
         let help = help.or_else(|| self.members_listed(rt, name.text));
@@ -85,6 +86,31 @@ impl<'a> Infer<'a> {
             span,
         }
     }
+    /// A range can cover just part of its key domain. A type member belongs
+    /// to the whole domain, so explain both choices without rewriting the range.
+    fn range_domain_help(&self, rt: &Ty, base: Span, name: Called<'_>) -> Option<String> {
+        let Ty::Struct(id, args, _) = self.shallow_ref(rt) else {
+            return None;
+        };
+        if Some(*id) != self.range_struct() {
+            return None;
+        }
+        let key = args.first()?;
+        self.member_type(key, name.text)?;
+        let member = name.text;
+        let shown = self.show(key);
+        if self
+            .domain_ty(&shown)
+            .is_some_and(|(t, errors)| t == *key && errors.is_empty())
+        {
+            return Some(format!("for the whole domain, write `{shown}.{member}`"));
+        }
+        let range = self.text(base);
+        Some(format!(
+            "name the positions with `domain D = {range}`, then write `D.{member}`"
+        ))
+    }
+
     /// `x.f(a)` where `f` is a fn without `self` in scope: the call it means is `f(x, a)`
     /// (R06.1.2).
     pub(super) fn free_fn_help(

@@ -264,7 +264,7 @@ impl Infer<'_> {
         matches!(t, Ty::Struct(s, ..) if self.items.s(*s).fields.len() == n)
     }
     /// `D.m`: the `@member(m)` struct at `D` (R06).
-    fn member_type(&self, d: &Ty, m: &str) -> Option<Ty> {
+    pub(super) fn member_type(&self, d: &Ty, m: &str) -> Option<Ty> {
         let id = self.shapes.member(self.syms.get(m)?)?;
         (self.items.s(id).n_sets == 0).then(|| Ty::Struct(id, vec![d.clone()], Vec::new()))
     }
