@@ -149,12 +149,58 @@ pub(super) fn hole_slots(t: &Ty) -> u32 {
         .sum()
 }
 
+/// A table in the owner's representation needs its key type to implement
+/// Domain at every call, even when a constructor hides the table. In contrast,
+/// a method name like `count` in a body can also come from another trait.
+fn signature_domains(d: &mut Decls, k: FnId, domain: TraitId, used: &[usize]) {
+    let f = &d.fns[k];
+    let fields = match f.owner {
+        Some(Owner::Struct(s)) => &d.structs[s].fields[..],
+        _ => &[],
+    };
+    let mut added = Vec::new();
+    let mut required = Vec::new();
+    for i in 0..f.generics.len() {
+        let stored = fields.iter().any(|(_, t)| keys(d, t, domain, i, 0));
+        if stored
+            && !f
+                .bounds
+                .iter()
+                .chain(&f.implied)
+                .any(|(j, b)| *j == i && is_domain(d, b.tr, domain, 0))
+        {
+            required.push((
+                i,
+                TraitRef {
+                    tr: domain,
+                    args: Vec::new(),
+                },
+            ));
+        }
+        if stored
+            || used.contains(&i)
+            || matches!(f.owner, Some(Owner::Impl(m)) if d.impls[m].for_ == Ty::AnyRange(i))
+            || f.params
+                .iter()
+                .map(|p| &p.ty)
+                .chain([&f.ret])
+                .chain(&f.self_ty)
+                .any(|t| keys(d, t, domain, i, 0))
+        {
+            added.push(i);
+        }
+    }
+    d.fns[k].implied.extend(required);
+    if !added.is_empty() {
+        d.domain_params.insert(k, added);
+    }
+}
+
 /// A type parameter in a place whose struct bounds it by `Domain`, in a fn's signature or in its
 /// owner's fields, is a domain parameter (`struct Dsu<V>: parent: [V]V`, `Range<D>`): its body
 /// may use what every domain has (R04.2). So is one passed where a trait bound's parameter is
 /// one (`S: Indexed<D, T>`, whose `keys` is a `Range<D>`), and the `Self` of an `impl for _..=_`,
-/// which only range types meet. A caller is not held to `Domain`,
-/// since a list keyed by `Int` passes as `[Int]T`.
+/// which only range types meet. An owner's stored keys also become caller obligations.
 pub(super) fn domain_params(
     d: &mut Decls,
     from: usize,
@@ -259,27 +305,8 @@ pub(super) fn domain_params(
             d.ordered_params.insert(d.fns.id_at(from + k), os);
         }
     }
-    for r in from..d.fns.len() {
-        let k = d.fns.id_at(r);
-        let f = &d.fns[k];
-        let fields: &[(Sym, Ty)] = match f.owner {
-            Some(Owner::Struct(s)) => &d.structs[s].fields,
-            _ => &[],
-        };
-        let added: Vec<usize> = (0..f.generics.len())
-            .filter(|&i| {
-                (f.params.iter().map(|p| &p.ty))
-                    .chain([&f.ret])
-                    .chain(&f.self_ty)
-                    .chain(fields.iter().map(|(_, t)| t))
-                    .any(|t| keys(d, t, domain, i, 0))
-                    || used[r - from].contains(&i)
-                    || matches!(f.owner, Some(Owner::Impl(m)) if d.impls[m].for_ == Ty::AnyRange(i))
-            })
-            .collect();
-        if !added.is_empty() {
-            d.domain_params.insert(k, added);
-        }
+    for (r, used) in (from..).zip(&used) {
+        signature_domains(d, d.fns.id_at(r), domain, used);
     }
     by_struct(d, from, &|k| bodies.get(&k), domain);
     // Through bounds, until no trait's or fn's domain parameters grow.

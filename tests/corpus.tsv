@@ -238,7 +238,7 @@ corpus/problems/cf1146h/dream.cp	check	next	pass
 corpus/problems/cf1146h/port.cp	check	next	pass		
 corpus/problems/cf1284e/dream.cp	check	next	reject	E0201: `ByAngle` is a type, not a value	1 E0201
 corpus/problems/cf1284e/port.cp	check	next	pass		
-corpus/problems/cf1404e/dream.cp	check	next	pass		
+corpus/problems/cf1404e/dream.cp	check	next	reject	E0606: `Node` does not implement `Domain`	1 E0606
 corpus/problems/cf1404e/port.cp	check	next	pass		
 corpus/problems/cf1909g/dream.cp	check	next	pass		
 corpus/problems/cf1909g/port.cp	check	next	pass		

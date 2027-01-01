@@ -105,7 +105,7 @@
 "crates/cpl-items/src/decls/build.rs::add_fn" = 290
 "crates/cpl-items/src/decls/collect.rs::layer" = 830
 "crates/cpl-items/src/decls/collect/merge.rs::merged" = 230
-"crates/cpl-items/src/decls/domains.rs::domain_params" = 160
+"crates/cpl-items/src/decls/domains.rs::domain_params" = 140
 "crates/cpl-items/src/decls/names.rs::name_struct" = 130
 "crates/cpl-items/src/decls/trait_impl.rs::required" = 90
 "crates/cpl-items/src/decls/trait_impl.rs::trait_impl" = 280

@@ -146,3 +146,10 @@ reason = "owed by compiler + stdlib (plan/domains/compiler/PLAN.md, the range-fo
 opened = "2026-12-04"
 expires = "2027-01-04"
 renewals = 0
+
+[[debt]]
+item = "status: corpus/problems/cf1404e/dream.cp check next"
+reason = "The dream needs a payload enum as a domain (research/frictions/cf1404e.md). The former pass was a wrong accept that failed judge emission at Node.count. The port uses a declared domain and matches the reference."
+opened = "2026-12-31"
+step = "p1.8"
+renewals = 0

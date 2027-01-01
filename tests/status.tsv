@@ -2811,6 +2811,7 @@ core-04/dom-wrap.cp	run	canonical	pass
 core-04/dom-wrap.cp	run	cpp	pass	
 core-04/dom-wrap.cp	run	engine	pass	
 core-04/dom-wrap.cp	run	interp	pass	
+core-04/domain-argument-from-field.cp	check	next	pass	E0606: `Node` does not implement `Domain`
 core-04/domain-count-predicate-is-bool.cp	check	next	pass	E0302: expected `Bool`, found `Int` = help: test a key with `in`: `v => Int(v) in V`
 core-04/domain-drop-first.cp	check	next	pass	
 core-04/domain-drop-first.cp	run	canonical	pass	

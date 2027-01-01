@@ -149,9 +149,9 @@ pub struct FnDecl {
     /// `where fields(T): Eq`: each field of the `i`-th type parameter's struct meets the trait,
     /// asked at each call of its concrete type (R08.2.13, decision 756).
     pub field_bounds: Vec<FieldBound>,
-    /// What its bounds' traits say of the associated types they leave hidden (`S.Out: Seq<T>`
-    /// under `S: Walks<T>`): the body assumes them and a call never has to meet them, as the
-    /// impl that chose each type met them (R08.1.1); a call only fixes their hidden arguments.
+    /// Bounds implied by a hidden associated type (`S.Out: Seq<T>` under
+    /// `S: Walks<T>`, R08.1.1) or an owner's stored table key. The body assumes
+    /// them and the call checks them as concrete arguments become known.
     pub implied: Vec<(usize, TraitRef)>,
     /// Without `self`.
     pub params: Vec<Param>,
