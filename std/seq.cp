@@ -1505,6 +1505,8 @@ pub fn inverse<I, V>(self: [I]V) -> [V]I:
 /// example: `domain D = 0..2; let f: [D]D = [1, 0]; let g: [D]Int = [5, 6]; compose(f, g) == [6, 5]`
 pub fn compose<A, B, C>(f: [A]B, g: [B]C) -> lends [A]C = [A] a => g[f[a]]
 
+fn permutation_marks<V>(p: [V]V) -> [V]Bool = p.keys.map(_ => false).collect()
+
 /// Disjoint cycle decomposition of permutation `p`, each cycle starting at its smallest element.
 ///
 /// cost: \(O(\lvert V \rvert)\)
@@ -1514,7 +1516,7 @@ pub fn compose<A, B, C>(f: [A]B, g: [B]C) -> lends [A]C = [A] a => g[f[a]]
 /// example: `perm_cycles([1, 0, 2]) == [[0, 1], [2]]`
 /// trap: `perm_cycles([0, 0, 1])`
 pub fn perm_cycles<V>(self: [V]V) -> List<List<V>>:
-    var vis: [V]Bool = self.keys.map(_ => false).collect()
+    var vis: [V]Bool = permutation_marks(self)
     var out: List<List<V>> = []
     for start in self.keys:
         if vis[start]: continue
@@ -3903,13 +3905,16 @@ pub fn is_subsequence<S: Seq<T>, N: Indexed<K, T>, K, T: Eq>(self: S, of: N) -> 
 /// example: `domain I = 0..3; let p: [I]I = [1, 0, 2]; perm_rank(p) == 2`
 /// trap: `perm_rank([0, 0, 1])`
 pub fn perm_rank<V>(self: [V]V) -> Int:
-    let n = V.count
+    let n = self.len
+    assert n <= 20, "perm_rank: more than 20 elements"
     var (seen, rank, fact) = (0, 0, 1)
-    for k in (0..n).rev:
-        let v = self[V.nth(k)].ord
-        assert not seen.bit(v), "not a permutation: {self[V.nth(k)]} appears twice"
+    for k in self.keys.rev:
+        let x = self[k]
+        let v = x.ord
+        assert 0 <= v < n, "not a permutation: {x} is outside the keys"
+        assert not seen.bit(v), "not a permutation: {x} appears twice"
         rank += popcount(seen & ((1 << v) - 1)) * fact
-        fact *= n - k
+        fact *= n - k.ord
         seen |= 1 << v
     rank
 
@@ -3954,9 +3959,9 @@ fn perm_rank_and_unrank_round_trip_at_twenty():
 /// example: `domain I = 0..3; let p: [I]I = [1, 0, 2]; perm_sign(p) == -1`
 /// trap: `perm_sign([0, 0, 1])`
 pub fn perm_sign<V>(self: [V]V) -> Int:
-    var seen: [V]Bool = false
+    var seen: [V]Bool = permutation_marks(self)
     var sign = 1
-    for v in V:
+    for v in self.keys:
         if seen[v]: continue
         var (u, len) = (v, 0)
         while not seen[u]:
@@ -3974,9 +3979,9 @@ pub fn perm_sign<V>(self: [V]V) -> Int:
 /// traps: never; the order can overflow `Int` past about |V| = 400
 /// example: `domain I = 0..5; let p: [I]I = [1, 0, 3, 4, 2]; perm_order(p) == 6`
 pub fn perm_order<V>(self: [V]V) -> Int:
-    var seen: [V]Bool = false
+    var seen: [V]Bool = permutation_marks(self)
     var ord = 1
-    for v in V:
+    for v in self.keys:
         if seen[v]: continue
         var (u, len) = (v, 0)
         while not seen[u]:

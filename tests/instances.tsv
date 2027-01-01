@@ -3572,7 +3572,7 @@ std-models/seq-gens.cp	256	21	256
 std-models/seq-len.cp	74	3	74
 std-models/seq-mutate.cp	203	6	203
 std-models/seq-order.cp	271	7	271
-std-models/seq-perm.cp	261	9	261
+std-models/seq-perm.cp	255	9	255
 std-models/seq-reduce.cp	359	10	359
 std-models/seq-reverse.cp	109	3	109
 std-models/seq-sorted-lookup.cp	149	8	149
@@ -3896,8 +3896,13 @@ std-seq/perm-cycles-rejects-non-permutation.cp	78	4	78
 std-seq/perm-inverse-list-domain.cp	135	6	135
 std-seq/perm-is-a-struct-not-every-array.cp	176	7	176
 std-seq/perm-pow-zero-is-identity.cp	85	4	85
-std-seq/perm-rank-partition-and-inverse.cp	225	12	225
+std-seq/perm-rank-key-offset.cp	79	3	79
+std-seq/perm-rank-outside-keys.cp	55	2	55
+std-seq/perm-rank-partition-and-inverse.cp	223	12	223
+std-seq/perm-rank-rejects-non-permutation.cp	55	2	55
+std-seq/perm-rank-too-long.cp	55	2	55
 std-seq/perm-read-repeat-traps.cp	87	2	87
+std-seq/perm-sign-rejects-non-permutation.cp	66	3	66
 std-seq/permutations-lcs-radix-outermost.cp	196	8	196
 std-seq/pieces-cut-outside-traps.cp	92	4	92
 std-seq/pieces-no-cuts.cp	100	4	100
@@ -3985,6 +3990,7 @@ std-seq/seq-u44-take-drop-while.cp	77	3	77
 std-seq/seq-u45-step.cp	64	2	64
 std-seq/seq-u46-user-ord.cp	86	4	86
 std-seq/seq-u47-sort-slice.cp	62	2	62
+std-seq/seq-u49-permutation-tools.cp	126	6	126
 std-seq/seq-u50-combinations-subsets.cp	81	4	81
 std-seq/seq-u51-linear-sorts.cp	79	3	79
 std-seq/seq-u52-compress-method.cp	75	2	75
