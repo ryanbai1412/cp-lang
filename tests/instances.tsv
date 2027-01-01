@@ -1024,6 +1024,7 @@ core-05/match-payload-transitive-write.cp	37	3	37
 core-05/memo-captures-let.cp	63	3	63
 core-05/method-on-heap-element-lends.cp	80	3	80
 core-05/method-returning-a-copied-list-struct-is-owned.cp	40	2	40
+core-05/move-before-reassignment.cp	61	4	61
 core-05/move-in-loop-second-iteration.cp	36	3	36
 core-05/move-is-per-body.cp	38	2	38
 core-05/mut-and-read-proven-apart.cp	38	2	38

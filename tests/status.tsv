@@ -5407,6 +5407,11 @@ core-05/method-returning-a-copied-list-struct-is-owned.cp	run	canonical	pass
 core-05/method-returning-a-copied-list-struct-is-owned.cp	run	cpp	pass	
 core-05/method-returning-a-copied-list-struct-is-owned.cp	run	engine	pass	
 core-05/method-returning-a-copied-list-struct-is-owned.cp	run	interp	pass	
+core-05/move-before-reassignment.cp	check	next	pass
+core-05/move-before-reassignment.cp	run	canonical	pass
+core-05/move-before-reassignment.cp	run	cpp	pass
+core-05/move-before-reassignment.cp	run	engine	pass
+core-05/move-before-reassignment.cp	run	interp	pass
 core-05/move-in-loop-second-iteration.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
 core-05/move-in-one-branch-then-read.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
 core-05/move-is-per-body.cp	check	next	pass	

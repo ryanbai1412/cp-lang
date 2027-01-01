@@ -534,6 +534,16 @@ fn mapping_a_freshly_built_list_keeps_its_buffer() {
 }
 
 #[test]
+fn moving_a_row_before_reassignment_transfers_its_buffer() {
+    let bin = build("spec/conformance/core-05/move-before-reassignment.cp");
+    for n in [1, 32, 256] {
+        let expected = format!("{} 0 {n} {}", n + 1, n * (n + 1) / 2);
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert_eq!(copied, 0, "n={n}");
+    }
+}
+
+#[test]
 fn packing_a_finished_row_transfers_its_buffer() {
     let bin = build("spec/conformance/core-07/pack-owned-row.cp");
     for n in [128, 256, 512] {

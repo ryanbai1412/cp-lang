@@ -2,8 +2,8 @@
 use crate::ir::*;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Where each local is read for the last time (R05.5.3): a statement that names it once, after
-/// which no way on through the fn, round the loops it is in included, names it again. A
+/// Where each local's current value is read for the last time (R05.5.3): a statement that
+/// names it once, after which no path, including a loop back edge, reads that value again. A
 /// compound statement's own reads (an `if`'s condition, a region's arguments) are never last.
 #[derive(Default)]
 pub struct Last {
@@ -87,6 +87,13 @@ fn live_stmt<T: IrStage + Clone>(
         live
     };
     match s {
+        // Releasing a whole local accepts an empty slot after a move.
+        // A projected drop still needs the enclosing value to be present.
+        Stmt::Drop(Place::Local(l)) => {
+            let mut live = after;
+            live.remove(l);
+            live
+        }
         Stmt::Break => exits.map(|e| e.0.clone()).unwrap_or_default(),
         Stmt::Continue => exits.map(|e| e.1.clone()).unwrap_or_default(),
         Stmt::If(c, a, b) => {
