@@ -204,11 +204,12 @@ pub enum Claim {
 }
 
 /// The language roles a struct fills; a struct's other `@role`s are misplaced.
-const STRUCT_ROLES: [cpl_ty::roles::Role; 9] = {
+const STRUCT_ROLES: [cpl_ty::roles::Role; 10] = {
     use cpl_ty::roles::Role;
     [
         Role::Option,
         Role::Recipe,
+        Role::Entry,
         Role::Cuts,
         Role::List,
         Role::Str,

@@ -38,16 +38,13 @@ for s in City:
         if let a = first.last:
             if road[u, a] == x: first.push(u)
             elif road[u, b] != x:  // a, u, b in the second part
-                first.pop()
                 second.push(u)
-                second.push(a)
+                second.push(first.pop()!)
             elif road[a, b] != x:  // u, a, b in the second part
-                first.pop()
-                second.push(a)
+                second.push(first.pop()!)
                 second.push(u)
             else:  // a, b, u in the first part
-                second.pop()
-                first.push(b)
+                first.push(second.pop()!)
                 first.push(u)
         elif road[u, b] != x: second.push(u)
         else: first.push(u)

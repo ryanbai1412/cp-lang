@@ -1,5 +1,7 @@
 # agc079c — Reversible Queue Sort
 
+The stack reads `opp_below` from the removed run via `runs.pop()!`. A hit from `runs.last` borrows the stack until its last use.
+
 ## No O(1)-spliceable `LinkedList<T>` in stdlib (`containers`)
 - **Where:** `proto/ports/ecnerwala/agc079c.cp` lines 27–28, 32–36, 50–51, 60, 70–71 vs `proto/ports/ecnerwala/dream/agc079c.cp` lines 18, 31–34, 39–71.
   ```cp

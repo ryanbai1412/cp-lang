@@ -30,6 +30,8 @@ pub trait Cx: cpl_ir::order::Keys {
     fn reads_key(&self, f: FnId) -> bool;
     /// An index view's cells live in its source, even when the descriptor is a local.
     fn index_view(&self, s: StructId) -> bool;
+    /// Whether the source of a search is indexed (R07.9.11).
+    fn indexed(&self, ty: &Ty) -> bool;
     /// Whether fn `f` takes a receiver.
     fn has_receiver(&self, f: FnId) -> bool;
     /// The struct fn `f` is a method of, when it is one.

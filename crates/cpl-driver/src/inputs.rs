@@ -148,6 +148,14 @@ impl cpl_own::Cx for OwnView<'_> {
     fn index_view(&self, s: StructId) -> bool {
         self.0.index_view(s)
     }
+    fn indexed(&self, ty: &Ty) -> bool {
+        let Some(tr) = self.0.role_trait(Role::Indexed) else {
+            return false;
+        };
+        Impls::of(self.0)
+            .choose(ty.unlent(), &TraitRef { tr, args: vec![] })
+            .is_some()
+    }
     fn reads_key(&self, f: FnId) -> bool {
         let tr = match self.0.f(f).owner {
             Some(Owner::Trait(tr)) => tr,

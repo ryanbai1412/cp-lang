@@ -31,10 +31,10 @@ for i in 0..n:
     let idx = (start + i) % n
     stk.push(Supply(a[idx], i))
     var rem = b[idx]
-    while let top = stk.last, rem > 0:
+    while rem > 0 and not stk.is_empty:
+        let top = stk.pop()!
         let take = min(top.qty, rem)
         ans max= i + 1 - top.pos
-        stk.pop()
         if top.qty > take: stk.push(Supply(top.qty - take, top.pos))
         rem -= take
 print(ans)

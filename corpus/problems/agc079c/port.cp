@@ -75,8 +75,7 @@ fn solve() -> ?Int:
     fn pop_top_front(x: Val):
         let top = runs.last!
         if top.head == top.tail:
-            runs.pop()
-            if top.opp_below: parity.unite(x, runs.last!.head, differ: true)
+            if runs.pop()!.opp_below: parity.unite(x, runs.last!.head, differ: true)
         else:
             let nxt = succ[top.head]!
             runs[runs.len - 1].head = nxt
@@ -99,8 +98,7 @@ fn solve() -> ?Int:
         let under = runs.last!
         if under.head == under.tail:
             parity.unite(x, l.head, differ: true)
-            runs.pop()
-            l = if under.opp_below: swallow(l) else: Run(l.head, l.tail, false)
+            l = if runs.pop()!.opp_below: swallow(l) else: Run(l.head, l.tail, false)
         else:
             pop_top_front(x)
             l.opp_below = true

@@ -12,7 +12,8 @@ The v0.2 port stored `red: [City, City]Bool` and the part colour as a `Bool` (`x
 true"). The rewrite reads into `[City, City]Colour` with an enum, so every comparison names
 the colour, iterates `City if u != s` instead of `if u == s: continue`, binds the junction
 with `if let a = first.last` instead of `first.len > 0` plus `first.last!`, and prints the
-first part with `first.rev` instead of draining it.
+first part with `first.rev` instead of draining it. Each transfer between parts pushes the
+city returned by `pop()!` so the lend from `.last` ends before the transfer.
 
 ## Remaining friction
 

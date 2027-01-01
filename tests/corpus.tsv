@@ -320,7 +320,7 @@ corpus/problems/cf2084h/dream.cp	check	next	reject	E9999: Generic IR: a field's 
 corpus/problems/cf2084h/port.cp	check	next	pass		
 corpus/problems/cf2089a/dream.cp	check	next	pass		
 corpus/problems/cf2089a/port.cp	check	next	pass		
-corpus/problems/cf2089b1/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
+corpus/problems/cf2089b1/dream.cp	check	next	pass		
 corpus/problems/cf2089b1/port.cp	check	next	pass		
 corpus/problems/cf2089b2/dream.cp	check	next	pass		
 corpus/problems/cf2089b2/port.cp	check	next	pass		

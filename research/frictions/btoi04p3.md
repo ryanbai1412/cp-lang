@@ -30,9 +30,9 @@ var pool = MeldHeaps<Key>(reserve: n)
 var blocks = List<Block>()
 for i in V:
     var b = Block(i..=i, pool.of([-x(i)]))
-    while let top = blocks.last and median(top) > median(b):
-        blocks.pop()
-        b = Block(top.span.first..=b.span.last, pool.meld(top.low, b.low))
+    while let top = blocks.last, median(top) > median(b):
+        let prev = blocks.pop()!
+        b = Block(prev.span.first..=b.span.last, pool.meld(prev.low, b.low))
         while b.low.len > (b.span.len + 1) / 2: pool.pop(mut b.low)
     blocks.push(b)
 
@@ -44,7 +44,7 @@ for b in blocks:
 ## Friction 1: block bookkeeping restates the span three ways
 
 - Where: `struct Block(from: V, to: V, len: Int, low: Meld<Key>)` and
-  `Block(top.from, b.to, top.len + b.len, ...)`.
+  `Block(prev.from, b.to, prev.len + b.len, ...)`.
 - What felt wrong: `len` is `to - from + 1`, kept in sync by hand at each merge; the
   median is recomputed as `pool.top(b.low)!` in four places, negated each time.
 - Goal it hurts: R4 (each fact once).
@@ -70,8 +70,7 @@ for b in blocks:
 - Where: `while let top = blocks.last: if ... >= ...: break`.
 - What felt wrong: the stop condition is the PAV invariant and belongs in the loop head.
 - Goal it hurts: R2.
-- Ideal code: `while let top = blocks.last and median(top) > median(b):`.
-- General fix: port edit; a probe confirms `while let top = xs.last and top < 2:` checks
-  and runs.
+- Ideal code: `while let top = blocks.last, median(top) > median(b):`.
+- General fix: guard the loop with a comma and merge the block returned by `pop()`.
 - Severity: low.
 - Owner: idioms.

@@ -1993,6 +1993,7 @@ impl<T: Show> Show for Gen<T>:
 
 /// An element a search found in a keyed sequence, with its key there (R07.9.7). It reads as
 /// its value: `a.max()! + 1` (R07.9.9).
+@role(entry)
 pub struct Entry<K, T>:
     /// Where the element is in the source the chain started from (R07.9.10).
     pub key: K

@@ -27,8 +27,8 @@ for i in V:
     while let top = blocks.last:
         if pool.top(top.low)! >= pool.top(b.low)!:
             break
-        blocks.pop()
-        b = Block(top.from, b.to, top.len + b.len, pool.meld(top.low, b.low))
+        let prev = blocks.pop()!
+        b = Block(prev.from, b.to, prev.len + b.len, pool.meld(prev.low, b.low))
         while b.low.len > (b.len + 1) / 2:
             pool.pop(mut b.low)
     blocks.push(b)

@@ -26,8 +26,8 @@ struct Staircase:
     fn push(mut self, height: Int, v: M):
         let top = height - lift
         while let cur = steps.last, cur.top <= top:
-            steps.pop()
-            if let b = steps.last: hidden -= M(b.top - cur.top) * b.v
+            let prev = steps.pop()!
+            if let b = steps.last: hidden -= M(b.top - prev.top) * b.v
         if let b = steps.last: hidden += M(b.top - top) * b.v
         steps.push((top, v))
 

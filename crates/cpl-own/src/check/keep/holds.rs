@@ -6,6 +6,55 @@ use cpl_ty::ty::Ty;
 use std::collections::BTreeSet;
 
 impl Keep<'_> {
+    /// An indexed hit keeps its source lent even when its key and element
+    /// are both plain. Unwrapping an optional preserves the hit (R07.9.11).
+    pub(super) fn plain_lends(&self, e: &Expr<Ty>) -> Srcs {
+        if !self.entry(&e.ty) {
+            return Srcs::new();
+        }
+        if let EK::Copy(p) | EK::Move(p) | EK::Pass(p, ..) | EK::Lent(p) = &e.kind {
+            return self.held(p);
+        }
+        if let EK::MakeStruct(fields) = &e.kind {
+            return fields.iter().flat_map(|x| self.value(x)).collect();
+        }
+        let EK::Call(Target::Fn(call), args, _) = &e.kind else {
+            return Srcs::new();
+        };
+        if !self.b.d.declares_lends(call.decl) {
+            return Srcs::new();
+        }
+        // Computed hits may have the very same type as an indexed hit.
+        let sub = cpl_ty::ty::Subst {
+            tys: &call.targs,
+            sets: &call.sets,
+        };
+        let params = self.b.d.param_tys(call.decl);
+        let mut from = self.b.d.lends(call.decl);
+        from.retain(|&i| params.get(i).is_some_and(|p| self.b.d.indexed(&sub.ty(p))));
+        let mut srcs = self.lent_by(&from, args);
+        // An unnamed temporary cannot be mutated again. This hit stores
+        // the plain element itself, so has no storage to keep alive.
+        srcs.remove(&Src::Temp);
+        srcs
+    }
+    fn entry(&self, mut ty: &Ty) -> bool {
+        use cpl_ty::roles::Role;
+        while let Ty::Struct(s, args, _) = ty {
+            if self.b.d.role_struct(Role::Entry) == Some(*s) {
+                return true;
+            }
+            let [inner] = args.as_slice() else {
+                return false;
+            };
+            if self.b.d.role_struct(Role::Option) != Some(*s) {
+                return false;
+            }
+            ty = inner;
+        }
+        false
+    }
+
     /// Whether `p` is reached through a parameter the caller lends rather than gives.
     pub(super) fn lent_root(&self, p: &Place<Ty>) -> bool {
         matches!(root(self.b, p), Some(Var::Local(t)) if self.param(t).is_some()

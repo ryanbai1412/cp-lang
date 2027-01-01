@@ -88,7 +88,8 @@ pub(super) struct Keep<'a> {
     moves: BTreeSet<u32>,
     /// How often each variable is named or bound in the body.
     seen: BTreeMap<Var, usize>,
-    /// Whether this path has returned.
+    loops: Vec<super::Exits<live::Flow>>,
+    /// Whether this path has returned, continued or broken out.
     gone: bool,
     pub(super) errors: Vec<Msg>,
 }
@@ -133,6 +134,7 @@ impl<'a> Keep<'a> {
             via: BTreeMap::new(),
             moves: BTreeSet::new(),
             seen: live::occurrences(b, &[&f.body]),
+            loops: Vec::new(),
             gone: false,
             errors: Vec::new(),
         };
@@ -150,12 +152,14 @@ impl<'a> Keep<'a> {
         // The params (a lambda's captures among them) are the caller's: they outlive the body.
         self.inner(&f.body);
     }
-    fn block(&mut self, b: &[Stmt<Ty>]) {
-        b.iter().for_each(|s| self.stmt(s));
-    }
     fn inner(&mut self, b: &[Stmt<Ty>]) {
         self.depth += 1;
-        self.block(b);
+        for s in b {
+            if self.gone {
+                break;
+            }
+            self.stmt(s);
+        }
         self.depth -= 1;
     }
     fn born(&mut self, v: Var, depth: usize) -> Life {
@@ -165,7 +169,7 @@ impl<'a> Keep<'a> {
         self.live(s);
         match s {
             // A walk reads as a loop over its fields (check.md 5.3a).
-            Stmt::Walk { body, .. } => self.stmt(&Stmt::Loop(body.clone(), Vec::new(), 0)),
+            Stmt::Walk { body, .. } => self.turns(&self.scoped(&[body]), body, &[]),
             Stmt::Let(l, e) => {
                 self.expr(e);
                 let srcs = self.value(e);
@@ -196,10 +200,7 @@ impl<'a> Keep<'a> {
             }
             Stmt::Loop(body, step, _) => {
                 let scoped = self.scoped(&[body, step]);
-                self.turns(&scoped, |k| {
-                    k.inner(body);
-                    k.inner(step);
-                });
+                self.turns(&scoped, body, step);
             }
             Stmt::Region {
                 target,
@@ -212,12 +213,14 @@ impl<'a> Keep<'a> {
                 ..
             } => self.region(target, args, body, *var, (*lend, *bound), *site),
             Stmt::Return(None) => self.gone = true,
-            Stmt::Break
-            | Stmt::Continue
-            | Stmt::Check { .. }
-            | Stmt::LendOut(_)
-            | Stmt::Drop(_)
-            | Stmt::Event(_) => {}
+            Stmt::Break | Stmt::Continue => {
+                let flow = self.flow();
+                if let Some(exits) = self.loops.last_mut() {
+                    exits.record(matches!(s, Stmt::Break), flow, live::Flow::join);
+                }
+                self.gone = true;
+            }
+            Stmt::Check { .. } | Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Event(_) => {}
         }
     }
     /// Blocks only one of which runs: each starts from here, and they meet after.
@@ -238,31 +241,6 @@ impl<'a> Keep<'a> {
             end = end.join(start);
         }
         self.set_flow(end);
-    }
-    /// A body that runs any number of times: twice, so what one turn leaves meets the next.
-    /// A variable in `scoped` lives within one turn, so what it borrows ends with it.
-    fn turns(&mut self, scoped: &[Var], mut run: impl FnMut(&mut Self)) {
-        let start = self.flow();
-        self.set_flow(start.clone());
-        run(self);
-        self.end_turn(scoped);
-        let once = self.flow();
-        self.set_flow(start.clone().join(once));
-        run(self);
-        self.end_turn(scoped);
-        let twice = self.flow();
-        let mut end = start.join(twice);
-        end.gone = false;
-        self.set_flow(end);
-    }
-    fn end_turn(&mut self, scoped: &[Var]) {
-        for v in scoped {
-            self.pending.remove(v);
-            self.from.remove(v);
-            self.views.remove(v);
-            self.relent.remove(v);
-            self.via.remove(v);
-        }
     }
     fn temp(&self, l: usize) -> bool {
         self.f
@@ -571,7 +549,7 @@ impl<'a> Keep<'a> {
         // one read from a read parameter lends it, one from a local holds what it captured.
         let fns = matches!(e.ty, Ty::Fn(..));
         if self.b.plain(&e.ty) && !caps::makes_closure(e) && !fns {
-            return Srcs::new();
+            return self.plain_lends(e);
         }
         match &e.kind {
             EK::WalkBuild { each, .. } => self.value(each),
@@ -730,9 +708,13 @@ impl<'a> Keep<'a> {
         }
     }
     fn walk_body(&mut self, w: live::Walk, body: &Vec<Stmt<Ty>>) {
-        let scoped = self.scoped(&[body]);
+        let cell = w.cell;
         self.walks.push(w);
-        self.turns(&scoped, |k| k.inner(body));
+        if cell {
+            self.inner(body);
+        } else {
+            self.turns(&self.scoped(&[body]), body, &[]);
+        }
         self.walks.pop();
     }
     /// What a value moved into a `var` parameter borrows: what a parameter the caller

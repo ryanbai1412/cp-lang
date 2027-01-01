@@ -632,9 +632,7 @@ fn a_deque_matches_a_list():
         elif k == 2:
             assert q.pop() == (if xs.is_empty: None else: xs.pop())
         elif k == 3:
-            let want = xs.first
-            if not xs.is_empty: xs.remove(0)
-            assert q.pop_front() == want
+            assert q.pop_front() == (if xs.is_empty: None else: xs.remove(0))
         else:
             assert q.len == xs.len and q.is_empty == xs.is_empty
             assert q.first == xs.first and q.last == xs.last

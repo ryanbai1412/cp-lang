@@ -688,7 +688,7 @@ pub fn scc<V>(g: Next<V>) -> (domain C, comp: [V]C):
         on[s] = true
         call.push(s)
         while call.len > 0:
-            let u = call.last!
+            let u: V = call.last!
             if ptr[u] < end[u]:
                 let v = flat[ptr[u]]
                 ptr[u] += 1
@@ -3077,7 +3077,8 @@ pub fn blocks<V: Domain, E>(g: EdgedNext<V, E>) -> (domain B, block: [E]B):
         low[root] = timer
         timer += 1
         path.push(root)
-        while let u = path.last:
+        while not path.is_empty:
+            let u: V = path.last!
             let i = next[u]
             if i < start[V.cuts(u.ord + 1)]:
                 next[u] = i + 1

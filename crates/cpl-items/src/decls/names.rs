@@ -97,6 +97,7 @@ pub(super) fn name_struct(
         let slot = match role {
             Some(Role::Option) => &mut d.roles.option,
             Some(Role::Recipe) => &mut d.roles.recipe,
+            Some(Role::Entry) => &mut d.roles.entry,
             Some(Role::Cuts) => &mut d.roles.cut,
             Some(Role::List) => &mut d.sugar.list,
             Some(Role::Str) => &mut d.sugar.str,

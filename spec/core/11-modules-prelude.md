@@ -140,6 +140,7 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `todo` | `todo` | the expression `todo`, of any type, that traps when run (R01.6.7) |
 | `debug_line` | `debug` | `debug(x)`: the checker passes its line and source text; writes them and the value apart from the output (Rtrace.4) |
 | `recipe` | `Gen<T>` | the value of a `-> yields T` call made outside a `for` head, which a `for` over it runs (R07.6.2) |
+| `entry` | `Entry<K, T>` | a search hit that holds a lend when it comes from an indexed source (R07.9.11) |
 | `positions` | `Domain` | the trait every domain's positions implement, and nothing else does |
 | `order` | `Ordered` | stepping and order, which every core domain also implements (R04.2.31) |
 | `convert` | `Into<T>` | `T(x)` for a core type `T`: `x`'s impl of the trait at `T` (R04.2.28) |

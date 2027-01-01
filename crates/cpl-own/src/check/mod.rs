@@ -224,3 +224,25 @@ fn whole(b: &Bodies, p: &Place<Ty>) -> Option<Var> {
 
 /// What a walk has moved, each with the expression that moved it.
 type Moved = std::collections::BTreeMap<Var, u32>;
+
+/// A loop's two destinations. Breaks reach the following statement, continues
+/// reach the step. Lenders introduce neither destination.
+#[derive(Default)]
+struct Exits<S> {
+    breaks: Option<S>,
+    conts: Option<S>,
+}
+
+impl<S> Exits<S> {
+    fn record(&mut self, brk: bool, state: S, join: impl FnOnce(S, S) -> S) {
+        let out = if brk {
+            &mut self.breaks
+        } else {
+            &mut self.conts
+        };
+        *out = Some(match out.take() {
+            Some(old) => join(old, state),
+            None => state,
+        });
+    }
+}

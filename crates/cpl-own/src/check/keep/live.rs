@@ -32,9 +32,11 @@ pub(super) struct Wrote {
 
 /// What one path through a body knows at a point: what each value borrows, the writes its
 /// borrowed values have not been used since, and whether the path has returned.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub(super) struct Flow {
     pub(super) from: BTreeMap<Var, Srcs>,
+    views: BTreeMap<Var, Vec<Pl>>,
+    fn_vals: BTreeMap<Var, crate::check::conflicts::Touch>,
     pub(super) pending: BTreeMap<Var, Vec<Wrote>>,
     pub(super) relent: BTreeSet<Var>,
     pub(super) via: BTreeMap<Var, BTreeSet<Var>>,
@@ -42,6 +44,16 @@ pub(super) struct Flow {
 }
 
 impl Flow {
+    fn end_turn(&mut self, scoped: &[Var]) {
+        for v in scoped {
+            self.pending.remove(v);
+            self.from.remove(v);
+            self.views.remove(v);
+            self.fn_vals.remove(v);
+            self.relent.remove(v);
+            self.via.remove(v);
+        }
+    }
     /// Where two paths meet: a returned path brings nothing.
     pub(super) fn join(self, o: Flow) -> Flow {
         if self.gone {
@@ -51,6 +63,15 @@ impl Flow {
             return self;
         }
         let mut f = self;
+        for (v, places) in o.views {
+            let p = f.views.entry(v).or_default();
+            p.extend(places);
+            p.sort();
+            p.dedup();
+        }
+        for (v, touch) in o.fn_vals {
+            f.fn_vals.entry(v).or_default().add(&touch);
+        }
         for (v, s) in o.from {
             f.from.entry(v).or_default().extend(s);
         }
@@ -156,6 +177,8 @@ impl Keep<'_> {
     pub(super) fn flow(&mut self) -> Flow {
         Flow {
             from: std::mem::take(&mut self.from),
+            views: std::mem::take(&mut self.views),
+            fn_vals: std::mem::take(&mut self.fn_vals),
             pending: std::mem::take(&mut self.pending),
             relent: std::mem::take(&mut self.relent),
             via: std::mem::take(&mut self.via),
@@ -164,10 +187,44 @@ impl Keep<'_> {
     }
     pub(super) fn set_flow(&mut self, f: Flow) {
         self.from = f.from;
+        self.views = f.views;
+        self.fn_vals = f.fn_vals;
         self.pending = f.pending;
         self.relent = f.relent;
         self.via = f.via;
         self.gone = f.gone;
+    }
+    /// Keep each loop exit separate until its destination. A lend may be
+    /// handed on across several iterations before a write reaches a read.
+    pub(super) fn turns(&mut self, scoped: &[Var], body: &[Stmt<Ty>], step: &[Stmt<Ty>]) {
+        let mut head = self.flow();
+        loop {
+            self.loops.push(Default::default());
+            self.set_flow(head.clone());
+            self.inner(body);
+            self.resume_continues();
+            self.inner(step);
+            self.resume_continues();
+            let exits = self.loops.pop().unwrap_or_default();
+            let mut back = self.flow();
+            back.end_turn(scoped);
+            let next = head.clone().join(back);
+            if next == head {
+                if let Some(mut end) = exits.breaks {
+                    end.end_turn(scoped);
+                    head = head.join(end);
+                }
+                self.set_flow(head);
+                return;
+            }
+            head = next;
+        }
+    }
+    fn resume_continues(&mut self) {
+        if let Some(cont) = self.loops.last_mut().and_then(|x| x.conts.take()) {
+            let fallthrough = self.flow();
+            self.set_flow(fallthrough.join(cont));
+        }
     }
     /// R7 for `p = e`: a whole binding rebinds; a part is written through its binding.
     fn assigned(&mut self, p: &Place<Ty>, e: &Expr<Ty>) {

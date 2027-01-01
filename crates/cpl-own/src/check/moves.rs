@@ -7,12 +7,7 @@ use cpl_ir::ir::{Arg, Expr, Func, Mode, Place, Stmt, EK};
 use cpl_ty::ty::Ty;
 use std::collections::BTreeSet;
 
-/// What the `break`s and `continue`s of the loop being walked carry out of it.
-#[derive(Default)]
-struct Exits {
-    breaks: Moved,
-    conts: Moved,
-}
+use super::Exits;
 
 pub(super) struct Moves<'a> {
     b: &'a Bodies<'a>,
@@ -27,7 +22,7 @@ pub(super) struct Moves<'a> {
     /// No path reaches the statement being walked: it follows a `return`, `break` or
     /// `continue`.
     dead: bool,
-    loops: Vec<Exits>,
+    loops: Vec<Exits<Moved>>,
     /// The last expression walked that has a place in the source, for one that has none.
     near: u32,
     /// Off while a loop's body is walked to its fixpoint, so each error is said once.
@@ -225,10 +220,11 @@ impl<'a> Moves<'a> {
         }
     }
     fn exit(&mut self, brk: bool) {
-        let moved = self.moved.clone();
         if let Some(x) = self.loops.last_mut() {
-            let to = if brk { &mut x.breaks } else { &mut x.conts };
-            to.extend(moved);
+            x.record(brk, std::mem::take(&mut self.moved), |mut a, b| {
+                a.extend(b);
+                a
+            });
         }
         self.dead = true;
     }
@@ -286,8 +282,8 @@ impl<'a> Moves<'a> {
             let mut next = head.clone();
             let conts = self
                 .loops
-                .last()
-                .map(|x| x.conts.clone())
+                .last_mut()
+                .and_then(|x| x.conts.take())
                 .unwrap_or_default();
             let ran = if self.dead {
                 Moved::new()
@@ -307,7 +303,7 @@ impl<'a> Moves<'a> {
         let exits = self.loops.pop().unwrap_or_default();
         self.dead = false;
         self.moved = head;
-        for (v, at) in exits.breaks {
+        for (v, at) in exits.breaks.unwrap_or_default() {
             self.moved.entry(v).or_insert(at);
         }
         // A path the loop moved counts as the whole local: its runs may move different ones.
@@ -327,6 +323,10 @@ impl<'a> Moves<'a> {
             .collect();
         self.dead = false;
         self.block(body);
+        if let Some(conts) = self.loops.last_mut().and_then(|x| x.conts.take()) {
+            self.dead = false;
+            self.moved.extend(conts);
+        }
         self.block(step);
     }
     /// `e` evaluated into a binding, a field or out of the fn: a whole owned local moves.

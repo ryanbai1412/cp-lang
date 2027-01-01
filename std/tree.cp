@@ -1151,7 +1151,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
         yield root
         while stack.len > 0:
             let v = stack.last!
-            let i = next.last!
+            let i: Int = next.last!
             if i < kids[v].len:
                 next[next.len - 1] = i + 1
                 let c = kids[v][i]
@@ -3051,9 +3051,9 @@ pub struct PermTree<I: Ordered, V: Ordered, Node>:
         var st: List<(first: Int, lo: Int, hi: Int, gap: Range<Int>, node: N)> = []
         for i in 0..n:
             let v = p[I.nth(i)].ord
-            while let t = st.last:
-                if t.gap.contains(v): break
-                st.pop()
+            while let top = st.last:
+                if top.gap.contains(v): break
+                let t = st.pop()!
                 let u = st.len - 1
                 // hang `t` under the last run as the bottom of its left spine, so a `Partial`
                 // never has a `Partial` right child

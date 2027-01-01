@@ -108,7 +108,7 @@ impl Touch {
     pub(super) fn is_empty(&self) -> bool {
         self.reads.is_empty() && self.writes.is_empty()
     }
-    fn add(&mut self, o: &Touch) {
+    pub(super) fn add(&mut self, o: &Touch) {
         self.reads.extend(o.reads.iter().cloned());
         self.writes.extend(o.writes.iter().cloned());
     }

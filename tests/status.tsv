@@ -6260,11 +6260,21 @@ core-07/drop-while.cp	run	canonical	pass
 core-07/drop-while.cp	run	cpp	pass	
 core-07/drop-while.cp	run	engine	pass	
 core-07/drop-while.cp	run	interp	pass	
+core-07/entry-after-last-use.cp	check	next	pass	
+core-07/entry-after-last-use.cp	run	canonical	pass	
+core-07/entry-after-last-use.cp	run	cpp	pass	
+core-07/entry-after-last-use.cp	run	engine	pass	
+core-07/entry-after-last-use.cp	run	interp	pass	
 core-07/entry-argsort-through-items.cp	check	next	pass	
 core-07/entry-argsort-through-items.cp	run	canonical	pass	
 core-07/entry-argsort-through-items.cp	run	cpp	pass	
 core-07/entry-argsort-through-items.cp	run	engine	pass	
 core-07/entry-argsort-through-items.cp	run	interp	pass	
+core-07/entry-clone-before-write.cp	check	next	pass	
+core-07/entry-clone-before-write.cp	run	canonical	pass	
+core-07/entry-clone-before-write.cp	run	cpp	pass	
+core-07/entry-clone-before-write.cp	run	engine	pass	
+core-07/entry-clone-before-write.cp	run	interp	pass	
 core-07/entry-find-and-rfind-give-keys.cp	check	next	pass	
 core-07/entry-find-and-rfind-give-keys.cp	run	canonical	pass	
 core-07/entry-find-and-rfind-give-keys.cp	run	cpp	pass	
@@ -6277,7 +6287,7 @@ core-07/entry-items-walks-entries.cp	run	canonical	pass
 core-07/entry-items-walks-entries.cp	run	cpp	pass	
 core-07/entry-items-walks-entries.cp	run	engine	pass	
 core-07/entry-items-walks-entries.cp	run	interp	pass	
-core-07/entry-keeps-its-source-lent.cp	check	next	wrong-accept	wanted E0601 on line 6, ran and printed: 9
+core-07/entry-keeps-its-source-lent.cp	check	next	pass	E0602: `a` is written here, but `m` borrows it and is used after; use `m` first or write a `.clone()`
 core-07/entry-key-survives-slice-and-filter.cp	check	next	pass	
 core-07/entry-key-survives-slice-and-filter.cp	run	canonical	pass	
 core-07/entry-key-survives-slice-and-filter.cp	run	cpp	pass	
@@ -6300,6 +6310,7 @@ core-07/entry-of-run-time-range-compares-as-int.cp	run	canonical	pass
 core-07/entry-of-run-time-range-compares-as-int.cp	run	cpp	pass	
 core-07/entry-of-run-time-range-compares-as-int.cp	run	engine	pass	
 core-07/entry-of-run-time-range-compares-as-int.cp	run	interp	pass	
+core-07/entry-optional-holds-source.cp	check	next	pass	E0602: `a` is written here, but `best` borrows it and is used after; use `best` first or write a `.clone()`
 core-07/entry-optional-key-chains.cp	check	next	pass	
 core-07/entry-optional-key-chains.cp	run	canonical	pass	
 core-07/entry-optional-key-chains.cp	run	cpp	pass	
@@ -6310,6 +6321,11 @@ core-07/entry-orders-by-value-then-key.cp	run	canonical	pass
 core-07/entry-orders-by-value-then-key.cp	run	cpp	pass	
 core-07/entry-orders-by-value-then-key.cp	run	engine	pass	
 core-07/entry-orders-by-value-then-key.cp	run	interp	pass	
+core-07/entry-path-ends.cp	check	next	pass	
+core-07/entry-path-ends.cp	run	canonical	pass	
+core-07/entry-path-ends.cp	run	cpp	pass	
+core-07/entry-path-ends.cp	run	engine	pass	
+core-07/entry-path-ends.cp	run	interp	pass	
 core-07/entry-place-answers-stay-keys.cp	check	next	pass	
 core-07/entry-place-answers-stay-keys.cp	run	canonical	pass	
 core-07/entry-place-answers-stay-keys.cp	run	cpp	pass	
@@ -6325,6 +6341,14 @@ core-07/entry-reads-as-its-value-at-range-ends.cp	run	canonical	pass
 core-07/entry-reads-as-its-value-at-range-ends.cp	run	cpp	pass	
 core-07/entry-reads-as-its-value-at-range-ends.cp	run	engine	pass	
 core-07/entry-reads-as-its-value-at-range-ends.cp	run	interp	pass	
+core-07/entry-remade-before-write.cp	check	next	pass	
+core-07/entry-remade-before-write.cp	run	canonical	pass	
+core-07/entry-remade-before-write.cp	run	cpp	pass	
+core-07/entry-remade-before-write.cp	run	engine	pass	
+core-07/entry-remade-before-write.cp	run	interp	pass	
+core-07/entry-through-optional-binding.cp	check	next	pass	E0602: `a` is written here, but `best` borrows it and is used after; use `best` first or write a `.clone()`
+core-07/entry-used-after-break.cp	check	next	pass	E0602: `a` is written here, but `best` borrows it and is used after; use `best` first or write a `.clone()`
+core-07/entry-used-after-continue.cp	check	next	pass	E0602: `a` is written here, but `best` borrows it and is used after; use `best` first or write a `.clone()`
 core-07/entry-var-holds-its-value.cp	check	next	pass	
 core-07/entry-var-holds-its-value.cp	run	canonical	pass	
 core-07/entry-var-holds-its-value.cp	run	cpp	pass	
