@@ -21225,6 +21225,11 @@ std-seq/flatten-and-fold-methods.cp	run	canonical	pass
 std-seq/flatten-and-fold-methods.cp	run	cpp	pass	
 std-seq/flatten-and-fold-methods.cp	run	engine	pass	
 std-seq/flatten-and-fold-methods.cp	run	interp	pass	
+std-seq/generator-equality.cp	check	next	pass
+std-seq/generator-equality.cp	run	canonical	pass
+std-seq/generator-equality.cp	run	cpp	pass
+std-seq/generator-equality.cp	run	engine	pass
+std-seq/generator-equality.cp	run	interp	pass
 std-seq/get-on-domain-array-takes-position.cp	check	next	pass
 std-seq/get-on-domain-array-takes-position.cp	run	canonical	pass
 std-seq/get-on-domain-array-takes-position.cp	run	cpp	pass
@@ -21448,7 +21453,11 @@ std-seq/merge-sorted-with-empty.cp	run	canonical	pass
 std-seq/merge-sorted-with-empty.cp	run	cpp	pass	
 std-seq/merge-sorted-with-empty.cp	run	engine	pass	
 std-seq/merge-sorted-with-empty.cp	run	interp	pass	
-std-seq/merge-sorted-yields-lazily-over-views.cp	check	next	wrong-reject	check: program:8:39: E0302: expected `Gen<Int>`, found `List<Int>`
+std-seq/merge-sorted-yields-lazily-over-views.cp	check	next	pass
+std-seq/merge-sorted-yields-lazily-over-views.cp	run	canonical	pass
+std-seq/merge-sorted-yields-lazily-over-views.cp	run	cpp	pass
+std-seq/merge-sorted-yields-lazily-over-views.cp	run	engine	pass
+std-seq/merge-sorted-yields-lazily-over-views.cp	run	interp	pass
 std-seq/method-after-std-import.cp	check	next	pass	
 std-seq/method-after-std-import.cp	run	canonical	pass	
 std-seq/method-after-std-import.cp	run	cpp	pass	

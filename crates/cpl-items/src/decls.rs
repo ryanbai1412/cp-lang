@@ -574,6 +574,8 @@ pub struct Roles {
     pub token_input: Option<FnId>,
     /// Materialize a sequence into the collection its context requests (R07.8.1).
     pub collect: Option<FnId>,
+    /// Compare a generator against a positional sequence in walk order (R07.4.2).
+    pub walk_equal: Option<FnId>,
     /// The `@role(todo)` fn: the expression `todo`, of any type, is a trap through it (R01.6.7).
     pub todo: Option<FnId>,
     /// The `@role(debug_line)` fn: `debug(x)` calls it with its source text and line (Rtrace.4).

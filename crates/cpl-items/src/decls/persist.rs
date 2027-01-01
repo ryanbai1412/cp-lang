@@ -462,6 +462,7 @@ persist!(Roles {
     variant_tag,
     token_input,
     collect,
+    walk_equal,
     todo,
     debug,
     debug_all,

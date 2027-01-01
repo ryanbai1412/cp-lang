@@ -4055,6 +4055,7 @@ std-seq/flat-map-keeps-closure-element.cp	92	4	92
 std-seq/flat-map-view-lends-its-source.cp	36	2	36
 std-seq/flat_map-1.cp	49	2	49
 std-seq/flatten-and-fold-methods.cp	73	4	73
+std-seq/generator-equality.cp	58	5	58
 std-seq/get-on-domain-array-takes-position.cp	42	3	42
 std-seq/group-by-euclidean-keys-ascending.cp	75	3	75
 std-seq/halve-subsequences-reserve-track.cp	254	16	254
@@ -4096,9 +4097,10 @@ std-seq/max-min-take-any-count.cp	40	2	40
 std-seq/maximal-empty.cp	91	3	91
 std-seq/maximal-window-sum.cp	86	2	86
 std-seq/mean-empty-none.cp	45	2	45
-std-seq/merge-sorted-by-ties-take-self-first.cp	69	4	69
-std-seq/merge-sorted-slices-from-view-start.cp	57	2	57
-std-seq/merge-sorted-with-empty.cp	57	2	57
+std-seq/merge-sorted-by-ties-take-self-first.cp	65	4	65
+std-seq/merge-sorted-slices-from-view-start.cp	52	2	52
+std-seq/merge-sorted-with-empty.cp	53	2	53
+std-seq/merge-sorted-yields-lazily-over-views.cp	111	6	111
 std-seq/method-after-std-import.cp	58	2	58
 std-seq/min-k-max-k-match-a-sort.cp	125	6	125
 std-seq/min-k-past-len.cp	70	3	70

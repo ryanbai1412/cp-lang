@@ -336,6 +336,77 @@ impl Infer<'_> {
         }
     }
 
+    /// A single generator and an indexed sequence can be compared in one walk.
+    pub(super) fn walk_equality(
+        &mut self,
+        op: CmpOp,
+        a: &TExpr,
+        b: &TExpr,
+    ) -> Option<(FnId, bool)> {
+        if !matches!(op, CmpOp::Eq | CmpOp::Ne) {
+            return None;
+        }
+        let gen = self.role_structs.role_struct(Role::Recipe)?;
+        let Ty::Struct(left, ..) = self.shallow_ref(&a.ty) else {
+            return None;
+        };
+        let Ty::Struct(right, ..) = self.shallow_ref(&b.ty) else {
+            return None;
+        };
+        if (*left == gen) == (*right == gen) {
+            return None;
+        }
+        let reverse = *right == gen;
+        let other = if reverse { &a.ty } else { &b.ty };
+        // Leave the exact positional and element bounds to the library signature.
+        if !self.has_impl(
+            self.shallow_ref(other),
+            self.rows.role_trait(Role::Iteration)?,
+        ) {
+            return None;
+        }
+        Some((self.rows.role_fn(Role::WalkEqual)?, reverse))
+    }
+
+    pub(super) fn compare_walk(
+        &mut self,
+        decl: FnId,
+        reverse: bool,
+        op: CmpOp,
+        a: TExpr,
+        b: TExpr,
+        span: Span,
+    ) -> TExpr {
+        let mut pre = Vec::new();
+        let (g, other) = if reverse {
+            // Evaluate the left source before creating the generator on the right.
+            let tmp = self.temp("$lhs", a.ty.clone());
+            let read = TExpr {
+                kind: TK::Var(tmp),
+                ty: a.ty.clone(),
+                span: a.span,
+            };
+            pre.push(TStmt::Let(tmp, a));
+            (b, read)
+        } else {
+            (a, b)
+        };
+        let f = self.fnref(decl, Vec::new(), Vec::new(), span);
+        let args = [g, other].map(|v| {
+            let at = v.span;
+            CallArg::held(None, v, at)
+        });
+        let mut eq = self.call_fn(f, None, &args, span, Some(&Ty::Bool));
+        if op == CmpOp::Ne {
+            eq = TExpr {
+                kind: TK::Not(Box::new(eq)),
+                ty: Ty::Bool,
+                span,
+            };
+        }
+        block(pre, eq)
+    }
+
     /// The element a `for` over a generator value walks.
     pub(super) fn recipe_walk(&mut self, e: &TExpr) -> Option<Ty> {
         match self.shallow(&e.ty) {

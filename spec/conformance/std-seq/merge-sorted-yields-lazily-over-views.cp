@@ -2,6 +2,7 @@
 // rule: 08.1.2
 // `merge_sorted` yields as it walks: two `.map` views of ranges merge with no list behind
 // them, the merge compares with a `List` directly, and a `break` stops reading both inputs.
+use std.seq.merge_sorted
 let evens = (0..5).map(i => 2 * i)
 let odds = (0..5).rev.map(i => 9 - 2 * i)
 print(evens.merge_sorted(odds))

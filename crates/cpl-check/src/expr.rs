@@ -294,6 +294,9 @@ impl<'a> Infer<'a> {
     /// type through its `Ord` impl.
     pub(super) fn ordered(&mut self, op: CmpOp, a: TExpr, b: TExpr, span: Span) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
+        if let Some((decl, reverse)) = self.walk_equality(op, &a, &b) {
+            return self.compare_walk(decl, reverse, op, a, b, span);
+        }
         if let Some(e) = self.unlifted_order(op, &a, &b, span) {
             return e;
         }
@@ -1525,11 +1528,14 @@ impl Infer<'_> {
 
     /// One link's operands at one type. Either fixes it: `u != from` with `from: ?V` lifts `u`
     /// (R04.4.23), and an anonymous range's position meets an `Int` as one (R04.4.30).
-    fn link_operands(&mut self, prev: TExpr, rhs: &next::Expr) -> (TExpr, TExpr) {
+    fn link_operands(&mut self, prev: TExpr, rhs: &next::Expr, op: CmpOp) -> (TExpr, TExpr) {
         let prev = self.compared_view(prev);
         let r = self.compared_side(&prev, rhs);
         let (prev, r) = self.read_compared(prev, r);
         let (prev, r) = self.compared_ints(prev, r);
+        if self.walk_equality(op, &prev, &r).is_some() {
+            return (prev, r);
+        }
         if self.optional_of(&prev.ty).is_none() && self.optional_of(&r.ty).is_some() {
             let ty = r.ty.clone();
             return (self.coerce(prev, &ty, Why::Beside(r.span)), r);
@@ -1600,7 +1606,7 @@ impl Infer<'_> {
                 };
             }
             let r;
-            (prev, r) = self.link_operands(prev, rhs);
+            (prev, r) = self.link_operands(prev, rhs, *op);
             // A comparison with an operand that is the error is the error, as `binary` is.
             if self.is_error(&prev.ty) || self.is_error(&r.ty) {
                 self.b.env.scopes.pop();

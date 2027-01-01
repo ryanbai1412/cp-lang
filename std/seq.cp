@@ -2025,6 +2025,15 @@ impl Seq<T> for Gen<T>:
     fn iter(self) -> yields lends T:
         for x in self: yield x
 
+// A generator can stop at the first unequal element or the first extra one.
+@role(walk_equal)
+fn same_walk<T: Eq, S: Positional<T>>(g: Gen<T>, other: S) -> Bool:
+    var i = 0
+    for x in g:
+        if i == other.len or x != other.nth(i): return false
+        i += 1
+    i == other.len
+
 /// A generator argument pairs each value with the names its clauses bind in order.
 /// example: `max(x * 2 for x in [17, 12, 19])!.key == 19`
 @role(comprehension)
