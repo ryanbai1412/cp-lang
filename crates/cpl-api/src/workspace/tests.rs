@@ -159,24 +159,33 @@ fn a_type_error_is_full_but_not_syntax() {
     assert_eq!(&file.text()[full[0].span.start as usize..][..3], "\"a\"");
 }
 
-/// A lowering refusal is placed at the node it refuses: a lambda that names the memoized fn
-/// around it, in a test case, is refused at that name, not at the start of the file.
 #[test]
-fn a_lowering_refusal_is_placed_at_its_node() {
-    let mut ws = Workspace::closed();
-    let src = "@!multitest\n@memo(map)\nfn best(c: Int) -> Int:\n    let g = (z: Int) => best(z)\n    g(c)\nprint(best(1))\n";
+fn a_lambda_can_call_its_enclosing_multitest_function() {
+    let mut ws = workspace();
+    let src = "@!multitest
+@memo(map)
+fn best(c: Int) -> Int:
+    if c == 0:
+        return 0
+    let g = (z: Int) => best(z)
+    g(c - 1)
+print(best(1))
+";
     let f = set(&mut ws, src);
-    let full = ws
-        .snapshot()
-        .file(&f)
-        .unwrap()
-        .diagnostics(Depth::Full)
-        .unwrap();
-    let d = (full.iter())
-        .find(|d| d.message.contains("names the lambda around it"))
-        .unwrap_or_else(|| panic!("refused by lowering: {full:?}"));
-    let best = src.find("best(z)").unwrap() as u32;
-    assert_eq!((d.span.start, d.span.end), (best, best + 4), "{d:?}");
+    let snapshot = ws.snapshot();
+    let file = snapshot.file(&f).unwrap();
+    assert_eq!(file.diagnostics(Depth::Full).unwrap(), vec![]);
+
+    // An unresolved call inside the lifted lambda still points at its name.
+    let edited = src.replace("best(z)", "bset(z)");
+    set(&mut ws, &edited);
+    let snapshot = ws.snapshot();
+    let file = snapshot.file(&f).unwrap();
+    let full = file.diagnostics(Depth::Full).unwrap();
+    let start = edited.find("bset").unwrap() as u32;
+    assert_eq!(full.len(), 1, "{full:?}");
+    let span = full[0].span;
+    assert_eq!((span.start, span.end), (start, start + 4), "{full:?}");
 }
 
 #[test]
