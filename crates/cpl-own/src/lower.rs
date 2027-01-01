@@ -119,6 +119,7 @@ pub fn lower_one(f: &mut Func<CTy>, t: &dyn Types, lends: bool, callee: &dyn Fn(
     crate::steer::hand_places(f);
     f.views = views(f, t);
     crate::lent::mark(f, &|j| callee(j).hands);
+    move_exchange(f, t);
     let params = |j: usize| -> Vec<(bool, CTy)> {
         (callee(j).params.into_iter())
             .map(|(_, v, ty)| (v, ty))
@@ -133,6 +134,40 @@ pub fn lower_one(f: &mut Func<CTy>, t: &dyn Types, lends: bool, callee: &dyn Fn(
             .collect()
     };
     mark_moves(f, t, &kept);
+}
+
+/// A `mut` param normally stays the caller's even at its last read. In
+/// `(a, b) = (b, a)` both places are refilled before the caller sees them.
+/// Match the whole body before drop placement: no projection, intervening
+/// call or early exit can observe a vacant slot or keep a saved value.
+fn move_exchange(f: &mut Func<CTy>, t: &dyn Types) {
+    let [Stmt::Let(x, save_b), Stmt::Let(y, save_a), put_a, put_b] = f.body.as_mut_slice() else {
+        return;
+    };
+    let (Stmt::Assign(Place::Local(a), from_x), Stmt::Assign(Place::Local(b), from_y)) =
+        (put_a, put_b)
+    else {
+        return;
+    };
+    let temp = |l: usize| !f.lent[l] && !f.params.iter().any(|&(p, _)| p == l);
+    let slot = |l: usize| !f.lent[l] && f.params.contains(&(l, Mode::Mut));
+    if x == y || !temp(*x) || !temp(*y) || a == b || !slot(*a) || !slot(*b) {
+        return;
+    }
+    let read = |l| EK::Copy(Place::Local(l));
+    if save_b.kind != read(*b)
+        || save_a.kind != read(*a)
+        || from_x.kind != read(*x)
+        || from_y.kind != read(*y)
+        || plain(t, &save_a.ty)
+    {
+        return;
+    }
+    save_a.kind = EK::Move(Place::Local(*a));
+    save_b.kind = EK::Move(Place::Local(*b));
+    // Take a first and restore its value last. Even a broken disjointness
+    // promise passing the same slot twice then leaves it intact (R05.1.1).
+    f.body.swap(0, 1);
 }
 
 /// The last read of an owned local's heap value moves it (R05.5.3): `EK::Move`. A local whose

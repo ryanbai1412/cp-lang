@@ -165,6 +165,23 @@ fn superset_sos_storage_grows_with_the_table() {
 }
 
 #[test]
+fn swapping_subtree_maps_on_a_chain_keeps_copies_linear() {
+    // On a path every parent takes a map one entry larger than the last.
+    // A deep copy in the exchange makes this small-to-large merge quadratic.
+    let bin = build("corpus/problems/ioi11p2/port.cp");
+    for n in [256, 512, 1024] {
+        let mut input = format!("{n} {}\n", n - 1);
+        for i in 1..n {
+            input.push_str(&format!("{} {i} 1\n", i - 1));
+        }
+        let (allocated, copied) = work(&bin, &input, &(n - 1).to_string());
+        eprintln!("n={n}: {allocated} bytes allocated, {copied} copied");
+        // Allow graph construction to copy its adjacency offsets and arcs.
+        assert!(copied <= 64 * n, "n={n}: copied {copied}");
+    }
+}
+
+#[test]
 fn stable_sort_allocates_each_buffer_once() {
     let bin = build("bench/rss/sort_pairs.cp");
     for n in [32, 33, 257, 1025] {
