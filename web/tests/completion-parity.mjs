@@ -1,48 +1,56 @@
-// complete/U18 (handbook/product/editor/completion-usecases.md): every context
-// in crates/cpl-lsp/tests/completion-contexts.json offers, in the playground,
-// the labels the native language server must offer there, among the options
-// the menu shows (CodeMirror renders the first 100). A context that ends in
-// `(`, `, ` or `{` must also open the menu as that character is typed; for a
-// name in scope, which the menu after `(` leaves out, as its first letter is.
-import { readFileSync } from "node:fs";
+// Replay the native cursor fixtures (cpl-cases-bin/tests/editor_cursor.rs) in
+// Play. The compiler checks exact ranks and empty results. The editor must
+// actually display the expected names, even after client-side filtering.
+import { readdirSync, readFileSync } from "node:fs";
 import { base, done, open } from "./browser.mjs";
 
-const cases = JSON.parse(
-  readFileSync(new URL("../../crates/cpl-lsp/tests/completion-contexts.json", import.meta.url), "utf8"),
-);
-const { page } = await open();
-await page.goto(base + "/play", { waitUntil: "networkidle" });
-await page.locator(".cm-content").first().click();
-const menu = page.locator(".cm-tooltip-autocomplete").first();
-
-async function offered(before, after, typed, more = "") {
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.keyboard.press("Delete");
-  await page.keyboard.insertText(typed ? before.slice(0, -1) : before);
-  await page.keyboard.insertText(after);
-  for (let i = 0; i < after.length; i++) await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("Escape");
-  if (typed) await page.keyboard.type(before.slice(-1) + more);
-  else await page.keyboard.press("Control+Space");
-  const shown = await menu.waitFor({ timeout: typed ? 10000 : 30000 }).then(() => true, () => false);
-  return shown ? await menu.locator(".cm-completionLabel").allInnerTexts() : [];
-}
-
-const misses = [];
-let triggers = 0;
-for (const c of cases) {
-  const [before, after] = c.source.split("$0");
-  const ways = [false, ...(/[(,{] ?$/.test(before) ? [true] : [])];
-  for (const typed of ways) {
-    const more = typed && c.context.startsWith("name/") ? c.want[0][0] : "";
-    const labels = await offered(before, after, typed, more);
-    // As in completion_contexts.rs, a wanted `name` also matches the label `name:`.
-    const missing = c.want.filter((w) => !labels.some((l) => l === w || l.replace(/:$/, "") === w));
-    const name = typed ? `${c.context} (typing ${JSON.stringify(before.slice(-1) + more)})` : c.context;
-    triggers += typed;
-    if (missing.length) misses.push({ name, why: `no ${missing.join(", ")} (offered ${labels.slice(0, 8).join(" ") || "nothing"})` });
+const dir = new URL("../../tests/editor/complete/", import.meta.url);
+function* contexts() {
+  for (const file of readdirSync(dir).filter(name => name.endsWith(".cp")).sort()) {
+    const source = readFileSync(new URL(file, dir), "utf8");
+    const expected = new Map();
+    const code = source.replace(/^\/\/ expect(?: (\d+))?: (.+)$/gm, (_, id, labels) => {
+      expected.set(id ?? "", labels.replace(/ \.\.\.$/, ""));
+      return "";
+    }).replace(/^\/\/ expect-diags:.*$/gm, "").trimEnd() + "\n";
+    for (const cursor of code.matchAll(/‸(\d*)/g)) {
+      const labels = expected.get(cursor[1]);
+      const name = file + "#" + cursor[1];
+      if (!labels) throw new Error("No native expectations for " + name);
+      if (labels === "nothing") continue;
+      const before = code.slice(0, cursor.index).replace(/‸\d*/g, "");
+      const after = code.slice(cursor.index).replace(/‸\d*/g, "");
+      yield { name, before, after, want: labels.split(", ") };
+    }
   }
 }
-for (const m of misses) console.error(`completion-parity: ${m.name}: ${m.why}`);
-console.log(`completion-parity: ${cases.length} contexts and ${triggers} trigger characters, ${misses.length} misses`);
-done(misses.length ? 1 : 0);
+
+const { page, errors } = await open();
+await page.goto(base + "/play", { waitUntil: "networkidle" });
+await page.locator(".cm-content").first().click();
+const menu = page.locator(".cm-tooltip-autocomplete:not(.cm-tooltip-autocomplete-disabled) .cm-completionLabel");
+let count = 0;
+const misses = [];
+for (const { name, before, after, want } of contexts()) {
+  // Insert the suffix first so the caret ends up at the fixture's cursor.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(after);
+  await page.keyboard.press("ControlOrMeta+Home");
+  const dot = before.endsWith(".");
+  await page.keyboard.insertText(dot ? before.slice(0, -1) : before);
+  await page.keyboard.press("Escape");
+  if (dot) await page.keyboard.type(".");
+  else await page.keyboard.press("Control+Space");
+  await menu.first().filter({ hasText: want[0] }).waitFor({ timeout: 5000 }).catch(() => {});
+  const offered = await menu.allTextContents();
+  const source = await page.locator(".cm-content").first().locator(".cm-line").allTextContents();
+  if (source.join("\n") !== before + after) misses.push(`${name}: the editor changed the source`);
+  if (want.some((label, i) => offered[i] !== label)) {
+    misses.push(`${name}: expected ${want}, offered ${offered.slice(0, 8)}`);
+  }
+  count++;
+}
+for (const problem of [...misses, ...errors]) console.error(problem);
+console.log(`completion-parity: ${count} native contexts, ${misses.length} misses`);
+done(!count || misses.length || errors.length ? 1 : 0);

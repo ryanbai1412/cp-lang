@@ -324,9 +324,9 @@ component = "site"
 tier = "S"
 budget_s = 600
 reqs = []
-cmd = "cargo build -q --release -p cpl-cli && pnpm --filter cp-lang-web build && node web/tests/run.mjs smoke intelligence editor-parity search-tasks drafts settings learn-smoke resilience phone page-weight responsiveness completion-surfaces"
-ci = "node web/tests/run.mjs smoke intelligence editor-parity search-tasks drafts settings learn-smoke resilience phone page-weight responsiveness completion-surfaces"
-files = ["web/tests/smoke.mjs", "web/tests/intelligence.mjs", "web/tests/editor-parity.mjs", "web/tests/search-tasks.mjs", "web/tests/drafts.mjs", "web/tests/settings.mjs", "web/tests/learn-smoke.mjs", "web/tests/resilience.mjs", "web/tests/page-weight.mjs", "web/tests/phone.mjs", "web/tests/responsiveness.mjs", "web/tests/completion-surfaces.mjs", "web/tests/run.mjs", "web/tests/browser.mjs"]
+cmd = "cargo build -q --release -p cpl-cli && pnpm --filter cp-lang-web build && node web/tests/run.mjs smoke intelligence editor-parity search-tasks drafts settings learn-smoke resilience phone page-weight responsiveness completion-surfaces completion-parity"
+ci = "node web/tests/run.mjs smoke intelligence editor-parity search-tasks drafts settings learn-smoke resilience phone page-weight responsiveness completion-surfaces completion-parity"
+files = ["web/tests/smoke.mjs", "web/tests/intelligence.mjs", "web/tests/editor-parity.mjs", "web/tests/search-tasks.mjs", "web/tests/drafts.mjs", "web/tests/settings.mjs", "web/tests/learn-smoke.mjs", "web/tests/resilience.mjs", "web/tests/page-weight.mjs", "web/tests/phone.mjs", "web/tests/responsiveness.mjs", "web/tests/completion-surfaces.mjs", "web/tests/completion-parity.mjs", "web/tests/run.mjs", "web/tests/browser.mjs"]
 
 [[suite]]
 id = "site.search"

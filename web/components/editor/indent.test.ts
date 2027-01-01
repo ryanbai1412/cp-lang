@@ -104,6 +104,10 @@ describe('Enter after a block', () => {
   it('lines elif and else up with their if', () => {
     const s = start('if a:\n    x += 1\n    else:');
     expect(s.facet(indentService)[0](new IndentContext(s), s.doc.line(3).from)).toBe(0);
+    const inline = start('fn f():\n    if a: return 1\n    elif b: return 2\n    else:');
+    for (const line of [3, 4]) {
+      expect(inline.facet(indentService)[0](new IndentContext(inline), inline.doc.line(line).from)).toBe(4);
+    }
   });
 
   it('puts an unindented line at column 0 once the typist brings their own indentation', () => {

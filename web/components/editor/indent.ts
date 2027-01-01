@@ -33,7 +33,11 @@ export const blockIndent = indentService.of((cx, pos) => {
   }
   const base = cx.countColumn(text, text.search(/\S|$/));
   const opens = opensBlock(text, cx);
-  if (/^(elif|else)\b/.test(rest)) return opens ? base : Math.max(0, base - cx.unit);
+  if (/^(elif|else)\b/.test(rest)) {
+    // A one-line branch has no indented body to back out of.
+    if (opens || /^\s*(if|elif)\b/.test(text)) return base;
+    return Math.max(0, base - cx.unit);
+  }
   if (opens) return base + cx.unit;
   return /^[ \t]*(return|break|continue)\b/.test(text) ? Math.max(0, base - cx.unit) : base;
 });

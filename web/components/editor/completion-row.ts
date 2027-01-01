@@ -37,11 +37,18 @@ export function row(item: {
   const field = item.kind === FIELD;
   const stated = item.card?.facts?.find((f) => f.label === "cost")?.text;
   const use = item.additionalTextEdits?.map((e) => /^use ([\w.]+)\.\{/.exec(e.newText)?.[1]).find(Boolean);
+  const summary = item.card?.summary?.trim();
+  const first = summary && sentence(summary);
+  // A leading cost belongs in its own column. Keep the next sentence for
+  // the description, including when the cost mentions extra memory.
+  const description = summary && first && first === stated
+    ? sentence(summary.slice(first.length + 1))
+    : first;
   return {
     gives: item.gives ?? (item.card || use ? undefined : item.detail),
     cost: (stated && briefCost(stated, "completion")) ?? (field ? "\\( O(1) \\)" : undefined),
     field,
-    gloss: item.card?.short ?? (item.card?.summary && sentence(item.card.summary)),
+    gloss: item.card?.short ?? description,
     from: use,
     alias: item.alias && `${item.alias.lib} ${item.alias.name}`,
   };

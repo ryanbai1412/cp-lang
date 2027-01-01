@@ -53,7 +53,6 @@ type Item = {
   kind?: number;
   detail?: string;
   documentation?: Markup;
-  sortText?: string;
   insertText?: string;
   insertTextFormat?: number;
   callEmpty?: boolean;
@@ -62,7 +61,7 @@ type Item = {
   additionalTextEdits?: { range: Range; newText: string }[];
   /** Beyond LSP: the type it gives, and its head and doc in parts (lsp.md §7). */
   gives?: string;
-  /** The other library's name the typed text matched. */
+  /** The operator or foreign name the typed text matched. */
   alias?: { lib: string; name: string };
   card?: Card;
 };
@@ -544,7 +543,7 @@ export function intelligence(
       return note(word.from, "The compiler didn't load, so there are no suggestions. Press Ctrl+Space to try again.");
     }
     reopened = false;
-    const pending = ask<{ items: Item[]; isIncomplete?: boolean } | Item[]>(
+    const pending = ask<{ items: Item[] } | Item[]>(
       view,
       "textDocument/completion",
       ctx.pos,
@@ -568,10 +567,6 @@ export function intelligence(
         return withRow({
           label: it.label,
           type: kinds[it.kind ?? 0],
-          // `sortText` is the server's rank, zero-padded (lsp.md §6): rank 0 first.
-          boost: /^\d+$/.test(it.sortText ?? "")
-            ? -Math.min(Number(it.sortText), 99)
-            : 0,
           apply: insertion(it),
           info: it.card
             ? () => rowCard(it)
@@ -581,20 +576,43 @@ export function intelligence(
         }, row(it));
       },
     );
-    // After `(`, `,` or `{` the server sends only argument names or `use` items,
-    // so the next word asks again rather than filtering those.
-    // An item offered for another library's name (`lower_b` → `first_ge`) does not hold the
-    // typed letters: the server's choice and order stand, and the next letter asks again.
-    if (items.some((it) => it.alias)) {
-      return { from: word.from, options, filter: false };
-    }
-    // Aliases and imports can first appear on the second letter. A shorter
-    // prefix or a truncated response doesn't contain everything we can offer.
-    const partial = !Array.isArray(res) && res.isIncomplete;
-    const validFor = opener || partial || word.text.length < 2
-      ? undefined
-      : (next: string) => next.startsWith(word.text) && /^\w*$/.test(next);
-    return { from: word.from, options, validFor };
+    // The compiler ranks by scope, expected type, aliases and subsequence.
+    // CodeMirror's second filter drops valid matches (e.g. X → yx), and a
+    // cached list misses aliases that appear as the user keeps typing.
+    const prefix = word.text.toLowerCase();
+    return {
+      from: word.from,
+      options,
+      filter: false,
+      // A resolved method is no longer a member hole, so asking again
+      // would close the menu just as Enter should insert its arguments.
+      update(result, from, to, ctx) {
+        if (!dot) return null;
+        const typed = ctx.state.sliceDoc(from, to);
+        if (typed.length <= word.text.length || !typed.startsWith(word.text)) return null;
+        if (!items.some(it => it.label === typed && it.callEmpty !== undefined)) return null;
+        return {
+          ...result,
+          from,
+          to,
+          options: options.filter(option => option.label.startsWith(typed)),
+          getMatch: () => [0, typed.length],
+        };
+      },
+      getMatch({ label }) {
+        const name = label.toLowerCase();
+        const ranges: number[] = [];
+        let start = 0;
+        for (const letter of prefix) {
+          const at = name.indexOf(letter, start);
+          if (at < 0) return [];
+          start = at + letter.length;
+          if (ranges.at(-1) === at) ranges[ranges.length - 1] = start;
+          else ranges.push(at, start);
+        }
+        return ranges;
+      },
+    };
   }
 
   async function definition(view: EditorView, pos: number) {
@@ -811,7 +829,11 @@ export function intelligence(
         return false;
       } },
     ])) : [],
-    editable ? autocompletion({ override: [complete], addToOptions: columns(inline), positionInfo: (_view, list, option, info, space) => beside(list, option, info, space) }) : [],
+    editable ? autocompletion({
+      override: [complete],
+      addToOptions: columns(inline),
+      positionInfo: (_view, list, option, info, space) => beside(list, option, info, space),
+    }) : [],
     editable ? [
       signatureField,
       signature,
@@ -1003,7 +1025,7 @@ export function intelligence(
         ".cm-row-gloss, .cm-tooltip-autocomplete > ul > li > .cm-completionIcon": { display: "none" },
         ".cm-tooltip-autocomplete > ul": {
           width: "min(26rem, 94vw)",
-          gridTemplateColumns: "fit-content(34vw) fit-content(30vw) minmax(0, 1fr) fit-content(22vw)",
+          gridTemplateColumns: "fit-content(34%) fit-content(28%) minmax(0, 1fr) fit-content(40%)",
         },
         ".cm-tooltip-autocomplete > ul > li": { columnGap: "6px" },
         ".cm-tooltip-autocomplete .cm-completionLabel": { overflow: "hidden", textOverflow: "ellipsis" },

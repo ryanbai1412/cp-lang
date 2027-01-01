@@ -176,6 +176,6 @@ jobs:
           path: web/out
       # The runner deals suites round-robin. Keep phone and learn-smoke
       # on separate runners, with the short page-weight check on smoke's.
-      - run: node web/tests/run.mjs smoke intelligence editor-parity search-tasks drafts settings learn-smoke resilience phone page-weight responsiveness completion-surfaces
+      - run: node web/tests/run.mjs smoke intelligence editor-parity search-tasks drafts settings learn-smoke resilience phone page-weight responsiveness completion-surfaces completion-parity
         env:
           BROWSER_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
