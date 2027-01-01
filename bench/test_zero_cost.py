@@ -13,22 +13,36 @@ import contest_storage
 
 
 class Storage(unittest.TestCase):
-    def test_limits_only_cover_matched_programs_with_existing_copies(self):
-        limits = json.loads(Path(__file__).with_name("copy_limits.json").read_text())
+    def test_limits_only_cover_matched_programs_and_nonzero_costs(self):
+        limits = json.loads(contest_storage.LIMITS.read_text())
         self.assertLessEqual(limits.keys(), suite.MATCHED)
-        self.assertTrue(all(type(value) is int and value > 0 for value in limits.values()))
+        for costs in limits.values():
+            self.assertTrue(costs)
+            self.assertLessEqual(costs.keys(), set(contest_storage.METRICS))
+            self.assertTrue(all(type(value) is int and value > 0 for value in costs.values()))
 
     def test_new_copy_at_an_unknown_line_fails_even_if_timing_passes(self):
         report = "line allocated_bytes copied_bytes allocations clones\n0 128 64 2 1\n7 8 0 1 0"
-        sites = contest_storage.copies(report)
-        self.assertEqual(sites, {0: 64, 7: 0})
+        sites = contest_storage.counters(report)
+        self.assertEqual(sites["copied_bytes"], {0: 64, 7: 0})
         with patch.object(contest_storage, "profile", return_value=sites), \
-                patch.object(contest_storage.bench, "big_stack"), patch("builtins.print"):
+                patch.object(contest_storage.bench, "big_stack"), patch("builtins.print") as output:
             self.assertEqual(contest_storage.check(Path(), {"new": None}, None, None, 1), 1)
+            output.assert_any_call("- new copied_bytes 64 (limit 0). Active line 0 accounted for 64.")
+
+    def test_zero_copy_growth_is_checked_by_bytes_and_count_independently(self):
+        costs = contest_storage.counters(
+            "line allocated_bytes copied_bytes allocations clones\n2 80 0 1 0\n7 20 0 3 0")
+        limits = {"allocated_bytes": 100, "allocations": 4}
+        self.assertEqual(list(contest_storage.overages(costs, limits)), [])
+        self.assertEqual(list(contest_storage.overages(costs, {})), [
+            "allocated_bytes 100 (limit 0). Active line 2 accounted for 80.",
+            "allocations 4 (limit 0). Active line 7 accounted for 3.",
+        ])
 
     def test_missing_report_is_not_zero_copies(self):
         with self.assertRaisesRegex(ValueError, "missing storage report"):
-            contest_storage.copies("")
+            contest_storage.counters("")
 
     def test_storage_run_must_reproduce_reference_answer(self):
         result = subprocess.CompletedProcess([], 0, b"43\n", b"")

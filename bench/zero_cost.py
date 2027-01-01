@@ -175,7 +175,7 @@ def main():
     parser.add_argument("-j", type=int, default=4, help="parallel builds, timings always serial")
     parser.add_argument("--keep", type=Path, help="new directory for generated C++, inputs and runs")
     parser.add_argument("--storage", type=Path, metavar="PROFILER",
-                        help="check matched programs' copied bytes after timing using the storage example")
+                        help="check matched programs' copies and allocations after timing using the storage example")
     parser.add_argument("--check", action="store_true", help="fail on any runtime or abstraction miss")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--baseline", type=Path, help="fail on dropped cases or confirmed regressions")

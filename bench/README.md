@@ -31,9 +31,11 @@ Nightly runs a second build of each matched program after timing and compares
 its output to the same C++ answer. To reproduce it, build the profiler with
 `cargo build --release -p cpl-cases --example storage` and add
 `--storage target/release/examples/storage` to the timing command.
-The default copy budget is zero bytes. Each entry in `copy_limits.json`
-allows existing raw-buffer copies on that program's maximum input. Inspect
-the reported line before changing a limit and remove entries that reach zero.
+Each entry in `storage_limits.json` bounds cumulative raw-buffer bytes allocated,
+bytes copied and allocation count on that program's maximum input. Missing
+counters default to zero. A temporary list can exceed the allocation limits
+even when every element moves. Inspect the reported line before changing a
+limit and remove counters that reach zero.
 
 Run the storage tests’ profiler on a readable release build with the same input
 as the timing run. For example, after building `cpl-dev` above, run
