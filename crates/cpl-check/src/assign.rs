@@ -100,6 +100,15 @@ impl<'a> Infer<'a> {
             TStmt::Assign(p, v)
         })
     }
+    /// A compound assignment checks the operand as in `p op rhs` (R01.6.4).
+    /// A struct may declare several right operand types, unlike a plain store.
+    fn assignment_hint<'t>(&self, op: &next::AssignOp, place: &'t Ty) -> Option<&'t Ty> {
+        match op {
+            next::AssignOp::Fn(_) => None,
+            next::AssignOp::Op(_) if self.declares_operators(place) => None,
+            next::AssignOp::Set | next::AssignOp::Op(_) => Some(place),
+        }
+    }
     /// `p = v` and `p op= v` to a place with no index: a bare name being set is told it was
     /// never declared when it resolves to nothing.
     fn assign_unindexed(
@@ -112,7 +121,7 @@ impl<'a> Infer<'a> {
         // `s[i].f = v`: the value runs before the index lends the cell (R11).
         let v = super::cell::cell_path(target).map(|_| {
             let probe = self.probe_ty(target);
-            let want = (!matches!(op, next::AssignOp::Fn(_))).then_some(&probe);
+            let want = self.assignment_hint(&op, &probe);
             self.hoist(value, (want, true), "$rhs", out)
         });
         let bare = matches!(op, next::AssignOp::Set)
@@ -130,11 +139,7 @@ impl<'a> Infer<'a> {
         self.with_mode(mode, |cx| {
             cx.write(target, span, out, |cx, p| {
                 cx.b.mode.assigning = None;
-                let v = match (v, &op) {
-                    (Some(v), _) => v,
-                    (None, next::AssignOp::Fn(_)) => cx.expr(value, None),
-                    (None, _) => cx.expr(value, Some(&p.ty)),
-                };
+                let v = v.unwrap_or_else(|| cx.expr(value, cx.assignment_hint(&op, &p.ty)));
                 let v = match &op {
                     next::AssignOp::Set => v,
                     how => cx.combine(how, p.clone(), v, target_at),
@@ -190,9 +195,7 @@ impl<'a> Infer<'a> {
             cell = cell.and_then(|t| self.cell_of(&t));
         }
         // The value is read whole before the cell is written (R01.6.4).
-        let want = cell
-            .as_ref()
-            .filter(|_| !matches!(op, next::AssignOp::Fn(_)));
+        let want = cell.as_ref().and_then(|t| self.assignment_hint(&op, t));
         let v = self.hoist(&value, (want, true), "$rhs", out);
         self.cell_set(root, keys, (op, v, self.at(&target)), span, out)
     }

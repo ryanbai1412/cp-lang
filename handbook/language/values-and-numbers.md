@@ -67,6 +67,11 @@ arrays, structs holding them), *fns* and *generators* (R02.1.1 to
 R02.1.4). Plain values copy, heap values move, `.clone()` is the explicit
 deep copy (decision 128).
 
+String concatenation allocates a new word. Both `s + t` for a string and
+`s + c` for a character cost time proportional to the result length. For
+repeated appends, `s.push(c)` grows the same buffer in amortized constant
+time per character (R02.3.3).
+
 **Lost:** C++'s implicit deep copy on `=` (hidden \(O(n)\)); Python's
 shared references (`b.append` changes `a`). Why: costs are visible, and
 the one surprising case, using a moved value, is a compile error that

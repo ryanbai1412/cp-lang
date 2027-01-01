@@ -190,6 +190,11 @@ core-01/compound-assign-key-evaluated-once.cp	run	canonical	pass
 core-01/compound-assign-key-evaluated-once.cp	run	cpp	pass	
 core-01/compound-assign-key-evaluated-once.cp	run	engine	pass	
 core-01/compound-assign-key-evaluated-once.cp	run	interp	pass	
+core-01/compound-heterogeneous-operand.cp	check	next	pass
+core-01/compound-heterogeneous-operand.cp	run	canonical	pass
+core-01/compound-heterogeneous-operand.cp	run	cpp	pass
+core-01/compound-heterogeneous-operand.cp	run	engine	pass
+core-01/compound-heterogeneous-operand.cp	run	interp	pass
 core-01/comprehension-filter-commas-and-clauses.cp	check	next	pass	
 core-01/comprehension-filter-commas-and-clauses.cp	run	canonical	pass	
 core-01/comprehension-filter-commas-and-clauses.cp	run	cpp	pass	
@@ -2496,7 +2501,11 @@ core-03/store-in-range-fits.cp	run	canonical	pass
 core-03/store-in-range-fits.cp	run	cpp	pass	
 core-03/store-in-range-fits.cp	run	engine	pass	
 core-03/store-in-range-fits.cp	run	interp	pass	
-core-03/str-plus-eq-char-if.cp	check	next	wrong-reject	check: program:6:48: E0302: expected `Str`, found `Char`
+core-03/str-plus-eq-char-if.cp	check	next	pass
+core-03/str-plus-eq-char-if.cp	run	canonical	pass
+core-03/str-plus-eq-char-if.cp	run	cpp	pass
+core-03/str-plus-eq-char-if.cp	run	engine	pass
+core-03/str-plus-eq-char-if.cp	run	interp	pass
 core-03/struct-niche.cp	check	next	pass	
 core-03/struct-niche.cp	run	canonical	pass	
 core-03/struct-niche.cp	run	cpp	pass	

@@ -477,6 +477,15 @@ fn spelled_len(s: Str, alphabet: Raw<Char>, n: Int) -> Int:
 impl Add for Str:
     fn add(self, other: Str) -> Str = str_concat(self, other)
 
+/// `s + c`: a new string ending in the character `c` (R02.3.3).
+impl Add<Char> for Str:
+    fn add(self, c: Char) -> Str:
+        var out = Str()
+        out.chars.reserve(self.len + 1)
+        out.append(self)
+        out.push(c)
+        out
+
 /// `xs + s`: a new list, `xs`'s elements then the ones `s` walks, of a list, a view or any other
 /// sequence (R02.3.3, R04a.2.3). \(O(|xs| + |s|)\).
 impl<T: Clone, S: Seq<T>> Add<S> for List<T>:
