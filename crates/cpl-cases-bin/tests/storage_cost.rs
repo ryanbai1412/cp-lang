@@ -422,3 +422,13 @@ fn reading_each_piece_does_not_copy_the_source() {
         assert!(allocated <= 40 * n, "n={n}: allocated {allocated}");
     }
 }
+
+#[test]
+fn scalar_reads_of_an_indexed_record_do_not_clone_its_lists() {
+    let bin = build("spec/conformance/core-05/indexed-record-read.cp");
+    for n in [256, 512, 1024] {
+        let expected = 3 * n * (n + 1) / 2;
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected.to_string());
+        assert_eq!(copied, 0, "n={n}");
+    }
+}

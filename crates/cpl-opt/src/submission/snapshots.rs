@@ -25,7 +25,55 @@ fn source(e: &Expr<CTy>, available: &[bool]) -> Option<usize> {
     owner.filter(|&l| available[l])
 }
 
-pub(super) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
+// A scalar accessor may trap, but cannot invoke a callback or replace
+// a global while inspecting the record. Check its arguments separately.
+pub(super) fn scalar_reader(f: &Func<CTy>) -> bool {
+    let [Stmt::Return(Some(e))] = f.body.as_slice() else {
+        return false;
+    };
+    f.fast.is_none()
+        && f.region.is_none()
+        && f.drops.is_empty()
+        && (operands::read(e, operands::MAX_DEPTH)
+            || matches!(&e.kind, EK::Intr(cpl_ty::intr::Intr::RawGet, args, _)
+             if scalar(&e.ty) && args.iter().all(read_arg)))
+}
+
+fn read_arg(arg: &Arg<CTy>) -> bool {
+    match arg {
+        Arg::View(_) => true,
+        Arg::Value(v) => operands::read(v, operands::MAX_DEPTH),
+        Arg::Lend(_) => false,
+    }
+}
+
+// Even for mutable globals, a snapshot can borrow until the next
+// statement if its entire use is one effect-free scalar read.
+fn immediate_read(stmt: &mut Stmt<CTy>, slot: usize, readers: &[bool]) -> bool {
+    let Some(e) = operands::consumer(stmt) else {
+        return false;
+    };
+    if let EK::Move(p) = &e.kind {
+        if scalar(&e.ty) && *storage::field_base(p) == Place::Local(slot) {
+            e.kind = EK::Copy(p.clone());
+            return true;
+        }
+    }
+    if let EK::Call(Target::Inst(i), args, _) = &e.kind {
+        return readers[*i]
+            && args.iter().all(read_arg)
+            && args
+                .iter()
+                .any(|a| matches!(a, Arg::View(p) if p.local() == Some(slot)));
+    }
+    operands::read(e, operands::MAX_DEPTH)
+        && borrow::any_in(
+            e,
+            &mut |v| matches!(&v.kind, EK::Copy(p) if p.local() == Some(slot)),
+        )
+}
+
+pub(super) fn borrow(f: &mut Func<CTy>, readers: &[bool], plain: &dyn Fn(&CTy) -> bool) {
     if !f.locals.iter().any(|t| matches!(t, CTy::Lent(_))) {
         return;
     }
@@ -49,6 +97,17 @@ pub(super) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
         let mut tail = block.as_mut_slice();
         while let Some((stmt, rest)) = tail.split_first_mut() {
             tail = rest;
+            if let Some((slot, EK::Copy(Place::Through(_)))) = binding(stmt) {
+                if !plain(&f.locals[slot])
+                    && uses[slot] == 2
+                    && tail
+                        .first_mut()
+                        .is_some_and(|s| immediate_read(s, slot, readers))
+                {
+                    lent.insert(slot);
+                }
+                continue;
+            }
             let Stmt::Let(pointer, call) = stmt else {
                 continue;
             };
@@ -189,6 +248,8 @@ mod tests {
     use super::*;
     use crate::tests::{e, func};
 
+    const NO_READERS: &[bool] = &[false; 4];
+
     fn staged_row() -> Func<CTy> {
         let row = CTy::Raw(Box::new(CTy::Int));
         let rows = CTy::Raw(Box::new(row.clone()));
@@ -242,6 +303,43 @@ mod tests {
     }
 
     #[test]
+    fn a_global_snapshot_can_feed_only_an_immediate_scalar_reader() {
+        let mut f = staged_row();
+        f.body.truncate(3);
+        let Stmt::Let(
+            _,
+            Expr {
+                kind: EK::Call(_, args, _),
+                ..
+            },
+        ) = &mut f.body[1]
+        else {
+            unreachable!()
+        };
+        args[0] = Arg::View(Place::Global(0));
+        let read = |args| Stmt::Expr(e(EK::Call(Target::Inst(2), args, 0)));
+        let row = Arg::View(Place::Local(2));
+        let readers = [false, false, true, false];
+        f.body.push(read(vec![row.clone()]));
+        let mut callback = f.clone();
+        borrow(&mut callback, NO_READERS, &scalar);
+        assert!(!callback.is_lent(2));
+        let mut delayed = f.clone();
+        delayed.body.insert(3, mutate(0));
+        borrow(&mut delayed, &readers, &scalar);
+        assert!(!delayed.is_lent(2));
+        let mut sibling = f.clone();
+        sibling.body[3] = read(vec![
+            row,
+            Arg::Value(e(EK::Call(Target::Inst(3), vec![], 0))),
+        ]);
+        borrow(&mut sibling, &readers, &scalar);
+        assert!(!sibling.is_lent(2));
+        borrow(&mut f, &readers, &scalar);
+        assert!(f.is_lent(2));
+    }
+
+    #[test]
     fn an_exclusive_parameter_can_lend_a_row_until_the_next_write() {
         let mut f = staged_row();
         f.body.remove(0);
@@ -250,9 +348,9 @@ mod tests {
         let mut interrupted = f.clone();
         interrupted.body.insert(4, mutate(0));
         f.body.push(mutate(0));
-        borrow(&mut f, &scalar);
+        borrow(&mut f, NO_READERS, &scalar);
         assert!(f.is_lent(2) && f.is_lent(3));
-        borrow(&mut interrupted, &scalar);
+        borrow(&mut interrupted, NO_READERS, &scalar);
         assert_eq!(interrupted.drops, [2, 3]);
     }
 
@@ -260,7 +358,7 @@ mod tests {
     fn a_snapshot_requires_a_stable_owner_and_read_only_destination() {
         let f = staged_row();
         let mut borrowed = f.clone();
-        borrow(&mut borrowed, &scalar);
+        borrow(&mut borrowed, NO_READERS, &scalar);
         assert_eq!(borrowed.drops, [0]);
         assert!(borrowed.is_lent(2) && borrowed.is_lent(3));
         assert_eq!(borrowed.body.len(), 5);
@@ -277,7 +375,7 @@ mod tests {
                 let mut candidate = f.clone();
                 candidate.body.insert(5, hazard);
                 let before = candidate.clone();
-                borrow(&mut candidate, &scalar);
+                borrow(&mut candidate, NO_READERS, &scalar);
                 assert_eq!(candidate, before);
             }
         }
@@ -292,9 +390,9 @@ mod tests {
         split
             .body
             .push(Stmt::If(e(EK::Bool(true)), vec![read], vec![]));
-        borrow(&mut split, &scalar);
+        borrow(&mut split, NO_READERS, &scalar);
         assert_eq!(split.drops, [0, 2, 3]);
-        borrow(&mut f, &scalar);
+        borrow(&mut f, NO_READERS, &scalar);
         assert_eq!(f.drops, [0]);
     }
 
@@ -314,7 +412,7 @@ mod tests {
                 body_site: 0,
             };
             f.body.push(mutate(0));
-            borrow(&mut f, &scalar);
+            borrow(&mut f, NO_READERS, &scalar);
             f.drops
         };
         assert_eq!(walk(vec![], false, CTy::Int), [0]);
@@ -341,9 +439,9 @@ mod tests {
         ));
         let mut split = f.clone();
         split.body.insert(split.body.len() - 1, mutate(0));
-        borrow(&mut split, &scalar);
+        borrow(&mut split, NO_READERS, &scalar);
         assert_eq!(split.drops, [0, 2, 3]);
-        borrow(&mut f, &scalar);
+        borrow(&mut f, NO_READERS, &scalar);
         assert_eq!(f.drops, [0]);
     }
 }

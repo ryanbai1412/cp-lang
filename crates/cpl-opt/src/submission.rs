@@ -402,12 +402,13 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
         // A removed check can leave scalar computations in a constructor.
         // Discover headers only after eliminating those dead computations.
         let headers = headers::constructors(&out, p, stack);
+        let readers: Vec<_> = out.iter().map(snapshots::scalar_reader).collect();
         for (i, (f, proved)) in out.iter_mut().zip(proofs).enumerate() {
             let mut runner = runner(i, proved);
             runner.pass(!f.drops.is_empty(), "storage", f, |f, _| {
                 headers::simplify(f, &headers, &p.global_rows, &|t| p.plain(t));
                 storage::simplify(f);
-                snapshots::borrow(f, &|t| p.plain(t));
+                snapshots::borrow(f, &readers, &|t| p.plain(t));
             });
             runner.pass(true, "results", f, |f, _| {
                 results::forward(f, fs, &|t| p.plain(t))
