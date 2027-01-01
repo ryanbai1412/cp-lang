@@ -1382,7 +1382,7 @@ core-02/fresh-domain-bare-capital-binds.cp	run	canonical	pass
 core-02/fresh-domain-bare-capital-binds.cp	run	cpp	pass	
 core-02/fresh-domain-bare-capital-binds.cp	run	engine	pass	
 core-02/fresh-domain-bare-capital-binds.cp	run	interp	pass	
-core-02/fresh-domain-bare-field-beside-struct-escapes.cp	check	next	wrong-error	wanted E0313 on line 8, got: check: program:8:28: E0302: expected `List<Int>`, found `[P]Int`
+core-02/fresh-domain-bare-field-beside-struct-escapes.cp	check	next	pass	E0313: a value of fresh domain `P` cannot escape its declaring block (as the block's value)
 core-02/fresh-domain-hole-inside-record-return.cp	check	next	pass	
 core-02/fresh-domain-hole-inside-record-return.cp	run	canonical	pass	
 core-02/fresh-domain-hole-inside-record-return.cp	run	cpp	pass	
@@ -20174,7 +20174,8 @@ std-prefix/ctor-shape-read-from-new.cp	run	canonical	pass
 std-prefix/ctor-shape-read-from-new.cp	run	cpp	pass
 std-prefix/ctor-shape-read-from-new.cp	run	engine	pass
 std-prefix/ctor-shape-read-from-new.cp	run	interp	pass
-std-prefix/cut-table-by-signature-int-index-is-an-error.cp	check	next	wrong-error	wanted E0320 on line 10, got: check: program:10:7: E0305: `Counts` is not indexed: it has no `Indexed` impl
+std-prefix/cut-method-alone-does-not-enable-indexing.cp	check	next	pass	E0305: `Counts` is not indexed: it has no `Indexed` impl
+std-prefix/cut-table-by-signature-int-index-is-an-error.cp	check	next	pass	E0320: an `Int` index into a cut table: a position and a cut are both `Int` here; `pre.cut(k)` folds the first `k`
 std-prefix/filling-read-past-the-written-cells-traps.cp	check	next	pass	
 std-prefix/filling-read-past-the-written-cells-traps.cp	run	canonical	pass	
 std-prefix/filling-read-past-the-written-cells-traps.cp	run	cpp	pass	
@@ -20205,7 +20206,7 @@ std-prefix/first-ge-negative-element-traps.cp	run	canonical	pass
 std-prefix/first-ge-negative-element-traps.cp	run	cpp	pass	
 std-prefix/first-ge-negative-element-traps.cp	run	engine	pass	
 std-prefix/first-ge-negative-element-traps.cp	run	interp	pass	
-std-prefix/grid-prefix-takes-two-ranges.cp	check	next	wrong-error	wanted E0303 on line 6, got: check: program:6:14: E0302: expected `Range<(R, C)>`, found `Range<Int>`
+std-prefix/grid-prefix-takes-two-ranges.cp	check	next	pass	E0303: this call takes 2 arguments (rows, cols), but `cols` is missing = help: `fold` takes `cols` too: `p.fold(0..=1, cols)`
 std-prefix/list-shape-prefix-was-cut.cp	check	next	pass	E0503: `.prefix` is gone in 0.3; it is `.cut` = help: write `p.cut(2)`
 std-prefix/own-fill-order-is-not-replaced.cp	check	next	pass	
 std-prefix/own-fill-order-is-not-replaced.cp	run	canonical	pass	
