@@ -2226,6 +2226,11 @@ core-03/coalesce-fallback-outside-the-range-is-int.cp	run	cpp	pass
 core-03/coalesce-fallback-outside-the-range-is-int.cp	run	engine	pass	
 core-03/coalesce-fallback-outside-the-range-is-int.cp	run	interp	pass	
 core-03/const-range-store.cp	check	next	pass	E0902: 10 is out of range for `0..=9`
+core-03/dead-range-stores.cp	check	next	pass
+core-03/dead-range-stores.cp	run	canonical	pass
+core-03/dead-range-stores.cp	run	cpp	pass
+core-03/dead-range-stores.cp	run	engine	pass
+core-03/dead-range-stores.cp	run	interp	pass
 core-03/domain-width-roundtrip.cp	check	next	pass	
 core-03/domain-width-roundtrip.cp	run	canonical	pass	
 core-03/domain-width-roundtrip.cp	run	cpp	pass	
@@ -2559,6 +2564,11 @@ core-03/spec-block-widths.cp	run	canonical	pass
 core-03/spec-block-widths.cp	run	cpp	pass
 core-03/spec-block-widths.cp	run	engine	pass
 core-03/spec-block-widths.cp	run	interp	pass
+core-03/stale-global.cp	check	next	pass
+core-03/stale-global.cp	run	canonical	pass
+core-03/stale-global.cp	run	cpp	pass
+core-03/stale-global.cp	run	engine	pass
+core-03/stale-global.cp	run	interp	pass
 core-03/store-in-range-fits.cp	check	next	pass	
 core-03/store-in-range-fits.cp	run	canonical	pass	
 core-03/store-in-range-fits.cp	run	cpp	pass	

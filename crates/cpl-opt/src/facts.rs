@@ -30,17 +30,19 @@ impl Lin {
             t: BTreeMap::new(),
         }
     }
-    fn plus(&self, o: &Lin, k: i128) -> Lin {
+    /// Proof coefficients can grow even when every runtime value is zero.
+    /// An unrepresentable form gives no evidence for removing a check.
+    fn plus(&self, o: &Lin, k: i128) -> Option<Lin> {
         let mut r = self.clone();
-        r.c += k * o.c;
+        r.c = r.c.checked_add(k.checked_mul(o.c)?)?;
         for (a, v) in &o.t {
             let e = r.t.entry(*a).or_insert(0);
-            *e += k * v;
+            *e = e.checked_add(k.checked_mul(*v)?)?;
             if *e == 0 {
                 r.t.remove(a);
             }
         }
-        r
+        Some(r)
     }
     fn names(&self, a: A) -> bool {
         self.t.contains_key(&a)
@@ -65,31 +67,42 @@ impl Known {
         self.eq.retain(|_, l| !l.names(a));
         self.facts.retain(|l| !l.names(a));
     }
-    fn expand(&self, l: &Lin) -> Lin {
+    fn forget_globals(&mut self, foreign: &BTreeSet<usize>) {
+        if foreign.is_empty() {
+            return;
+        }
+        let written = |a: &A| matches!(a, A::G(g) if foreign.contains(g));
+        let stable = |l: &Lin| !l.t.keys().any(written);
+        // A saved local can still name the old global on the right of an equality.
+        self.eq.retain(|a, l| !written(a) && stable(l));
+        self.facts.retain(stable);
+    }
+    fn expand(&self, l: &Lin) -> Option<Lin> {
         let mut r = Lin::konst(l.c);
         for (a, k) in &l.t {
             match self.eq.get(a) {
-                Some(e) => r = r.plus(e, *k),
-                None => r = r.plus(&atom(*a), *k),
+                Some(e) => r = r.plus(e, *k)?,
+                None => r = r.plus(&atom(*a), *k)?,
             }
         }
-        r
+        Some(r)
     }
     fn add(&mut self, l: Lin) {
-        let l = self.expand(&l);
+        let Some(l) = self.expand(&l) else { return };
         if !l.t.is_empty() && !self.facts.contains(&l) {
             self.facts.push(l);
         }
     }
     fn set(&mut self, a: A, v: Option<Lin>) {
-        let v = v.map(|v| self.expand(&v));
+        let v = v.and_then(|v| self.expand(&v));
         self.kill(a);
         if let Some(v) = v.filter(|v| !v.names(a)) {
             self.eq.insert(a, v);
         }
     }
     fn proves(&self, l: &Lin) -> bool {
-        self.chain(&self.expand(l), DEPTH, &mut { STEPS })
+        self.expand(l)
+            .is_some_and(|goal| self.chain(&goal, DEPTH, &mut { STEPS }))
     }
     fn chain(&self, l: &Lin, depth: usize, steps: &mut usize) -> bool {
         let Some((&a, &k)) = l.t.iter().next() else {
@@ -97,9 +110,13 @@ impl Known {
         };
         depth > 0
             && self.facts.iter().any(|f| match f.t.get(&a) {
-                Some(&m) if m.signum() == k.signum() && k % m == 0 && *steps > 0 => {
+                Some(&m)
+                    if m.signum() == k.signum() && k.checked_rem(m) == Some(0) && *steps > 0 =>
+                {
                     *steps -= 1;
-                    self.chain(&l.plus(f, -(k / m)), depth - 1, steps)
+                    // Exact divisibility above also rules out MIN / -1.
+                    l.plus(f, -(k / m))
+                        .is_some_and(|next| self.chain(&next, depth - 1, steps))
                 }
                 _ => false,
             })
@@ -244,12 +261,12 @@ impl Pass<'_> {
             EK::Intr(op @ (Intr::Add | Intr::Sub), args, _) => match &args[..] {
                 [Arg::Value(a), Arg::Value(b)] => {
                     let k = if *op == Intr::Add { 1 } else { -1 };
-                    Some(self.lin(a)?.plus(&self.lin(b)?, k))
+                    self.lin(a)?.plus(&self.lin(b)?, k)
                 }
                 _ => None,
             },
             EK::Intr(Intr::Neg, args, _) => match &args[..] {
-                [Arg::Value(a)] => Some(Lin::konst(0).plus(&self.lin(a)?, -1)),
+                [Arg::Value(a)] => Lin::konst(0).plus(&self.lin(a)?, -1),
                 _ => None,
             },
             _ => None,
@@ -269,15 +286,20 @@ impl Pass<'_> {
         }) else {
             return Vec::new();
         };
-        let ge = |x: &Lin, y: &Lin, k: i128| vec![x.plus(y, -1).plus(&Lin::konst(k), 1)];
+        Self::comparison(*op, truth, &a, &b).unwrap_or_default()
+    }
+    /// Keep both bounds together. A partial goal would let one successful
+    /// inequality prove an entire equality or bounds check.
+    fn comparison(op: Intr, truth: bool, a: &Lin, b: &Lin) -> Option<Vec<Lin>> {
+        let ge = |x: &Lin, y: &Lin, k: i128| x.plus(y, -1)?.plus(&Lin::konst(k), 1);
         match (op, truth) {
-            (Intr::Le, true) | (Intr::Gt, false) => ge(&b, &a, 0),
-            (Intr::Lt, true) | (Intr::Ge, false) => ge(&b, &a, -1),
-            (Intr::Ge, true) | (Intr::Lt, false) => ge(&a, &b, 0),
-            (Intr::Gt, true) | (Intr::Le, false) => ge(&a, &b, -1),
-            (Intr::Eq, true) | (Intr::Ne, false) => [ge(&a, &b, 0), ge(&b, &a, 0)].concat(),
-            (Intr::Below, true) => [ge(&a, &Lin::konst(0), 0), ge(&b, &a, -1)].concat(),
-            _ => Vec::new(),
+            (Intr::Le, true) | (Intr::Gt, false) => Some(vec![ge(b, a, 0)?]),
+            (Intr::Lt, true) | (Intr::Ge, false) => Some(vec![ge(b, a, -1)?]),
+            (Intr::Ge, true) | (Intr::Lt, false) => Some(vec![ge(a, b, 0)?]),
+            (Intr::Gt, true) | (Intr::Le, false) => Some(vec![ge(a, b, -1)?]),
+            (Intr::Eq, true) | (Intr::Ne, false) => Some(vec![ge(a, b, 0)?, ge(b, a, 0)?]),
+            (Intr::Below, true) => Some(vec![ge(a, &Lin::konst(0), 0)?, ge(b, a, -1)?]),
+            _ => None,
         }
     }
     fn drop_writes(&self, k: &mut Known, w: &Writes) {
@@ -287,12 +309,7 @@ impl Pass<'_> {
             }
         }
         if w.calls {
-            let gs: Vec<A> = (k.facts.iter().flat_map(|f| f.t.keys()))
-                .chain(k.eq.keys())
-                .filter(|a| matches!(a, A::G(g) if self.foreign.contains(g)))
-                .copied()
-                .collect();
-            gs.into_iter().for_each(|g| k.kill(g));
+            k.forget_globals(self.foreign);
         }
     }
     fn writes_of(&self, e: &Expr<CTy>, k: &mut Known) {
@@ -303,7 +320,8 @@ impl Pass<'_> {
     /// Optimizes `b` in place from what is known on entry; returns what is known after it.
     fn block(&mut self, b: &mut Vec<Stmt<CTy>>, mut k: Known) -> Known {
         let mut out = Vec::with_capacity(b.len());
-        for mut s in std::mem::take(b) {
+        let mut input = std::mem::take(b).into_iter();
+        while let Some(mut s) = input.next() {
             match &mut s {
                 Stmt::Fact(c) => {
                     for f in self.holds(c, true) {
@@ -347,18 +365,7 @@ impl Pass<'_> {
                     }
                 }
                 Stmt::If(c, then, other) => {
-                    self.writes_of(c, &mut k);
-                    let mut kt = k.clone();
-                    self.holds(c, true).into_iter().for_each(|f| kt.add(f));
-                    let mut ke = k.clone();
-                    self.holds(c, false).into_iter().for_each(|f| ke.add(f));
-                    let kt = self.block(then, kt);
-                    let ke = self.block(other, ke);
-                    k = match (ends(then), ends(other)) {
-                        (true, false) => ke,
-                        (false, true) => kt,
-                        _ => self.join(&k, then, other, &kt, &ke),
-                    };
+                    k = self.branch(c, then, other, k);
                 }
                 Stmt::Loop(body, step, _) => {
                     let mut w = Writes::default();
@@ -386,6 +393,17 @@ impl Pass<'_> {
                     }
                 }
                 Stmt::Break | Stmt::Continue | Stmt::Return(_) => {
+                    // Control cannot reach any check in the remaining statements.
+                    crate::borrow::any_stmt(input.as_slice(), &mut |dead| {
+                        if let Stmt::Check { kind, site, .. } = dead {
+                            self.proved.push(Proved {
+                                func: self.func,
+                                kind: *kind,
+                                site: *site,
+                            });
+                        }
+                        false
+                    });
                     out.push(s);
                     break;
                 }
@@ -399,6 +417,26 @@ impl Pass<'_> {
         }
         *b = out;
         k
+    }
+    fn branch(
+        &mut self,
+        c: &Expr<CTy>,
+        then: &mut Vec<Stmt<CTy>>,
+        other: &mut Vec<Stmt<CTy>>,
+        mut k: Known,
+    ) -> Known {
+        self.writes_of(c, &mut k);
+        let mut kt = k.clone();
+        self.holds(c, true).into_iter().for_each(|f| kt.add(f));
+        let mut ke = k.clone();
+        self.holds(c, false).into_iter().for_each(|f| ke.add(f));
+        let kt = self.block(then, kt);
+        let ke = self.block(other, ke);
+        match (ends(then), ends(other)) {
+            (true, false) => ke,
+            (false, true) => kt,
+            _ => self.join(&k, then, other, &kt, &ke),
+        }
     }
     /// What holds after an `if` whose arms both run on: what held before less what an arm
     /// writes, and each arm's fact on a place it writes that the other arm proves too.
@@ -423,8 +461,8 @@ impl Pass<'_> {
         for arm in [kt, ke] {
             for (&a, v) in &arm.eq {
                 if written.contains(&a) {
-                    wanted.push(atom(a).plus(v, -1));
-                    wanted.push(v.plus(&atom(a), -1));
+                    wanted.extend(atom(a).plus(v, -1));
+                    wanted.extend(v.plus(&atom(a), -1));
                 }
             }
             wanted.extend(arm.facts.iter().cloned());
@@ -561,4 +599,37 @@ pub fn prove(i: usize, f: &Func<CTy>, g: &Globals) -> (Func<CTy>, Vec<Proved>) {
     };
     pass.block(&mut out.body, Known::default());
     (out, pass.proved)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bound_that_overflows_during_cancellation_proves_nothing() {
+        // x >= -3 cannot prove 2^126 * x - 1 >= 0. The scaled
+        // constant would wrap to a positive number in release builds.
+        let x = atom(A::L(0));
+        let mut known = Known::default();
+        known.add(x.plus(&Lin::konst(3), 1).unwrap());
+        let goal = Lin::konst(-1).plus(&x, 1 << 126).unwrap();
+        assert!(!known.proves(&goal));
+        let negative = Lin::konst(0).plus(&x, -1).unwrap();
+        known.add(negative);
+        let min = Lin::konst(0).plus(&x, i128::MIN).unwrap();
+        assert!(!known.proves(&min));
+
+        known.add(x.plus(&Lin::konst(-1), 1).unwrap());
+        assert!(known.proves(&goal));
+    }
+
+    #[test]
+    fn unrepresentable_substitution_forgets_the_previous_value() {
+        let x = A::L(0);
+        let y = A::L(1);
+        let mut known = Known::default();
+        known.set(x, Lin::konst(0).plus(&atom(y), 1 << 126));
+        known.set(x, atom(x).plus(&atom(x), 1));
+        assert!(known.eq.is_empty());
+    }
 }
