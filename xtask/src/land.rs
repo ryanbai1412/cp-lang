@@ -62,9 +62,26 @@ fn tree(root: &Path, sha: &str) -> Option<std::path::PathBuf> {
     Some(wt)
 }
 
+// A concurrent fetch in the editing checkout can advance the shared tracking
+// ref while Git is locking it. Require a successful fetch even after that race.
+fn fetch_main(tree: &Path, mut fetch: impl FnMut() -> bool) -> bool {
+    let tracking = || crate::output(tree, "git", &["rev-parse", "--verify", "origin/main"]);
+    let before = tracking();
+    if fetch() {
+        return true;
+    }
+    if before == tracking() {
+        return false;
+    }
+    eprintln!("land: origin/main moved during fetch; retrying once");
+    fetch()
+}
+
 fn push(tree: &Path) -> Option<String> {
     for attempt in 1..=3 {
-        if !crate::run(tree, "git", &["fetch", "-q", "origin", "main"]) {
+        if !fetch_main(tree, || {
+            crate::run(tree, "git", &["fetch", "-q", "origin", "main"])
+        }) {
             eprintln!("land: fetch failed");
             return None;
         }
@@ -425,6 +442,31 @@ pub(crate) mod tests {
         for line in bad {
             assert_eq!(super::bad_subjects(&areas, line).len(), 1, "{line}");
         }
+    }
+
+    #[test]
+    fn a_racing_fetch_must_still_finish_successfully() {
+        let dir = stopped_rebase("fetch", false);
+        assert!(git(&dir, &["rebase", "--abort"]));
+        let mut calls = 0;
+        assert!(super::fetch_main(&dir, || {
+            calls += 1;
+            if calls == 1 {
+                assert!(git(
+                    &dir,
+                    &["update-ref", "refs/remotes/origin/main", "HEAD"]
+                ));
+                return false;
+            }
+            git(&dir, &["fetch", "-q", "origin", "main"])
+        }));
+        assert_eq!(calls, 2);
+        assert!(!super::fetch_main(&dir, || {
+            calls += 1;
+            false
+        }));
+        assert_eq!(calls, 3);
+        let _ = std::fs::remove_dir_all(dir.parent().unwrap());
     }
 
     /// Land tests the committed tip in `target/commit`, where an edit here isn't; after the push
