@@ -121,13 +121,12 @@ impl Infer<'_> {
             let erred = self.error_cause(&t).is_some();
             if k != t && !erred && self.is_domain(&k) && self.is_domain(&t) {
                 let (ks, ts) = (self.show(&k), self.show(&t));
-                let said = self.fail(
-                    i.span,
-                    Msg::verdict(
-                        cpl_diag::codes::WRONG_DOMAIN,
-                        format!("a `{ts}` indexes a `[{ks}]` array: index it with a `{ks}`"),
-                    ),
-                );
+                let message = if ks == ts {
+                    format!("array index: {}", self.expected_found(&k, &t))
+                } else {
+                    format!("a `{ts}` indexes a `[{ks}]` array: index it with a `{ks}`")
+                };
+                let said = self.fail(i.span, Msg::verdict(cpl_diag::codes::WRONG_DOMAIN, message));
                 return TExpr {
                     kind: TK::Error,
                     ty: Ty::Error(said),

@@ -1603,7 +1603,7 @@ core-02/range-storage-type.cp	run	canonical	pass
 core-02/range-storage-type.cp	run	cpp	pass	
 core-02/range-storage-type.cp	run	engine	pass	
 core-02/range-storage-type.cp	run	interp	pass	
-core-02/range-type-argument-is-anonymous-domain.cp	check	next	wrong-reject	check: program:8:20: E0302: expected `Dsu<a range with run-time ends>`, found `Dsu<a range with run-time ends>`
+core-02/range-type-argument-is-anonymous-domain.cp	check	next	wrong-reject	check: program:8:20: E0302: expected `Dsu<a range with run-time ends>`, but the two ranges have separately evaluated bounds
 core-02/range-type-arguments-index-a-2d-segtree.cp	check	next	pass	
 core-02/range-type-arguments-index-a-2d-segtree.cp	run	canonical	pass	
 core-02/range-type-arguments-index-a-2d-segtree.cp	run	cpp	pass	
@@ -2480,9 +2480,9 @@ core-04/an-array-over-an-anonymous-range-takes-int.cp	run	canonical	pass
 core-04/an-array-over-an-anonymous-range-takes-int.cp	run	cpp	pass	
 core-04/an-array-over-an-anonymous-range-takes-int.cp	run	engine	pass	
 core-04/an-array-over-an-anonymous-range-takes-int.cp	run	interp	pass	
-core-04/an-axis-over-a-shadowing-let-is-another-axis.cp	check	next	pass	E0302: expected `[0..=n]Int`, found `[0..=n]Int`
-core-04/an-axis-over-a-var-lists-len-written-again-is-another-axis.cp	check	next	pass	E0302: expected `[a range with run-time ends, 0..=1]Int`, found `[a range with run-time ends, 0..=1]Int`
-core-04/an-axis-over-a-var-written-again-is-another-axis.cp	check	next	pass	E0302: expected `[0..=n]Int`, found `[0..=n]Int`
+core-04/an-axis-over-a-shadowing-let-is-another-axis.cp	check	next	pass	E0302: expected `[0..=n]Int`, but the range bounds refer to different bindings
+core-04/an-axis-over-a-var-lists-len-written-again-is-another-axis.cp	check	next	pass	E0302: expected `[a range with run-time ends, 0..=1]Int`, but these ranges are evaluated separately and may have different bounds
+core-04/an-axis-over-a-var-written-again-is-another-axis.cp	check	next	pass	E0302: expected `[0..=n]Int`, but these ranges are evaluated separately and may have different bounds
 core-04/an-inline-product-type-arg-is-a-domain-in-the-callee.cp	check	next	pass	
 core-04/an-inline-product-type-arg-is-a-domain-in-the-callee.cp	run	canonical	pass	
 core-04/an-inline-product-type-arg-is-a-domain-in-the-callee.cp	run	cpp	pass	
@@ -18071,7 +18071,7 @@ std-models/dp-opt.cp	run	canonical	pass
 std-models/dp-opt.cp	run	cpp	pass	
 std-models/dp-opt.cp	run	engine	pass	
 std-models/dp-opt.cp	run	interp	pass	
-std-models/dp-small.cp	check	next	wrong-reject	check: program:40:27: E0302: expected `[a range with run-time ends]Int`, found `[a range with run-time ends]Int`
+std-models/dp-small.cp	check	next	wrong-reject	check: program:40:27: E0302: expected `[a range with run-time ends]Int`, but these ranges are evaluated separately and may have different bounds
 std-models/dp-step.cp	check	next	pass	
 std-models/dp-step.cp	run	canonical	pass	
 std-models/dp-step.cp	run	cpp	pass	

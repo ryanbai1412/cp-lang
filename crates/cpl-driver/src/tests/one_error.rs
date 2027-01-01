@@ -688,3 +688,28 @@ fn a_direct_add_bound_explains_which_type_to_use() {
         "{ds:#?}"
     );
 }
+
+#[test]
+fn equally_spelled_domains_explain_which_name_is_shadowed() {
+    let outer = "domain K = 0..3\nlet x = K(1)\n";
+    for (body, reason) in [
+        ("fn f<K: Domain>(i: K) -> K = x", "type parameter"),
+        (
+            "fn f() -> Int:\n    domain K = 0..2\n    let y: K = x\n    y.ord",
+            "different declarations",
+        ),
+        (
+            "let mask = Subset<K>.single(x)\nfn f<K: Domain>(i: K) -> Subset<K> = mask",
+            "type parameter",
+        ),
+        (
+            "fn f() -> Int:\n    domain K = 0..2\n    let a = [K]0\n    a[x]",
+            "different declarations",
+        ),
+    ] {
+        let ds = diags(&format!("{outer}{body}\n"));
+        assert_eq!(ds.len(), 1, "{ds:#?}");
+        let text = ds[0].to_string();
+        assert!(text.contains(reason), "{body}: {text}");
+    }
+}

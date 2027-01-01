@@ -19,6 +19,62 @@ impl Clash {
 }
 
 impl Infer<'_> {
+    /// Equal spellings can hide different declarations, even inside a table key.
+    /// Only inspect the resolved arguments when the ordinary message loses that distinction.
+    pub(super) fn expected_found(&self, want: &Ty, have: &Ty) -> String {
+        let (w, h) = (self.show(want), self.show(have));
+        if w == h {
+            if let Some(why) = self.name_collision(&self.zonk(want), &self.zonk(have)) {
+                return format!("expected `{w}`, but {why}");
+            }
+        }
+        format!("expected `{w}`, found `{h}`")
+    }
+
+    fn name_collision(&self, want: &Ty, have: &Ty) -> Option<String> {
+        if let (Ty::Struct(a, xs, _), Ty::Struct(b, ys, _)) = (want, have) {
+            if a != b {
+                return None;
+            }
+            return xs
+                .iter()
+                .zip(ys)
+                .find_map(|(x, y)| self.name_collision(x, y));
+        }
+        if want == have {
+            return None;
+        }
+        if let (Ty::Dom(a), Ty::Dom(b)) = (want, have) {
+            let (left, right) = (&self.sticky.domains[a], &self.sticky.domains[b]);
+            if left.anonymous() && right.anonymous() {
+                if matches!((&left.axis, &right.axis), (Some(x), Some(y)) if x != y) {
+                    return Some("the range bounds refer to different bindings".into());
+                }
+                return Some(
+                    "these ranges are evaluated separately and may have different bounds".into(),
+                );
+            }
+            return Some(format!(
+                "the two `{}` domains come from different declarations",
+                left.shown()
+            ));
+        }
+        if let (Ty::RangeOf(_), Ty::RangeOf(_)) = (want, have) {
+            return Some("the two ranges have separately evaluated bounds".into());
+        }
+        let (expected, found) = if let (Ty::Param(_), Ty::Dom(_)) = (want, have) {
+            ("type parameter", "declared domain")
+        } else if let (Ty::Dom(_), Ty::Param(_)) = (want, have) {
+            ("declared domain", "type parameter")
+        } else {
+            return None;
+        };
+        let name = self.show(want);
+        Some(format!(
+            "this value uses the {found} `{name}` where the {expected} `{name}` is required"
+        ))
+    }
+
     /// A value flows into a slot of type `want`. The closed list of conversions lives here.
     /// How `a` and `b` could be one type, nothing solved: an unknown fits anything, and a part
     /// that is an earlier error is that error's, unless another part is a real mismatch.
@@ -72,11 +128,7 @@ impl Infer<'_> {
     #[track_caller]
     pub(super) fn unify_said(&mut self, span: Span, have: &Ty, want: &Ty) -> Option<Cause> {
         let clash = self.unify_or_clash(have, want).err()?;
-        let text = format!(
-            "expected `{}`, found `{}`",
-            self.show(want),
-            self.show(have)
-        );
+        let text = self.expected_found(want, have);
         let msg = Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text);
         Some(self.report(span, msg, clash))
     }

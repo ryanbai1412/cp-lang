@@ -831,11 +831,7 @@ impl<'a> Infer<'a> {
             (Ty::Dom(_), Ty::Dom(_)) => cpl_diag::codes::WRONG_DOMAIN,
             _ => cpl_diag::codes::TYPE_MISMATCH,
         };
-        let text = format!(
-            "expected `{}`, found `{}`",
-            self.show(want_s),
-            self.show(have)
-        );
+        let text = self.expected_found(want_s, have);
         let msg = self.none_for(&e, want_s, why, Msg::verdict(code, text));
         let c = self.fail_help(span, msg, help);
         self.char_literal_habit(want_s, span);
@@ -1071,11 +1067,7 @@ impl Infer<'_> {
             && p1.iter().zip(p2).all(|(x, y)| self.unify(x, y))
             && self.unify_result(r1, r2);
         if !ok {
-            let text = format!(
-                "expected `{}`, found `{}`",
-                self.show(want_s),
-                self.show(have)
-            );
+            let text = self.expected_found(want_s, have);
             let clash = self.clash(have, want_s);
             self.report(
                 span,
