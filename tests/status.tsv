@@ -6353,6 +6353,12 @@ core-07/entry-place-answers-stay-keys.cp	run	canonical	pass
 core-07/entry-place-answers-stay-keys.cp	run	cpp	pass	
 core-07/entry-place-answers-stay-keys.cp	run	engine	pass	
 core-07/entry-place-answers-stay-keys.cp	run	interp	pass	
+core-07/entry-read-after-write.cp	check	next	pass	E0602: `a` is written here, but `last` borrows it and is used after; use `last` first or write a `.clone()`
+core-07/entry-read-before-write.cp	check	next	pass	
+core-07/entry-read-before-write.cp	run	canonical	pass	
+core-07/entry-read-before-write.cp	run	cpp	pass	
+core-07/entry-read-before-write.cp	run	engine	pass	
+core-07/entry-read-before-write.cp	run	interp	pass	
 core-07/entry-reads-as-its-value-at-operators-and-members.cp	check	next	pass	
 core-07/entry-reads-as-its-value-at-operators-and-members.cp	run	canonical	pass	
 core-07/entry-reads-as-its-value-at-operators-and-members.cp	run	cpp	pass	

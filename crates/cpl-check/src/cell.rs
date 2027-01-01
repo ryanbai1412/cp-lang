@@ -599,21 +599,35 @@ impl Infer<'_> {
         out: &mut Vec<TStmt>,
     ) -> TExpr {
         let v = self.expr(e, want);
+        // A hit read as its value must finish that read before the destination
+        // cell is lent, even when the hit is a name (R01.6.4). Keep the original
+        // expression for other conversions and their diagnostics at the write.
+        let v = if let Some(t) = want.filter(|_| copy && self.reads_by_coerce(&v.ty)) {
+            let have = self.shallow(&v.ty);
+            let to = self.shallow(t);
+            match self.read_row(&have, v, &to, Want::bare(t)) {
+                Ok(read) => return self.hold_owned(read, what, out),
+                Err(v) => *v,
+            }
+        } else {
+            v
+        };
         if matches!(
             unparen(e.clone()),
             next::Expr::Name(_) | next::Expr::Literal(_)
         ) {
             return v;
         }
-        let v = match copy {
-            true => {
-                let (ty, span) = (v.ty.clone(), v.span);
-                let kind = TK::Owned(Box::new(v));
-                TExpr { kind, ty, span }
-            }
-            false => v,
-        };
+        if copy {
+            return self.hold_owned(v, what, out);
+        }
         self.hold(v, what, out)
+    }
+
+    fn hold_owned(&mut self, v: TExpr, what: &str, out: &mut Vec<TStmt>) -> TExpr {
+        let (ty, span) = (v.ty.clone(), v.span);
+        let kind = TK::Owned(Box::new(v));
+        self.hold(TExpr { kind, ty, span }, what, out)
     }
     /// A binding the checker makes for its own use: no suggestion or fix names it.
     pub(super) fn temp(&mut self, role: &str, ty: Ty) -> VarRef {
