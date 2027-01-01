@@ -299,7 +299,7 @@ fn a_misplaced_case_is_one_row_named_by_id_and_kind() {
 /// The suites whose rejections the commit tier guards: their borrow, escape and sequence
 /// errors are the ones a checker change most often stops reporting (12be3511f took
 /// next_wrong_accepts from 20 to 62 with no commit-tier test failing).
-const GUARDED_SUITES: [&str; 3] = ["core-05/", "core-06/", "std-seq/"];
+const GUARDED_SUITES: [&str; 4] = ["core-05/", "core-06/", "core-07/", "std-seq/"];
 
 /// The ids of `tests/old-parser-accepts.txt`: ruled forms (decision 13) the old parser still
 /// accepts on main, so cpl-driver on main accepts them too until slice 2 parses with its own.
