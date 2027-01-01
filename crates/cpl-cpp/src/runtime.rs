@@ -54,10 +54,16 @@ template <class T> struct cpl_plain<cpl_raw<T>> : std::false_type {};
 template <class T> struct cpl_raw {
     T* p = nullptr; int64_t n = 0;
     cpl_raw() = default;
-    explicit cpl_raw(int64_t k) : p(k ? new T[k]() : nullptr), n(k) {}
-    // Cells the caller fills before reading any.
-    cpl_raw(int64_t k, std::nullptr_t) : p(k ? new T[k] : nullptr), n(k) {}
-    cpl_raw(int64_t k, T x) : cpl_raw(k) { for (int64_t i = 1; i < k; i++) p[i] = cpl_clone(x); if (k) p[0] = x; else cpl_drop(x); }
+    // Unset cells are never read, but overwriting or dropping an owning
+    // cell releases its old value. Give only those cells an empty owner.
+    static T* cells(int64_t k, bool clear) {
+        if (!k) return nullptr;
+        return clear ? new T[k]() : new T[k];
+    }
+    explicit cpl_raw(int64_t k) : p(cells(k, !cpl_plain<T>::value)), n(k) {}
+    // Fill and clone write every cell directly before any release.
+    cpl_raw(int64_t k, std::nullptr_t) : p(cells(k, false)), n(k) {}
+    cpl_raw(int64_t k, T x) : cpl_raw(k, nullptr) { for (int64_t i = 1; i < k; i++) p[i] = cpl_clone(x); if (k) p[0] = x; else cpl_drop(x); }
     static cpl_raw of(const char* s, int64_t k) { cpl_raw r(k); for (int64_t i = 0; i < k; i++) r.p[i] = (T)(unsigned char)s[i]; return r; }
     T& operator[](int64_t i) const { return p[i]; }
     int64_t size() const { return n; }
@@ -107,6 +113,15 @@ const CELLS: Rows = &[
         &["cpl_cell"],
         r##"template <class T> static T& cpl_cell(const cpl_raw<T>& r, int64_t k) {
     return r[cpl_read_cell(k, r.size())];
+}
+"##,
+    ),
+    (
+        &["cpl_take_cell"],
+        r##"template <class T> static T cpl_take_cell(cpl_raw<T>& r, int64_t k) {
+    T& c = cpl_cell(r, k);
+    if constexpr (cpl_plain<T>::value) return c;
+    else return cpl_take(c);
 }
 "##,
     ),

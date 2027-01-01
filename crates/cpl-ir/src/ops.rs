@@ -744,7 +744,7 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         I::RawGet => "$C cpl_cell($R, $1)$>$D".into(),
         // A write releases the value it replaces; a take leaves its cell empty.
         I::RawSet => "cpl_set($0, $1, $<2)".into(),
-        I::RawTake => "cpl_take(cpl_cell($R, $1)$>)".into(),
+        I::RawTake => "cpl_take_cell($R, $1)$>".into(),
         I::RawCap => "$T(cpl_storage_size($0, $W, CPL_MEMORY))".into(),
         I::CheckKey => "cpl_check_key($0)".into(),
         I::CheckVariant => "cpl_check_variant($0)".into(),

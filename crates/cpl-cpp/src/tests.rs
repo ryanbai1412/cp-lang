@@ -576,12 +576,13 @@ fn runtime_agrees_with_ops() {
     assert_eq!(got.lines().count(), cases.len());
 }
 
-/// Storage releases its cells one by one only when they hold something to release: plain cells
-/// go with the block, so a list of numbers frees in one step however long it is.
+/// Only cells that can own storage need an empty initial value and a release.
+/// Count value-initializations without ever reading an unset plain cell.
 #[test]
 #[allow(clippy::disallowed_methods)]
-fn storage_releases_cells_only_when_they_are_not_plain() {
-    let mut cpp = runtime(&Limits::default());
+fn storage_initializes_and_releases_only_owning_cells() {
+    let mut cpp = String::from("static int cleared = 0;\n");
+    cpp.push_str(&runtime(&Limits::default()).replace("new T[k]()", "new T[(cleared += k, k)]()"));
     cpp.push_str(concat!(
         "static int drops = 0;\n",
         "struct Held { int64_t x; };\n",
@@ -591,14 +592,14 @@ fn storage_releases_cells_only_when_they_are_not_plain() {
         "static void cpl_drop(Flat&) { drops += 100; }\n",
         "int main() {\n",
         "    cpl_raw<Held> h(3); cpl_drop(h);\n",
-        "    cpl_raw<Flat> f(3); cpl_drop(f);\n",
-        "    printf(\"%d %d\\n\", drops, (int)(h.p == nullptr && f.p == nullptr));\n",
+        "    cpl_raw<Flat> f(7); cpl_drop(f);\n",
+        "    printf(\"%d %d %d\\n\", cleared, drops, (int)(h.p == nullptr && f.p == nullptr));\n",
         "}\n",
     ));
     let flags = ["-std=c++17", "-O1", "-w", "-x", "c++"];
     let (bin, _) = cxx::build(cpp.as_bytes(), &flags).unwrap();
     let out = std::process::Command::new(bin).output().unwrap();
-    assert_eq!(String::from_utf8_lossy(&out.stdout), "3 1\n");
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "3 3 1\n");
 }
 
 /// A write releases the old element exactly once. A take empties the
@@ -610,14 +611,20 @@ fn replacing_and_taking_a_cell_preserves_ownership() {
     cpp.push_str(
         r#"
 struct Held { int id; };
-static void cpl_drop(Held& x) { printf("%d", x.id); }
+template <> struct cpl_plain<Held> : std::false_type {};
+static void cpl_drop(Held& x) { if (x.id) printf("%d", x.id); }
 int main() {
     cpl_raw<Held> r(1);
     r[0] = Held{3};
     cpl_set(r, 0, Held{7});
-    Held item = cpl_take(cpl_cell(r, 0));
-    printf("%d%d", item.id, r[0].id);
+    Held item = cpl_take_cell(r, 0);
+    if (r[0].id != 0) return 1;
     cpl_drop(r);
+    cpl_drop(item);
+    cpl_raw<int64_t> plain(1, 5);
+    auto x = cpl_take_cell(plain, 0);
+    if (x != 5 || plain[0] != 5) return 1;
+    cpl_drop(plain);
 }
 "#,
     );
@@ -625,7 +632,7 @@ int main() {
     let (bin, _) = cxx::build(cpp.as_bytes(), &flags).unwrap();
     let out = std::process::Command::new(bin).output().unwrap();
     assert!(out.status.success());
-    assert_eq!(out.stdout, b"370");
+    assert_eq!(out.stdout, b"37");
 }
 
 /// The scope guard borrows each slot, including slots reassigned after
