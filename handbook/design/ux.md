@@ -103,6 +103,7 @@ each is designed in the specs' "Second pass" sections.
 | Editing: keys, Find, Format, navigation | `ux/editor-editing.md` | do my hands still work | J5 |
 | Run, tests, output, C++, Share | `ux/editor-run.md` | is it right on the samples; what do I submit | J6, J9 |
 | [Playground stress testing](ux/editor-stress.md) | `ux/editor-stress.md` | samples pass; what tiny input breaks my solution | J7 |
+| [Time-stepping debugger](ux/editor-debugger.md) | `ux/editor-debugger.md` | when did this value change, and why | J7 |
 | Settings | `ux/site-settings.md` | can I make this mine | all |
 | Search | `ux/docs-search.md` | where is the thing I need, in my words | J2, J5 |
 | Reference: entry, type, trait, module | `ux/docs-reference.md` | exactly how does this work | J2, J5 |

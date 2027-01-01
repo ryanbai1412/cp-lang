@@ -151,7 +151,7 @@ Run on every change is a setting (off by default: long-running programs).
 - **Godbolt**: source and output side by side, permanent links carrying everything. Taken.
 - **Rust playground / Go playground**: instant share, zero setup. Taken.
 - **LeetCode**: cases as tabs with expected/got. Taken; left: hiding the input format.
-- **Left out for now**: a step debugger; multiple files.
+- **Separate proposals**: the [time-stepping debugger](editor-debugger.md) starts from one case. Multiple files remain out of scope.
 
 ## Second pass: journeys we missed, and further improvements
 
