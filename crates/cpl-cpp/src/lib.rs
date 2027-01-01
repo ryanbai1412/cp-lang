@@ -629,11 +629,15 @@ impl Emit<'_> {
             Stmt::Let(_, e) | Stmt::Assign(Place::Local(_), e) if e.ty == CTy::Unit => {
                 s.push(self.effect(e))
             }
-            Stmt::Let(l, e) => self.binding(*l, e, s, locals),
+            Stmt::Let(l, e) => self.binding(*l, self.bound(*l, e), s, locals),
             Stmt::Assign(p, e) => stmt!(s, "{} = {};", self.place(p), self.assigned(p, e)),
             Stmt::Expr(e) => stmt!(s, "(void)({});", self.expr(e)),
             Stmt::Fact(_) => {}
             Stmt::If(c, a, b2) => {
+                if let Some((l, rhs)) = self.selection(c, a, b2) {
+                    self.binding(l, rhs, s, locals);
+                    return;
+                }
                 stmt!(s, "if ({}) {{", self.expr(c));
                 self.block(a, s, label, ctx);
                 if !b2.is_empty() {

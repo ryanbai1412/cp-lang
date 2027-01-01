@@ -35,12 +35,47 @@ impl Locals {
 }
 
 impl<'a> Emit<'a> {
-    pub(super) fn binding(&self, l: usize, e: &Expr<CTy>, s: &mut C, locals: Option<&mut Locals>) {
-        let rhs = self.bound(l, e);
+    pub(super) fn binding(&self, l: usize, rhs: C, s: &mut C, locals: Option<&mut Locals>) {
         if locals.is_some_and(|ls| ls.declare(l, &rhs, self.drops.get())) {
             s.push(&self.names[&self.locals.get()[l]]);
         }
         stmt!(s, "{} = {};", Name::Local(l), rhs);
+    }
+
+    /// C++ evaluates just the selected operand. Keep separate blocks when
+    /// either arm needs a diagnostic line or a second statement (e.g. a drop).
+    pub(super) fn selection(
+        &self,
+        test: &Expr<CTy>,
+        yes: &[Stmt<CTy>],
+        no: &[Stmt<CTy>],
+    ) -> Option<(usize, C)> {
+        fn value(st: &Stmt<CTy>) -> Option<(usize, &Expr<CTy>)> {
+            let (Stmt::Let(l, e) | Stmt::Assign(Place::Local(l), e)) = st else {
+                return None;
+            };
+            Some((*l, e))
+        }
+        let ([a], [b]) = (yes, no) else { return None };
+        let (l, x) = value(a)?;
+        let (r, y) = value(b)?;
+        if l != r
+            || x.ty == CTy::Unit
+            || x.ty != y.ty
+            || self.statement_line(a) != 0
+            || self.statement_line(b) != 0
+        {
+            return None;
+        }
+        Some((
+            l,
+            c!(
+                "{} ? {} : {}",
+                self.expr(test),
+                self.bound(l, x),
+                self.bound(l, y)
+            ),
+        ))
     }
 
     pub(crate) fn func(&self, i: usize, f: &'a Func<CTy>, stack: &Stack) -> C {

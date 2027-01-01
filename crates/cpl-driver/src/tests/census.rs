@@ -3,6 +3,29 @@
 use super::*;
 
 #[test]
+fn a_conditional_binding_keeps_the_line_of_a_fallible_arm() {
+    let choose = |yes: &str| {
+        let src = format!(
+            "fn choose(x: Int) -> Int = if x > 0: {yes} else: 7\nprint(choose(read<Int>()))\n"
+        );
+        let cpp = compile(&src, &Roots::std(), false, None, Checks::NONE)
+            .expect("compiles")
+            .cpp_readable();
+        cpp.split_once("// choose\n")
+            .unwrap()
+            .1
+            .split("//")
+            .next()
+            .unwrap()
+            .to_string()
+    };
+    assert!(choose("x").contains('?'));
+    let division = choose("9 / x");
+    assert!(division.contains("cpl_at = 1;"));
+    assert!(!division.contains('?'));
+}
+
+#[test]
 fn standard_input_alone_needs_no_string_tokenizer() {
     let tokenizer = |src: &str| {
         compile(src, &Roots::std(), false, None, Checks::NONE)

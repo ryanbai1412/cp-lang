@@ -21,15 +21,20 @@ pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>]) {
                 out.push(stmt);
                 continue;
             };
-            // Try only the nearest binding so work stays linear in the arity.
-            if let Some(Stmt::Let(l, value)) = out.last_mut() {
-                if uses[*l] == 2
-                    && f.locals[*l] == value.ty
-                    && read(value, MAX_DEPTH)
-                    && substitute(expr, fs, *l, value)
+            // An argument list may have many adjacent bindings. Bound
+            // the number of scans so work stays linear in its arity.
+            for _ in 0..MAX_DEPTH {
+                let Some(Stmt::Let(l, value)) = out.last_mut() else {
+                    break;
+                };
+                if uses[*l] != 2
+                    || f.locals[*l] != value.ty
+                    || !read(value, MAX_DEPTH)
+                    || !substitute(expr, fs, *l, value)
                 {
-                    out.pop();
+                    break;
                 }
+                out.pop();
             }
             reduce_division(expr);
             let store = select_extreme(&mut stmt, out.last(), &uses)
@@ -236,6 +241,21 @@ pub(super) fn read(e: &Expr<CTy>, depth: usize) -> bool {
 }
 
 fn substitute(e: &mut Expr<CTy>, fs: &[Func<CTy>], l: usize, value: &mut Expr<CTy>) -> bool {
+    let reads_slot = |x: &Expr<CTy>| x.kind == EK::Copy(Place::Local(l)) && x.ty == value.ty;
+    if reads_slot(e) {
+        std::mem::swap(e, value);
+        return true;
+    }
+    if let EK::MakeStruct(fields) = &mut e.kind {
+        if !fields.iter().all(|x| read(x, MAX_DEPTH)) {
+            return false;
+        }
+        if let Some(x) = fields.iter_mut().find(|x| reads_slot(x)) {
+            std::mem::swap(x, value);
+            return true;
+        }
+        return false;
+    }
     let (args, callee) = if let EK::Call(Target::Inst(i), args, _) = &mut e.kind {
         (args, Some(&fs[*i]))
     } else if let EK::Intr(op, args, _) = &mut e.kind {
@@ -254,7 +274,7 @@ fn substitute(e: &mut Expr<CTy>, fs: &[Func<CTy>], l: usize, value: &mut Expr<CT
     }
     for (k, arg) in args.iter_mut().enumerate() {
         let Arg::Value(x) = arg else { continue };
-        if x.kind != EK::Copy(Place::Local(l)) || x.ty != value.ty {
+        if !reads_slot(x) {
             continue;
         }
         // A reference could observe writes by the callee instead of the
@@ -465,6 +485,40 @@ mod tests {
                 assert_eq!(f.body, before);
             }
         }
+    }
+
+    #[test]
+    fn adjacent_scalar_reads_can_feed_a_record_but_never_cross_a_write() {
+        let src = int(EK::Copy(Place::Global(0)));
+        let local = |i| int(EK::Copy(Place::Local(i)));
+        let ty = CTy::Struct(
+            cpl_ty::ty::StructId(cpl_base::ids::ItemNo(0)),
+            vec![],
+            vec![],
+        );
+        let record = |x, y| {
+            Stmt::Return(Some(Expr {
+                ty: ty.clone(),
+                ..e(EK::MakeStruct(vec![x, y]))
+            }))
+        };
+        let mut f = func(vec![
+            Stmt::Let(0, src.clone()),
+            Stmt::Let(1, local(0)),
+            Stmt::Let(2, int(EK::Int(2))),
+            record(local(1), local(2)),
+        ]);
+        f.locals = vec![CTy::Int; 3];
+        f.ret = ty.clone();
+        let mut changed = f.clone();
+        changed
+            .body
+            .insert(2, Stmt::Assign(Place::Global(0), int(EK::Int(3))));
+        simplify(&mut f, &[]);
+        assert_eq!(f.body, [record(src.clone(), int(EK::Int(2)))]);
+        simplify(&mut changed, &[]);
+        assert_eq!(changed.body[0], Stmt::Let(1, src));
+        assert_eq!(changed.body[2], record(local(1), int(EK::Int(2))));
     }
 
     #[test]

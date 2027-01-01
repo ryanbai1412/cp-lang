@@ -27,22 +27,31 @@ pub(super) fn simplify(f: &mut Func<CTy>) {
     });
 
     // Without the empty drops a temporary often goes straight into the
-    // next binding or return. Both ends own their values, so evaluation,
-    // including any clone or trap, stays exactly where it was.
+    // next binding or return. The frame releases an ordinary owner. An
+    // overwrite temporary has its own Drop immediately after the move
+    // instead. In C++ that slot is already empty. Never cross a release
+    // of the destination or move evaluation past another statement.
     let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
     let mut out = Vec::with_capacity(f.body.len());
-    for mut stmt in f.body.drain(..) {
+    let mut input = std::mem::take(&mut f.body).into_iter().peekable();
+    while let Some(mut stmt) = input.next() {
         if let (Some(Stmt::Let(t, value)), Some(dest)) =
             (out.last_mut(), receiver(&mut stmt, &owned))
         {
-            if owned[*t]
-                && uses[*t] == 2
+            let released =
+                matches!(input.peek(), Some(Stmt::Drop(Place::Local(slot))) if slot == t);
+            if (owned[*t] || released)
+                && uses[*t] == 2 + usize::from(released)
+                && !f.is_lent(*t)
                 && value.ty == f.locals[*t]
                 && value.ty == dest.ty
                 && dest.kind == EK::Move(Place::Local(*t))
             {
                 std::mem::swap(value, dest);
                 out.pop();
+                if released {
+                    input.next();
+                }
             }
         }
         out.push(stmt);
@@ -134,6 +143,26 @@ mod tests {
         f.body = vec![repeated.clone()];
         simplify(&mut f);
         assert_eq!(f.body, [repeated]);
+    }
+
+    #[test]
+    fn an_overwrite_can_skip_its_staging_slot_only_after_the_old_drop_is_gone() {
+        let call = raw(EK::Call(Target::Inst(1), vec![], 0));
+        let stage = Stmt::Let(1, call.clone());
+        let drop_old = Stmt::Drop(Place::Local(0));
+        let take = Stmt::Assign(Place::Local(0), raw(EK::Move(Place::Local(1))));
+        let release = Stmt::Drop(Place::Local(1));
+        let mut f = func(vec![stage, drop_old, take, release]);
+        f.locals = vec![call.ty.clone(); 2];
+        f.drops = vec![0];
+        f.params = vec![(0, Mode::Own)];
+        let original = f.body.clone();
+        simplify(&mut f);
+        assert_eq!(f.body, original);
+
+        f.params.clear();
+        simplify(&mut f);
+        assert_eq!(f.body, [Stmt::Assign(Place::Local(0), call)]);
     }
 
     #[test]
