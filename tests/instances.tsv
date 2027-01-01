@@ -2782,10 +2782,10 @@ std-algebra/counts.cp	111	4	111
 std-algebra/default-operator-argument.cp	51	2	51
 std-algebra/each-fuses-ops-per-component.cp	207	10	207
 std-algebra/each-monoid-components.cp	57	6	57
-std-algebra/each-named-components.cp	130	4	130
+std-algebra/each-named-components.cp	129	4	129
 std-algebra/each-of-bare-operators.cp	95	5	95
 std-algebra/each-of-bool-operators.cp	50	3	50
-std-algebra/each-positional-components.cp	140	4	140
+std-algebra/each-positional-components.cp	139	4	139
 std-algebra/flip-action-composes-by-parity.cp	59	5	59
 std-algebra/from-op-names-its-op-through-a-bound.cp	58	4	58
 std-algebra/group-of-and-point-action.cp	64	2	64

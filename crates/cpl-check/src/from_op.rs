@@ -4,6 +4,17 @@
 use super::*;
 
 impl Infer<'_> {
+    pub(super) fn operator_item(&self, field: &Ty) -> bool {
+        let Ty::Clo(c) = self.shallow_ref(field) else {
+            return false;
+        };
+        let CloRef::Item(item) = &**c else {
+            return false;
+        };
+        let f = self.items.f(item.decl);
+        matches!(f.owner, Some(decls::Owner::Trait(tr)) if self.rows.is_operator_trait(tr))
+            || cpl_diag::habits::fold_operator(&f.item.module, &f.name)
+    }
     /// The signature of a closure, in the caller's terms.
     pub(super) fn clo_sig(&mut self, c: &CloRef) -> (Vec<Ty>, Ty) {
         match c {

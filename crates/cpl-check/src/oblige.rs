@@ -367,9 +367,35 @@ impl Infer<'_> {
             return said.clone();
         }
         let key = (span.clone(), root.clone(), rr.tr);
-        let (shown, tr) = (self.show(&root), &self.items.t(rr.tr).name);
-        let said = &self.items.t(rr.tr).unimplemented;
-        let code = said.code.unwrap_or(cpl_diag::codes::MISSING_IMPL);
+        let (msg, help) = self.missing_message(&root, rr.tr);
+        let stated = (rr.tr == r.tr).then(|| self.stated_on(why, r)).flatten();
+        let said = self.say_unmet((&root, &rr), span.clone(), why, msg, (help, stated));
+        self.b.once.unmet_said.insert(key, said.clone());
+        said
+    }
+    fn missing_message(&self, root: &Ty, id: TraitId) -> (Msg, Option<String>) {
+        use cpl_diag::{codes, habits};
+        let decl = self.items.t(id);
+        let tr = &decl.name;
+        let said = &decl.unimplemented;
+        // A tuple of operators is a valid value. Diagnose it only when
+        // it fails an operation bound, preserving explicit trait diagnostics.
+        if let Ty::Struct(tuple, fields, _) = root {
+            if said.code.is_none()
+                && fields.len() > 1
+                && self.shapes.tuple(fields.len()) == Some(*tuple)
+                && habits::operation_bound(&self.names.module_name(decl.module), tr)
+                && fields.iter().all(|field| self.operator_item(field))
+            {
+                let msg = Msg::verdict(
+                    codes::BARE_OP_TUPLE,
+                    "a tuple of operators is not an operation",
+                );
+                return (msg, Some(habits::OPERATOR_TUPLE_HELP.into()));
+            }
+        }
+        let shown = self.show(root);
+        let code = said.code.unwrap_or(codes::MISSING_IMPL);
         let mut help = (said.help.as_ref()).map(|h| h.replace("{T}", &shown));
         // A walked field meets only what the fn's field-wise bound says (R08.2.13).
         if let Ty::Walked(p, _) = self.walked_out(root.clone()) {
@@ -379,10 +405,7 @@ impl Infer<'_> {
             ));
         }
         let msg = Msg::verdict(code, format!("`{shown}` does not implement `{tr}`"));
-        let stated = (rr.tr == r.tr).then(|| self.stated_on(why, r)).flatten();
-        let said = self.say_unmet((&root, &rr), span.clone(), why, msg, (help, stated));
-        self.b.once.unmet_said.insert(key, said.clone());
-        said
+        (msg, help)
     }
     /// A bound on a struct with an impl whose trait names none is that slip's, said once by
     /// the impl (items.md `Broken`).

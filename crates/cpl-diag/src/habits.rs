@@ -1243,3 +1243,13 @@ pub fn unsupported_action<'a>(
     (given.contains(&"act") && !accepted.any(|label| label == "act"))
         .then_some("drop `act:`, or use `SegTree(op, a, act: ...)` for range updates")
 }
+
+pub fn operation_bound(module: &str, name: &str) -> bool {
+    matches!(
+        (module, name),
+        ("std.algebra", "FromOp" | "Folds") | ("std.segtree", "TreeFold")
+    )
+}
+
+pub const OPERATOR_TUPLE_HELP: &str =
+    "use `each(+, max)` to apply operators per component, or `Semiring(max, +)` for a semiring";
