@@ -67,12 +67,15 @@ export function hashFiles(specs) {
 
 /** A script and the local modules it imports, transitively. */
 export function scriptClosure(file, seen = new Set()) {
-  if (seen.has(file) || !existsSync(file)) return seen;
+  // A relative new URL can point to a directory (e.g. the repo root).
+  // Only files are code dependencies. Directory reads still need declared inputs.
+  if (seen.has(file) || !statSync(file, { throwIfNoEntry: false })?.isFile()) return seen;
   seen.add(file);
-  for (const m of readFileSync(file, 'utf8').matchAll(/(?:from|import\(|new URL\()\s*['"](\.\.?\/[^'"]+)['"]/g))
+  const source = readFileSync(file, 'utf8');
+  for (const m of source.matchAll(/(?:from|import\(|new URL\()\s*['"](\.\.?\/[^'"]+)['"]/g))
     scriptClosure(join(dirname(file), m[1]), seen);
   // A script it runs by its path, such as `join(web, 'scripts/wasm-worker.mjs')`.
-  for (const m of readFileSync(file, 'utf8').matchAll(/['"](scripts\/[\w./-]+\.mjs)['"]/g)) scriptClosure(join(web, m[1]), seen);
+  for (const m of source.matchAll(/['"](scripts\/[\w./-]+\.mjs)['"]/g)) scriptClosure(join(web, m[1]), seen);
   return seen;
 }
 

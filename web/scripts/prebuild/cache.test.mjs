@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'nod
 import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { covers, dependencies, hashFiles, repo, undeclared, web } from './cache.mjs';
+import { covers, dependencies, hashFiles, repo, scriptClosure, undeclared, web } from './cache.mjs';
 import { stages } from './stages.mjs';
 
 let dir, rel;
@@ -18,6 +18,14 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('prebuild cache', () => {
+  it('tracks imported files without treating directory URLs as scripts', () => {
+    const entry = join(dir, 'main.mjs');
+    const helper = join(dir, 'sub/helper.mjs');
+    writeFileSync(entry, "import { root } from './sub/helper.mjs';");
+    writeFileSync(helper, "export const root = new URL('../', import.meta.url);");
+    expect(scriptClosure(entry)).toEqual(new Set([entry, helper]));
+  });
+
   it('covers a directory, a suffix pattern, and honours exclusions in order', () => {
     expect(covers([rel], join(dir, 'sub/c.md'))).toBe(true);
     expect(covers([`${rel}/**/*.cp`], join(dir, 'sub/c.md'))).toBe(false);
