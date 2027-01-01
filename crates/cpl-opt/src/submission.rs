@@ -334,6 +334,17 @@ fn constants(fs: &[Func<CTy>], stack: &Stack) -> Vec<Option<Known>> {
         .collect()
 }
 
+fn new_flags(
+    f: &Func<CTy>,
+    before: &fields::Fields,
+    after: &fields::Fields,
+) -> Vec<(Place, Scalar)> {
+    let previous = before.of(f);
+    let mut fixed = after.of(f);
+    fixed.retain(|fact| !previous.contains(fact));
+    fixed
+}
+
 /// Simplify scalar code first so storage decisions see all callees in
 /// the same state, regardless of instance order.
 pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec<Func<CTy>> {
@@ -385,9 +396,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
         // only functions whose parameters acquired a new fact.
         let refined = fields::Fields::new(&out, &p.globals);
         for (i, (f, proof)) in out.iter_mut().zip(&mut proofs).enumerate() {
-            let mut fixed = refined.of(f);
-            let previous = fields.of(f);
-            fixed.retain(|fact| !previous.contains(fact));
+            let fixed = new_flags(f, &fields, &refined);
             let mut runner = runner(i, std::mem::take(proof));
             runner.pass(!fixed.is_empty(), "refine_flags", f, |f, proved| {
                 simplify(i, f, proved, fixed);
@@ -410,7 +419,10 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
                 storage.apply(f, p);
             });
             runner.pass(true, "results", f, |f, _| {
-                results::forward(f, fs, &|t| p.plain(t))
+                results::forward(f, fs, &|t| p.plain(t));
+            });
+            runner.pass(!f.drops.is_empty(), "consumed", f, |f, _| {
+                storage::consumed(f, fs)
             });
             assert!(runner.faults.is_empty(), "{:?}", runner.faults);
         }
