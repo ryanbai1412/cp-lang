@@ -15,6 +15,32 @@ pub fn method_for(
     (m.methods_named(name).iter().copied()).find(|f| self_fits(items, consts, *f, recv))
 }
 
+impl Impls<'_> {
+    /// Fields and inherent methods, including impls for particular receiver
+    /// shapes, take precedence over trait defaults (R08.1.4).
+    pub(super) fn inherent_member(
+        &self,
+        recv: &Ty,
+        name: Sym,
+        pick: impl Fn(&FnDecl) -> bool,
+    ) -> Option<Member> {
+        let Ty::Struct(id, tys, sets) = recv else {
+            return None;
+        };
+        let s = self.items.s(*id);
+        if let Some(i) = s.fields.iter().position(|(field, _)| *field == name) {
+            let sub = Subst { tys, sets };
+            return Some(Member::Field(i, sub.ty(&s.fields[i].1)));
+        }
+        if let Some(&m) = s.methods.get(&name).filter(|&&m| pick(self.items.f(m))) {
+            return Some(Member::Method(m, tys.clone(), sets.clone()));
+        }
+        let candidates = s.shaped.get(&name)?;
+        let (m, args) = fit_shaped(self.items, self.consts, candidates, recv, pick)?;
+        Some(Member::Method(m, args, Vec::new()))
+    }
+}
+
 /// The fn of an impl over a shape of `recv`'s struct (`impl Rev<[D]T>:`) named `name` whose
 /// `self` `recv` fits, as a trait impl's header is matched (R08.1.3).
 pub fn shaped_member(
@@ -27,12 +53,29 @@ pub fn shaped_member(
     let Ty::Struct(s, ..) = recv else {
         return None;
     };
-    (m.shaped(*s, name).iter().copied()).find(|f| {
-        let f = items.f(*f);
+    fit_shaped(items, consts, m.shaped(*s, name), recv, |_| true).map(|(id, _)| id)
+}
+
+/// A shaped impl puts its header's parameters before the method's own. Only the
+/// former are bound by the receiver: `impl Box<List<T>>` binds T to the element.
+fn fit_shaped(
+    items: &dyn Items,
+    consts: Option<&dyn ConstInts>,
+    candidates: &[FnId],
+    recv: &Ty,
+    pick: impl Fn(&FnDecl) -> bool,
+) -> Option<(FnId, Vec<Ty>)> {
+    candidates.iter().find_map(|&id| {
+        let f = items.f(id);
         let mut binds = vec![None; f.generics.len()];
-        f.self_ty
-            .as_ref()
-            .is_some_and(|st| fit(consts, st, recv, &mut binds))
+        if !pick(f) || !fit(consts, f.self_ty.as_ref()?, recv, &mut binds) {
+            return None;
+        }
+        let args = binds
+            .into_iter()
+            .map_while(std::convert::identity)
+            .collect();
+        Some((id, args))
     })
 }
 

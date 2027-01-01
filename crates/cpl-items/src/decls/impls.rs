@@ -30,10 +30,6 @@ pub fn rank_by(for_: &Ty, bounds: &[(usize, TraitRef)], row: impl Fn(TraitId) ->
         false => 2,
     }
 }
-/// Which of struct `s`'s fields is named `name`.
-fn field(items: &dyn Items, s: StructId, name: Sym) -> Option<usize> {
-    (items.s(s).fields.iter()).position(|(f, _)| *f == name)
-}
 
 pub use cpl_ty::ty::ImplIdx;
 
@@ -373,18 +369,8 @@ impl<'a> Impls<'a> {
         name: Sym,
         pick: impl Fn(&FnDecl) -> bool,
     ) -> Option<Member> {
-        if let Ty::Struct(d, targs, sets) = recv {
-            let s = self.items.s(*d);
-            if let Some(i) = field(self.items, *d, name) {
-                let sub = Subst { tys: targs, sets };
-                return Some(Member::Field(i, sub.ty(&s.fields[i].1)));
-            }
-            let own = s.methods.get(&name).copied();
-            if let Some(m) = own.filter(|m| pick(self.items.f(*m))) {
-                return Some(Member::Method(m, targs.clone(), sets.clone()));
-            }
-        }
-        self.impl_member_with(recv, name, None, pick)
+        self.inherent_member(recv, name, &pick)
+            .or_else(|| self.impl_member_with(recv, name, None, pick))
     }
     /// The fn `name` of an impl for `recv`, of trait `trait_` when one is given,
     /// or the trait's default when the impl does not write it (R08.1.2).

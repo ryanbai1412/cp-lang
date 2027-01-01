@@ -1465,6 +1465,7 @@ core-08/row-without.cp	31	1	31
 core-08/same-module-receivers-of-other-arity-overload.cp	33	2	33
 core-08/self-default-getter-met-by-its-type.cp	35	2	35
 core-08/seq-supertraits-come-from-std.cp	51	3	51
+core-08/shaped-method-before-trait.cp	42	3	42
 core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	58	3	58
 core-08/static-fn-default-param.cp	29	1	29
 core-08/static-fn-explicit-args.cp	31	1	31

@@ -21,14 +21,21 @@ pub fn takes_positional(f: &FnDecl, n: usize) -> bool {
 }
 
 /// Whether a call giving `n` arguments by position and the labels `given` fits `f`'s
-/// positional parameters: the first `n` take the positions, and each later one without a
-/// default needs its label given (R06.1.6).
+/// parameters: every label must exist, the first `n` take the positions, and each later
+/// positional without a default needs its label given (R06.1.6).
 pub fn takes_call(f: &FnDecl, n: usize, given: &[&str]) -> bool {
     let mut ps = (f.params.iter())
         .take_while(|p| !p.variadic)
         .filter(|p| !p.named_only);
     let fits = ps.by_ref().take(n).count() == n || f.params.iter().any(|p| p.variadic);
-    fits && ps.all(|p| p.default.is_some() || given.contains(&p.label.as_str()))
+    fits && accepts_labels(f, given)
+        && ps.all(|p| p.default.is_some() || given.contains(&p.label.as_str()))
+}
+
+fn accepts_labels(f: &FnDecl, given: &[&str]) -> bool {
+    given
+        .iter()
+        .all(|label| f.params.iter().any(|p| p.label == *label))
 }
 
 /// Whether one count of positional arguments fits both `a` and `b`.
@@ -93,7 +100,6 @@ struct Call<'a> {
 /// count of positional arguments. `None` when `f` takes it.
 fn misfit(items: &dyn crate::views::Items, f: FnId, call: &Call) -> Option<&'static str> {
     let fd = items.f(f);
-    let has = |l: &&str| fd.params.iter().any(|p| p.label == *l);
     // Called by name, a fn's `self` is its first positional argument (R08.1.4).
     let own = call.by_name && fd.self_ty.is_some() && fd.self_mode != SelfMode::None;
     let n = call.positional.checked_sub(usize::from(own));
@@ -102,7 +108,7 @@ fn misfit(items: &dyn crate::views::Items, f: FnId, call: &Call) -> Option<&'sta
         .all(|l| call.given.contains(l))
     {
         Some("required")
-    } else if !call.given.iter().all(has) {
+    } else if !accepts_labels(fd, call.given) {
         Some("label")
     } else if call.counted && !n.is_some_and(|n| takes_call(fd, n, call.given)) {
         Some("count")

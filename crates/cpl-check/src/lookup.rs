@@ -63,24 +63,19 @@ impl<'a> Infer<'a> {
         self.member_named(rt, name).is_none() || forms.any(|f| fits_call(self.items.f(f), call))
     }
     /// The free fn `name` whose `self` the receiver type `rt` fits, so `x.name(..)` calls it as
-    /// a method when `rt` has no member `name` (R08.1.4): one whose `self` is shaped like `rt`,
-    /// then the module's own `name`, then any whose `self` `rt` fits, then one a `@coerce` fn
+    /// a method when `rt` has no member `name` (R08.1.4): the module's own `name`,
+    /// then any whose `self` `rt` fits, then one a `@coerce` fn
     /// converts `rt` to.
     /// A tuple's `p.first` is no extension: it is C++'s name for a part (`pair_part`).
     pub(super) fn extension(&self, rt: &Ty, name: Called<'_>) -> Option<decls::Named> {
         if self.pair_part(rt, None, name).is_some() {
             return None;
         }
-        (name.sym)
-            .and_then(|n| decls::shaped_member(self.items, self.methods, Some(self.values), rt, n))
-            .map(decls::Named::Fn)
-            .or_else(|| {
-                // A free fn with no `self` in view does not hide the method a module declares.
-                // Nor does one whose generic `self` bound `rt` has no impl of: the prelude's
-                // `step` over a sequence does not hide the grid's `step` on a cell.
-                (self.named(self.b.module, name.text))
-                    .filter(|n| !matches!(n, decls::Named::Fn(f) if self.self_refuses(*f, rt)))
-            })
+        // A free fn with no `self` in view does not hide the method a module declares.
+        // Nor does one whose generic `self` bound `rt` has no impl of: the prelude's
+        // `step` over a sequence does not hide the grid's `step` on a cell.
+        (self.named(self.b.module, name.text))
+            .filter(|n| !matches!(n, decls::Named::Fn(f) if self.self_refuses(*f, rt)))
             .or_else(|| {
                 (name.sym)
                     .and_then(|n| self.method_for(n, rt))

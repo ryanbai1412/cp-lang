@@ -59,7 +59,12 @@ impl Infer<'_> {
         let seq = self.expr(&t.iter, None);
         self.solve();
         let rt = self.recv_ty(&seq.ty);
-        let member = self.member_named(&rt, name.sym);
+        // Infer the predicate from the same one-argument overload the call
+        // will use, even when the receiver also has a zero-argument method.
+        let member = name.sym.and_then(|n| {
+            self.impls()
+                .lookup_member_by(&rt, n, |f| decls::takes_call(f, 1, &[]))
+        });
         // A test over a sequence with no such member is said once, its parameter that error's.
         if member.is_none() && self.top_error(&rt).is_none() {
             let missing = self.no_member(seq.span, &rt, name, None, span);
