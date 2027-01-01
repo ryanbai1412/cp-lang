@@ -1314,8 +1314,9 @@ core-07/view-of-a-temporary-used-in-its-statement.cp	66	2	66
 core-07/view-walks.cp	59	2	59
 core-07/views-pass-where-a-seq-is-written.cp	78	5	78
 core-07/while-adapters.cp	51	2	51
-core-07/windows-are-views.cp	63	2	63
-core-07/windows-chunks-keep-keys.cp	57	2	57
+core-07/windows-are-views.cp	62	2	62
+core-07/windows-chunks-keep-keys.cp	56	2	56
+core-07/windows-forwarded-early-exit.cp	70	3	70
 core-07/with-prev.cp	38	2	38
 core-07/yielded-closure-in-struct-field-writes-generator-local.cp	37	2	37
 core-07/yielded-closure-in-struct-writes-generator-local.cp	37	2	37
@@ -3662,8 +3663,8 @@ std-seq/chain-1.cp	44	2	44
 std-seq/chain-head-runs-once.cp	82	2	82
 std-seq/chain-item-is-the-sequences-item.cp	97	4	97
 std-seq/chain-takes-six-sequences.cp	46	2	46
-std-seq/chunks-on-generic-indexed.cp	66	2	66
-std-seq/chunks-uneven-and-empty.cp	68	2	68
+std-seq/chunks-on-generic-indexed.cp	65	2	65
+std-seq/chunks-uneven-and-empty.cp	67	2	67
 std-seq/chunks-view-lends-its-source.cp	47	2	47
 std-seq/collect-1.cp	46	2	46
 std-seq/compose-empty.cp	51	2	51
@@ -3782,7 +3783,7 @@ std-seq/ring-span-windows-cyclic-sum.cp	276	20	276
 std-seq/ring-step-full-turn-is-identity.cp	41	2	41
 std-seq/ring-step-negative-wraps.cp	41	2	41
 std-seq/ring-step-next-prev-from.cp	68	6	68
-std-seq/ring-windows-are-a-bidir-view.cp	78	3	78
+std-seq/ring-windows-are-a-bidir-view.cp	75	3	75
 std-seq/rotate-left-euclidean.cp	53	2	53
 std-seq/rotated-left-past-length.cp	48	3	48
 std-seq/runs-lengths-and-by.cp	68	2	68
@@ -3806,8 +3807,8 @@ std-seq/seq-u11-group-by-key.cp	75	3	75
 std-seq/seq-u12-sort-by-key-cost.cp	90	3	90
 std-seq/seq-u12-sort-by-key.cp	105	4	105
 std-seq/seq-u13-sort-order-and-ranks.cp	112	4	112
-std-seq/seq-u14-windows-and-pairs-cost.cp	56	2	56
-std-seq/seq-u14-windows-and-pairs.cp	62	2	62
+std-seq/seq-u14-windows-and-pairs-cost.cp	55	2	55
+std-seq/seq-u14-windows-and-pairs.cp	61	2	61
 std-seq/seq-u15-zip-and-items.cp	46	2	46
 std-seq/seq-u16-rev-keeps-keys-cost.cp	40	2	40
 std-seq/seq-u16-rev-keeps-keys.cp	52	2	52
@@ -3899,9 +3900,9 @@ std-seq/tally-unseen-reads-zero.cp	103	3	103
 std-seq/valleys-match-brute.cp	99	5	99
 std-seq/views-hand-back-their-source.cp	73	5	73
 std-seq/views-keep-their-source-through-impl-bounds.cp	58	2	58
-std-seq/windows-k-at-and-past-len.cp	65	3	65
-std-seq/windows-longer-than-list.cp	58	2	58
-std-seq/windows-of-empty.cp	59	3	59
+std-seq/windows-k-at-and-past-len.cp	64	3	64
+std-seq/windows-longer-than-list.cp	57	2	57
+std-seq/windows-of-empty.cp	58	3	58
 std-seq/windows-view-lends-its-source.cp	47	2	47
 std-seq/wrong-way-check-allows-constant-predicates.cp	106	7	106
 std-seq/yields-method-and-argmin-take-their-types.cp	74	3	74

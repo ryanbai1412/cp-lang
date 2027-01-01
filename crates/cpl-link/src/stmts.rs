@@ -2,6 +2,58 @@
 use super::*;
 
 impl Linker<'_> {
+    pub(super) fn body_of(&mut self, f: &Func<Ty>, env: &Env) -> Func<CTy> {
+        // A closure's lent captures stay pointers; every other local owns its value.
+        let lent_caps: Vec<usize> = f.params[..f.n_captures].iter().map(|(l, _)| *l).collect();
+        let locals: Vec<CTy> = (f.locals.iter().enumerate())
+            .map(|(i, t)| match self.ty(t, env) {
+                t if lent_caps.contains(&i) => t,
+                t => t.unlent().clone(),
+            })
+            .collect();
+        self.making.frame = locals.clone();
+        (self.making.generic, self.making.copied) = (f.locals.clone(), Vec::new());
+        self.making.slots.clear();
+        let region = f
+            .region
+            .as_ref()
+            .map(|(hands, t)| (*hands, self.ty(t, env).unlent().clone()));
+        self.making.lent_item = match &region {
+            Some((Hands::Lent, t)) => Some(t.clone()),
+            Some((Hands::Owned | Hands::Steered | Hands::Cell, _)) | None => None,
+        };
+        let mut out = Func {
+            key: f.key.clone(),
+            name: f.name.clone(),
+            params: f.params.clone(),
+            n_captures: f.n_captures,
+            names: f.names.clone(),
+            vars: f.vars.clone(),
+            temps: f.temps.clone(),
+            locals,
+            body: self.block(&f.body, env),
+            ret: self.ty(&f.ret, env).unlent().clone(),
+            region,
+            written: f.written,
+            sites: f.sites.clone(),
+            origins: f.origins.clone(),
+            views: Vec::new(),
+            lent: f.lent.clone(),
+            drops: Vec::new(),
+            maker: f.maker.clone(),
+            shown: f.shown.clone(),
+            guards: Vec::new(),
+            fast: f.fast,
+            owned_result: f.owned_result,
+            moving: f.moving,
+            declared: (f.locals.iter())
+                .map(|t| Declared::of(t, self.v.structs))
+                .collect(),
+        };
+        self.walked_locals(&mut out);
+        out
+    }
+
     pub(crate) fn block(&mut self, b: &[Stmt<Ty>], env: &Env) -> Vec<Stmt<CTy>> {
         let mut out = Vec::new();
         for s in b {
@@ -61,7 +113,10 @@ impl Linker<'_> {
                 msg,
                 site,
             } => self.check(*kind, cond, msg, *site, env),
-            Stmt::Yield(e) => Stmt::Yield(self.expr(e, env)),
+            Stmt::Yield(e) => {
+                let value = self.expr(e, env);
+                Stmt::Yield(self.handoff(value))
+            }
             Stmt::LendOut(p) => Stmt::LendOut(self.numbered(p)),
             Stmt::Drop(p) => Stmt::Drop(self.numbered(p)),
             Stmt::Event(ev) => Stmt::Event(EventPoint {
@@ -101,5 +156,59 @@ impl Linker<'_> {
                 }
             }
         }
+    }
+
+    /// The producer owns its frame for the entire turn. A forwarded item can
+    /// therefore borrow the whole record even when some fields were borrowed
+    /// separately inside that frame. Express that read in IR so every backend
+    /// sees the declared item, without changing how the producer releases it.
+    fn handoff(&self, value: Expr<CTy>) -> Expr<CTy> {
+        let Some(item) = &self.making.lent_item else {
+            return value;
+        };
+        if item != &value.ty {
+            if let EK::Copy(p) = &value.kind {
+                if let Some(read) =
+                    self.cache
+                        .shapes
+                        .borrowed(p.clone(), &value.ty, item, value.site)
+                {
+                    return read;
+                }
+            }
+        }
+        value
+    }
+}
+
+impl Shapes {
+    /// Only erase lent slots along fields of the same record. Any other
+    /// mismatch stays visible to the verifier, including an owned yield.
+    fn borrowed(&self, place: Place, from: &CTy, to: &CTy, site: Site) -> Option<Expr<CTy>> {
+        let kind = if from == to {
+            EK::Copy(place)
+        } else if let CTy::Lent(inner) = from {
+            return self.borrowed(Place::Through(Box::new(place)), inner, to, site);
+        } else {
+            let (CTy::Struct(a, _, sa), CTy::Struct(b, _, sb)) = (from, to) else {
+                return None;
+            };
+            if a != b || sa != sb || self.sums.contains_key(from) {
+                return None;
+            }
+            let fields = self.structs.get(from)?.iter().zip(self.structs.get(to)?);
+            let values = fields
+                .enumerate()
+                .map(|(i, (src, dst))| {
+                    self.borrowed(Place::Field(Box::new(place.clone()), i), src, dst, site)
+                })
+                .collect::<Option<_>>()?;
+            EK::MakeStruct(values)
+        };
+        Some(Expr {
+            kind,
+            ty: to.clone(),
+            site,
+        })
     }
 }

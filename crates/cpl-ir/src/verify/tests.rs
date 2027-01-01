@@ -396,6 +396,30 @@ fn fixture(rule: Rule) -> Vec<Rule> {
             f.ret = CTy::Lent(Box::new(CTy::Int));
             between(&[f])
         }
+        Rule::YieldType => {
+            let mut f = func(
+                vec![],
+                vec![Stmt::Yield(e(EK::Int(1), CTy::Int))],
+                CTy::Unit,
+            );
+            f.region = Some((Hands::Lent, CTy::Bool));
+            between(&[f])
+        }
+        Rule::RegionItem => {
+            let mut producer = func(vec![], vec![], CTy::Unit);
+            producer.region = Some((Hands::Lent, CTy::Bool));
+            let region = Stmt::Region {
+                target: Target::Inst(0),
+                args: vec![],
+                var: 0,
+                lend: false,
+                bound: false,
+                body: vec![],
+                site: 0,
+                body_site: 0,
+            };
+            between(&[producer, first(int(), region)])
+        }
         Rule::StrayBreak => raw(&first(int(), Stmt::Break), Stage::Raw, &one),
         Rule::UnsettledPass => {
             let mut f = int();

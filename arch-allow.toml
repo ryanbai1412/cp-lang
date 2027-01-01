@@ -46,7 +46,7 @@
 "crates/cpl-items/src/decls/impls.rs" = 1350
 "crates/cpl-items/src/decls/tyconv.rs" = 1225
 "crates/cpl-items/src/synth.rs" = 950
-"crates/cpl-link/src/lib.rs" = 1000
+"crates/cpl-link/src/lib.rs" = 975
 "crates/cpl-syntax/src/ast.rs" = 2250
 "crates/cpl-syntax/src/lexer.rs" = 1275
 "crates/cpl-syntax/src/parser/expr.rs" = 975
@@ -100,7 +100,6 @@
 "crates/cpl-interp/src/lib.rs::block" = 150
 "crates/cpl-ir/src/ir.rs::visit_places" = 110
 "crates/cpl-ir/src/ops.rs::cpp_text" = 90
-"crates/cpl-ir/src/verify.rs::stmt" = 100
 "crates/cpl-items/src/decls.rs::outer_view" = 110
 "crates/cpl-items/src/decls/attr_rules.rs::lint_error" = 120
 "crates/cpl-items/src/decls/bounds.rs::bound_ref" = 90

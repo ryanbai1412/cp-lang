@@ -23,6 +23,7 @@ pub struct Callee {
 pub struct Signature<T> {
     params: Vec<Option<T>>,
     ret: T,
+    region: Option<(Hands, T)>,
     shown: String,
 }
 impl<T: IrStage + Clone> Signature<T> {
@@ -34,6 +35,7 @@ impl<T: IrStage + Clone> Signature<T> {
                 .map(|&(l, _)| f.locals.get(l).cloned())
                 .collect(),
             ret: f.ret.clone(),
+            region: f.region.clone(),
             shown: f.shown.clone(),
         }
     }
@@ -105,6 +107,10 @@ rules! {
     EarlyOwnership = "early-ownership",
     /// A return of a value not of the fn's result type, between instances.
     ReturnType = "return-type",
+    /// A generator hands its caller a different item than its signature promises.
+    YieldType = "yield-type",
+    /// A region binds an item of the wrong type or takes ownership of a lent item.
+    RegionItem = "region-item",
     /// A `break` or `continue` outside a loop or a region's body.
     StrayBreak = "stray-break",
     /// A passed place ownership left unsettled.
@@ -499,7 +505,8 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                 }
             }
             Stmt::Expr(e) => self.expr(e, ""),
-            Stmt::Yield(e) | Stmt::Fact(e) => self.expr(e, "a yield or fact"),
+            Stmt::Fact(e) => self.expr(e, "a fact"),
+            Stmt::Yield(e) => self.yielded(e),
             Stmt::Return(e) => e.iter().for_each(|e| self.ret(e)),
             Stmt::If(c, a, b) => {
                 self.expr(c, "an if's condition");
@@ -541,27 +548,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                     self.set.iter_mut().for_each(|s| *s = true);
                 }
             }
-            Stmt::Region {
-                target,
-                args,
-                var,
-                body,
-                site,
-                body_site,
-                ..
-            } => {
-                self.site(*site);
-                self.site(*body_site);
-                self.target(target);
-                self.viewed(target, args);
-                self.args(args, "a region's argument");
-                if self.local(*var) {
-                    self.set[*var] = true;
-                }
-                self.loops += 1;
-                self.block(body);
-                self.loops -= 1;
-            }
+            Stmt::Region { .. } => self.region(s),
             Stmt::LendOut(p) => self.read(p),
             Stmt::Drop(p) => {
                 if self.stage < Stage::Raw {
@@ -793,6 +780,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
     }
 }
 
+mod handoff;
 mod released;
 #[cfg(test)]
 mod tests;

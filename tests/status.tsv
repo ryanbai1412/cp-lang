@@ -7056,14 +7056,19 @@ core-07/while-adapters.cp	run	engine	pass
 core-07/while-adapters.cp	run	interp	pass	
 core-07/windows-are-views.cp	check	next	pass	
 core-07/windows-are-views.cp	run	canonical	pass	
-core-07/windows-are-views.cp	run	cpp	no-cxx	g++ failed on 07fc0735b5c45c2c.cpp: | 07fc0735b5c45c2c.cpp: In instantiation of ‘int f1(B&&) [with B = f60<f58<f55(S4, S10&, const S15&)::<lambda(int64_t)>&>(S4
+core-07/windows-are-views.cp	run	cpp	pass	
 core-07/windows-are-views.cp	run	engine	pass	
 core-07/windows-are-views.cp	run	interp	pass	
 core-07/windows-chunks-keep-keys.cp	check	next	pass	
 core-07/windows-chunks-keep-keys.cp	run	canonical	pass	
-core-07/windows-chunks-keep-keys.cp	run	cpp	no-cxx	g++ failed on 67bcac2eea13a458.cpp: | 67bcac2eea13a458.cpp: In instantiation of ‘int f8(B&&) [with B = f25<f10(S15, U18)::<lambda(S21)>&>(S15, f10(S15, U18)::<l
+core-07/windows-chunks-keep-keys.cp	run	cpp	pass	
 core-07/windows-chunks-keep-keys.cp	run	engine	pass	
 core-07/windows-chunks-keep-keys.cp	run	interp	pass	
+core-07/windows-forwarded-early-exit.cp	check	next	pass	
+core-07/windows-forwarded-early-exit.cp	run	canonical	pass	
+core-07/windows-forwarded-early-exit.cp	run	cpp	pass	
+core-07/windows-forwarded-early-exit.cp	run	engine	pass	
+core-07/windows-forwarded-early-exit.cp	run	interp	pass	
 core-07/with-prev.cp	check	next	pass	
 core-07/with-prev.cp	run	canonical	pass	
 core-07/with-prev.cp	run	cpp	pass	
@@ -19370,7 +19375,7 @@ std-seq/chunks-on-generic-indexed.cp	run	engine	pass
 std-seq/chunks-on-generic-indexed.cp	run	interp	pass	
 std-seq/chunks-uneven-and-empty.cp	check	next	pass	
 std-seq/chunks-uneven-and-empty.cp	run	canonical	pass	
-std-seq/chunks-uneven-and-empty.cp	run	cpp	no-cxx	g++ failed on 45f281ca1e4fcd3b.cpp: | 45f281ca1e4fcd3b.cpp: In instantiation of ‘int f9(B&&) [with B = f23<f11(S19, U22)::<lambda(S26)>&>(S19, f11(S19, U22)::<l
+std-seq/chunks-uneven-and-empty.cp	run	cpp	pass	
 std-seq/chunks-uneven-and-empty.cp	run	engine	pass	
 std-seq/chunks-uneven-and-empty.cp	run	interp	pass	
 std-seq/chunks-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
@@ -20561,17 +20566,17 @@ std-seq/views-keep-their-source-through-impl-bounds.cp	run	engine	pass
 std-seq/views-keep-their-source-through-impl-bounds.cp	run	interp	pass	
 std-seq/windows-k-at-and-past-len.cp	check	next	pass	
 std-seq/windows-k-at-and-past-len.cp	run	canonical	pass	
-std-seq/windows-k-at-and-past-len.cp	run	cpp	no-cxx	g++ failed on b3156ac0c5198b14.cpp: | b3156ac0c5198b14.cpp: In instantiation of ‘int f3(B&&) [with B = f16<f4(S14)::<lambda(S5)>&>(S14, f4(S14)::<lambda(S5)>&):
+std-seq/windows-k-at-and-past-len.cp	run	cpp	pass	
 std-seq/windows-k-at-and-past-len.cp	run	engine	pass	
 std-seq/windows-k-at-and-past-len.cp	run	interp	pass	
 std-seq/windows-longer-than-list.cp	check	next	pass	
 std-seq/windows-longer-than-list.cp	run	canonical	pass	
-std-seq/windows-longer-than-list.cp	run	cpp	no-cxx	g++ failed on 4f6fd5912b425b90.cpp: | 4f6fd5912b425b90.cpp: In instantiation of ‘int f3(B&&) [with B = f14<f5(S11, U14)::<lambda(S24)>&>(S11, f5(S11, U14)::<lam
+std-seq/windows-longer-than-list.cp	run	cpp	pass	
 std-seq/windows-longer-than-list.cp	run	engine	pass	
 std-seq/windows-longer-than-list.cp	run	interp	pass	
 std-seq/windows-of-empty.cp	check	next	pass	
 std-seq/windows-of-empty.cp	run	canonical	pass	
-std-seq/windows-of-empty.cp	run	cpp	no-cxx	g++ failed on 5c93c484e2016b75.cpp: | 5c93c484e2016b75.cpp: In instantiation of ‘int f2(B&&) [with B = f13<f3(S14)::<lambda(S4)>&>(S14, f3(S14)::<lambda(S4)>&):
+std-seq/windows-of-empty.cp	run	cpp	pass	
 std-seq/windows-of-empty.cp	run	engine	pass	
 std-seq/windows-of-empty.cp	run	interp	pass	
 std-seq/windows-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`

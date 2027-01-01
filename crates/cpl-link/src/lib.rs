@@ -90,6 +90,8 @@ struct Making {
     site: Option<cpl_base::ids::SourceId>,
     /// The locals of the instance being made, to type its places.
     frame: Vec<CTy>,
+    /// The item visible to the consumer of a synchronous, borrowing walk.
+    lent_item: Option<CTy>,
     /// What the instance names by its own numbers, which link's reach renumbers: the instances
     /// it calls or holds a closure of (`Target::Inst`), and the consts it reads, in the order
     /// it first reads them, as the globals after the top level's.
@@ -123,6 +125,7 @@ impl Making {
             sites: Vec::new(),
             site: None,
             frame: Vec::new(),
+            lent_item: None,
             callees: Vec::new(),
             callee_at: BTreeMap::new(),
             consts: Vec::new(),
@@ -274,49 +277,6 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<FuncKey>) {
 }
 
 impl Linker<'_> {
-    fn body_of(&mut self, f: &Func<Ty>, env: &Env) -> Func<CTy> {
-        // A closure's lent captures stay pointers; every other local owns its value.
-        let lent_caps: Vec<usize> = f.params[..f.n_captures].iter().map(|(l, _)| *l).collect();
-        let locals: Vec<CTy> = (f.locals.iter().enumerate())
-            .map(|(i, t)| match self.ty(t, env) {
-                t if lent_caps.contains(&i) => t,
-                t => t.unlent().clone(),
-            })
-            .collect();
-        self.making.frame = locals.clone();
-        (self.making.generic, self.making.copied) = (f.locals.clone(), Vec::new());
-        self.making.slots.clear();
-        let mut out = Func {
-            key: f.key.clone(),
-            name: f.name.clone(),
-            params: f.params.clone(),
-            n_captures: f.n_captures,
-            names: f.names.clone(),
-            vars: f.vars.clone(),
-            temps: f.temps.clone(),
-            locals,
-            body: self.block(&f.body, env),
-            ret: self.ty(&f.ret, env).unlent().clone(),
-            region: f.region.as_ref().map(|(lend, t)| (*lend, self.ty(t, env))),
-            written: f.written,
-            sites: f.sites.clone(),
-            origins: f.origins.clone(),
-            views: Vec::new(),
-            lent: f.lent.clone(),
-            drops: Vec::new(),
-            maker: f.maker.clone(),
-            shown: f.shown.clone(),
-            guards: Vec::new(),
-            fast: f.fast,
-            owned_result: f.owned_result,
-            moving: f.moving,
-            declared: (f.locals.iter())
-                .map(|t| Declared::of(t, self.v.structs))
-                .collect(),
-        };
-        self.walked_locals(&mut out);
-        out
-    }
     /// `p` read through each lent slot on its path.
     fn place(&self, p: &Place<Ty>) -> Place {
         let sub = |b: &Place<Ty>| Box::new(self.place(b));
