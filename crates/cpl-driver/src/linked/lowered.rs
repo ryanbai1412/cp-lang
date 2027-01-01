@@ -173,12 +173,37 @@ pub(super) fn marked_top(
 pub struct MarkedGlobals;
 impl Query for MarkedGlobals {
     type Key = (FileId, Build);
-    type Value = Option<Vec<cpl_ty::ty::Ty>>;
+    type Value = Option<Shared<std::collections::BTreeMap<cpl_ty::ty::TopValueId, cpl_ty::ty::Ty>>>;
     const NAME: &'static str = "marked_globals";
     const STAGE: Topic = Topic::Own;
     fn compute(db: &Computing<Self>, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let top = marked_top(db, root, build)?;
-        Ok(Some(top.globals.iter().map(|g| g.ty.clone()).collect()))
+        let by_key = top
+            .globals
+            .into_iter()
+            .filter_map(|g| Some((g.row.binds?, g.ty)))
+            .collect();
+        Ok(Some(Shared(Arc::new(by_key))))
+    }
+    fn bottom(_: &Self::Key) -> Option<Self::Value> {
+        Some(None)
+    }
+}
+
+/// A body depends on the layout of just the top-level values it reads.
+/// Settle with the top level when it calls back into the reading body.
+struct MarkedValue;
+impl Query for MarkedValue {
+    type Key = (FileId, Build, cpl_ty::ty::TopValueId);
+    type Value = Option<cpl_ty::ty::Ty>;
+    const NAME: &'static str = "marked_value";
+    const STAGE: Topic = Topic::Own;
+    fn compute(
+        db: &Computing<Self>,
+        (root, build, id): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
+        let marks = db.get::<MarkedGlobals>(&(root.clone(), build.clone()))?;
+        Ok(marks.and_then(|m| m.0.get(id).cloned()))
     }
     fn bottom(_: &Self::Key) -> Option<Self::Value> {
         Some(None)
@@ -205,6 +230,14 @@ pub(crate) struct DbLends<'a> {
     pub(super) tops: bool,
 }
 impl crate::own::LendSigs for DbLends<'_> {
+    fn global(&self, id: cpl_ty::ty::TopValueId) -> Option<cpl_ty::ty::Ty> {
+        let (Scope::Program(root), true) = (&self.scope, self.tops) else {
+            return None;
+        };
+        let key = (root.clone(), self.build.clone(), id);
+        answered(self.db, self.db.get::<MarkedValue>(&key))
+    }
+
     fn sig(&self, f: cpl_ty::ty::FnId) -> Option<crate::own::LendSig> {
         let key = super::fn_key(self.db, &self.scope, &self.build, self.tops, f);
         answered(self.db, self.db.get::<Lends>(&key))

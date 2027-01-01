@@ -382,40 +382,27 @@ impl Query for Lends {
     const NAME: &'static str = "lends";
     const STAGE: Topic = Topic::Own;
     fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
-        Ok(marked(db, key)?.and_then(|(_, mut sigs)| sigs.remove(&key.3)))
+        with_lowered(db, key, |view, funcs, lends| {
+            crate::own::signature(view, funcs, key.3, lends)
+        })
+        .map(Option::flatten)
     }
     fn bottom(_: &Self::Key) -> Option<Self::Value> {
         Some(None)
     }
 }
 
-/// A body group marked, in declaration order, and what each declared fn's body in it lends.
-type MarkedGroup = (
-    Vec<cpl_ir::ir::Func<cpl_ty::ty::Ty>>,
-    std::collections::BTreeMap<cpl_ty::ty::FnId, crate::own::LendSig>,
-);
-
-/// Fn `f`'s group lowered and marked against what each fn it calls lends, with the marks.
-fn marked(
+/// A separately lowered group reads the marks on the top-level values
+/// it names by key, independent of their slot numbers.
+fn with_lowered<T>(
     db: &Db,
     (scope, build, tops, f): &(Scope, Build, bool, cpl_ty::ty::FnId),
-) -> Result<Option<MarkedGroup>, DbError> {
+    read: impl FnOnce(&dyn crate::own::Cx, &[cpl_ir::ir::Func<cpl_ty::ty::Ty>], &DbLends) -> T,
+) -> Result<Option<T>, DbError> {
     let d = crate::db_items::DbItems::new(db, scope);
     let Some(low) = db.get::<Lowered>(&fn_key(db, scope, &build.typing(), *tops, *f))? else {
         return Ok(None);
     };
-    let read = read_globals(db, scope, true)?;
-    let tys: Vec<cpl_ty::ty::Ty> = read.iter().map(|g| g.ty.clone()).collect();
-    let mut group = low.0.funcs.to_vec();
-    // Only a body that names a global reads the marks the top level puts in them.
-    let marked = match (scope, tops) {
-        (Scope::Program(root), true) if crate::own::names_a_global(&mut group) => {
-            db.get::<MarkedGlobals>(&(root.clone(), build.clone()))?
-        }
-        _ => None,
-    };
-    let mut globals = marked.unwrap_or(tys);
-    let mutable: Vec<bool> = read.iter().map(|g| g.mutable).collect();
     let lends = DbLends {
         db,
         scope: scope.clone(),
@@ -423,8 +410,7 @@ fn marked(
         tops: *tops,
     };
     let view = crate::inputs::OwnView(&d);
-    let (group, sigs) = crate::own::mark_group(&view, group, &mut globals, &mutable, &lends);
-    Ok(Some((group, sigs)))
+    Ok(Some(read(&view, &low.0.funcs, &lends)))
 }
 
 /// What `answer` makes of a fresh checker of `scope` that checks nothing it does not ask for,

@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod group;
 mod shape;
-pub use group::{lent_copy, mark_group, mark_top, names_a_global};
+pub use group::{lent_copy, mark_group, mark_top, signature};
 use shape::lent_shape;
 
 /// What a declared fn lends its callers: its parameter types as lowered, receiver first, its
@@ -37,27 +37,22 @@ pub struct LendSig {
 /// body, and while a cycle it is in settles from nothing.
 pub trait LendSigs {
     fn sig(&self, f: FnId) -> Option<LendSig>;
+    /// The type as the top level holds it, including lent fields.
+    fn global(&self, id: TopValueId) -> Option<Ty>;
 }
 
 /// Marks one body group: a body and the lambdas it makes (the top level's, a fn's, or a
 /// copy's), each lambda through the fn it is written in; `globals` are the globals' types,
 /// marked where the group puts a lent value in one, and `mutable` says which are `var`s.
-/// Returns what each declared fn's body of the group lends its callers.
 pub(crate) fn mark(
     d: &dyn Cx,
     funcs: &mut BTreeMap<FuncKey, Func<Ty>>,
     globals: &mut [Ty],
     mutable: &[bool],
     sigs: &dyn LendSigs,
-) -> BTreeMap<FnId, LendSig> {
+) {
     let mut keys: Vec<FuncKey> = funcs.keys().cloned().collect();
     cpl_ir::order::sort_in(&mut keys, d);
-    let lowered: Vec<(FnId, Func<Ty>)> = (keys.iter())
-        .filter_map(|k| match k {
-            FuncKey::Decl(id) => Some((*id, funcs.get(k)?.clone())),
-            _ => None,
-        })
-        .collect();
     let mut w = Lw {
         d,
         sigs,
@@ -78,9 +73,6 @@ pub(crate) fn mark(
             settle(d, f, globals);
         }
     }
-    (lowered.into_iter())
-        .filter_map(|(id, f)| Some((id, sig_of(&f, funcs.get(&FuncKey::Decl(id))?))))
-        .collect()
 }
 
 /// What fn body `lowered` lends, once marked as `marked`.
@@ -651,6 +643,7 @@ impl Lw<'_> {
         match p {
             Place::Local(l) => fr.locals.get(*l).cloned(),
             Place::Global(g) => self.globals.get(*g).cloned(),
+            Place::Named(Named::Top(id)) => self.sigs.global(*id),
             Place::Field(b, i) => {
                 let Ty::Struct(d, ts, ss) = self.place_ty(fr, b)?.unlent().clone() else {
                     return None;

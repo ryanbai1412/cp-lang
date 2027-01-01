@@ -6451,6 +6451,11 @@ core-07/get-or-insert.cp	run	canonical	pass
 core-07/get-or-insert.cp	run	cpp	pass	
 core-07/get-or-insert.cp	run	engine	pass	
 core-07/get-or-insert.cp	run	interp	pass	
+core-07/global-slice-layout.cp	check	next	pass	
+core-07/global-slice-layout.cp	run	canonical	pass	
+core-07/global-slice-layout.cp	run	cpp	pass	
+core-07/global-slice-layout.cp	run	engine	pass	
+core-07/global-slice-layout.cp	run	interp	pass	
 core-07/grid-of-u64-by-comprehension.cp	check	next	pass	
 core-07/grid-of-u64-by-comprehension.cp	run	canonical	pass	
 core-07/grid-of-u64-by-comprehension.cp	run	cpp	pass	

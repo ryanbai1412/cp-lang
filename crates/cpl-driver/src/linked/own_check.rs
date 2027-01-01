@@ -434,8 +434,11 @@ fn group(
         (None, Some(t)) => t.0.funcs.clone(),
         (None, None) => Vec::new(),
         (Some(g), _) => {
-            let m = marked(db, &(scope.clone(), build.clone(), tops, g))?;
-            m.map(|(group, _)| group).unwrap_or_default()
+            let key = (scope.clone(), build.clone(), tops, g);
+            with_lowered(db, &key, |view, funcs, lends| {
+                crate::own::mark_group(view, funcs.iter().cloned(), &mut [], &[], lends)
+            })?
+            .unwrap_or_default()
         }
     };
     Ok((funcs, globals))

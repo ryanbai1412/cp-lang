@@ -1,7 +1,7 @@
 //! A body group marked as a whole: the top level's, a fn's or a lent copy's (ownership.md 3b).
 use super::{mark, LendSig, LendSigs};
 use crate::inputs::Cx;
-use cpl_ir::ir::{Func, FuncKey, GlobalDecl, Place};
+use cpl_ir::ir::{Func, FuncKey, GlobalDecl};
 use cpl_ty::ty::{FnId, Ty};
 use std::collections::BTreeMap;
 
@@ -15,14 +15,27 @@ pub fn mark_group(
     globals: &mut [Ty],
     mutable: &[bool],
     sigs: &dyn LendSigs,
-) -> (Vec<Func<Ty>>, BTreeMap<FnId, LendSig>) {
+) -> Vec<Func<Ty>> {
     let mut by_key: BTreeMap<FuncKey, Func<Ty>> =
         (group.into_iter()).map(|f| (f.key.clone(), f)).collect();
-    let said = mark(d, &mut by_key, globals, mutable, sigs);
+    mark(d, &mut by_key, globals, mutable, sigs);
     let mut keys: Vec<FuncKey> = by_key.keys().cloned().collect();
     cpl_ir::order::sort_in(&mut keys, d);
-    let marked = keys.iter().filter_map(|k| by_key.remove(k)).collect();
-    (marked, said)
+    keys.iter().filter_map(|k| by_key.remove(k)).collect()
+}
+
+/// Marks below the result or yielded item travel in struct type arguments.
+/// A scalar result cannot carry them. Reading the body's callees or globals
+/// in that case would put unrelated calls into the same query cycle.
+pub fn signature(d: &dyn Cx, funcs: &[Func<Ty>], id: FnId, sigs: &dyn LendSigs) -> Option<LendSig> {
+    let f = funcs.iter().find(|f| f.key == FuncKey::Decl(id))?;
+    let slots = |t: &Ty| matches!(t.unlent(), Ty::Struct(_, args, _) if !args.is_empty());
+    if !slots(&f.ret) && !f.region.as_ref().is_some_and(|(_, y)| slots(y)) {
+        return Some(super::sig_of(f, f));
+    }
+    let group = mark_group(d, funcs.iter().cloned(), &mut [], &[], sigs);
+    let marked = group.iter().find(|m| m.key == f.key)?;
+    Some(super::sig_of(f, marked))
 }
 
 /// The top level's fns and globals marked lent where they lend, against what each fn they
@@ -36,7 +49,7 @@ pub fn mark_top(
     let mutable: Vec<bool> = globals.iter().map(|g| g.row.mutable).collect();
     let mut marked: Vec<Ty> = globals.iter().map(|g| g.ty.clone()).collect();
     let order: Vec<FuncKey> = funcs.iter().map(|f| f.key.clone()).collect();
-    let (marked_fns, _) = mark_group(d, funcs.drain(..), &mut marked, &mutable, sigs);
+    let marked_fns = mark_group(d, funcs.drain(..), &mut marked, &mutable, sigs);
     let mut by_key: BTreeMap<FuncKey, Func<Ty>> = (marked_fns.into_iter())
         .map(|f| (f.key.clone(), f))
         .collect();
@@ -44,27 +57,6 @@ pub fn mark_top(
     for (g, t) in globals.iter_mut().zip(marked) {
         g.ty = t;
     }
-}
-
-/// Whether a body of `funcs` names a global, at the root of any place it reads or writes: only
-/// such a body reads the marks the top level puts in the globals.
-pub fn names_a_global(funcs: &mut [Func<Ty>]) -> bool {
-    let mut named = false;
-    for f in funcs {
-        cpl_ir::ir::visit_places(&mut f.body, &mut |p| {
-            let mut at = &*p;
-            while let Place::Field(b, _)
-            | Place::Variant(b, _)
-            | Place::Deref(b)
-            | Place::Slot(b, _)
-            | Place::Through(b) = at
-            {
-                at = b;
-            }
-            named |= matches!(at, Place::Global(_));
-        });
-    }
-    named
 }
 
 /// Fn body `funcs` as the copy `key` whose read params take the lent marks `shapes` gives them

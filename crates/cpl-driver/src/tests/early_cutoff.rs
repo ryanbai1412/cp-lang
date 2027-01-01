@@ -109,29 +109,34 @@ fn adding_an_item_checks_at_most_the_bodies_measured() {
     assert!(bodies <= 1, "{bodies} bodies");
 }
 
-/// A fn's body names a top-level value by its key, never a global, so no `lends` reads the
-/// marks the top level puts in its globals: a comment or a top-level edit leaves them alone.
-/// The top level itself, which reads and writes `xs` and `total` as globals, is what names them.
+/// A separately lowered function reads its globals by key, so its lends
+/// depend only on the marked values it names.
 #[test]
-fn only_a_body_naming_a_global_reads_the_top_levels_marks() {
+fn a_body_reads_global_marks_by_key() {
+    fn names_a_global(funcs: &mut [ir::Func<ty::Ty>]) -> bool {
+        let mut named = false;
+        for f in funcs {
+            ir::visit_places(&mut f.body, &mut |p| {
+                named |= matches!(p.root_mut(), ir::Place::Global(_));
+            });
+        }
+        named
+    }
     let src = "let xs = [1, 2, 3]\nvar total = 0\n\nfn add(x: Int):\n    total += x\n\nfn size() -> Int:\n    let f = move () => xs.len\n    f()\n\nadd(size())\nprint(total)\n";
     let (db, root) = alone(src, &Roots::std());
     let build = Build::program(None, Checks::CHECKED);
-    let _ = crate::compile(&db, &root, false, &build, None);
+    crate::compile(&db, &root, false, &build, None).unwrap();
     let reads = |r: &cpl_db::db::Row| r.read.iter().any(|(q, _)| *q == "marked_globals");
     let lends = db.rows("lends").unwrap_or_default();
     assert!(!lends.is_empty() && !lends.iter().any(reads));
+    assert!(db
+        .rows("marked_value")
+        .is_some_and(|rows| rows.iter().any(reads)));
     let top = db.get::<crate::linked::LoweredTop>(&(root.clone(), build.clone()));
-    assert!(crate::own::names_a_global(
-        &mut top.unwrap().0.funcs.clone()
-    ));
+    assert!(names_a_global(&mut top.unwrap().0.funcs.clone()));
     for (_, key, low) in db.answers::<crate::linked::Lowered>() {
         let funcs = low.unwrap().map(|l| l.0.funcs.clone()).unwrap_or_default();
-        assert!(
-            !crate::own::names_a_global(&mut { funcs }),
-            "{}",
-            key.text()
-        );
+        assert!(!names_a_global(&mut { funcs }), "{}", key.text());
     }
 }
 
@@ -153,18 +158,14 @@ fn changing_a_top_level_cut_invalidates_a_captured_key_proof() {
     let edited = base.replace("1..3", "2..3");
     let (db, root) = alone(base, &Roots::std());
     let build = Build::program(None, Checks::CHECKED);
-    let check = || {
-        crate::check_only::check_only(&db, &root, &build)
-            .unwrap()
-            .diagnostics
-    };
-    assert!(check().is_empty());
+    let compile = || crate::compile(&db, &root, false, &build, None);
+    compile().unwrap();
     program(&db, &edited, &Roots::std());
-    let errors = check();
+    let errors = compile().err().unwrap();
     assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].1.code, cpl_diag::codes::NOT_INDEXABLE);
+    assert_eq!(errors[0].code(), Some(cpl_diag::codes::NOT_INDEXABLE.0));
     program(&db, base, &Roots::std());
-    assert!(check().is_empty());
+    compile().unwrap();
 }
 
 #[test]

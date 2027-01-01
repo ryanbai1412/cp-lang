@@ -546,7 +546,7 @@ impl<'a> Reached<'a> {
         let mut globals = self.marked.clone();
         let group = fs.iter().cloned();
         let d = inputs::OwnView(self.items);
-        own::mark_group(&d, group, &mut globals, &self.mutable, &self.lends).0
+        own::mark_group(&d, group, &mut globals, &self.mutable, &self.lends)
     }
     fn reached(
         &self,

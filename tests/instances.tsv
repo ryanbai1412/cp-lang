@@ -1202,6 +1202,7 @@ core-07/generic-hit-reads-as-element.cp	59	2	59
 core-07/generic-indexed-fills-an-array-parameter.cp	52	3	52
 core-07/generic-mut-int-keyed-array-stays-array.cp	79	4	79
 core-07/get-or-insert.cp	74	4	74
+core-07/global-slice-layout.cp	51	2	51
 core-07/grid-of-u64-by-comprehension.cp	73	3	73
 core-07/grid-row-and-block.cp	64	3	64
 core-07/grid-row-index-and-block-order.cp	63	3	63
