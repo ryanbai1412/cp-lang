@@ -12,25 +12,54 @@ use std.raw.{check_range}
 /// all `n(n + 1) / 2` of them, walked by length and then left end, so a piece comes after every
 /// piece inside it, and a `[D.ranges]T` holds its cells in that order. A `Range<D>` goes wherever
 /// one is wanted, checked non-empty.
+///
+/// example: `domain V = 0..3; Piece<V>.nth(4).range.len == 2`
 @member(ranges)
 pub struct Piece<D: Domain>(lo: Int, hi: Int):
     /// The number of positions, at least 1.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain V = 0..3; Piece<V>.nth(4).len == 2`
     @get pub fn len(self) -> Int = hi - lo
     /// The first position: a piece is never empty, so this is a `D`, not a `?D`.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain V = 0..3; Piece<V>.nth(4).first.ord == 1`
     @get pub fn first(self) -> D = D.nth(lo)
     /// The last position.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain V = 0..3; Piece<V>.nth(4).last.ord == 2`
     @get pub fn last(self) -> D = D.nth(hi - 1)
     /// The cut before its first position.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain V = 0..3; Piece<V>.nth(4).l.ord == 1`
     @get pub fn l(self) -> Cut<D> = Cut(lo)
     /// The cut after its last position.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain V = 0..3; Piece<V>.nth(4).r.ord == 3`
     @get pub fn r(self) -> Cut<D> = Cut(hi)
     /// Its positions as a plain range.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain V = 0..3; Piece<V>.nth(4).range.len == 2`
     @get pub fn range(self) -> Range<D> = range_of(lo, hi, 1)
     /// The range without its first `k` positions: `r.drop(1)` is an inner piece.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain V = 0..3; Piece<V>.nth(4).drop().first!.ord == 2`
     pub fn drop(self, k: Int = 1) -> Range<D> = self.range.drop(k)
     /// The range without its last `k` positions: `r.drop_last(1)` is an inner piece.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain V = 0..3; Piece<V>.nth(4).drop_last().last!.ord == 1`
     pub fn drop_last(self, k: Int = 1) -> Range<D> = self.range.drop_last(k)
     /// Every cut strictly inside it, as the two non-empty pieces on either side: `len - 1` pairs.
+    ///
+    /// cost: \(O(1)\) per split
+    /// example: `domain V = 0..3; Piece<V>.nth(4).splits.count() == 1`
     @get pub fn splits(self) -> yields (Range<D>, Range<D>):
         // Both halves are non-empty. Range stores inclusive endpoints.
         for c in lo + 1..hi: yield (Range(lo, c - 1, 1), Range(c, hi - 1, 1))

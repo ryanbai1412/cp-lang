@@ -33,6 +33,8 @@ fn igcd(a0: Int, b0: Int) -> Int:
 // ---- exact integer points
 
 /// A 2D point or vector with exact integer coordinates. \(O(1)\) value type.
+///
+/// example: `Pt(1, 3) + Pt(2, -1) == Pt(3, 2)`
 pub struct Pt(pub x: Int, pub y: Int):
     /// The squared length `x*x + y*y`, in `Int`.
     ///
@@ -251,6 +253,8 @@ pub fn angle_less(a: Pt, b: Pt, from: Pt = Pt(1, 0)) -> Bool:
 
 /// \(O(1)\) comparison key. Counter-clockwise by direction, starting from the positive x axis.
 /// Exact in `I128`; vectors in the same direction compare equal, zero comes first.
+///
+/// example: `ByAngle(Pt(1, 0)) < ByAngle(Pt(0, 1))`
 pub struct ByAngle(p: Pt)
 
 // `angle_less` from `+x`, with `+x`'s half planes read off the signs.
@@ -267,6 +271,8 @@ impl Eq for ByAngle:
 
 /// \(O(1)\) comparison key. Counter-clockwise by direction starting from ray `base`.
 /// Exact in `I128`; vectors in the same direction compare equal, zero comes first.
+///
+/// example: `let up = Pt(0, 1); ByAngleFrom(up, up) < ByAngleFrom(up, Pt(-1, 0))`
 pub struct ByAngleFrom(base: Pt, p: Pt)
 
 impl Ord for ByAngleFrom:
@@ -500,6 +506,8 @@ pub fn upper_hull_idx<D>(pts: [D]Pt, collinear: Bool = false) -> List<D>:
 
 /// Incremental 2D convex hull of integer points, kept as its upper and lower chains in sorted maps
 /// keyed by `x`. \(O(n)\) memory.
+///
+/// example: `var h = OnlineHull(); h.add(Pt(1, 2)); h.locate(Pt(1, 2)) == Location.Boundary`
 pub struct OnlineHull:
     up: HullChain
     lo: HullChain
@@ -936,6 +944,8 @@ pub fn area2_128(poly: List<Pt>) -> I128:
     total
 
 /// \(O(1)\) enum. Position of a point relative to a polygon or disk.
+///
+/// example: `OnlineHull().locate(Pt(1, 2)) == Location.Outside`
 pub enum Location = Inside | Boundary | Outside
 
 /// Where `p` is relative to the simple polygon `poly`, in either orientation: `Inside`,
@@ -1695,6 +1705,8 @@ pub fn sign_eps(x: F64, eps: F64 = 1e-9) -> Int = if x > eps: 1 else: if x < -ep
 
 /// \(O(1)\) value type. A 2D floating-point point or vector. Kept distinct from `Pt` so exact
 /// integer predicates never silently mix with approximate arithmetic.
+///
+/// example: `(Vec(1.0, 2.0) * 3.0).y == 6.0`
 pub struct Vec(pub x: F64, pub y: F64):
     /// The squared length `x*x + y*y`.
     ///
@@ -1979,6 +1991,8 @@ pub fn circumcenter(a: Vec, b: Vec, c: Vec, eps: F64 = 1e-9) -> ?Vec:
     Some(a + Vec(v.y * u2 - u.y * v2, u.x * v2 - v.x * u2) / den)
 
 /// \(O(1)\) value type. A 2D circle with center `c` and non-negative radius `r`.
+///
+/// example: `Circle(Vec(1.0, 2.0), 3.0).r == 3.0`
 pub struct Circle(pub c: Vec, pub r: F64):
     /// The circle through `a`, `b` and `c`: centre `circumcenter(a, b, c, eps)`, radius its distance
     /// to `a`; `None` when collinear.
@@ -2236,6 +2250,8 @@ pub fn circles_union_area(circles: List<Circle>, eps: F64 = 1e-9) -> F64:
 
 /// \(O(1)\) value type. Directed line through `p` in direction `dir`, keeping the closed left
 /// half-plane `{ q | dir.cross(q - p) >= 0 }`.
+///
+/// example: `HalfPlane.from_line(1.0, 0.0, -2.0).side(Vec(2.0, 4.0)) == 0.0`
 pub struct HalfPlane(p: Vec, dir: Vec):
     /// The closed half-plane left of the directed line `a -> b`: `HalfPlane(a, b - a)`.
     ///
@@ -2764,6 +2780,8 @@ impl Seq<Int> for PointSet:
 /// once per node it sits in, so any run of drains costs \(O((n + q) \log^2 n + k)\) for `q` drains
 /// returning `k` points in all. This answers "settle every unreached point of a rectangle" in a
 /// Dijkstra or BFS where an edge reaches a whole rectangle.
+///
+/// example: `var s = PointSet.of([Pt(2, 3), Pt(1, 2)]); s.remove(0); s.each().collect() == [1]`
 pub struct PointSet:
     xs: List<Int>
     ys: List<Int>
@@ -2908,6 +2926,8 @@ impl Contains<Int> for PointSet:
 // ---- axis-aligned rectangles, planar subdivisions, and Delaunay / Voronoi
 
 /// \(O(1)\) value type. Half-open integer rectangle `x * y` (accepts cut ranges per decision 124).
+///
+/// example: `Rect(1..4, 0..5).area == 15`
 pub struct Rect(pub x: Range<Int>, pub y: Range<Int>):
     /// The number of unit cells, `x.len * y.len`; 0 when either range is empty.
     ///
@@ -3412,6 +3432,8 @@ fn voronoi_idx(ps: List<Pt>, bound: F64) -> List<List<Vec>>:
 // ---- 3D exact & floating-point geometry
 
 /// \(O(1)\) value type. A 3D point or vector with exact integer coordinates.
+///
+/// example: `(Pt3(1, 2, 3) + Pt3(1, 0, -1)).z == 2`
 pub struct Pt3(pub x: Int, pub y: Int, pub z: Int):
     /// The squared length `x*x + y*y + z*z`, in `Int`.
     ///
@@ -3713,6 +3735,8 @@ pub fn polyhedron_volume6(pts: List<Pt3>, faces: List<(Int, Int, Int)>) -> I128:
     v
 
 /// \(O(1)\) value type. A 3D floating-point point or vector.
+///
+/// example: `Vec3(1.0, 2.0, 3.0).z == 3.0`
 pub struct Vec3(pub x: F64, pub y: F64, pub z: F64):
     /// The squared length `x*x + y*y + z*z`.
     ///
@@ -3799,6 +3823,8 @@ impl Div<F64> for Vec3:
     fn div(a, k) = Vec3(a.x / k, a.y / k, a.z / k)
 
 /// \(O(1)\) value type. A 3D plane `{ p | n.dot(p) == d }` with unit normal `n`.
+///
+/// example: `Plane3(Vec3(0.0, 0.0, 1.0), 2.0).dist(Vec3(1.0, 1.0, 5.0)) == 3.0`
 pub struct Plane3(pub n: Vec3, pub d: F64):
     /// The plane through `a`, `b` and `c`: `n = (b - a).cross(c - a).unit`, `d = n.dot(a)`; `None`
     /// when `(b - a).cross(c - a).len <= eps` (collinear).

@@ -37,19 +37,6 @@ flow.Matroid	example
 flow.Matroid.can_add	summary, example, cost
 flow.Matroid.can_swap	summary, example, cost
 flow.Matroid.rebuild	summary, example, cost
-geometry.ByAngle	example
-geometry.ByAngleFrom	example
-geometry.Circle	example
-geometry.HalfPlane	example
-geometry.Location	example
-geometry.OnlineHull	example
-geometry.Plane3	example
-geometry.PointSet	example
-geometry.Pt	example
-geometry.Pt3	example
-geometry.Rect	example
-geometry.Vec	example
-geometry.Vec3	example
 grid.Dir	example
 grid.Dir.delta	example, cost
 grid.Dir4	example
@@ -125,16 +112,6 @@ ntt.Transform	example
 optional.Optional	example
 optional.Some	example, cost
 pair.Pair	example
-pieces.Piece	example
-pieces.Piece.drop	example, cost
-pieces.Piece.drop_last	example, cost
-pieces.Piece.first	example, cost
-pieces.Piece.l	example, cost
-pieces.Piece.last	example, cost
-pieces.Piece.len	example, cost
-pieces.Piece.r	example, cost
-pieces.Piece.range	example, cost
-pieces.Piece.splits	example, cost
 poly.Poly	example
 poly.SubproductTree	example
 prefix.ArithDiff	example
