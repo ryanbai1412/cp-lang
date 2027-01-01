@@ -85,7 +85,7 @@ impl<'a> Infer<'a> {
     }
     /// Whether `f` cannot take `rt` as `self`: it has none, or its `self` is a generic bounded
     /// by a trait the known type `rt` has no impl of.
-    fn self_refuses(&self, f: FnId, rt: &Ty) -> bool {
+    pub(super) fn self_refuses(&self, f: FnId, rt: &Ty) -> bool {
         let fd = self.items.f(f);
         match fd.self_ty {
             None => true,

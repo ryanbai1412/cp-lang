@@ -75,8 +75,29 @@ impl Infer<'_> {
         self.arg_mark(a, &formals[i]);
         Some(i)
     }
+    fn removed_scan(&mut self, callee: Span, args: &[CallArg], span: Span) -> Option<()> {
+        let [op, seq] = args else { return None };
+        if args.iter().any(|a| a.mutable || a.label.is_some()) {
+            return None;
+        }
+        let mut receiver = self.text(self.at(seq.written()?));
+        if !super::member::postfix_safe(&receiver) {
+            receiver = format!("({receiver})");
+        }
+        let scan = cpl_diag::habits::suffix_scan(&self.text(callee), &self.text(op.at), &receiver)?;
+        let at = self.b.item.at(callee);
+        let target = self.b.item.at(span);
+        let msg = self.sink.latest_mut(|m| {
+            m.code == cpl_diag::codes::UNRESOLVED_NAME && m.at.as_ref() == Some(&at)
+        })?;
+        msg.help = Some(format!("write `{scan}`"));
+        msg.fixes = vec![cpl_base::msg::Fix::replace(target, &scan)];
+        Some(())
+    }
+
     /// The arguments of a call whose callee is an error: what they show of another language.
-    pub(super) fn unresolved_args(&mut self, callee: Span, args: &[CallArg]) {
+    pub(super) fn unresolved_args(&mut self, callee: Span, args: &[CallArg], span: Span) {
+        self.removed_scan(callee, args, span);
         self.line_read(callee, args);
         self.address_unresolved(args);
     }

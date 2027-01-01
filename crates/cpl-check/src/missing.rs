@@ -71,7 +71,9 @@ impl<'a> Infer<'a> {
             .or_else(|| self.iterator_index(rt, base, name, call, span))
             .or_else(|| self.partition_point(base, name, call, span))
             .unzip();
-        let help = (help.or_else(|| self.free_fn_help(base, name, call)))
+        let help = help
+            .or_else(|| self.collection_help(rt, base, name, call))
+            .or_else(|| self.free_fn_help(base, name, call))
             .or_else(|| self.range_domain_help(rt, base, name))
             .or_else(|| self.lacked_trait_help(rt, name))
             .or_else(|| self.tuple_parts(rt));
@@ -86,6 +88,32 @@ impl<'a> Infer<'a> {
             span,
         }
     }
+    fn collection_help(
+        &self,
+        rt: &Ty,
+        base: Span,
+        name: Called,
+        call: Option<&[CallArg]>,
+    ) -> Option<String> {
+        let Ty::Struct(id, args, _) = self.shallow_ref(rt) else {
+            return None;
+        };
+        if Some(*id) == self.role_structs.role_struct(Role::List) && call?.is_empty() {
+            let range =
+                matches!(args.first(), Some(Ty::Struct(s, ..)) if Some(*s) == self.range_struct());
+            return cpl_diag::habits::shuffle_help(name.text, &self.text(base), range);
+        }
+        self.ordered_help(rt, name)
+    }
+
+    pub(super) fn ordered_help(&self, rt: &Ty, name: Called) -> Option<String> {
+        let Ty::Struct(id, ..) = self.shallow_ref(rt) else {
+            return None;
+        };
+        let decl = self.items.s(*id);
+        cpl_diag::habits::ordered_help(&self.names.module_name(decl.module), &decl.name, name.text)
+    }
+
     /// A range can cover just part of its key domain. A type member belongs
     /// to the whole domain, so explain both choices without rewriting the range.
     fn range_domain_help(&self, rt: &Ty, base: Span, name: Called<'_>) -> Option<String> {

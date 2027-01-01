@@ -573,7 +573,7 @@ impl Infer<'_> {
             Ty::Fn(ps, r, _) => (ps, r.result().clone()),
             Ty::Clo(c) => self.clo_sig(&c),
             e @ Ty::Error(_) => {
-                self.unresolved_args(callee.span, args);
+                self.unresolved_args(callee.span, args, span);
                 return TExpr {
                     kind: TK::Error,
                     ty: e,

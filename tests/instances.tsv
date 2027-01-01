@@ -3188,6 +3188,7 @@ std-hashmap/hash-receivers-take-their-unordered-members.cp	105	8	105
 std-hashmap/hashmap-of-pairs-builds.cp	69	4	69
 std-hashmap/hashset-of-a-list-holds-its-elements.cp	64	4	64
 std-hashmap/nested-in-two-maps-same-key.cp	61	3	61
+std-hashmap/ordered-name-extension.cp	33	3	33
 std-hashmap/reserve-keeps-entries.cp	143	4	143
 std-hashmap/table-keys-a-map.cp	151	6	151
 std-heap/drain-break-keeps-the-rest.cp	48	2	48

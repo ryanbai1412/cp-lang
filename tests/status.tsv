@@ -7181,7 +7181,7 @@ core-07/range-folds-are-ranges-own.cp	run	cpp	pass
 core-07/range-folds-are-ranges-own.cp	run	engine	pass	
 core-07/range-folds-are-ranges-own.cp	run	interp	pass	
 core-07/range-has-no-source.cp	check	next	pass	E0203: `Range<Int>` has no member `src` = help: its methods are `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `at`, `bsearch`, `buc
-core-07/range-in-brackets-help-names-list.cp	check	next	wrong-output	missing ["List(1..=n)"]
+core-07/range-in-brackets-help-names-list.cp	check	next	pass	E0203: `List<Range<Int>>` has no member `shuffled` = help: this list holds one range. To shuffle its numbers, write `var xs = List(1..=n)`, then `rng.shuffle(mu
 core-07/range-indexed-not-view.cp	check	next	pass	
 core-07/range-indexed-not-view.cp	run	canonical	pass	
 core-07/range-indexed-not-view.cp	run	cpp	pass	
@@ -7505,8 +7505,8 @@ core-07/suffix-and-all-but-one-folds-are-scans.cp	run	engine	pass
 core-07/suffix-and-all-but-one-folds-are-scans.cp	run	interp	pass	
 core-07/suffix-fold-fixes-to-rev-scan.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 core-07/suffix-fold-is-gone.cp	check	next	unbuilt	decls: slice: `std.prefix` has no pub `suffix_fold` the slice declares
-core-07/suffix-fold-is-not-a-name.cp	check	next	pass	E0201: no `suffix_fold` in scope, and not in the stdlib (yet) = help: declare it first: `let suffix_fold = todo`
-core-07/suffix-fold-is-removed.cp	check	next	wrong-output	missing ["a.rev.scan(+)"]
+core-07/suffix-fold-is-not-a-name.cp	check	next	pass	E0201: no `suffix_fold` in scope, and not in the stdlib (yet) = help: write `a.rev.scan(+)`
+core-07/suffix-fold-is-removed.cp	check	next	pass	E0201: no `suffix_fold` in scope, and not in the stdlib (yet) = help: write `a.rev.scan(+)`
 core-07/sum-prod-identity.cp	check	next	pass	
 core-07/sum-prod-identity.cp	run	canonical	pass	
 core-07/sum-prod-identity.cp	run	cpp	pass	
@@ -16974,8 +16974,13 @@ std-hashmap/nested-in-two-maps-same-key.cp	run	canonical	pass
 std-hashmap/nested-in-two-maps-same-key.cp	run	cpp	pass	
 std-hashmap/nested-in-two-maps-same-key.cp	run	engine	pass	
 std-hashmap/nested-in-two-maps-same-key.cp	run	interp	pass	
-std-hashmap/ordered-member-on-hash-map-needs-map.cp	check	next	wrong-error	wanted E0203 on line 6, got: check: program:6:7: E0606: `HashMap<Int, Int>` does not implement `Indexed`
-std-hashmap/ordered-member-on-hash-set-needs-set.cp	check	next	wrong-output	missing ["a HashSet has no order; use Set"]
+std-hashmap/ordered-member-on-hash-map-needs-map.cp	check	next	pass	E0203: `HashMap<Int, Int>` has no member `first_ge` = help: a HashMap has no order; use Map for `first_ge`
+std-hashmap/ordered-member-on-hash-set-needs-set.cp	check	next	pass	E0203: `HashSet<Int>` has no member `pop_first` = help: a HashSet has no order; use Set for `pop_first`
+std-hashmap/ordered-name-extension.cp	check	next	pass	
+std-hashmap/ordered-name-extension.cp	run	canonical	pass	
+std-hashmap/ordered-name-extension.cp	run	cpp	pass	
+std-hashmap/ordered-name-extension.cp	run	engine	pass	
+std-hashmap/ordered-name-extension.cp	run	interp	pass	
 std-hashmap/reserve-keeps-entries.cp	check	next	pass	
 std-hashmap/reserve-keeps-entries.cp	run	canonical	pass	
 std-hashmap/reserve-keeps-entries.cp	run	cpp	pass	
@@ -19583,7 +19588,7 @@ std-rand/shuffle-single-and-empty.cp	run	canonical	pass
 std-rand/shuffle-single-and-empty.cp	run	cpp	pass	
 std-rand/shuffle-single-and-empty.cp	run	engine	pass	
 std-rand/shuffle-single-and-empty.cp	run	interp	pass	
-std-rand/shuffled-help-names-rng-shuffle.cp	check	next	wrong-output	missing ["rng.shuffle(mut ys)"]
+std-rand/shuffled-help-names-rng-shuffle.cp	check	next	pass	E0203: `List<Int>` has no member `shuffled` = help: shuffle a mutable list in place with an Rng from std.rand: `rng.shuffle(mut ys)`
 std-range/len-param-past-2-31-is-a-compile-error.cp	check	next	pass	E0902: 2147483648 is out of range for `0..=2147483647`
 std-range/len-param-past-2-31-traps-at-the-call.cp	check	next	pass	
 std-range/len-param-past-2-31-traps-at-the-call.cp	run	canonical	pass	

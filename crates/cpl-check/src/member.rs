@@ -1212,16 +1212,22 @@ impl<'a> Infer<'a> {
                 None
             }
         };
-        let ext = match (ext, call) {
-            (Some(decls::Named::Fn(f)), Some(args)) => {
-                match self.overload_for(f, args, false, span, name.id) {
-                    Ok(f) => Some(decls::Named::Fn(f)),
+        if let Some(decls::Named::Fn(first)) = ext {
+            let fid = match call {
+                Some(args) => match self.overload_for(first, args, false, span, name.id) {
+                    Ok(f) => f,
                     Err(said) => return Self::error_said(span, said),
-                }
+                },
+                None => first,
+            };
+            // Only offer collection guidance once the chosen overload's
+            // receiver bound has ruled it out.
+            if cpl_diag::habits::ORDERED.contains(&name.text)
+                && self.self_refuses(fid, &rt)
+                && self.ordered_help(&rt, name).is_some()
+            {
+                return self.no_member(recv.span, &rt, name, call, span);
             }
-            (ext, _) => ext,
-        };
-        if let Some(decls::Named::Fn(fid)) = ext {
             if let Some(st) = self.items.f(fid).self_ty.clone() {
                 let mut ts = self.written_targs(fid, Vec::new(), written_targs, span);
                 let ranged = self.ranged_targ(fid, &mut ts);
@@ -1354,7 +1360,7 @@ impl<'a> Infer<'a> {
 
 /// Whether source text `e` takes `.m` as written: no operator, space or prefix at its top level,
 /// so `0..3` and `-x` are not, and `[1, 2]` and `f(a, b).c` are.
-fn postfix_safe(e: &str) -> bool {
+pub(super) fn postfix_safe(e: &str) -> bool {
     let mut depth = 0usize;
     let mut quote = None;
     let mut prev = None;

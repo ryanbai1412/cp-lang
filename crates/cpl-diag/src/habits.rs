@@ -1134,3 +1134,45 @@ pub static SHAPES: &[&Shape] = &[
     &MAP_GET_DEFAULT,
     &ARG_NAME,
 ];
+
+/// Decision 511 keeps just the reversed scan spelling.
+pub fn suffix_scan(callee: &str, op: &str, receiver: &str) -> Option<String> {
+    (callee == "suffix_fold").then(|| format!("{receiver}.rev.scan({op})"))
+}
+
+pub fn shuffle_help(member: &str, receiver: &str, range_item: bool) -> Option<String> {
+    if member != "shuffled" {
+        return None;
+    }
+    if range_item {
+        if let Some(r) = receiver.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+            if !r.contains(',') {
+                return Some(format!("this list holds one range. To shuffle its numbers, write `var xs = List({r})`, then `rng.shuffle(mut xs)`"));
+            }
+        }
+    }
+    Some(format!(
+        "shuffle a mutable list in place with an Rng from std.rand: `rng.shuffle(mut {receiver})`"
+    ))
+}
+
+pub const ORDERED: &[&str] = &[
+    "pop_first",
+    "pop_last",
+    "first_ge",
+    "first_gt",
+    "last_le",
+    "last_lt",
+];
+
+pub fn ordered_help(module: &str, ty: &str, member: &str) -> Option<String> {
+    if module != "std.hash" || !ORDERED.contains(&member) {
+        return None;
+    }
+    let ordered = match ty {
+        "HashSet" => "Set",
+        "HashMap" => "Map",
+        _ => return None,
+    };
+    Some(format!("a {ty} has no order; use {ordered} for `{member}`"))
+}
