@@ -937,6 +937,8 @@ core-05/local-var-captured-by-reference.cp	31	1	31
 core-05/loop-item-clone-kept.cp	42	3	42
 core-05/loop-item-cloned-kept.cp	42	3	42
 core-05/loop-item-not-kept.cp	37	3	37
+core-05/map-entry-of-a-user-ord-key-is-a-place.cp	132	7	132
+core-05/map-entry-set-under-a-user-ord-or-cached-key.cp	147	9	147
 core-05/map-entry-var-copies.cp	70	3	70
 core-05/map-walk-lends-entry-list.cp	89	3	89
 core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	33	2	33
@@ -4413,6 +4415,8 @@ traits/Contains/Subset--contains.cp	36	2	36
 traits/Contains/WideRange--contains.cp	42	4	42
 traits/Contains/XorTrie--contains.cp	52	2	52
 traits/Default/List--default.cp	34	2	34
+traits/Default/Map--default.cp	81	4	81
+traits/Default/Set--default.cp	78	4	78
 traits/Default/Str--default.cp	31	1	31
 traits/Dir/Dir4--delta.cp	44	2	44
 traits/Dir/Dir8--delta.cp	49	3	49

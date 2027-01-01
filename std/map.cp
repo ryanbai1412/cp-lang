@@ -218,11 +218,14 @@ impl<K: Ord, V> OrdTree<K, V>:
 
 /// An ordered set: its elements in `<` order, each once; `O(log n)` to add, remove and find one
 /// (R07.2.4).
+///
+/// example: `Set([3, 1, 3]).len == 2`
 pub struct Set<T>:
     var t: OrdTree<T, ()> = OrdTree()
 
     /// An empty set; `Set(xs)` builds one from the elements of `xs`.
     ///
+    /// cost: \(O(1)\)
     /// example: `Set<Int>().len == 0`
     pub fn new() -> Set<T> = Set(OrdTree<T, ()>())
 
@@ -321,6 +324,8 @@ impl<S: Seq<T>, T: Ord + Clone> Into<Set<T>> for S:
 /// and remove one. `m[k]` traps when `k` is absent (`m.get(k)` is the `?V`), `m[k] = v` inserts
 /// or replaces, and `m[k] op= v` starts an absent key at `V.default()` (R07.12.9). A map
 /// literal `[k: v]` builds one (R01.4.5).
+///
+/// example: `var by_team = Map<Int, Set<Int>>(); by_team[2].insert(7); 7 in by_team[2]`
 @role(map)
 pub struct Map<K, V>:
     var t: OrdTree<K, V> = OrdTree()

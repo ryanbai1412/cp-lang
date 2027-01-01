@@ -60,8 +60,6 @@ clone.Clone	example
 clone.Clone.clone	example, cost
 convert.Into	example
 convert.Into.into	example, cost
-default.Default	example
-default.Default.default	example, cost
 deque.LinkedList	example
 domains.check_value	summary, example, cost
 domains.Cut	example
@@ -227,9 +225,6 @@ literal.Filled.filled	summary, example, cost
 literal.ListLiteral	example
 literal.ListLiteral.push	summary, example, cost
 literal.ListLiteral.with_room	example, cost
-map.Map	example
-map.Set	example
-map.Set.new	cost
 marks.Arena	example
 marks.Id	example
 marks.Interner	example

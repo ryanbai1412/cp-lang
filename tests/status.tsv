@@ -4995,8 +4995,16 @@ core-05/loop-item-cloned-kept.cp	run	engine	pass
 core-05/loop-item-cloned-kept.cp	run	interp	pass	
 core-05/loop-item-not-kept.cp	check	next	pass	E0602: `rows` is written here, but `best` borrows it and is used after; use `best` first or write a `.clone()`
 core-05/map-entry-index-key-lends.cp	check	next	unbuilt	`cpl explain`: Unbuilt facade query, row 4 of migration.md's stage 5 table
-core-05/map-entry-of-a-user-ord-key-is-a-place.cp	check	next	wrong-reject	check: program:21:5: E0606: `Map<P, Int>` does not implement `Default`
-core-05/map-entry-set-under-a-user-ord-or-cached-key.cp	check	next	wrong-reject	check: program:14:13: E0606: `Set<Int>` does not implement `Default`
+core-05/map-entry-of-a-user-ord-key-is-a-place.cp	check	next	pass	
+core-05/map-entry-of-a-user-ord-key-is-a-place.cp	run	canonical	pass	
+core-05/map-entry-of-a-user-ord-key-is-a-place.cp	run	cpp	pass	
+core-05/map-entry-of-a-user-ord-key-is-a-place.cp	run	engine	pass	
+core-05/map-entry-of-a-user-ord-key-is-a-place.cp	run	interp	pass	
+core-05/map-entry-set-under-a-user-ord-or-cached-key.cp	check	next	pass	
+core-05/map-entry-set-under-a-user-ord-or-cached-key.cp	run	canonical	pass	
+core-05/map-entry-set-under-a-user-ord-or-cached-key.cp	run	cpp	pass	
+core-05/map-entry-set-under-a-user-ord-or-cached-key.cp	run	engine	pass	
+core-05/map-entry-set-under-a-user-ord-or-cached-key.cp	run	interp	pass	
 core-05/map-entry-var-binding-lends.cp	check	next	pass	E0403: `w` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
 core-05/map-entry-var-copies.cp	check	next	pass	
 core-05/map-entry-var-copies.cp	run	canonical	pass	
@@ -23205,6 +23213,16 @@ traits/Default/List--default.cp	run	canonical	pass
 traits/Default/List--default.cp	run	cpp	pass	
 traits/Default/List--default.cp	run	engine	pass	
 traits/Default/List--default.cp	run	interp	pass	
+traits/Default/Map--default.cp	check	next	pass	
+traits/Default/Map--default.cp	run	canonical	pass	
+traits/Default/Map--default.cp	run	cpp	pass	
+traits/Default/Map--default.cp	run	engine	pass	
+traits/Default/Map--default.cp	run	interp	pass	
+traits/Default/Set--default.cp	check	next	pass	
+traits/Default/Set--default.cp	run	canonical	pass	
+traits/Default/Set--default.cp	run	cpp	pass	
+traits/Default/Set--default.cp	run	engine	pass	
+traits/Default/Set--default.cp	run	interp	pass	
 traits/Default/Str--default.cp	check	next	pass	
 traits/Default/Str--default.cp	run	canonical	pass	
 traits/Default/Str--default.cp	run	cpp	pass	

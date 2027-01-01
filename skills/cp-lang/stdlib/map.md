@@ -10,7 +10,7 @@ Import: `use std.map.{...}`.
 
 An ordered set: its elements in `<` order, each once; `O(log n)` to add, remove and find one (R07.2.4).
 
-- `fn new() -> Set<T>` — An empty set; `Set(xs)` builds one from the elements of `xs`.
+- `fn new() -> Set<T>` — \(O(1)\); An empty set; `Set(xs)` builds one from the elements of `xs`.
 
 ## `struct Map<K, V>`
 

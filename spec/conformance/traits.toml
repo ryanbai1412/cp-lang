@@ -3692,6 +3692,23 @@ print(List<Int>.default().len)
 """
 out = "0"
 
+[case."Default/Map/default"]
+code = """
+var m = Map<Int, Map<Int, Int>>()
+m[2][3] += 4
+print(m[2][3], m.len, Map<Int, Int>.default().len)
+"""
+out = "4 1 0"
+
+[case."Default/Set/default"]
+code = """
+var groups = Map<Int, Set<Int>>()
+groups[2].insert(3)
+groups[4].insert(5)
+print(groups[2].len, groups[4].len, Set<Int>.default().len)
+"""
+out = "1 1 0"
+
 [case."Default/Str/default"]
 code = """
 fn fresh<T: Default>(x: T) -> T = T.default()
