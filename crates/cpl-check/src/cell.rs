@@ -235,106 +235,6 @@ impl Infer<'_> {
         self.impls()
             .impl_member_by(self.shallow_ref(ty), read, lends_cell)
     }
-    /// One level's key from its parts: `a[x1, ..., xn]` is `a[K(x1, ..., xn)]` for an array
-    /// keyed by a struct `K` that takes `n` arguments (decision 409, R04.2.12), and the tuple of
-    /// them otherwise, as a product's key takes them (R04.2.11, decision 159).
-    pub(super) fn level_key(
-        &mut self,
-        base: &Ty,
-        mut parts: Vec<TExpr>,
-        span: Span,
-    ) -> Result<TExpr, Cause> {
-        if let [_] = &parts[..] {
-            return Ok(parts.remove(0));
-        }
-        let args: Vec<CallArg> = (parts.iter().cloned())
-            .map(|p| {
-                let at = p.span;
-                CallArg::held(None, p, at)
-            })
-            .collect();
-        if let Some(key) = self.ctor_key(base, &args, span) {
-            return key;
-        }
-        let Some(d) = self.shapes.tuple(parts.len()) else {
-            return Err(self.unsaid(span));
-        };
-        let tys = parts.iter().map(|p| p.ty.clone()).collect();
-        let sets = (0..self.items.s(d).n_sets)
-            .map(|_| self.new_set())
-            .collect();
-        Ok(TExpr {
-            kind: TK::Struct(parts),
-            ty: Ty::Struct(d, tys, sets),
-            span,
-        })
-    }
-    /// `s[x1, ..., xn]` read: the key [`Self::level_key`] makes, each part checked against
-    /// the key's part (`..` parts a range over it, R04.4.11).
-    pub(super) fn index_parts(
-        &mut self,
-        s: &Ty,
-        parts: &[next::Expr],
-        span: Span,
-    ) -> Result<TExpr, Cause> {
-        let args: Vec<CallArg> = parts.iter().map(CallArg::plain).collect();
-        if let Some(key) = self.ctor_key(s, &args, span) {
-            return key;
-        }
-        let want = match self.ranged_key(s, parts) {
-            Some(Ty::Struct(_, fs, _)) => fs,
-            _ => Vec::new(),
-        };
-        let checked = (parts.iter().enumerate())
-            .map(|(i, x)| {
-                let part = self.expr(x, Some(want.get(i).unwrap_or(&Ty::Int)));
-                // Fit scalar positions before selecting a view for a mixed key like g[1, ..].
-                match want.get(i) {
-                    Some(k) => self.fit_key(k, s, part),
-                    None => part,
-                }
-            })
-            .collect();
-        let base = Ty::Error(self.unsaid(span));
-        self.level_key(&base, checked, span)
-    }
-    /// The key `K(args)` of an array keyed by a struct `K` that is not a tuple or record; E0303
-    /// when `K` takes another number of arguments. `None` for any other key; `Some(Err(..))`
-    /// with the cause when the key is an error.
-    fn ctor_key(&mut self, s: &Ty, args: &[CallArg], span: Span) -> Option<Result<TExpr, Cause>> {
-        let k = self.key_of(s)?;
-        let Ty::Struct(sid, targs, sets) = self.shallow(&k) else {
-            return None;
-        };
-        let sd = self.items.s(sid);
-        if sd.record || self.shapes.tuple(sd.fields.len()) == Some(sid) {
-            return None;
-        }
-        let takes = (sd.ctor).map_or(sd.fields.len(), |c| self.items.f(c).params.len());
-        if takes != args.len() {
-            let (ks, n) = (self.show(&k), args.len());
-            let msg = format!(
-                "{n} indices into a `[{ks}]` array, whose key `{ks}` is built from {takes}"
-            );
-            let said = self.fail_help(
-                span,
-                Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, msg),
-                Some(format!("index it with one key: `[{ks}(...)]`")),
-            );
-            return Some(Err(said));
-        }
-        let key = match sd.ctor {
-            Some(new) => {
-                let f = self.fnref(new, targs, Vec::new(), span);
-                self.call_fn(f, None, args, span, Some(&k))
-            }
-            None => self.construct(sid, targs, sets, args, span, Some(&k)),
-        };
-        Some(match self.is_error(&key.ty) {
-            true => Err(self.error_of(&key.ty, span)),
-            false => Ok(key),
-        })
-    }
     fn not_writable(&mut self, base: &TExpr, span: Span) {
         let why = if self.is_range(&base.ty) {
             let msg = cpl_diag::msgs::check::ASSIGN_INTO_RANGE_IS_A_RANGE_WHICH;
@@ -613,15 +513,31 @@ impl Infer<'_> {
         // The root's own key is made and fitted to it before it is held: a tuple written in
         // place (R04.2.10), or the parts of a struct key (decision 409).
         let root_level = keys.is_empty() && !self.mentions_error(&root.ty);
-        let level = match &idx[..] {
+        let mut idx = idx.as_slice();
+        let mut base = &root.ty;
+        let mut cell;
+        if root_level {
+            while let Some((n, inner)) = self.table_prefix(base, idx.len()) {
+                let key = self.index_parts(base, &idx[..n], span)?;
+                let key = self.index_arg(base, key);
+                keys.push(Level {
+                    fields: Vec::new(),
+                    keys: vec![self.hold(key, "$key", out)],
+                });
+                cell = inner;
+                base = &cell;
+                idx = &idx[n..];
+            }
+        }
+        let level = match idx {
             [i] if root_level && matches!(unparen(i.clone()), next::Expr::Tuple(_)) => {
                 let v = self.expr(i, Some(&Ty::Int));
-                let v = self.index_arg(&root.ty, v);
+                let v = self.index_arg(base, v);
                 vec![self.hold(v, "$idx", out)]
             }
             [_, _, ..] if root_level => {
-                let k = self.index_parts(&root.ty, &idx, span)?;
-                let k = self.index_arg(&root.ty, k);
+                let k = self.index_parts(base, idx, span)?;
+                let k = self.index_arg(base, k);
                 vec![self.hold(k, "$key", out)]
             }
             _ => (idx.iter())

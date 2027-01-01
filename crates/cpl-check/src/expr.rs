@@ -785,17 +785,7 @@ impl<'a> Infer<'a> {
         if let Some(cause) = self.top_error(&b.ty) {
             return Self::error_said(span, cause);
         }
-        let i = match self.index_parts(&b.ty, &indices, span) {
-            Ok(i) => i,
-            Err(said) => return Self::error_said(span, said),
-        };
-        match self.index_fn(&b.ty, &i.ty) {
-            Some(f) => self.index_call(f, b, vec![Some(i)], span),
-            None => {
-                let i = self.index_arg(&b.ty, i);
-                self.elem(b, i, span)
-            }
-        }
+        self.read_indices(b, &indices, span)
     }
     fn index_one(&mut self, base: &next::Expr, key: &next::Expr, span: Span) -> TExpr {
         let again = self.b.mode.indexed_again.take();

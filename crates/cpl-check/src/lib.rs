@@ -74,6 +74,7 @@ mod cell;
 mod from_op;
 mod index;
 mod instances;
+mod keys;
 pub use instances::{impl_ask, run_by, uses_checks, BodyAnswer, CopyAsk, LetFact, Peak, TopRead};
 mod labels;
 mod lambda;

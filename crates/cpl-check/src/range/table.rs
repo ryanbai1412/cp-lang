@@ -56,7 +56,22 @@ impl Infer<'_> {
             let Ty::Struct(a, ts, _) = cx.shallow(want?) else {
                 return None;
             };
-            (a == array && ts.len() == 2).then_some(ts)
+            if a != array || ts.len() != 2 {
+                return None;
+            }
+            // In a fill such as [R, C][K]?Int = [K] _ => None, the
+            // initializer builds one cell, so its body expects ?Int.
+            if dty != ts[0] && !cx.converts(&dty, &ts[0]) {
+                if let Ty::Struct(inner, args, _) = cx.shallow(&ts[1]) {
+                    if inner == array
+                        && args.len() == 2
+                        && (dty == args[0] || cx.converts(&dty, &args[0]))
+                    {
+                        return Some(args);
+                    }
+                }
+            }
+            Some(ts)
         };
         let want_list = expected(self).and_then(|ts| {
             self.list_struct(span)

@@ -998,7 +998,17 @@ core-01/str-literal-lengths.cp	run	engine	pass
 core-01/str-literal-lengths.cp	run	interp	pass	
 core-01/stray-closer.cp	check	next	pass	E0109: this `)` has no matching opener
 core-01/tab-indent.cp	check	next	pass	E0001: this line is indented with a tab; cp indents with spaces only = help: replace each tab with 4 spaces
-core-01/table-of-arrays-indexes-in-one-bracket.cp	check	next	unbuilt	check: program:7:31: E0806: nothing here says what `None` is an optional of; write the type
+core-01/table-of-arrays-indexes-in-one-bracket.cp	check	next	pass
+core-01/table-of-arrays-indexes-in-one-bracket.cp	run	canonical	pass
+core-01/table-of-arrays-indexes-in-one-bracket.cp	run	cpp	pass
+core-01/table-of-arrays-indexes-in-one-bracket.cp	run	engine	pass
+core-01/table-of-arrays-indexes-in-one-bracket.cp	run	interp	pass
+core-01/table-of-arrays-order.cp	check	next	pass
+core-01/table-of-arrays-order.cp	run	canonical	pass
+core-01/table-of-arrays-order.cp	run	cpp	pass
+core-01/table-of-arrays-order.cp	run	engine	pass
+core-01/table-of-arrays-order.cp	run	interp	pass
+core-01/table-of-arrays-wrong-domain.cp	check	next	pass	E0301: a `R` indexes a `[K]` array: index it with a `K`
 core-01/table.cp	check	next	pass	
 core-01/table.cp	run	canonical	pass	
 core-01/table.cp	run	cpp	pass	

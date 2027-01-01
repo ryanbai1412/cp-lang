@@ -6,6 +6,39 @@ use cpl_items::decls::Role;
 use std::collections::HashMap;
 
 impl Infer<'_> {
+    /// A table can hold arrays. Consume the table coordinates first,
+    /// then index the resulting cell in the same brackets (R01.8.5).
+    pub(super) fn read_indices(
+        &mut self,
+        mut base: TExpr,
+        mut parts: &[next::Expr],
+        span: Span,
+    ) -> TExpr {
+        while let Some((n, _)) = self.table_prefix(&base.ty, parts.len()) {
+            let key = match self.index_parts(&base.ty, &parts[..n], span) {
+                Ok(key) => self.index_arg(&base.ty, key),
+                Err(said) => return Self::error_said(span, said),
+            };
+            base = self.elem(base, key, span);
+            parts = &parts[n..];
+        }
+        let key = if let [one] = parts {
+            self.expr(one, key_hint(one))
+        } else {
+            match self.index_parts(&base.ty, parts, span) {
+                Ok(key) => key,
+                Err(said) => return Self::error_said(span, said),
+            }
+        };
+        match self.index_fn(&base.ty, &key.ty) {
+            Some(f) => self.index_call(f, base, vec![Some(key)], span),
+            None => {
+                let key = self.index_arg(&base.ty, key);
+                self.elem(base, key, span)
+            }
+        }
+    }
+
     /// `recv.name(args)` with already-typed arguments: used for `get` and `set` behind indexing.
     /// `s[i]` is `s.at(i)` of its `Indexed` impl (R12.4.5), read in place; a method of
     /// the type's own named `at` is not indexing.

@@ -181,6 +181,8 @@ core-01/static-expression-type-argument.cp	39	2	39
 core-01/stepped-range-is-a-value.cp	48	4	48
 core-01/stepped-range-value-walks.cp	55	4	55
 core-01/str-literal-lengths.cp	39	3	39
+core-01/table-of-arrays-indexes-in-one-bracket.cp	75	5	75
+core-01/table-of-arrays-order.cp	50	3	50
 core-01/table.cp	45	2	45
 core-01/todo-in-valued-fn-release-traps.cp	30	1	30
 core-01/todo-in-valued-fn-traps.cp	30	1	30

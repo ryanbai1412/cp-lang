@@ -180,7 +180,7 @@
 [wildcard-arms]
 "crates/cpl-check/src/assign.rs" = 6
 "crates/cpl-check/src/call.rs" = 18
-"crates/cpl-check/src/cell.rs" = 6
+"crates/cpl-check/src/cell.rs" = 5
 "crates/cpl-check/src/domain.rs" = 15
 "crates/cpl-check/src/entry.rs" = 1
 "crates/cpl-check/src/expr.rs" = 23
