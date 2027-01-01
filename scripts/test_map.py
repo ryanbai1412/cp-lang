@@ -459,7 +459,13 @@ def main():
     if args.archive_dir and not args.audit:
         parser.error("--archive-dir requires --audit")
     if args.build_archive:
+        # The driver test binary builds 74s faster on four cores at opt-level 0.
+        # Its slowest partition adds 28s. Keep editor and corpus runners optimized.
+        config = []
+        if args.build_archive == "driver":
+            config = ["--config", "profile.test.package.cpl-driver.opt-level=0"]
         subprocess.run(["cargo", "nextest", "archive", *ARCHIVES[args.build_archive],
+                        *config,
                         "--archive-file", f"{args.build_archive}.tar.zst", "--zstd-level", "1"], check=True)
         return
     registry = tomllib.loads(Path("tests/suites.toml").read_text())
