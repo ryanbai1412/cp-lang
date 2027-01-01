@@ -39,11 +39,11 @@ impl Compiled {
     }
 
     pub fn cpp_parts(&self) -> Vec<(String, String)> {
-        self.cpp_parts_in(cpp::Style::Compact, Log::OFF, usize::MAX)
+        self.cpp_parts_in(cpp::Style::Compact, Log::OFF, usize::MAX, String::new())
     }
 
     fn cpp_in(&self, style: cpp::Style, log: Log, budget: usize) -> String {
-        self.cpp_parts_in(style, log, budget)
+        self.cpp_parts_in(style, log, budget, String::new())
             .into_iter()
             .map(|(_, text)| text)
             .collect()
@@ -51,11 +51,18 @@ impl Compiled {
 
     // Keep the engine's cached IR independent of whole-program size decisions.
     // Both the optimizer and printer use the original run's stack charges.
-    fn cpp_parts_in(&self, style: cpp::Style, log: Log, budget: usize) -> Vec<(String, String)> {
+    fn cpp_parts_in(
+        &self,
+        style: cpp::Style,
+        log: Log,
+        budget: usize,
+        pragmas: String,
+    ) -> Vec<(String, String)> {
         let stack = cpl_ir::run::Stack::new(&self.prog, self.limits);
         let mut funcs = cpl_opt::submission(&self.opt, &self.prog, &stack, log);
         let release = (self.checks == crate::Checks::NONE).then(|| cpp::Release {
             budget,
+            pragmas,
             write_only: cpl_opt::write_only(&mut funcs, &self.prog),
         });
         cpp::parts_with_stack(
@@ -143,10 +150,28 @@ impl Program {
 
     /// Count the mandatory source header against the judge's byte limit.
     pub fn judge_file_logged(&self, source: &str, version: &str, limit: usize, log: Log) -> String {
-        let mut file = cpp::headed(source, "", version);
-        let budget = limit.saturating_sub(file.len());
-        file.push_str(&self.0.cpp_in(cpp::Style::Compact, log, budget));
-        file
+        self.judge_parts(source, version, limit, log, String::new())
+            .into_iter()
+            .map(|(_, text)| text)
+            .collect()
+    }
+
+    /// Keep the fitted pieces together so reporting sizes never emits the program twice.
+    pub fn judge_parts(
+        &self,
+        source: &str,
+        version: &str,
+        limit: usize,
+        log: Log,
+        pragmas: String,
+    ) -> Vec<(String, String)> {
+        let header = cpp::headed(source, "", version);
+        let budget = limit.saturating_sub(header.len());
+        let mut parts = self
+            .0
+            .cpp_parts_in(cpp::Style::Compact, log, budget, pragmas);
+        parts.insert(0, ("source".into(), header));
+        parts
     }
 
     /// `cpp()` laid out to read.

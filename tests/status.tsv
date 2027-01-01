@@ -22858,8 +22858,8 @@ tools-fmt-lint/lint-never-blocks-run.cp	run	cpp	pass
 tools-fmt-lint/lint-never-blocks-run.cp	run	engine	pass	
 tools-fmt-lint/lint-never-blocks-run.cp	run	interp	pass	
 tools-fmt-lint/lint-reports-code.cp	check	next	unbuilt	`cpl lint`: Unbuilt facade query, row 7 of migration.md's stage 5 table
-tools-judge/avx2-judge-targets-avx2-after-the-includes.cp	check	next	unbuilt	`cpl build --judge fast -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-judge/avx2-judge-targets-popcnt-for-popcount.cp	check	next	unbuilt	`cpl build --judge fast -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+tools-judge/avx2-judge-targets-avx2-after-the-includes.cp	check	next	pass
+tools-judge/avx2-judge-targets-popcnt-for-popcount.cp	check	next	pass
 tools-judge/avx2-max-plus-row-agrees-with-the-loop.cp	check	next	pass	
 tools-judge/avx2-max-plus-row-agrees-with-the-loop.cp	run	canonical	pass	
 tools-judge/avx2-max-plus-row-agrees-with-the-loop.cp	run	cpp	pass	
@@ -22870,21 +22870,21 @@ tools-judge/check-memory-exact-narrow-limit.cp	check	next	pass
 tools-judge/check-memory-narrow-cells.cp	check	next	pass	
 tools-judge/check-memory-over-the-judges-limit.cp	check	next	pass	
 tools-judge/explain-checks-peak-memory-against-the-judge.cp	check	next	unbuilt	`cpl explain {case}`: Unbuilt facade query, row 4 of migration.md's stage 5 table
-tools-judge/i128-on-a-judge-with-int128-builds.cp	check	next	unbuilt	`cpl build --judge big -o /dev/null`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-judge/i128-on-a-judge-without-int128-is-an-error.cp	check	next	unbuilt	`cpl build --judge cses -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-judge/judge-flag-beats-line.cp	check	next	unbuilt	`cpl build --judge atcoder -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-judge/judge-line-names-one-profile.cp	check	next	unbuilt	`cpl build --judge atcoder -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+tools-judge/i128-on-a-judge-with-int128-builds.cp	check	next	pass
+tools-judge/i128-on-a-judge-without-int128-is-an-error.cp	check	next	pass
+tools-judge/judge-flag-beats-line.cp	check	next	pass
+tools-judge/judge-line-names-one-profile.cp	check	next	pass
 tools-judge/judge-line-picks-codeforces.cp	check	next	pass
 tools-judge/no-judge-is-generic.cp	check	next	pass
 tools-judge/profile-time-fits-a-fast-program.cp	check	next	unbuilt	`cpl test {case}`: Unbuilt facade query, row 2 of migration.md's stage 5 table
 tools-judge/profile-time-is-the-default-time-limit.cp	check	next	unbuilt	`cpl test {case}`: Unbuilt facade query, row 2 of migration.md's stage 5 table
 tools-judge/release-run-gets-a-large-judge-stack.cp	check	next	unbuilt	`cpl run --release` on a judge with no threads: Unbuilt facade query, row 3 of migration.md's stage 5 table
 tools-judge/release-run-gets-the-judges-stack-and-crashes-like-it.cp	check	next	unbuilt	`cpl run --release` on a judge with no threads: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-judge/size-over-the-source-limit-is-an-error.cp	check	next	unbuilt	`cpl build --judge tiny -o /dev/null`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-judge/size-warns-above-half-a-small-source-limit.cp	check	next	unbuilt	`cpl build --judge tiny -o /dev/null`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-judge/unknown-isa-judge-has-no-target-pragma.cp	check	next	unbuilt	`cpl build --judge far -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-judge/unknown-judge-lists-the-built-ins.cp	check	next	unbuilt	`cpl build --judge ioi -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-judge/x86-64-judge-targets-popcnt.cp	check	next	unbuilt	`cpl build --judge generic -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+tools-judge/size-over-the-source-limit-is-an-error.cp	check	next	pass
+tools-judge/size-warns-above-half-a-small-source-limit.cp	check	next	pass
+tools-judge/unknown-isa-judge-has-no-target-pragma.cp	check	next	pass
+tools-judge/unknown-judge-lists-the-built-ins.cp	check	next	pass
+tools-judge/x86-64-judge-targets-popcnt.cp	check	next	pass
 tools-lsp/completion-lacks-what-the-checker-rejects.cp	check	next	unbuilt	`cpl lsp completion g.|`: Unbuilt facade query, row 7 of migration.md's stage 5 table
 tools-lsp/completion-members.cp	check	next	unbuilt	`cpl lsp completion h.|`: Unbuilt facade query, row 7 of migration.md's stage 5 table
 tools-lsp/completion-offers-a-generic-in-its-own-signature.cp	check	next	unbuilt	`cpl lsp completion over: R|`: Unbuilt facade query, row 7 of migration.md's stage 5 table

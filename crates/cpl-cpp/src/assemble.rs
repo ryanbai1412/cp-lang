@@ -57,6 +57,7 @@ pub fn parts(
 
 pub struct Release {
     pub budget: usize,
+    pub pragmas: String,
     /// Raw representations whose cells can never be observed.
     pub write_only: BTreeSet<CTy>,
 }
@@ -75,7 +76,8 @@ pub fn parts_with_stack(
 ) -> Vec<(String, String)> {
     let render = |hints, settings, fold| {
         let (types, out) = sections(p, funcs, lines, stack, hints, settings, fold);
-        print_parts(types, out, limits, style)
+        let pragmas = release.as_ref().map_or("", |r| r.pragmas.as_str());
+        print_parts(types, out, limits, style, pragmas)
     };
     let Some(settings) = release.as_ref() else {
         return render(false, None, false);
@@ -151,6 +153,7 @@ fn print_parts(
     mut out: Vec<(String, C)>,
     limits: &Limits,
     style: Style,
+    pragmas: &str,
 ) -> Vec<(String, String)> {
     // Keep each type and its helpers separate until repeated definitions
     // have been factored. The size report still counts them all as types.
@@ -165,7 +168,9 @@ fn print_parts(
     let heads = (runtime.0.iter())
         .take_while(|t| matches!(t, Tok::Pre(_) | Tok::Nl))
         .count();
-    runtime.0.splice(heads..heads, spelling.defines().0);
+    let mut directives = C::from(pragmas);
+    directives.0.extend(spelling.defines().0);
+    runtime.0.splice(heads..heads, directives.0);
     let types = C(types.into_iter().flat_map(|c| c.0).collect());
     out.insert(0, ("types".to_string(), types));
     out.insert(0, ("runtime".to_string(), runtime));

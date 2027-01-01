@@ -57,6 +57,7 @@ pub struct Args {
     pub input: Option<String>,
     /// Output of build, defaulting to the source with a .cpp extension.
     pub output: Option<String>,
+    pub judge: Option<String>,
     /// Each file [`crate::read`] took, in order, with why it could not be read.
     pub files: Vec<(String, Result<(), String>)>,
     /// `run`'s input, read to the end.
@@ -74,6 +75,7 @@ impl Args {
             paths: Vec::new(),
             input: None,
             output: None,
+            judge: None,
             std: false,
             files: Vec::new(),
             stdin: Vec::new(),
@@ -133,6 +135,16 @@ impl Args {
                     }
                     None => return Err(usage("`--format` needs `json`", Some(name))),
                 },
+                (Build, "--judge") => {
+                    if args.judge.is_some() {
+                        return Err(usage("pass `--judge` once", Some(name)));
+                    }
+                    let judge = it
+                        .next()
+                        .filter(|j| !j.starts_with('-') && !j.is_empty())
+                        .ok_or_else(|| usage("`--judge` needs a name", Some(name)))?;
+                    args.judge = Some(judge.clone());
+                }
                 (Build, "-o") => {
                     if args.output.is_some() {
                         return Err(usage("pass `-o` once", Some(name)));

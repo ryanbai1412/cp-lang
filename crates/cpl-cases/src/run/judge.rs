@@ -36,6 +36,7 @@ pub fn ask(tool: Option<&str>) -> Result<Ask<'_>, String> {
         ["check"] => Ok(Ask::Check),
         ["check", flag] if flag.starts_with("--") => Ok(Ask::Cli(args)),
         ["fmt", "--check"] | ["build", "-o", "-"] | ["build", "--json"] => Ok(Ask::Cli(args)),
+        ["build", "--judge", _, "-o", "-" | "/dev/null"] => Ok(Ask::Cli(args)),
         _ => Err(match facade_row(&words) {
             Some(row) => format!(
                 "`cpl {args}`: Unbuilt facade query, row {row} of migration.md's stage 5 table"

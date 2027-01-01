@@ -1,6 +1,6 @@
 //! Produce the same compact, source-bearing C++ as the judge pipeline.
 use crate::{now, Args, Exit, Report};
-use cpl_api::{judge_of, render_diagnostics, CppFile, FileId, Fit, JudgeProfile, Snapshot};
+use cpl_api::{render_diagnostics, resolve_judge, CppFile, FileId, Fit, JudgeProfile, Snapshot};
 use cpl_json::{obj, Value};
 
 pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
@@ -10,9 +10,13 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
     }
     let id = FileId::new(path);
     let file = snapshot.file(&id).expect("read applied this file");
-    let judge = match judge_of(file.text()) {
+    let judge = match resolve_judge(path.as_ref(), file.text(), args.judge.as_deref()) {
         Ok(profile) => profile,
-        Err(why) => return failed(format!("cpl: {why}\n")),
+        Err(why) => {
+            let mut report = failed(format!("cpl: {why}\n"));
+            report.exit = Exit::Usage;
+            return report;
+        }
     };
     let cpp = match now(snapshot.emit_cpp(&id, &judge)) {
         Ok(cpp) => cpp,
@@ -35,17 +39,23 @@ fn failed(message: String) -> Report {
 fn generated(output: String, cpp: CppFile, judge: JudgeProfile) -> Report {
     let bytes = cpp.text.len();
     let limit = cpp.limit;
-    let body = cpp
-        .text
-        .split_once("*/\n")
-        .map_or(cpp.text.as_str(), |(_, body)| body);
+    let body = &cpp.text[cpp.sizes[0].1..];
     if let Some(why) = judge.unsupported(body) {
         return failed(format!("cpl: {why}\n"));
     }
     let warning = match cpp.fit() {
         Fit::Fits => String::new(),
         Fit::Warn => format!("warning[W0201]: {bytes} bytes, over half the {limit}-byte limit\n"),
-        Fit::Over => return failed(format!("cpl: {bytes} bytes, over the {limit}-byte limit\n")),
+        Fit::Over => {
+            let mut message = format!(
+                "cpl: {bytes} bytes, over the {limit}-byte limit of judge `{}`\nsize of the C++ by part:\n",
+                judge.name
+            );
+            for (part, size) in &cpp.sizes {
+                message.push_str(&format!("  {part}: {size} bytes\n"));
+            }
+            return failed(message);
+        }
     };
     let json = obj([
         ("path", output.as_str().into()),
@@ -55,10 +65,12 @@ fn generated(output: String, cpp: CppFile, judge: JudgeProfile) -> Report {
         ("checks", "none".into()),
         (
             "sizes",
-            Value::Array(vec![
-                size("source", bytes - body.len()),
-                size("cpp", body.len()),
-            ]),
+            Value::Array(
+                cpp.sizes
+                    .iter()
+                    .map(|(label, bytes)| size(label, *bytes))
+                    .collect(),
+            ),
         ),
     ]);
     let mut report = Report::new(json, Exit::Ok);
@@ -72,10 +84,11 @@ fn generated(output: String, cpp: CppFile, judge: JudgeProfile) -> Report {
     report
 }
 
-fn size(part: &str, bytes: usize) -> Value {
+fn size(label: &str, bytes: usize) -> Value {
+    let (part, name) = label.split_once(' ').unwrap_or((label, ""));
     obj([
         ("part", part.into()),
-        ("name", "".into()),
+        ("name", name.into()),
         ("bytes", Value::Int(bytes as i64)),
     ])
 }

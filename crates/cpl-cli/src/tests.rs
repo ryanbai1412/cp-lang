@@ -47,6 +47,8 @@ fn usage_errors_name_the_command_rcli_1() {
     assert!(parse(&["frobnicate"]).is_err());
     assert!(parse(&["run"]).is_err());
     assert!(parse(&["build", "-o"]).is_err());
+    assert!(parse(&["build", "a.cp", "--judge"]).is_err());
+    assert!(parse(&["build", "--judge", "a", "--judge", "b", "a.cp"]).is_err());
     assert!(parse(&["build", "a.cp", "-o", "-", "--json"]).is_err());
     assert!(parse(&["build", "a.cp", "b.cp"]).is_err());
     assert!(parse(&["run", "a", "b", "c"]).is_err());
@@ -772,6 +774,17 @@ fn build_writes_the_same_judge_file_to_disk_and_stdout_rcli_2() {
         disk.json().get("judge").unwrap().as_str(),
         Some("codeforces")
     );
+    let json = disk.json();
+    let sizes = json.get("sizes").unwrap().as_array().unwrap();
+    let total: i64 = sizes
+        .iter()
+        .map(|part| part.get("bytes").unwrap().as_i64().unwrap())
+        .sum();
+    assert_eq!(total, cpp.len() as i64);
+    assert!(sizes
+        .iter()
+        .any(|part| part.get("part").unwrap().as_str() == Some("runtime")));
+    assert!(cpp.rfind("#include").unwrap() < cpp.rfind("#pragma GCC target").unwrap());
     let stream = cpl(&["build", &path, "-o", "-"], "");
     assert_eq!(stream.text(), cpp.as_bytes());
     assert!(stream.writes().is_empty());

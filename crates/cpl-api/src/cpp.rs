@@ -8,6 +8,8 @@ pub use cpl_judge::Profile as JudgeProfile;
 /// A judge build's C++ and the source limit it is held to.
 pub struct CppFile {
     pub text: String,
+    /// Named sections in file order and their emitted byte lengths.
+    pub sizes: Vec<(String, usize)>,
     /// The most bytes of source the judge takes.
     pub limit: usize,
     /// The size worth a warning.
@@ -74,16 +76,41 @@ impl Snapshot {
         let source = self.source(root)?.unwrap_or_default();
         let file = self.ask(|db| {
             host::program(db, &key).map(|program| {
-                program.judge_file_logged(&source, cpl_build_id::VERSION, profile.aim(), db.log())
+                program.judge_parts(
+                    &source,
+                    cpl_build_id::VERSION,
+                    profile.aim(),
+                    db.log(),
+                    target_pragmas(profile),
+                )
             })
         })?;
         Ok(match file {
-            Ok(text) => Ok(CppFile {
-                text,
+            Ok(parts) => Ok(CppFile {
+                sizes: parts
+                    .iter()
+                    .map(|(key, text)| (key.clone(), text.len()))
+                    .collect(),
+                text: parts.into_iter().map(|(_, text)| text).collect(),
                 limit: profile.limit(),
                 warn_at: profile.warn_at(),
             }),
             Err(diags) => Err(self.sorted(diags.iter().map(|d| d.diagnostic()).collect())),
         })
     }
+}
+
+/// Judge.9. Only use the CPU features a known profile promises.
+fn target_pragmas(profile: &JudgeProfile) -> String {
+    let Some((isa, cpu)) = cpl_judge::ISAS.iter().find(|(_, cpu)| profile.cpu == *cpu) else {
+        return String::new();
+    };
+    if cpu.is_empty() {
+        return String::new();
+    }
+    let mut lines = format!("#pragma GCC target(\"{}\")\n", cpu.join(","));
+    if *isa == "avx2" {
+        lines.push_str("#pragma GCC optimize(\"O3,unroll-loops,fp-contract=off\")\n");
+    }
+    lines
 }
