@@ -70,6 +70,8 @@ fn compact_cpp_only_declares_globals_still_used_after_localization() {
     assert!(globals("let n = read<Int>()\nprint(n + 1)\n").is_empty());
     assert!(globals("let n: ?Int = Some(read<Int>())\nprint(n ?? 0)\n").is_empty());
     assert!(globals("var xs = [read<Int>()]\nxs.push(2)\nprint(xs[0])\n").is_empty());
+    assert!(globals("@!multitest\nlet xs = [read<Int>()]\nprint(xs[0])\n").is_empty());
+    assert!(!globals("var xs = [1]\n@!multitest\nxs.push(2)\nprint(xs.len)\n").is_empty());
     assert!(
         !globals("let xs = [read<Int>()]\nfn head() -> Int = xs[0]\nprint(head())\n").is_empty()
     );

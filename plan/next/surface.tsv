@@ -1005,6 +1005,7 @@ crates/cpl-ops/src/rules.rs	fn cpp_pieces
 crates/cpl-opt/src/facts.rs	fn prove
 crates/cpl-opt/src/facts.rs	struct Globals
 crates/cpl-opt/src/lib.rs	const PASSES
+crates/cpl-opt/src/lib.rs	fn named_globals
 crates/cpl-opt/src/lib.rs	fn optimize
 crates/cpl-opt/src/lib.rs	fn optimize_one
 crates/cpl-opt/src/lib.rs	fn optimize_passes

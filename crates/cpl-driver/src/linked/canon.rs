@@ -67,7 +67,7 @@ impl Query for Canonical {
             bad.push("a call through a fn value of a member the program lacks".into());
         }
         Ok(Some(Shared(Arc::new(Canon {
-            named: cpl_opt::Shared::of(0, &func, usize::MAX).named,
+            named: cpl_opt::named_globals(&func),
             func,
             calls: cx.calls,
             bad,

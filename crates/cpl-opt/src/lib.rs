@@ -1,5 +1,5 @@
 //! Canonical IR to optimized IR (contract 06), which the fast engine and the C++ run: the
-//! checks the facts prove left out (`facts`), each plain or owned global only the entry names made
+//! checks the facts prove left out (`facts`), each plain or owned global private to an entry made
 //! one of its locals, each stable borrow read in place (`borrow`), each copy of a variable
 //! at its last read a move (`last`), each flag a branch sets only for the next branch to test folded into the
 //! first, then each plain temporary that only carries a value to the next statement forwarded
@@ -20,33 +20,44 @@ use cpl_ty::ty::Holds;
 use std::collections::BTreeSet;
 
 /// What every instance's optimization reads of the whole program (`incremental.md`,
-/// `optimized(instance)`): the globals the proofs read, and the globals a fn other than the entry
-/// names, which stay globals. Each instance has its part; the program's is their join.
+/// `optimized(instance)`): the globals the proofs read, and those shared
+/// across the main and per-case frames or named by any other function.
 #[derive(Default, Clone, PartialEq, Debug)]
 pub struct Shared {
     pub facts: facts::Globals,
     pub named: BTreeSet<usize>,
 }
 impl Shared {
-    /// Instance `i`'s part, `main` the entry.
-    pub fn of(i: usize, f: &Func<CTy>, main: usize) -> Shared {
-        let mut named = BTreeSet::new();
-        if i != main {
-            visit_places(&mut f.body.clone(), &mut |p| {
-                if let Place::Global(g) = p.root_mut() {
-                    named.insert(*g);
-                }
-            });
+    fn program(funcs: &[Func<CTy>], main: usize) -> Self {
+        let mut shared = Self::default();
+        let mut entries = BTreeSet::new();
+        let multitest = funcs.iter().any(|f| f.key == FuncKey::Case);
+        for (i, f) in funcs.iter().enumerate() {
+            shared.facts.add(&facts::Globals::of(i, f, main));
+            if i == main && !multitest {
+                continue;
+            }
+            let names = named_globals(f);
+            if i == main || f.key == FuncKey::Case {
+                shared.named.extend(entries.intersection(&names));
+                entries.extend(names);
+            } else {
+                shared.named.extend(names);
+            }
         }
-        Shared {
-            facts: facts::Globals::of(i, f, main),
-            named,
+        shared
+    }
+}
+
+/// Global slots a body mentions, in its own numbering.
+pub fn named_globals(f: &Func<CTy>) -> BTreeSet<usize> {
+    let mut names = BTreeSet::new();
+    visit_places(&mut f.body.clone(), &mut |p| {
+        if let Place::Global(g) = p.root_mut() {
+            names.insert(*g);
         }
-    }
-    pub fn add(&mut self, o: &Shared) {
-        self.facts.add(&o.facts);
-        self.named.extend(&o.named);
-    }
+    });
+    names
 }
 
 /// Each instance's passes, in order. The whole-program C++ pass runs separately.
@@ -113,8 +124,8 @@ pub fn optimize_one(
     if runs(0) {
         r.verify("facts", &f);
     }
-    let main = i == v.main;
-    r.pass(main && runs(1), "localize", &mut f, |f, _| localize(f, v));
+    let entry = i == v.main || f.key == FuncKey::Case;
+    r.pass(entry && runs(1), "localize", &mut f, |f, _| localize(f, v));
     let plain = |t: &CTy| (v.holds)(t) == Holds::Nothing;
     r.pass(runs(2), "borrow", &mut f, |f, _| borrow::borrow(f, &plain));
     let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
@@ -205,10 +216,7 @@ impl<K: FnMut(&'static str, &Func<CTy>)> Runner<'_, '_, K> {
 
 /// What [`optimize_one`] reads of `p` and its canonical `funcs`, handed to `k`.
 pub fn with_inputs<R>(funcs: &[Func<CTy>], p: &Program, k: impl FnOnce(&Inputs) -> R) -> R {
-    let mut shared = Shared::default();
-    for (i, f) in funcs.iter().enumerate() {
-        shared.add(&Shared::of(i, f, p.main));
-    }
+    let shared = Shared::program(funcs, p.main);
     let callees = cpl_ir::verify::callees(funcs);
     k(&Inputs {
         shared: &shared,
@@ -266,7 +274,8 @@ pub fn optimize(
     })
 }
 
-/// The entry runs once and its zeroed locals live as long as the globals.
+/// Main runs once. A case starts with fresh state on every call (R10.1.1).
+/// A name shared across the divider must keep its program lifetime.
 /// Keep shared and lent slots in place. For owned storage, the existing
 /// overwrite drops follow the slot and the frame takes over its final drop.
 fn localize(m: &mut Func<CTy>, v: &Inputs<'_>) {
@@ -465,10 +474,7 @@ mod tests {
                     Stmt::Expr(int(Place::Local(0))),
                 ],
             });
-            let mut shared = Shared::default();
-            for (i, f) in [&main, &other].into_iter().enumerate() {
-                shared.add(&Shared::of(i, f, 0));
-            }
+            let shared = Shared::program(&[main.clone(), other], 0);
             let v = Inputs {
                 shared: &shared,
                 globals: &[CTy::Int],
@@ -491,8 +497,7 @@ mod tests {
             site: 0,
         };
         let main = func(vec![Stmt::Assign(Place::Global(0), int(Place::Local(0)))]);
-        let mut shared = Shared::default();
-        shared.add(&Shared::of(0, &main, 0));
+        let shared = Shared::program(std::slice::from_ref(&main), 0);
         let v = Inputs {
             shared: &shared,
             globals: &[CTy::Int],

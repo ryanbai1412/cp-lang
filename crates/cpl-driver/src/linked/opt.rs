@@ -43,6 +43,7 @@ struct Global {
     ty: CTy,
     escaped: bool,
     foreign: bool,
+    shared: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Globals(Vec<Global>);
@@ -90,6 +91,9 @@ impl Query for Optimize {
             }
             if g.foreign {
                 shared.facts.foreign.insert(g.slot);
+            }
+            if g.shared {
+                shared.named.insert(g.slot);
             }
         }
         let read = Read(db, &at.0);
@@ -148,6 +152,7 @@ pub(crate) fn assemble(
                             ty: p.globals[g].clone(),
                             escaped: v.shared.facts.escaped.contains(&g),
                             foreign: v.shared.facts.foreign.contains(&g),
+                            shared: v.shared.named.contains(&g),
                         }
                     })
                     .collect();
