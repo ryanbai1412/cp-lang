@@ -59,7 +59,7 @@ core-01/a-walk-inside-a-comprehension-runs-each-turn.cp	run	canonical	pass
 core-01/a-walk-inside-a-comprehension-runs-each-turn.cp	run	cpp	pass	
 core-01/a-walk-inside-a-comprehension-runs-each-turn.cp	run	engine	pass	
 core-01/a-walk-inside-a-comprehension-runs-each-turn.cp	run	interp	pass	
-core-01/an-arm-of-a-whole-value-leaves.cp	check	next	error-typed	
+core-01/an-arm-of-a-whole-value-leaves.cp	check	next	pass	
 core-01/an-arm-of-a-whole-value-leaves.cp	run	canonical	pass	
 core-01/an-arm-of-a-whole-value-leaves.cp	run	cpp	pass	
 core-01/an-arm-of-a-whole-value-leaves.cp	run	engine	pass	
@@ -617,6 +617,11 @@ core-01/loop-else.cp	run	cpp	pass
 core-01/loop-else.cp	run	engine	pass	
 core-01/loop-else.cp	run	interp	pass	
 core-01/loop-is-rejected.cp	check	next	pass	E0503: CP Lang has no `loop`; the loop that exits in the middle is `while true:`
+core-01/loop-jumps-in-value-arms.cp	check	next	pass	
+core-01/loop-jumps-in-value-arms.cp	run	canonical	pass	
+core-01/loop-jumps-in-value-arms.cp	run	cpp	pass	
+core-01/loop-jumps-in-value-arms.cp	run	engine	pass	
+core-01/loop-jumps-in-value-arms.cp	run	interp	pass	
 core-01/lowercase-binds.cp	check	next	pass	
 core-01/lowercase-binds.cp	run	canonical	pass	
 core-01/lowercase-binds.cp	run	cpp	pass	

@@ -1172,7 +1172,7 @@ trace = "crates/cpl-link/src/events.rs"
 
 [[form]]
 id = "ir:Stmt::Break"
-lower = "crates/cpl-link/src/share.rs crates/cpl-link/src/stmts.rs crates/cpl-link/src/values.rs crates/cpl-lower/src/cases.rs crates/cpl-lower/src/cond.rs crates/cpl-lower/src/control.rs crates/cpl-lower/src/stmt.rs"
+lower = "crates/cpl-link/src/share.rs crates/cpl-link/src/stmts.rs crates/cpl-link/src/values.rs crates/cpl-lower/src/cases.rs crates/cpl-lower/src/control.rs crates/cpl-lower/src/stmt.rs"
 own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/conflicts/cells.rs crates/cpl-own/src/check/keep.rs crates/cpl-own/src/check/keep/fn_lends.rs crates/cpl-own/src/check/keep/live.rs crates/cpl-own/src/check/moves.rs crates/cpl-own/src/drops.rs crates/cpl-own/src/escape.rs crates/cpl-own/src/lend.rs crates/cpl-own/src/lend/yields.rs crates/cpl-own/src/lower.rs crates/cpl-own/src/pointers.rs"
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
@@ -1182,7 +1182,7 @@ trace = "n/a: emits no trace event of its own"
 
 [[form]]
 id = "ir:Stmt::Continue"
-lower = "crates/cpl-link/src/share.rs crates/cpl-link/src/stmts.rs crates/cpl-link/src/values.rs crates/cpl-lower/src/cond.rs crates/cpl-lower/src/stmt.rs"
+lower = "crates/cpl-link/src/share.rs crates/cpl-link/src/stmts.rs crates/cpl-link/src/values.rs crates/cpl-lower/src/stmt.rs"
 own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/conflicts/cells.rs crates/cpl-own/src/check/keep.rs crates/cpl-own/src/check/keep/fn_lends.rs crates/cpl-own/src/check/keep/live.rs crates/cpl-own/src/check/moves.rs crates/cpl-own/src/drops.rs crates/cpl-own/src/escape.rs crates/cpl-own/src/lend.rs crates/cpl-own/src/lend/yields.rs crates/cpl-own/src/lower.rs crates/cpl-own/src/pointers.rs"
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"

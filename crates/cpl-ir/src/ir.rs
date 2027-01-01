@@ -725,11 +725,10 @@ pub fn pure<T: IrStage>(e: &Expr<T>) -> bool {
     }
 }
 
-/// The statements never run past their end: they end in a `return`, a check that always fails,
-/// or a branch each of whose ways ends.
+/// Whether control leaves this block on every path, including jumps within a loop.
 pub fn ends<T: IrStage>(stmts: &[Stmt<T>]) -> bool {
     match stmts.last() {
-        Some(Stmt::Return(_)) => true,
+        Some(Stmt::Return(_) | Stmt::Break | Stmt::Continue) => true,
         Some(Stmt::Check { cond, .. }) => matches!(cond.kind, EK::Bool(false)),
         Some(Stmt::If(_, a, b)) => ends(a) && ends(b),
         Some(Stmt::Switch(_, arms)) => !arms.is_empty() && arms.iter().all(|a| ends(a)),

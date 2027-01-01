@@ -62,7 +62,7 @@ impl Lw<'_> {
         self.guarded(g, |lw| {
             if matches!(v.kind, EK::Bool(true)) {
                 then(lw, out);
-            } else if leaves(no) {
+            } else if ends(no) {
                 out.push(Stmt::If(v, vec![], no.to_vec()));
                 then(lw, out);
             } else {
@@ -72,12 +72,6 @@ impl Lw<'_> {
             }
         });
     }
-}
-
-/// Whether running `no` leaves the block it is in, so what follows a test that runs it needs no
-/// branch of its own: `while true` then stays a loop only `return` leaves.
-fn leaves(no: &[Stmt<Ty>]) -> bool {
-    ends(no) || matches!(no.last(), Some(Stmt::Break | Stmt::Continue))
 }
 
 /// A pattern condition binds under its successful tests. Keep the arm
