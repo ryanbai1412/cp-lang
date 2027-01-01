@@ -24415,6 +24415,11 @@ traits/IndexMut/Array--at.cp	run	canonical	pass
 traits/IndexMut/Array--at.cp	run	cpp	pass	
 traits/IndexMut/Array--at.cp	run	engine	pass	
 traits/IndexMut/Array--at.cp	run	interp	pass	
+traits/IndexMut/Col--at.cp	check	next	pass
+traits/IndexMut/Col--at.cp	run	canonical	pass
+traits/IndexMut/Col--at.cp	run	cpp	pass
+traits/IndexMut/Col--at.cp	run	engine	pass
+traits/IndexMut/Col--at.cp	run	interp	pass
 traits/IndexMut/HashMap--at.cp	check	next	pass	
 traits/IndexMut/HashMap--at.cp	run	canonical	pass	
 traits/IndexMut/HashMap--at.cp	run	cpp	pass	
@@ -24430,6 +24435,11 @@ traits/IndexMut/Map--at.cp	run	canonical	pass
 traits/IndexMut/Map--at.cp	run	cpp	pass	
 traits/IndexMut/Map--at.cp	run	engine	pass	
 traits/IndexMut/Map--at.cp	run	interp	pass	
+traits/IndexMut/Row--at.cp	check	next	pass
+traits/IndexMut/Row--at.cp	run	canonical	pass
+traits/IndexMut/Row--at.cp	run	cpp	pass
+traits/IndexMut/Row--at.cp	run	engine	pass
+traits/IndexMut/Row--at.cp	run	interp	pass
 traits/IndexMut/SegTree--at.cp	check	next	pass	
 traits/IndexMut/SegTree--at.cp	run	canonical	pass	
 traits/IndexMut/SegTree--at.cp	run	cpp	pass	

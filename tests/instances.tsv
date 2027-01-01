@@ -4670,9 +4670,11 @@ traits/IndexGet/Str--at.cp	31	1	31
 traits/IndexGet/Zipped--at.cp	54	2	54
 traits/IndexMut/Arena--at.cp	52	4	52
 traits/IndexMut/Array--at.cp	43	2	43
+traits/IndexMut/Col--at.cp	48	2	48
 traits/IndexMut/HashMap--at.cp	61	3	61
 traits/IndexMut/List--at.cp	39	2	39
 traits/IndexMut/Map--at.cp	65	3	65
+traits/IndexMut/Row--at.cp	36	2	36
 traits/IndexMut/SegTree--at.cp	110	3	110
 traits/IndexMut/Slice--at.cp	50	2	50
 traits/IndexMut/SortedMap--at.cp	108	4	108
