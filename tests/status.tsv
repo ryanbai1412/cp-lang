@@ -1084,7 +1084,7 @@ core-01/while-true-break-in-the-middle.cp	run	canonical	pass
 core-01/while-true-break-in-the-middle.cp	run	cpp	pass	
 core-01/while-true-break-in-the-middle.cp	run	engine	pass	
 core-01/while-true-break-in-the-middle.cp	run	interp	pass	
-core-02/a-2d-shape-without-new-rejected.cp	check	next	wrong-error	wanted E0203 on line 8, got: check: program:9:7: E0203: `Box<[R, C]Int>` has no member `n`
+core-02/a-2d-shape-without-new-rejected.cp	check	next	pass	E0203: `Box<[R, C]Int>` has no member `n` = help: its fields are `v`
 core-02/a-table-type-argument-keeps-its-range-element.cp	check	next	pass	
 core-02/a-table-type-argument-keeps-its-range-element.cp	run	canonical	pass	
 core-02/a-table-type-argument-keeps-its-range-element.cp	run	cpp	pass	
@@ -9866,7 +9866,7 @@ core-11/lib-table-fns-need-no-import.cp	run	canonical	pass
 core-11/lib-table-fns-need-no-import.cp	run	cpp	pass	
 core-11/lib-table-fns-need-no-import.cp	run	engine	pass	
 core-11/lib-table-fns-need-no-import.cp	run	interp	pass	
-core-11/library-module-no-prelude.cp	check	next	wrong-error	wanted E0201 on line 9, got: check: kit.m:1:21: E0201: no `gcd` in scope
+core-11/library-module-no-prelude.cp	check	next	pass	E0201: no `gcd` in scope
 core-11/library-module-uses-std.cp	check	next	pass	
 core-11/library-module-uses-std.cp	run	canonical	pass	
 core-11/library-module-uses-std.cp	run	cpp	pass	
@@ -10015,7 +10015,7 @@ core-11/runtime-domain-reads-in-order.cp	run	canonical	pass
 core-11/runtime-domain-reads-in-order.cp	run	cpp	pass	
 core-11/runtime-domain-reads-in-order.cp	run	engine	pass	
 core-11/runtime-domain-reads-in-order.cp	run	interp	pass	
-core-11/runtime-domain-use-before-definition.cp	check	next	wrong-error	wanted E0205 on line 4, got: check: program:1:1: E0205: domain `V` is used above the line that declares it (R11.1.1)
+core-11/runtime-domain-use-before-definition.cp	check	next	pass	E0205: domain `V` is used above the line that declares it (R11.1.1)
 core-11/strings-table-in-prelude.cp	check	next	pass	
 core-11/strings-table-in-prelude.cp	run	canonical	pass	
 core-11/strings-table-in-prelude.cp	run	cpp	pass	

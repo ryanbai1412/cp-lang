@@ -12,7 +12,7 @@ pub(super) struct Tops {
         Option<cpl_base::ids::NodeRef>,
     )>,
     /// A top-level domain a top-level statement named before the line declaring it.
-    pub(super) early: Option<DomId>,
+    pub(super) early: Option<(DomId, Span)>,
     pub(super) globals: Vec<Local>,
     pub(super) global_names: std::collections::BTreeMap<String, LocalId>,
     /// The global each top-level value (`Decls::top_values`, by `TopValueId`) binds, made before

@@ -963,7 +963,7 @@ impl<'a> Infer<'a> {
             // library domain's `Id(k)` does (R04.2.28).
             (_, Some(n))
                 if unbound(self, n)
-                    && (self.domain_named(n)).is_some_and(|t| !self.built_from(&t, 1))
+                    && (self.domain_named(n, span)).is_some_and(|t| !self.built_from(&t, 1))
                     && written.len() == 1 =>
             {
                 let dty = self

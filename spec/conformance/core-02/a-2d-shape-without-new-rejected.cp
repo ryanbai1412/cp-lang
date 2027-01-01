@@ -5,5 +5,6 @@ domain C = 0..3
 struct Box<T>(v: T)
 struct Box<R2, C2, T>(n: Int)
 let a: [R, C]Int = 1
-let b = Box(a) // <- here
-print(b.n)
+// Bare Box selects the first declaration by R02.11.4, so only v exists.
+let b = Box(a)
+print(b.n) // <- here

@@ -1087,7 +1087,7 @@ impl<'a> Checker<'a> {
             }
             cx.top_item(s, None, into);
             cx.top_ranges_after(off, into);
-            if let Some(i) = cx.tops.early.take() {
+            if let Some((i, span)) = cx.tops.early.take() {
                 let name = (cx.doms.top_dom_name(&i)).map_or("", |n| items.text(n));
                 cx.err(
                     span,

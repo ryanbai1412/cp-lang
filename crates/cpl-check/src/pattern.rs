@@ -485,7 +485,7 @@ impl Infer<'_> {
             return self.refute_present(head, args, span, v, mutable, binds);
         }
         // `V(j)` is the pattern form of `V.at(x)`: an `Int` inside `V` (R04.2.14).
-        if let (1, Some(dty)) = (path.len(), self.domain_named(head)) {
+        if let (1, Some(dty)) = (path.len(), self.domain_named(head, span)) {
             let [p] = args else {
                 let code = cpl_diag::codes::WRONG_ARG_COUNT;
                 let msg = format!("`{head}(..)` takes 1 pattern, found {}", args.len());

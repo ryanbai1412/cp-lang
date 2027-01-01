@@ -739,21 +739,21 @@ impl Infer<'_> {
     }
     /// A name that is a domain, noting a top-level statement's use of one declared on a later
     /// line (`early`).
-    pub(super) fn domain_named(&mut self, n: &str) -> Option<Ty> {
+    pub(super) fn domain_named(&mut self, n: &str, span: Span) -> Option<Ty> {
         let (mut t, errors) = self.domain_ty(n)?;
         for error in errors {
             t = Ty::Error(self.push_said(error));
         }
         if let Ty::Dom(i) = &t {
             if self.top_code() && self.sticky.domains[i].name.is_empty() {
-                self.tops.early = Some(i.clone());
+                self.tops.early.get_or_insert_with(|| (i.clone(), span));
             }
         }
         Some(t)
     }
     /// The domain the name `t` names, recorded as what `t` resolves to.
     pub(super) fn domain_named_at(&mut self, t: &SyntaxToken) -> Option<Ty> {
-        let d = self.domain_named(t.text())?;
+        let d = self.domain_named(t.text(), t.span())?;
         self.resolve_domain(Self::tok(t), &d);
         Some(d)
     }

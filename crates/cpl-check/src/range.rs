@@ -165,7 +165,7 @@ impl Infer<'_> {
             next::Expr::Name(n) => {
                 let n = n.ident()?;
                 match self.lookup(n.text()) {
-                    None => self.domain_named(n.text()),
+                    None => self.domain_named(n.text(), n.span()),
                     Some(_) => None,
                 }
             }
@@ -197,7 +197,7 @@ impl Infer<'_> {
                 let parts = (fs.iter().zip(&names))
                     .map(|(f, n)| match f.value() {
                         Some(x) => self.type_path(&x),
-                        None => self.domain_named(n),
+                        None => self.domain_named(n, self.at(f)),
                     })
                     .collect::<Option<Vec<_>>>()?;
                 Some(Ty::Struct(record, parts, Vec::new())).filter(|t| self.is_domain(t))

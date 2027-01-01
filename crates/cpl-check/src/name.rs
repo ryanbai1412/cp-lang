@@ -170,7 +170,7 @@ impl Infer<'_> {
                 span,
             };
         }
-        if let Some(d) = self.domain_named(n) {
+        if let Some(d) = self.domain_named(n, span) {
             return self.domain_read(d, span, id);
         }
         if let Some((e, i)) = self.scoped_variant(n) {

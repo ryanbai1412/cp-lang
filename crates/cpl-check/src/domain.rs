@@ -638,7 +638,7 @@ impl Infer<'_> {
                 }
                 if p.generic_args().is_some()
                     || self.lookup(n).is_none()
-                    || self.domain_named(n).is_some()
+                    || self.domain_named(n, span).is_some()
                 {
                     return None;
                 }
