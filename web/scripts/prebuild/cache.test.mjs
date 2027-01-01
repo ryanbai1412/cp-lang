@@ -22,8 +22,14 @@ describe('prebuild cache', () => {
     const entry = join(dir, 'main.mjs');
     const helper = join(dir, 'sub/helper.mjs');
     writeFileSync(entry, "import { root } from './sub/helper.mjs';");
-    writeFileSync(helper, "export const root = new URL('../', import.meta.url);");
-    expect(scriptClosure(entry)).toEqual(new Set([entry, helper]));
+    const worker = join(dir, 'worker.mjs');
+    writeFileSync(worker, '');
+    // Match the repo URL in doc-layout. A bare '../' never enters the URL matcher.
+    writeFileSync(helper, `
+      export const root = new URL('../../', import.meta.url);
+      export const worker = new URL('../worker.mjs', import.meta.url);
+    `);
+    expect(scriptClosure(entry)).toEqual(new Set([entry, helper, worker]));
   });
 
   it('covers a directory, a suffix pattern, and honours exclusions in order', () => {
