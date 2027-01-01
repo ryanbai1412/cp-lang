@@ -8009,6 +8009,7 @@ core-08/generic-over-seq-capability.cp	run	cpp	pass
 core-08/generic-over-seq-capability.cp	run	engine	pass	
 core-08/generic-over-seq-capability.cp	run	interp	pass	
 core-08/generic-trait-method-returns-a-closure.cp	check	next	pass	
+core-08/generic-supertrait-hit-disagrees.cp	check	next	pass	E0606: `impl Keyed` needs `Hit = Entry<T1, T2>`, but `impl Seq` chose `T2` (R08.1.1)
 core-08/generic-trait-method-returns-a-closure.cp	run	canonical	pass	
 core-08/generic-trait-method-returns-a-closure.cp	run	cpp	pass	
 core-08/generic-trait-method-returns-a-closure.cp	run	engine	pass	

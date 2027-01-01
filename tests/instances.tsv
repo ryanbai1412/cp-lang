@@ -1835,7 +1835,7 @@ core-12/clone-copies.cp	37	2	37
 core-12/closure-borrows-per-call.cp	35	2	35
 core-12/contains-range.cp	45	2	45
 core-12/field-trait-get.cp	31	1	31
-core-12/impl-head-bound-names-the-element.cp	60	4	60
+core-12/impl-head-bound-names-the-element.cp	56	4	56
 core-12/indexed-access.cp	38	2	38
 core-12/indexed-mut-sort.cp	55	2	55
 core-12/intrinsic-abs-of-i128-min-traps.cp	48	1	48

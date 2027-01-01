@@ -11,6 +11,7 @@ impl Keyed<K, (T, U)> for Z<A: Indexed<K, T>, B: Indexed<L, U>>:
     fn items(self) -> yields (K, (T, U)):
         for (k, x) in a.items: yield (k, (x, b[k]))
 impl Seq<(T, U)> for Z<A: Indexed<K, T>, B: Indexed<L, U>>:
+    type Hit = Entry<K, (T, U)>
     fn iter(self) -> yields (T, U):
         for (i, x) in a.items: yield (x, b[i])
 let w = Wrap([1, 2, 3])
