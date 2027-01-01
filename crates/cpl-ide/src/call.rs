@@ -324,6 +324,90 @@ fn token(e: SyntaxElement) -> Option<cpl_syntax::SyntaxToken> {
     Some(t)
 }
 
+/// Only rewrite the prefix through the first comma, leaving other arguments intact.
+/// The declaration distinguishes a sequence fold from a local namesake or variadic min/max.
+pub fn free_folds(
+    tree: &crate::Tree,
+    index: &cpl_driver::host::Index,
+    text: &str,
+) -> Vec<(Span, String)> {
+    tree.0
+        .descendants()
+        .filter_map(ast::CallExpr::cast)
+        .filter_map(|call| {
+            let ast::Expr::Name(name) = call.callee()? else {
+                return None;
+            };
+            let ident = name.ident()?;
+            let at = ident.span();
+            let i = index.names.partition_point(|n| n.at.start < at.start);
+            let cpl_driver::host::DeclKey::Item(path) = index.names.get(i)?.decl.as_ref()? else {
+                return None;
+            };
+            if index.names[i].at != at
+                || path.module.as_ref() != "std.seq"
+                || !matches!(
+                    ident.text(),
+                    "sum"
+                        | "prod"
+                        | "count"
+                        | "all"
+                        | "any"
+                        | "find"
+                        | "rfind"
+                        | "min"
+                        | "max"
+                        | "fold"
+                        | "reduce"
+                        | "sort"
+                        | "sorted"
+                )
+            {
+                return None;
+            }
+            fold_prefix(&call, text, ident.text())
+        })
+        .collect()
+}
+
+fn fold_prefix(call: &ast::CallExpr, text: &str, name: &str) -> Option<(Span, String)> {
+    use ast::Expr;
+    let args = call.args()?;
+    let first = args.args().next()?;
+    let value = first.value()?;
+    if first.label().is_some() || matches!(value, Expr::Generator(_)) {
+        return None;
+    }
+    let span = value.syntax().span();
+    let start = call.syntax().span().start;
+    let before = text
+        .get(start as usize..span.start as usize)?
+        .strip_prefix(name)?
+        .trim_start()
+        .strip_prefix('(')?;
+    if before.trim() != (if first.is_mut() { "mut" } else { "" }) {
+        return None;
+    }
+    let mut end = span.end as usize;
+    let tail = text.get(end..args.syntax().span().end as usize)?;
+    if let Some(rest) = tail.trim_start().strip_prefix(',') {
+        end += tail.len() - rest.trim_start().len();
+    } else if tail.trim() != ")" {
+        return None;
+    }
+    let src = text.get(span.start as usize..span.end as usize)?;
+    let receiver = match value {
+        Expr::Name(_)
+        | Expr::Field(_)
+        | Expr::Index(_)
+        | Expr::Call(_)
+        | Expr::List(_)
+        | Expr::Paren(_) => src.to_owned(),
+        _ => format!("({src})"),
+    };
+    Some((Span::new(start, end as u32), format!("{receiver}.{name}(")))
+}
+
 /// Explicit name arguments and record fields whose value is the label itself.
 /// The second span is safe to delete for shorthand, leaving the colon intact.
 pub fn repeated_labels(tree: &crate::Tree, text: &str) -> Vec<(Span, Span)> {

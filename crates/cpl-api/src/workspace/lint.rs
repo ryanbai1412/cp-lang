@@ -189,6 +189,16 @@ impl FileApi<'_> {
                     .with_help("give the value a name with a constant, domain or type alias"),
                 );
             }
+            for (span, replacement) in cpl_ide::free_folds(&tree, names, self.text) {
+                let rule = &cpl_diag::lint::FREE_FOLD;
+                let warning = Diagnostic::warning(
+                    rule.code,
+                    span,
+                    "a fold or sort of one sequence reads as its method",
+                )
+                .with_fix("use method syntax", span, replacement);
+                report(rule, warning);
+            }
             for (name, delete) in cpl_ide::repeated_labels(&tree, self.text) {
                 let warning = Diagnostic::warning(
                     cpl_diag::lint::REDUNDANT_ARG_NAME.code,

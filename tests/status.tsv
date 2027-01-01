@@ -11107,7 +11107,7 @@ lints/dimension-suffixed-prefix.cp	check	next	pass	E0201: no `prefix_n` in scope
 lints/discarded-result.cp	check	next	pass
 lints/domain-keyed-map.cp	check	next	unbuilt	a lint
 lints/domain-spelling.cp	check	next	unbuilt	a lint
-lints/free-fold.cp	check	next	unbuilt	a lint
+lints/free-fold.cp	check	next	pass
 lints/getter-view-reads-without-parens.cp	check	next	pass	
 lints/getter-view-reads-without-parens.cp	run	canonical	pass	
 lints/getter-view-reads-without-parens.cp	run	cpp	pass	

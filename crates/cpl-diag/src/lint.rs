@@ -85,7 +85,13 @@ pub const MUT_GENERATOR_REWALKED: Rule = Rule {
     name: "mut_generator_rewalked",
     group: "perf",
 };
+pub const FREE_FOLD: Rule = Rule {
+    code: Code("L0509"),
+    name: "free_fold",
+    group: "idiom",
+};
 pub const BUILT: &[Rule] = &[
+    FREE_FOLD,
     SAME_PLACE_READ_WRITE,
     CHAIN_WALKED_TWICE,
     MAP_RECOMPUTED,

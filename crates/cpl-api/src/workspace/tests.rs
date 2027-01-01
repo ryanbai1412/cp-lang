@@ -2837,3 +2837,40 @@ fn assignment_lint_respects_disjoint_indices() {
         );
     }
 }
+
+#[test]
+fn free_fold_uses_the_standard_declaration() {
+    for (src, expected) in [
+        (
+            include_str!("../../../../spec/lints/free_fold/before.cp"),
+            include_str!("../../../../spec/lints/free_fold/after.cp"),
+        ),
+        (
+            "use std.seq.sort\nvar xs = [1, 2]\nsort(mut xs)\n",
+            "use std.seq.sort\nvar xs = [1, 2]\nxs.sort()\n",
+        ),
+    ] {
+        let mut ws = workspace();
+        let f = set(&mut ws, src);
+        let snapshot = ws.snapshot();
+        let lint = snapshot.file(&f).unwrap().lint().unwrap();
+        assert!(
+            lint.iter()
+                .all(|d| d.code == cpl_diag::lint::FREE_FOLD.code),
+            "{lint:?}"
+        );
+        let (fixed, _) = snapshot.fixed(std::slice::from_ref(&f)).unwrap();
+        assert_eq!(fixed.file(&f).unwrap().text().as_ref(), expected);
+    }
+    for src in [
+        include_str!("../../../../spec/lints/free_fold/near_miss.cp"),
+        include_str!("../../../../spec/lints/free_fold/after.cp"),
+        "fn sum(xs: List<Int>) -> Int = xs.len\nprint(sum([1]))\n",
+    ] {
+        let mut ws = workspace();
+        let f = set(&mut ws, src);
+        let snapshot = ws.snapshot();
+        let lint = snapshot.file(&f).unwrap().lint().unwrap();
+        assert!(lint.is_empty(), "{lint:?}");
+    }
+}
