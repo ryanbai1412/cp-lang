@@ -883,14 +883,14 @@ print(p.x + q.y)
 <details><summary>Answer</summary>Yes. A record of <code>Int</code>s is plain and copies (R1).</details>
 
 **4.**
-<!-- rejects: E0608 -->
+<!-- rejects: E0403 -->
 ```python
 fn twice(xs: List<Int>) -> List<Int>:
     var ys = xs
     ys.extend(xs)
     ys
 ```
-<details><summary>Answer</summary>No. <code>xs</code> is a lent parameter; <code>var ys = xs</code> would take ownership of a lent heap value ("Binding a lent value", before R8). Fix: <code>var ys = xs.clone()</code>.</details>
+<details><summary>Answer</summary>No. <code>var ys = xs</code> re-lends the parameter (R05.3.6). The write in <code>ys.extend(xs)</code> needs an owned list. Use <code>var ys = xs.clone()</code>.</details>
 
 **5.**
 <!-- rejects: E0403 -->
@@ -1213,7 +1213,8 @@ a[l] = 0
   let l = V(2) -->
 <!-- rejects: E0602 -->
 ```python
-fn evens(xs: [V]Int) -> lends Seq<Int> = xs.filter(x => x % 2 == 0)
+use std.seq.Filtered
+fn evens(xs: [V]Int) -> lends Filtered<[V]Int, Int> = xs.filter(x => x % 2 == 0)
 for x in evens(a): a[l] += x
 ```
 <details><summary>Answer</summary>No. The result borrows <code>a</code> for the loop, and the body writes <code>a</code> (R12).</details>

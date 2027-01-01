@@ -1,4 +1,4 @@
-// expect: E0401
+// expect: E0403
 // rule: 07.11.1
 // `rotate_left` takes `mut self`, so it changes the list it is called on.
 let a = [3, 1, 2]
