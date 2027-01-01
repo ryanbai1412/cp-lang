@@ -98,7 +98,7 @@ impl Query for Optimize {
             shared: &shared,
             globals: &types,
             main: usize::MAX,
-            holds: &|t| cpl_ir::prog::holds(&|t| read.parts(t), &|k| read.captures(k), t, 0),
+            holds: &|t| cpl_ir::prog::holds(&|t| read.parts(t), &|k| read.captures(k), t),
             callees: &callees,
             insts: &insts,
         };

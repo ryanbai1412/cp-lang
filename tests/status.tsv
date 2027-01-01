@@ -2032,6 +2032,7 @@ core-03/fold-over-a-byte-field-is-int.cp	run	cpp	pass
 core-03/fold-over-a-byte-field-is-int.cp	run	engine	pass	
 core-03/fold-over-a-byte-field-is-int.cp	run	interp	pass	
 core-03/generic-fn-reads-a-narrow-array-at-its-width.cp	check	next	wrong-reject	check: program:10:7: E0606: `[0..n]1..=1000000000` does not implement `Positional`
+core-03/growing-recursive-field.cp	check	next	pass	E0322: a `Grow` would hold another `Grow` inline, so it has no size; keep the others in a list and hold an index
 core-03/i128-holds-past-int.cp	check	next	pass	
 core-03/i128-holds-past-int.cp	run	canonical	pass	
 core-03/i128-holds-past-int.cp	run	cpp	pass	
@@ -4392,6 +4393,12 @@ core-05/constructor-takes-clone.cp	run	engine	pass
 core-05/constructor-takes-clone.cp	run	interp	pass	
 core-05/copies-in-two-fns-stay-apart.cp	check	next	wrong-reject	own: program:20:1: E0403: `w` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
 core-05/ctor-built-for-a-var-param-moves-its-fields.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
+core-05/deep-copy-plain.cp	check	next	pass	
+core-05/deep-copy-plain.cp	run	canonical	pass	
+core-05/deep-copy-plain.cp	run	cpp	pass	
+core-05/deep-copy-plain.cp	run	engine	pass	
+core-05/deep-copy-plain.cp	run	interp	pass	
+core-05/deep-copy-storage.cp	check	next	pass	E0606: `Boxed<Boxed<Boxed<Boxed<Boxed<Boxed<Boxed<Boxed<Boxed<List<Int>>>>>>>>>>` does not implement `Copy` = help: `twice`'s parameter `x` is `T`, where `T: Co
 core-05/destructured-top-level-tuple-owns-its-parts.cp	check	next	pass	
 core-05/destructured-top-level-tuple-owns-its-parts.cp	run	canonical	pass	
 core-05/destructured-top-level-tuple-owns-its-parts.cp	run	cpp	pass	

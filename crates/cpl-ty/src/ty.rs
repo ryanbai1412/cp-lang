@@ -347,8 +347,8 @@ impl Ty {
     /// R1 before instancing (`prog::holds` after it): what a value of this type holds, where
     /// `fields` gives a struct's field types. A fn value holds an address, as it captures heap
     /// values by reference (R05.10.1-2); a type parameter could be a heap type.
-    pub fn holds(&self, fields: &dyn Fn(&Ty) -> Vec<Ty>, depth: usize) -> Holds {
-        match self {
+    pub fn holds(&self, fields: &dyn Fn(&Ty) -> Vec<Ty>) -> Holds {
+        self.fold_layout(Holds::Storage, |t, visit| match t {
             Ty::Int
             | Ty::Range(..)
             | Ty::RangeOf(_)
@@ -362,16 +362,16 @@ impl Ty {
             | Ty::Unit
             | Ty::Dom(_) => Holds::Nothing,
             Ty::Fn(..) | Ty::Clo(_) | Ty::Ref(_) | Ty::Lent(_) => Holds::Address,
-            Ty::Struct(..) if depth < 8 => (fields(self).iter())
-                .map(|f| f.holds(fields, depth + 1))
+            Ty::Struct(..) => (fields(t).iter())
+                .map(visit)
                 .max()
                 .unwrap_or(Holds::Nothing),
             _ => Holds::Storage,
-        }
+        })
     }
     /// R1: using a value of this type copies it rather than moving it (`holds`).
     pub fn copied(&self, fields: &dyn Fn(&Ty) -> Vec<Ty>) -> bool {
-        self.holds(fields, 0) != Holds::Storage
+        self.holds(fields) != Holds::Storage
     }
     /// The value a slot of this type holds: a lent mark applies to slots, not values.
     pub fn unlent(&self) -> &Ty {

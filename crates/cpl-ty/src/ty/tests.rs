@@ -50,9 +50,26 @@ fn a_fn_value_holds_an_address_and_is_copied() {
     };
     let with_fn = Ty::Struct(StructId(crate::ids::ItemNo(0)), vec![], vec![]);
     let with_raw = Ty::Struct(StructId(crate::ids::ItemNo(1)), vec![], vec![]);
-    assert_eq!(Ty::Int.holds(&fields, 0), Holds::Nothing);
-    assert_eq!(with_fn.holds(&fields, 0), Holds::Address);
+    assert_eq!(Ty::Int.holds(&fields), Holds::Nothing);
+    assert_eq!(with_fn.holds(&fields), Holds::Address);
     assert!(with_fn.copied(&fields));
-    assert_eq!(with_raw.holds(&fields, 0), Holds::Storage);
+    assert_eq!(with_raw.holds(&fields), Holds::Storage);
     assert!(!with_raw.copied(&fields) && !Ty::Param(0).copied(&fields));
+}
+
+#[test]
+fn shared_layouts_are_read_once_and_a_cycle_does_not_prove_copy() {
+    let record = |n| Ty::Struct(StructId(crate::ids::ItemNo(n)), vec![], vec![]);
+    let reads = std::cell::Cell::new(0);
+    let fields = |t: &Ty| {
+        reads.set(reads.get() + 1);
+        if *t == record(0) {
+            vec![record(1), record(1)]
+        } else {
+            vec![Ty::Int]
+        }
+    };
+    assert!(record(0).copied(&fields));
+    assert_eq!(reads.get(), 2);
+    assert!(!record(0).copied(&|_| vec![record(1)]));
 }

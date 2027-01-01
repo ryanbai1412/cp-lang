@@ -76,7 +76,7 @@ pub(crate) fn lenders_lend<'a>(
 /// from a lambda that captures one of its `var`s by reference. Which closures a fn-typed result
 /// holds is closed at link, so this reads the lambdas the fn itself makes.
 pub(crate) fn escape_item(b: &crate::generic::Bodies, i: usize) -> Vec<Msg> {
-    let holds_fn = |t: &Ty| b.has_fn(t, 0);
+    let holds_fn = |t: &Ty| b.has_fn(t);
     let Some(f) = b.get(i) else { return Vec::new() };
     let yields_refs = |k: &FuncKey| b.facts(k).is_some_and(|g| g.yields_refs);
     let walks_refs = |k: &FuncKey| {
@@ -153,7 +153,7 @@ fn by_ref_in(g: &Func<Ty>, e: &Expr<Ty>) -> bool {
 fn yields_fn(b: &crate::generic::Bodies, ss: &[Stmt<Ty>]) -> bool {
     ss.iter().any(|s| {
         if let Stmt::Yield(e) = s {
-            return b.has_fn(&e.ty, 0);
+            return b.has_fn(&e.ty);
         }
         if let Stmt::If(_, x, y) | Stmt::Loop(x, y, _) = s {
             return yields_fn(b, x) || yields_fn(b, y);

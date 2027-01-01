@@ -1236,3 +1236,4 @@ crates/cpl-ty/src/ty.rs	use crate::cause::{Cause, DiagRef, Layer}
 crates/cpl-ty/src/ty.rs	use grew::grew
 crates/cpl-ty/src/ty/grew.rs	fn grew
 crates/cpl-ty/src/walk.rs	enum Part
+crates/cpl-ty/src/walk.rs	fn fold

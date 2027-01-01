@@ -10,11 +10,10 @@ pub fn lends(d: &dyn Signatures, f: FnId) -> std::collections::BTreeSet<usize> {
     use crate::decls::SelfMode;
     use cpl_ty::ty::params_in;
     let parts = crate::fields::fields(d);
-    let holds_fn = |t: &Ty, depth| -> bool {
-        fn go(parts: &dyn Fn(&Ty) -> Vec<Ty>, t: &Ty, depth: usize) -> bool {
-            matches!(t, Ty::Fn(..)) || depth < 8 && parts(t).iter().any(|f| go(parts, f, depth + 1))
-        }
-        go(&parts, t, depth)
+    let holds_fn = |t: &Ty| {
+        t.fold_layout(false, |t, visit| {
+            matches!(t, Ty::Fn(..)) || parts(t).iter().any(visit)
+        })
     };
     let fd = d.f(f);
     let mut held = std::collections::BTreeSet::new();
@@ -26,7 +25,7 @@ pub fn lends(d: &dyn Signatures, f: FnId) -> std::collections::BTreeSet<usize> {
     (tys.iter().enumerate())
         .filter(|(i, t)| match &fd.lends {
             // A named fn value lends what its captures borrow (decision 772).
-            Some(ls) => ls.contains(i) && (!t.copied(&parts) || holds_fn(t, 0)),
+            Some(ls) => ls.contains(i) && (!t.copied(&parts) || holds_fn(t)),
             None => {
                 let mut ps = std::collections::BTreeSet::new();
                 params_in(t, &mut ps);
@@ -34,7 +33,7 @@ pub fn lends(d: &dyn Signatures, f: FnId) -> std::collections::BTreeSet<usize> {
                 if let Ty::Param(k) = t {
                     held.contains(k)
                 } else if let Ty::Fn(..) = t {
-                    !ps.is_disjoint(&held) && holds_fn(&fd.ret, 0)
+                    !ps.is_disjoint(&held) && holds_fn(&fd.ret)
                 } else if let Ty::Param(k) = &fd.ret {
                     ps.contains(k)
                 } else {

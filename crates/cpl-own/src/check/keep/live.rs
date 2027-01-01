@@ -587,7 +587,7 @@ impl Keep<'_> {
             Var::Local(l) => self.f.locals.get(l),
             Var::Global(g) => self.b.global(g),
         };
-        ty.is_some_and(|t| self.b.has_fn(t, 0))
+        ty.is_some_and(|t| self.b.has_fn(t))
     }
     fn closure(&self, v: Var) -> bool {
         let ty = match v {

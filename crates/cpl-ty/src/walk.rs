@@ -3,6 +3,49 @@
 //! variant is walked everywhere by adding it here.
 use crate::ty::{CloRef, End, FnRef, SetTy, Ty};
 
+/// Fold a value's layout, which can share fields or reach itself through a
+/// closure. Unlike written type arguments, the children here come from the
+/// stage's declarations or instances. Key by the entire instantiated type:
+/// two nested uses of the same wrapper need not hold the same thing.
+///
+/// `cycle` is the analysis's answer on a back edge. The table lasts one
+/// question, so a parameter bound or capture from another body cannot leak in.
+pub fn fold<T: Clone + Eq, A: Clone>(
+    root: &T,
+    cycle: A,
+    grows: fn(&T, &T) -> bool,
+    step: impl Fn(&T, &mut dyn FnMut(&T) -> A) -> A,
+) -> A {
+    fn visit<T: Clone + Eq, A: Clone>(
+        t: &T,
+        root: &T,
+        cycle: &A,
+        grows: fn(&T, &T) -> bool,
+        step: &impl Fn(&T, &mut dyn FnMut(&T) -> A) -> A,
+        memo: &mut Vec<(T, Option<A>)>,
+    ) -> A {
+        if t == root || grows(t, root) {
+            return cycle.clone();
+        }
+        if let Some((_, answer)) = memo
+            .iter()
+            .find(|(key, answer)| key == t || (answer.is_none() && grows(t, key)))
+        {
+            return answer.as_ref().unwrap_or(cycle).clone();
+        }
+        let i = memo.len();
+        memo.push((t.clone(), None));
+        let answer = step(t, &mut |part| visit(part, root, cycle, grows, step, memo));
+        memo[i].1 = Some(answer.clone());
+        answer
+    }
+    // A scalar root needs neither an allocation nor a clone.
+    let mut memo = Vec::new();
+    step(root, &mut |part| {
+        visit(part, root, &cycle, grows, &step, &mut memo)
+    })
+}
+
 /// A type or fn set directly inside a type.
 #[derive(Clone, Copy, Debug)]
 pub enum Part<'a> {
@@ -11,6 +54,21 @@ pub enum Part<'a> {
 }
 
 impl Ty {
+    /// Generic fields can expand forever even before the recursive-field
+    /// diagnostic is issued. A growing instantiation is a back edge too.
+    /// Unwrapping a finite stack of the same wrapper shrinks its arguments.
+    pub fn fold_layout<A: Clone>(
+        &self,
+        cycle: A,
+        step: impl Fn(&Ty, &mut dyn FnMut(&Ty) -> A) -> A,
+    ) -> A {
+        let grows = |t: &Ty, ancestor: &Ty| {
+            matches!((t, ancestor),
+            (Ty::Struct(s, args, _), Ty::Struct(a, prev, _)) if s == a && crate::ty::grew(args, prev))
+        };
+        fold(self, cycle, grows, step)
+    }
+
     /// Calls `f` on each type and fn set directly inside this one, in written order: a
     /// closure's type and set arguments too, a range's `End::Of` types too.
     pub fn each_part<'a>(&'a self, f: &mut dyn FnMut(Part<'a>)) {

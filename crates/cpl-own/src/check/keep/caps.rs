@@ -26,7 +26,7 @@ impl Keep<'_> {
     pub(super) fn called(&self, t: &Target<Ty>, args: &[Arg<Ty>], ty: &Ty) -> Srcs {
         let ms = modes(self.b, t);
         let mut srcs = self.moved_in(&ms, args);
-        if self.b.has_fn(ty, 0) {
+        if self.b.has_fn(ty) {
             srcs.extend(self.fn_caps(&ms, args));
         }
         srcs
@@ -66,7 +66,7 @@ impl Keep<'_> {
             .filter(|(_, m)| **m != Mode::Own)
             .flat_map(|(a, _)| match a {
                 Arg::View(p) | Arg::Lend(p) => caps(self.held(p)).collect::<Vec<_>>(),
-                Arg::Value(x) if self.b.has_fn(&x.ty, 0) => caps(self.value(x)).collect(),
+                Arg::Value(x) if self.b.has_fn(&x.ty) => caps(self.value(x)).collect(),
                 Arg::Value(_) => vec![],
             })
             .filter(|s| *s != Src::Static)

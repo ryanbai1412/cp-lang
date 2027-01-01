@@ -186,7 +186,6 @@ impl Program {
                     .map(|_| self.captures(k))
             },
             t,
-            0,
         )
     }
     /// Whether a value of type `t` holds storage: what a copy counts and a drop releases.
@@ -227,36 +226,40 @@ pub fn parts(
 
 /// R1: what a value of type `t` holds. A fn value holds what its closures capture. Ownership
 /// places drops and copies by it and a backend counts a copy by it, so all of them agree on
-/// which values are plain and which own. Past a depth of 16, or for a closure with no instance
-/// yet (link has not made it, or stopped), it says storage.
+/// which values are plain and which own. A recursive capture or a closure with no instance
+/// yet (link has not made it, or stopped) conservatively holds storage.
 pub fn holds(
     parts: &dyn Fn(&CTy) -> Vec<CTy>,
     captures: &dyn Fn(&InstKey) -> Option<Vec<CTy>>,
     t: &CTy,
-    depth: usize,
 ) -> Holds {
-    let at = |t: &CTy| holds(parts, captures, t, depth + 1);
-    let most = |ts: &[CTy]| ts.iter().map(at).max().unwrap_or(Holds::Nothing);
-    let clo = |k: &InstKey| captures(k).map_or(Holds::Storage, |cs| most(&cs));
-    match t {
-        CTy::Raw(_) => Holds::Storage,
-        _ if depth >= 16 => Holds::Storage,
-        CTy::Int
-        | CTy::Bool
-        | CTy::Char
-        | CTy::U64
-        | CTy::I128
-        | CTy::F64
-        | CTy::Unit
-        | CTy::Dom(_)
-        | CTy::Range(..)
-        | CTy::RangeTo(..)
-        | CTy::Const(_) => Holds::Nothing,
-        CTy::Ref(_) | CTy::Lent(_) | CTy::Error => Holds::Address,
-        CTy::Struct(..) => most(&parts(t)),
-        CTy::Clo(k) => clo(k),
-        CTy::Fn(_, _, ms) => ms.iter().map(clo).max().unwrap_or(Holds::Nothing),
-    }
+    cpl_ty::walk::fold(
+        t,
+        Holds::Storage,
+        |_, _| false,
+        |t, visit| {
+            let mut most = |ts: &[CTy]| ts.iter().map(&mut *visit).max().unwrap_or(Holds::Nothing);
+            let mut clo = |k: &InstKey| captures(k).map_or(Holds::Storage, |cs| most(&cs));
+            match t {
+                CTy::Raw(_) => Holds::Storage,
+                CTy::Int
+                | CTy::Bool
+                | CTy::Char
+                | CTy::U64
+                | CTy::I128
+                | CTy::F64
+                | CTy::Unit
+                | CTy::Dom(_)
+                | CTy::Range(..)
+                | CTy::RangeTo(..)
+                | CTy::Const(_) => Holds::Nothing,
+                CTy::Ref(_) | CTy::Lent(_) | CTy::Error => Holds::Address,
+                CTy::Struct(..) => most(&parts(t)),
+                CTy::Clo(k) => clo(k),
+                CTy::Fn(_, _, ms) => ms.iter().map(clo).max().unwrap_or(Holds::Nothing),
+            }
+        },
+    )
 }
 
 /// Whether a value of type `t` holds storage (`holds`).
@@ -265,7 +268,7 @@ pub fn stores(
     captures: &dyn Fn(&InstKey) -> Option<Vec<CTy>>,
     t: &CTy,
 ) -> bool {
-    holds(parts, captures, t, 0) == Holds::Storage
+    holds(parts, captures, t) == Holds::Storage
 }
 
 /// R1: whether a value of type `t` is plain (`holds`).
@@ -274,7 +277,7 @@ pub fn plain(
     captures: &dyn Fn(&InstKey) -> Option<Vec<CTy>>,
     t: &CTy,
 ) -> bool {
-    holds(parts, captures, t, 0) == Holds::Nothing
+    holds(parts, captures, t) == Holds::Nothing
 }
 
 /// R1: the type of the slot a value of `t` is lent in, in an instance: a plain value lent is copied,
@@ -365,7 +368,7 @@ mod tests {
             _ => None,
         };
         let parts = |_: &CTy| Vec::new();
-        let at = |t: &CTy| holds(&parts, &caps, t, 0);
+        let at = |t: &CTy| holds(&parts, &caps, t);
         let clo = |k: &InstKey| CTy::Clo(Box::new(k.clone()));
         assert_eq!(at(&clo(&ints)), Holds::Nothing);
         assert_eq!(at(&clo(&list)), Holds::Storage);
@@ -386,7 +389,7 @@ mod tests {
             CTy::Struct(..) => vec![CTy::Ref(Box::new(CTy::Raw(Box::new(CTy::Int)))), CTy::Int],
             _ => Vec::new(),
         };
-        assert_eq!(holds(&parts, &caps, &view, 0), Holds::Address);
+        assert_eq!(holds(&parts, &caps, &view), Holds::Address);
         assert!(!plain(&parts, &caps, &view) && !stores(&parts, &caps, &view));
     }
 }

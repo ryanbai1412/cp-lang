@@ -493,7 +493,7 @@ impl<'a> Conflicts<'a> {
             EK::Copy(p) | EK::Move(p) | EK::Pass(p, ..) => {
                 match root(self.b, p).and_then(|v| self.vals.get(&v)) {
                     Some(t) => t.clone(),
-                    None => self.typed(&e.ty, 0),
+                    None => self.typed(&e.ty),
                 }
             }
             EK::Int(_)
@@ -512,31 +512,33 @@ impl<'a> Conflicts<'a> {
             | EK::Lent(_)
             | EK::Tag(_)
             | EK::Intr(..) => Touch::default(),
-            EK::Call(..) | EK::CallValue(..) => self.typed(&e.ty, 0),
+            EK::Call(..) | EK::CallValue(..) => self.typed(&e.ty),
         }
     }
     /// What the closures a value of `t` holds touch, as far as their types tell: top-level
     /// state, since a lambda's captured locals are its maker's.
-    fn typed(&self, t: &Ty, depth: usize) -> Touch {
-        if let Some(k) = self.b.closure(t) {
-            self.body_touch(&k, &[], &mut BTreeSet::new())
-        } else if let Ty::Fn(_, _, set) = t {
-            let mut touch = Touch::default();
-            let mut seen = BTreeSet::new();
-            for key in self.b.members(set) {
-                touch.add(&self.body_touch(&key, &[], &mut seen));
+    fn typed(&self, t: &Ty) -> Touch {
+        t.fold_layout(Touch::default(), |t, visit| {
+            if let Some(k) = self.b.closure(t) {
+                self.body_touch(&k, &[], &mut BTreeSet::new())
+            } else if let Ty::Fn(_, _, set) = t {
+                let mut touch = Touch::default();
+                let mut seen = BTreeSet::new();
+                for key in self.b.members(set) {
+                    touch.add(&self.body_touch(&key, &[], &mut seen));
+                }
+                touch
+            } else if let Ty::Mut(t) = t {
+                visit(t)
+            } else if matches!(t, Ty::Struct(..)) {
+                (self.b.parts(t).iter()).fold(Touch::default(), |mut a, t| {
+                    a.add(&visit(t));
+                    a
+                })
+            } else {
+                Touch::default()
             }
-            touch
-        } else if let Ty::Mut(t) = t {
-            self.typed(t, depth)
-        } else if let (Ty::Struct(..), true) = (t, depth < 4) {
-            (self.b.parts(t).iter()).fold(Touch::default(), |mut a, t| {
-                a.add(&self.typed(t, depth + 1));
-                a
-            })
-        } else {
-            Touch::default()
-        }
+        })
     }
     /// What running body `k` touches in this body's terms: top-level state, and its captures
     /// as `caps` names them; the bodies it calls by name included. Read from `k`'s facts.

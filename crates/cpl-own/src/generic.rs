@@ -164,67 +164,82 @@ impl<'a> Bodies<'a> {
     }
 
     /// Whether a value of type `t` can hold a fn value.
-    pub(crate) fn has_fn(&self, t: &Ty, depth: usize) -> bool {
-        if depth > 8 {
-            return false;
-        }
-        if let Ty::Fn(..) | Ty::Clo(_) = t {
-            return true;
-        }
-        if let Ty::Struct(s, args, _) = t {
-            return args.iter().any(|a| self.has_fn(a, depth + 1))
-                || (self.d.fields(*s).iter()).any(|(_, f)| self.has_fn(f, depth + 1));
-        }
-        if let Ty::Raw(x) | Ty::Lent(x) | Ty::Ref(x) | Ty::Mut(x) | Ty::Lends(x) = t {
-            return self.has_fn(x, depth + 1);
-        }
-        false
-    }
-    /// Global `g`'s binding facts.
-    pub(crate) fn row(&self, g: usize) -> Option<&cpl_ir::ir::GlobalRow> {
-        self.rows.get(g)
-    }
-    fn holds(&self, t: &Ty, depth: usize) -> Holds {
-        let most = |ts: Vec<Ty>| {
-            (ts.iter().map(|t| self.holds(t, depth + 1)))
-                .max()
-                .unwrap_or(Holds::Nothing)
-        };
-        match t {
-            Ty::Raw(_) => Holds::Storage,
-            _ if depth >= 16 => Holds::Storage,
+    pub(crate) fn has_fn(&self, t: &Ty) -> bool {
+        t.fold_layout(false, |t, visit| match t {
+            Ty::Fn(..) | Ty::Clo(_) => true,
+            Ty::Struct(s, args, _) => {
+                args.iter().any(&mut *visit)
+                    || self.d.fields(*s).iter().any(|(_, f)| visit(f))
+                    || self
+                        .d
+                        .payloads(*s)
+                        .into_iter()
+                        .any(|p| visit(&Ty::Struct(p, vec![], vec![])))
+            }
+            Ty::Raw(x) | Ty::Lent(x) | Ty::Ref(x) | Ty::Mut(x) | Ty::Lends(x) => visit(x),
             Ty::Int
-            | Ty::Range(..)
-            | Ty::RangeOf(_)
-            | Ty::AnyRange(_)
-            | Ty::RangeTo(..)
-            | Ty::RangeEnds { .. }
-            | Ty::Const(_)
             | Ty::Bool
             | Ty::Char
             | Ty::U64
             | Ty::I128
             | Ty::F64
             | Ty::Unit
-            | Ty::Dom(_) => Holds::Nothing,
-            Ty::Mut(t) | Ty::Lends(t) => self.holds(t, depth),
-            Ty::Struct(..) => most(self.parts(t)),
-            // A declared fn captures nothing.
-            Ty::Clo(c) => match (&**c, self.closure(t).and_then(|k| self.facts(&k))) {
-                (CloRef::Item(_), _) => Holds::Nothing,
-                (CloRef::Lambda(..), Some(f)) => match (most(f.captures.clone()), f.moving) {
-                    (Holds::Storage, false) => Holds::Address,
-                    (h, _) => h,
+            | Ty::Range(..)
+            | Ty::RangeOf(_)
+            | Ty::AnyRange(_)
+            | Ty::RangeTo(..)
+            | Ty::RangeEnds { .. }
+            | Ty::Const(_)
+            | Ty::Param(_)
+            | Ty::Walked(..)
+            | Ty::Dom(_)
+            | Ty::Var(_)
+            | Ty::Error(_)
+            | Ty::Hole => false,
+        })
+    }
+    /// Global `g`'s binding facts.
+    pub(crate) fn row(&self, g: usize) -> Option<&cpl_ir::ir::GlobalRow> {
+        self.rows.get(g)
+    }
+    fn holds(&self, t: &Ty) -> Holds {
+        t.fold_layout(Holds::Storage, |t, visit| {
+            let mut most = |ts: &[Ty]| ts.iter().map(&mut *visit).max().unwrap_or(Holds::Nothing);
+            match t {
+                Ty::Raw(_) => Holds::Storage,
+                Ty::Int
+                | Ty::Range(..)
+                | Ty::RangeOf(_)
+                | Ty::AnyRange(_)
+                | Ty::RangeTo(..)
+                | Ty::RangeEnds { .. }
+                | Ty::Const(_)
+                | Ty::Bool
+                | Ty::Char
+                | Ty::U64
+                | Ty::I128
+                | Ty::F64
+                | Ty::Unit
+                | Ty::Dom(_) => Holds::Nothing,
+                Ty::Mut(t) | Ty::Lends(t) => visit(t),
+                Ty::Struct(..) => most(&self.parts(t)),
+                // A declared fn captures nothing.
+                Ty::Clo(c) => match (&**c, self.closure(t).and_then(|k| self.facts(&k))) {
+                    (CloRef::Item(_), _) => Holds::Nothing,
+                    (CloRef::Lambda(..), Some(f)) => match (most(&f.captures), f.moving) {
+                        (Holds::Storage, false) => Holds::Address,
+                        (h, _) => h,
+                    },
+                    (CloRef::Lambda(..), None) => Holds::Storage,
                 },
-                (CloRef::Lambda(..), None) => Holds::Storage,
-            },
-            // A fn value is plain (R1); what it lends are its captures, walked where it is made.
-            Ty::Fn(..) => Holds::Nothing,
-            Ty::Param(k) if self.copy.borrow().contains(k) => Holds::Nothing,
-            // A type parameter is a heap value in its generic body (R05.2.4).
-            Ty::Param(_) | Ty::Walked(..) => Holds::Storage,
-            Ty::Ref(_) | Ty::Lent(_) | Ty::Var(_) | Ty::Error(_) | Ty::Hole => Holds::Address,
-        }
+                // A fn value is plain (R1); what it lends are its captures, walked where it is made.
+                Ty::Fn(..) => Holds::Nothing,
+                Ty::Param(k) if self.copy.borrow().contains(k) => Holds::Nothing,
+                // A type parameter is a heap value in its generic body (R05.2.4).
+                Ty::Param(_) | Ty::Walked(..) => Holds::Storage,
+                Ty::Ref(_) | Ty::Lent(_) | Ty::Var(_) | Ty::Error(_) | Ty::Hole => Holds::Address,
+            }
+        })
     }
 }
 
@@ -239,7 +254,7 @@ impl Bodies<'_> {
         self.globals.get(g)
     }
     pub(crate) fn plain(&self, t: &Ty) -> bool {
-        self.holds(t, 0) == Holds::Nothing
+        self.holds(t) == Holds::Nothing
     }
     /// The declared fn body `i` is written in, whose parameters its types name: a lambda's
     /// is the fn it is written in.
@@ -267,7 +282,7 @@ impl Bodies<'_> {
         *self.copy.borrow_mut() = copy;
     }
     pub(crate) fn stores(&self, t: &Ty) -> bool {
-        self.holds(t, 0) == Holds::Storage
+        self.holds(t) == Holds::Storage
     }
     pub(crate) fn parts(&self, t: &Ty) -> Vec<Ty> {
         let Ty::Struct(s, tys, sets) = t else {
