@@ -102,8 +102,9 @@ budget_s = 10
 reqs = []
 # A stored maximum keeps a live list lent. A comprehension's temporary
 # must not escape through the result, and the last use ends a loan.
-cmd = "cargo xtask cases --check core-07/entry-keeps-its-source-lent.cp core-07/entry-after-last-use.cp std-models/segtree.cp"
-files = ["spec/conformance/core-07/entry-keeps-its-source-lent.cp", "spec/conformance/core-07/entry-after-last-use.cp", "spec/conformance/std-models/segtree.cp"]
+# A window saved through nested mutable cells keeps its source lent.
+cmd = "cargo xtask cases --check core-05/saved-window-cell-keeps-source-lent.cp core-07/entry-keeps-its-source-lent.cp core-07/entry-after-last-use.cp std-models/segtree.cp"
+files = ["spec/conformance/core-05/saved-window-cell-keeps-source-lent.cp", "spec/conformance/core-07/entry-keeps-its-source-lent.cp", "spec/conformance/core-07/entry-after-last-use.cp", "spec/conformance/std-models/segtree.cp"]
 reach = ["crates/cpl-own/src/**"]
 
 [[suite]]
