@@ -1,0 +1,79 @@
+# One primary algorithm family per problem. See README.md for admission criteria.
+bits = [
+    "atcoder_dp_o", "btoi18p6", "btoi19p2", "cf2096d", "cf2096h", "cf2115d", "cf2165c",
+    "cf2180e", "cf2201f1", "cf2268b", "ioi20p4", "noi14p1", "noi15p3",
+]
+combinatorics = [
+    "abc480f", "ccc96s3", "cf2084e", "cf2089c1", "cf2237e", "coci25c3p4", "noi19p5",
+]
+connectivity = [
+    "btoi20p3", "ccc18s5", "cf2022e1", "cf2245e", "ioi12p2", "noi01p1", "noi02p1", "ucup5s02h",
+]
+dp = [
+    "atcoder_dp_e", "atcoder_dp_k", "atcoder_dp_n", "atcoder_dp_s", "atcoder_dp_t",
+    "atcoder_dp_z", "btoi19p4", "ccc02s4hard", "cf2057h", "cf2135a", "cf2150c", "cf2157d",
+    "cf2159d2", "cf2180d", "cf2180h1", "cf2222d", "cf2229f", "ioi04p2", "ioi07p4", "ioi17p2",
+    "noi05p1", "noi07p2", "noi09p5", "noip05p2", "noip06p1", "noip10p2",
+]
+flow = [
+    "abc476g", "cf1404e", "noi06p4", "noi09p4",
+]
+geometry = [
+    "ceoi22p5", "cf1146h", "cf2062f", "iati21a22", "ioi07p5", "noi08p5", "noi23p1",
+    "sac22cc4jp3",
+]
+graph = [
+    "apio09p3", "atcoder_dp_g", "btoi16p1", "btoi17p1", "cco19p5", "cf2115b", "dmopc20c6p3",
+    "dmopc21c7p4", "ioi20p2", "noip09p3", "ucup4s25c", "ucup5s06g",
+]
+greedy = [
+    "btoi18p2", "cco17p5", "cco22p2", "cco23p6", "ceoi19pp2", "cf2084b", "cf2124g",
+    "cf2137e", "cf2152a", "cf2159c", "cf2165a", "cf2178c", "cf2187a", "cf2207f", "cf2211c2",
+    "cf2222c", "cf2261c", "cheerio1s5", "dmopc21c8p1", "ioi12p5", "nccc8s3", "ucrpc21e",
+    "ucup4s24f",
+]
+grid = [
+    "atcoder_dp_h", "btoi17p5", "ccc23s1", "coci11c4p4", "coci13c1p3", "dmopc21c8p2",
+    "ioi05p1", "ioi06p2",
+]
+maps = [
+    "cf2066c", "ioi12p4", "noi22p4",
+]
+math = [
+    "aac4p2", "cf2127f", "cf2180g", "cf2183e", "cf2211g", "ctsc06p1", "noip21p1",
+    "sac22cc4jp4", "sdoi17r1p3",
+]
+paths = [
+    "abc481f", "btoi17p2", "cf2178h", "ioi11p4", "noi05p4", "noi07p1", "noip14p5", "ucrpc21f",
+]
+range = [
+    "aac5p3", "acc7p3", "apio23p2", "atcoder_dp_w", "btoi15p2", "cf2006d", "cf2057d", "cf2057f",
+    "cf2137f", "cf2147f", "cf2152d", "cf2178g", "ioi12p6", "ioi21p1", "ioi22p4", "noi04p1",
+    "noi07p4", "noi10p2",
+]
+# Keep historical baselines outside the matched totals. The references use
+# a virtual tree, ordered maps, DFS and binary lifting respectively.
+regression = [
+    "btoi17p3", "ioi11p2", "noi15p1", "utso15p5",
+]
+search = [
+    "ccc23s2", "cf2053i1", "cf2147e", "cf2187c", "cf2229d", "dmopc21c2p6", "mmcc14p3",
+]
+simulation = [
+    "agc079c", "cf2089b2", "cheerio1s1", "dmopc21c7p2", "ioi17p4", "ioi20p5", "mccc3j4",
+]
+sorting = [
+    "ccc20s1", "cf2101b", "cf2127c", "cf2201a2", "cf2222b", "cf2229b", "cf2245b", "cf2268d",
+    "coci21c6p2", "ioi09p3", "noip07p1", "sac22cc3p3", "ucup5s02e",
+]
+strings = [
+    "cco23p4", "noi03p2", "noi14p4", "noi15p5", "noi16p1", "noip20p2", "ucup4s25h",
+]
+tree-dp = [
+    "atcoder_dp_p", "atcoder_dp_v", "cf1984e", "ioi05p6", "ioi14p5", "noi06p1",
+]
+trees = [
+    "abc479e", "btoi19p3", "cco19p3", "cco22p4", "cf2062e1", "cf2089e", "cf2127d",
+    "coci21c2p3", "coci21c3p2", "ioi10p6", "ioi13p1", "ioi20p6", "noi03p4",
+    "noip14p2", "noip18p3", "sdoi17r1p2",
+]

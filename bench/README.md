@@ -2,6 +2,29 @@
 
 The `rust_*` scripts audit the Rust `cpl` binary.
 
+## Generated C++ timings
+
+```sh
+cargo build --release -p cpl-cases-bin --bin cpl-dev
+python3 bench/zero_cost.py --cpl-dev target/release/cpl-dev --family strings --reps 5
+```
+
+Omit `--family strings` for the complete nightly inventory or pass problem IDs
+to reproduce individual rows. Each contest gets one primary family in
+`contest.toml`. Use distinct noninteractive problems with deterministic
+`--max` inputs that exercise the main algorithm and take several milliseconds
+on both sides. Check the constraints, the port and the selected C++ source.
+When the corpus submission uses a different algorithm, supply matching
+C++ in `contest/<id>.cpp`. Four historical comparisons under `regression`
+retain their relative slowdown checks outside the matched family totals.
+
+The harness checks nonempty output tokens on warmup and every timed run.
+It reports median CPU time with rotated execution order and peak RSS.
+`--check` enforces absolute budgets. Nightly uses `--baseline bench/zero_cost.json`
+to check inventory and repeat suspected regressions. To add cases, run the
+full suite with `--record` to a scratch path and copy the new entries after
+reviewing their timings. Keep the existing ceilings for unrelated cases.
+
 ## Rust `cpl` audits
 
 ```sh

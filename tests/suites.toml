@@ -426,7 +426,7 @@ tier = "N"
 budget_s = 900
 reqs = []
 cmd = "python3 bench/zero_cost.py --cpl-dev target/release/cpl-dev --reps 5 --baseline bench/zero_cost.json"
-files = ["bench/zero_cost.py", "bench/zero_cost.json", "bench/test_zero_cost.py", "bench/zero-cost/**", "bench/dp/per_bit_sos.py", "bench/dp/per_bit_sos_matched.cpp"]
+files = ["bench/zero_cost.py", "bench/zero_cost.json", "bench/test_zero_cost.py", "bench/contest.toml", "bench/contest/**", "bench/zero-cost/**", "bench/dp/per_bit_sos.py", "bench/dp/per_bit_sos_matched.cpp", "corpus/problems/atcoder_dp_e/gen.py", "corpus/problems/cf2147e/gen.py"]
 
 [[suite]]
 id = "bench.sizes"

@@ -8,22 +8,25 @@ import argparse
 import concurrent.futures
 import contextlib
 import json
+import math
 import os
 from pathlib import Path
 import statistics
 import subprocess
 import sys
 import tempfile
+import tomllib
 
 import v03_perf_bench as bench
 from dp import per_bit_sos
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITE = ROOT / "bench" / "zero-cost"
-CONTEST = (
-    "atcoder_dp_e", "atcoder_dp_h", "atcoder_dp_n", "atcoder_dp_o", "atcoder_dp_p",
-    "btoi17p3", "ioi11p2", "noi15p1", "utso15p5",
-)
+FAMILIES = tomllib.loads((ROOT / "bench" / "contest.toml").read_text())
+# Historical comparisons with a different algorithm still catch slowdowns.
+REGRESSION_ONLY = frozenset(FAMILIES.pop("regression"))
+MATCHED = {case for family in FAMILIES.values() for case in family}
+CONTEST = MATCHED | REGRESSION_ONLY
 RUNTIME = 1.10
 ABSTRACTION = 1.05
 # A second independent median must confirm the slowdown. Allow for different
@@ -40,8 +43,11 @@ def prepare(directory, package):
         if not package:
             raise ValueError("missing contest package")
         case = package.dir
-        hand = bench.reference_cpp(package)
-        if not hand or not package.port or package.interactor:
+        # Where the accepted submission uses a different algorithm, keep the
+        # matching C++ next to this suite. Both still use the corpus input.
+        matched = ROOT / "bench" / "contest" / f"{name}.cpp"
+        hand = matched if matched.exists() else bench.reference_cpp(package)
+        if not hand or not package.port or package.interactor or (case / "checker.py").exists():
             raise ValueError("need a noninteractive port and a C++ reference")
         sources = {"cpl": package.port}
     else:
@@ -124,7 +130,9 @@ def report(name, times, peak, regressed):
     hand = times["cpl"] / times["hand"]
     direct = times.get("direct")
     result = "pass"
-    if hand > RUNTIME:
+    if name in REGRESSION_ONLY:
+        result = "regression only"
+    elif hand > RUNTIME:
         result = "runtime"
     elif direct and (hand > ABSTRACTION or times["cpl"] / direct > ABSTRACTION):
         result = "abstraction"
@@ -133,12 +141,34 @@ def report(name, times, peak, regressed):
     status = "regressed vs " + ", ".join(sorted(regressed)) if regressed else result
     print(f"| {name} | {times['hand']:.2f} | {times['cpl']:.2f} | {hand:.3f} | "
           f"{expanded} | {ratio} | {peak['hand']} | {peak['cpl']} | {status} |", flush=True)
-    return result != "pass"
+    return result in ("runtime", "abstraction")
+
+
+def contest_summary(measured):
+    groups = {"All matched": MATCHED, **FAMILIES}
+    print("\n| Contest family | Timed | Over 1.10× | Median | p95 | Worst |")
+    print("|---|---:|---:|---:|---:|---|")
+    for family, cases in groups.items():
+        rows = sorted((measured[name], name) for name in cases if name in measured)
+        if not rows:
+            continue
+        values = [ratio for ratio, _ in rows]
+        misses = sum(value > RUNTIME for value in values)
+        p95 = values[math.ceil(0.95 * len(rows)) - 1]
+        worst, name = rows[-1]
+        print(f"| {family} | {len(rows)} | {misses} | {statistics.median(values):.3f} | "
+              f"{p95:.3f} | {name} ({worst:.3f}) |")
+
+
+def inventory():
+    pairs = {case.name for case in SUITE.iterdir() if case.is_dir()}
+    return CONTEST | pairs | {"per_bit_sos"}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cases", nargs="*", help="case names (default both suites)")
+    parser.add_argument("--family", choices=sorted(FAMILIES), help="run one contest family")
     parser.add_argument("--cpl-dev", type=Path, default=ROOT / "target/debug/cpl-dev")
     parser.add_argument("--reps", type=int, default=9)
     parser.add_argument("-j", type=int, default=4, help="parallel builds, timings always serial")
@@ -150,12 +180,13 @@ def main():
     args = parser.parse_args()
     if args.reps < 1 or args.j < 1:
         parser.error("--reps and -j must be positive")
-    cases = set(CONTEST) | {"per_bit_sos"}
-    cases.update(case.name for case in SUITE.iterdir() if case.is_dir())
-    names = sorted(set(args.cases) or cases)
+    cases = inventory()
+    if args.family and args.cases:
+        parser.error("choose either --family or individual cases")
+    names = sorted(FAMILIES[args.family] if args.family else set(args.cases) or cases)
     if not set(names) <= cases:
         parser.error(f"choose from {', '.join(sorted(cases))}")
-    if args.record and args.cases:
+    if args.record and (args.cases or args.family):
         parser.error("--record requires the full suite")
     baseline = json.loads(args.baseline.read_text()) if args.baseline else None
     if baseline is not None and cases != baseline.keys():
@@ -184,13 +215,16 @@ def main():
                 times, peak, worse = compare(directory / name, variants, args.reps, previous)
                 slower += bool(worse)
                 misses += report(name, times, peak, worse)
-                recorded[name] = {k: round(v, 3) for k, v in ratios(times).items()}
+                recorded[name] = ratios(times)
             except (OSError, ValueError, subprocess.SubprocessError) as error:
                 print(f"| {name} | | | | | | | | ERROR {error} |", flush=True)
                 failures += 1
+    if MATCHED.intersection(recorded):
+        contest_summary({name: row["hand"] for name, row in recorded.items()})
     print(f"\n{len(names)} cases, {failures} errors, {misses} over budget, {slower} regressions")
     if args.record and not failures:
-        args.record.write_text(json.dumps(recorded, indent=2, sort_keys=True) + "\n")
+        rounded = {name: {k: round(v, 3) for k, v in row.items()} for name, row in recorded.items()}
+        args.record.write_text(json.dumps(rounded, indent=2, sort_keys=True) + "\n")
     return int(bool(failures or slower or (args.check and misses)))
 
 
