@@ -1160,7 +1160,8 @@ impl<'a> Infer<'a> {
         }
         // Members are found before extension fns: two impls that give `name` leave the call to
         // say which (R08.1.2, R08.1.4).
-        if !matches!(rt, Ty::Param(_)) && self.member_called(&rt, name.sym, call).is_none() {
+        let member = self.member_called(&rt, name.sym, call, span);
+        if !matches!(rt, Ty::Param(_)) && member.is_none() {
             let choices = (self.syms.get(name.text)).map_or_else(Vec::new, |sym| {
                 self.impls().impl_choices(&rt, sym, None, |_| true)
             });
@@ -1198,16 +1199,14 @@ impl<'a> Infer<'a> {
                 _ => {}
             }
         }
-        if self.is_ambiguous(self.b.module, name.text)
-            && self.member_called(&rt, name.sym, call).is_none()
-        {
+        if self.is_ambiguous(self.b.module, name.text) && member.is_none() {
             let said = self.two_imports(name.text, name.span);
             return Self::error_said(span, said);
         }
         // A free fn whose `self` the receiver fits extends it; members are found first (R08.1.4).
-        let ext = match self.member_called(&rt, name.sym, call) {
+        let ext = match &member {
             None => (self.extension(&rt, name)).filter(|e| self.extends(&rt, name.sym, e, call)),
-            Some(decls::Member::Method(m, ..)) if !self.items.f(m).getter && getter.is_some() => {
+            Some(decls::Member::Method(m, ..)) if !self.items.f(*m).getter && getter.is_some() => {
                 getter
             }
             Some(_) => {
@@ -1257,8 +1256,7 @@ impl<'a> Infer<'a> {
             }
         }
         // A member no form fits is still the member; a struct read as a value is it first (808).
-        let found =
-            (self.member_called(&rt, name.sym, call)).or_else(|| self.member_named(&rt, name.sym));
+        let found = member.or_else(|| self.member_named(&rt, name.sym));
         let found = found.filter(|_| !self.value_has(&recv, name));
         let hidden = (found.as_ref())
             .and_then(|x| self.operator_by_name(x, recv.span, name, call))

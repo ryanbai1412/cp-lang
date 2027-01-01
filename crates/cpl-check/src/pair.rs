@@ -16,6 +16,9 @@ enum Lend {
 }
 
 impl Infer<'_> {
+    pub(super) fn writes_place(&self, span: Span) -> bool {
+        self.b.mode.allow_region || self.b.mode.projected_write == Some(span)
+    }
     /// The form of `m`'s place pair this call takes: the `mut` form where the call is written,
     /// the read form elsewhere (R05.6.5).
     pub(super) fn form_of(&self, m: FnId, span: Span) -> FnId {
@@ -23,7 +26,7 @@ impl Infer<'_> {
             return m;
         };
         let writes = matches!(self.items.f(m).region, Some((true, _)));
-        if writes == (self.b.mode.allow_region || self.b.mode.projected_write == Some(span)) {
+        if writes == self.writes_place(span) {
             m
         } else {
             other
@@ -140,9 +143,23 @@ impl Infer<'_> {
         if let Some((ix, n)) = cell {
             return Some(Lend::Cell(ix, super::cell::lent_fields(recv, n)?));
         }
-        let paired =
-            matches!(&recv.kind, TK::Call { f, .. } if self.facts.place_pair(f.decl).is_some());
-        (paired && matches!(base, next::Expr::Call(_))).then_some(Lend::Paired(base))
+        (matches!(base, next::Expr::Call(_)) && self.paired_read(recv))
+            .then_some(Lend::Paired(base))
+    }
+
+    fn paired_read(&self, call: &TExpr) -> bool {
+        let TK::Call { f, recv, .. } = &call.kind else {
+            return false;
+        };
+        if self.facts.place_pair(f.decl).is_some() {
+            return true;
+        }
+        let Some(TArg::Value(source)) = recv.as_deref() else {
+            return false;
+        };
+        let name = self.syms.get(&self.items.f(f.decl).name);
+        let read = name.and_then(|n| self.index_pair(&self.recv_ty(&source.ty), n, None, false));
+        matches!(read, Some(decls::Member::Method(m, ..)) if m == f.decl)
     }
     /// A place pair already gave the receiver its read type. Only a
     /// mutable-only lender needs a second lookup to see the method.
@@ -159,7 +176,7 @@ impl Infer<'_> {
         if !self.is_error(&recv.ty) {
             let root = projection_root(recv);
             return root.span == self.at(&call)
-                && matches!(&root.kind, TK::Call { f, .. } if self.facts.place_pair(f.decl).is_some())
+                && self.paired_read(root)
                 && super::cell::lent_fields(recv, n).is_some()
                 && taker.is_some_and(|m| self.items.f(m).self_mode == SelfMode::Mut);
         }

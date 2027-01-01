@@ -30,7 +30,11 @@ impl<'a> Infer<'a> {
             }
             next::Expr::Call(_) => {
                 // `t.at(i) = v`: `at` lends a place; the write runs while it is lent.
-                let Ok(root) = self.lender_root(target) else {
+                let mode = Mode {
+                    projected_write: Some(self.at(target)),
+                    ..self.b.mode
+                };
+                let Ok(root) = self.with_mode(mode, |cx| cx.lender_root(target)) else {
                     return;
                 };
                 let inner = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {

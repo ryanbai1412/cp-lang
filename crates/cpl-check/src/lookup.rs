@@ -36,9 +36,45 @@ impl<'a> Infer<'a> {
         rt: &Ty,
         name: Option<Sym>,
         call: Option<&[CallArg]>,
+        span: Span,
     ) -> Option<decls::Member> {
+        let name = name?;
         self.impls()
-            .lookup_member_by(rt, name?, |fd| fits_call(fd, call))
+            .lookup_member_by(rt, name, |fd| fits_call(fd, call))
+            .or_else(|| self.index_pair(rt, name, call, self.writes_place(span)))
+    }
+
+    /// Explicit calls of the index operator use the same place pair as
+    /// brackets (R05.6.5). An unrelated trait remains an ambiguity.
+    pub(super) fn index_pair(
+        &self,
+        rt: &Ty,
+        name: Sym,
+        call: Option<&[CallArg]>,
+        write: bool,
+    ) -> Option<decls::Member> {
+        let op = self.syms.get("[]")?;
+        let read = *self.rows.operator_traits(op).first()?;
+        if self.rows.operator_method(read)?.0 != name {
+            return None;
+        }
+        let choices = self
+            .impls()
+            .impl_choices(rt, name, None, |f| fits_call(f, call));
+        let [a, b] = choices.as_slice() else {
+            return None;
+        };
+        let (get, lend) = if a.0.tr == read { (a, b) } else { (b, a) };
+        let decls::Member::Method(m, ..) = &lend.1 else {
+            return None;
+        };
+        if get.0.tr != read
+            || !self.items.t(lend.0.tr).supers.iter().any(|s| s.tr == read)
+            || !matches!(self.items.f(*m).region, Some((true, _)))
+        {
+            return None;
+        }
+        Some(if write { lend } else { get }.1.clone())
     }
     /// Whether `recv.name(..)` with `call`'s arguments means extension `e` when no member of the
     /// name fits the call: a member is found first (R08.1.4), so `e` is passed over for it unless

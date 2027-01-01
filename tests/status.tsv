@@ -4315,8 +4315,22 @@ core-05/assign-an-elements-field-from-a-mut-self-call.cp	run	canonical	pass
 core-05/assign-an-elements-field-from-a-mut-self-call.cp	run	cpp	pass	
 core-05/assign-an-elements-field-from-a-mut-self-call.cp	run	engine	pass	
 core-05/assign-an-elements-field-from-a-mut-self-call.cp	run	interp	pass	
-core-05/at-assign-is-index-assign.cp	check	next	wrong-reject	check: program:4:3: E0701: `a.at` is ambiguous: both `IndexGet` and `IndexMut` give `List<Int>` a `at`
-core-05/at-assign-needs-var.cp	check	next	wrong-error	wanted E0401 on line 4, got: check: program:4:3: E0701: `a.at` is ambiguous: both `IndexGet` and `IndexMut` give `List<Int>` a `at`
+core-05/at-assign-is-index-assign.cp	check	next	pass
+core-05/at-assign-is-index-assign.cp	run	canonical	pass
+core-05/at-assign-is-index-assign.cp	run	cpp	pass
+core-05/at-assign-is-index-assign.cp	run	engine	pass
+core-05/at-assign-is-index-assign.cp	run	interp	pass
+core-05/at-assign-needs-var.cp	check	next	pass	E0401: `a` is bound by `let` and cannot be assigned; declare it with `var`
+core-05/at-place-projection.cp	check	next	pass
+core-05/at-place-projection.cp	run	canonical	pass
+core-05/at-place-projection.cp	run	cpp	pass
+core-05/at-place-projection.cp	run	engine	pass
+core-05/at-place-projection.cp	run	interp	pass
+core-05/at-place-receiver.cp	check	next	pass
+core-05/at-place-receiver.cp	run	canonical	pass
+core-05/at-place-receiver.cp	run	cpp	pass
+core-05/at-place-receiver.cp	run	engine	pass
+core-05/at-place-receiver.cp	run	interp	pass
 core-05/bits-field-user-struct.cp	check	next	pass	
 core-05/bits-field-user-struct.cp	run	canonical	pass	
 core-05/bits-field-user-struct.cp	run	cpp	pass	

@@ -86,6 +86,12 @@ impl Infer<'_> {
                     ),
                 );
             }
+            if self.b.mode.allow_region && self.b.mode.projected_write == Some(span) {
+                if let Err(said) = self.lent_to_write(&recv, span) {
+                    return TArg::Mut(Self::error_said(span, said));
+                }
+                return TArg::Mut(recv);
+            }
             self.mut_recv(recv, span)
         } else if self.facts.writes_cache(m) && place {
             TArg::Mut(recv)
