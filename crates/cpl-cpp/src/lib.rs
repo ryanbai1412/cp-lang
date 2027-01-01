@@ -459,9 +459,7 @@ impl Emit<'_> {
             "D" if lent => "}".into(),
             "D" => ")".into(),
             "*" => tokens::joined(&args.iter().map(|a| self.arg(a)).collect::<Vec<_>>(), ","),
-            "W" if let Some(cell) = self.cells.get(&e.ty) => {
-                format!("INT64_C({cell})").as_str().into()
-            }
+            "W" if let Some(cell) = self.cells.get(&e.ty) => Name::Int(*cell).into(),
             "T" if let Some(t) = self.names.get(self.p.rep(&e.ty)) => t.into(),
             h if let (Some(k), true) = (h.strip_prefix('<'), bool_cell) => match arg(k) {
                 Some(x) => c!("{}{{{}}}", BOOL_CELL, x),
@@ -486,8 +484,7 @@ impl Emit<'_> {
         match &e.kind {
             EK::WalkBuild { gen, .. } => match *gen {},
             EK::Kept(gen, ..) => match *gen {},
-            EK::Int(i) if *i == i64::MIN => "INT64_MIN".into(),
-            EK::Int(i) => format!("INT64_C({i})").as_str().into(),
+            EK::Int(i) => Name::Int(*i).into(),
             // The shortest decimal that reads back as these bits.
             EK::F64(b) => format!("{:?}", f64::from_bits(*b)).as_str().into(),
             EK::Bool(b) => b.to_string().as_str().into(),

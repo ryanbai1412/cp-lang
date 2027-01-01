@@ -3,8 +3,8 @@
 use super::{c, joined, print, Spelling, Style, Tok, C, COMPACT_WIDTH};
 use std::collections::BTreeMap;
 
-/// Only single tokens which cannot contain a comma or expand as a macro
-/// may vary. Never take an argument from inside a literal or directive.
+/// Only names and numbers may vary. Typed integers stay whole and expand
+/// without commas. Never take an argument from inside a literal or directive.
 fn fixed(t: &Tok) -> Option<&Tok> {
     match t {
         Tok::Name(_) => None,
@@ -97,6 +97,48 @@ pub(super) fn share(
 mod tests {
     use super::*;
     use crate::tokens::{prepare, text, Name};
+
+    #[test]
+    #[allow(clippy::disallowed_methods)]
+    fn repeated_integers_keep_their_type_and_sign_in_shared_definitions() {
+        let mut functions = Vec::new();
+        for i in 0..16 {
+            let mut f = c!(
+                "constexpr auto {}() {{ return {} + {}; }}",
+                Name::Fn(i),
+                Name::Int(-3),
+                Name::Int(i as i64)
+            );
+            f.push(c!(
+                "static_assert({}() == {});",
+                Name::Fn(i),
+                Name::Int(i as i64 - 3)
+            ));
+            f.push(c!(
+                "static_assert(sizeof({}()) == sizeof(int64_t));",
+                Name::Fn(i)
+            ));
+            functions.push(f);
+        }
+        let mut main = c!(
+            "static_assert({} + {} == -1); int main() {{}}",
+            Name::Int(i64::MIN),
+            Name::Int(i64::MAX)
+        );
+        let mut parts: Vec<_> = functions.iter_mut().collect();
+        parts.push(&mut main);
+        let s = prepare(&mut parts, Style::Compact);
+        assert!(s.macros.contains_key(&s.names[&Name::Int(-3)]));
+        assert!(!s.macros.contains_key(&s.names[&Name::Int(i64::MAX)]));
+        let mut code = C::from("#include <cstdint>\n");
+        code.push(s.defines());
+        for f in functions {
+            code.push(f);
+        }
+        code.push(main);
+        let source = print(&code, Style::Compact, &s, &mut 0);
+        crate::cxx::build(source.as_bytes(), &["-std=c++17", "-x", "c++"]).unwrap();
+    }
 
     #[test]
     #[allow(clippy::disallowed_methods)]

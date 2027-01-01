@@ -16,6 +16,9 @@ pub(crate) enum Name {
     Struct(usize),
     Closure(usize),
     Union(usize),
+    /// Keep the entire typed constant together. The header macro may
+    /// paste a suffix onto the number before expanding its argument.
+    Int(i64),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -233,8 +236,8 @@ pub(crate) fn joined(xs: &[C], sep: &str) -> C {
     out
 }
 
-/// How a file's names are spelled. Only external words need a macro to recover
-/// their original spelling. Private runtime names can be shortened directly.
+/// How a file's names are spelled. External words and repeated integer constants
+/// use macros. Private runtime names can be shortened directly.
 #[derive(Default)]
 pub(crate) struct Spelling {
     names: BTreeMap<Name, String>,
@@ -243,6 +246,40 @@ pub(crate) struct Spelling {
 }
 
 impl Spelling {
+    /// Return whether this symbol used up the proposed short spelling.
+    fn name(&mut self, name: Name, short: String, uses: usize) -> bool {
+        if let Name::Int(i) = name {
+            let prefix = self.words.get("INT64_C").map_or("INT64_C", String::as_str);
+            let literal = integer(i, prefix);
+            if !self.alias(&short, &literal, uses) {
+                self.names.insert(name, literal);
+                return false;
+            }
+        }
+        self.names.insert(name, short);
+        true
+    }
+
+    fn word(&mut self, word: &str, short: String, uses: usize, in_directive: bool) -> bool {
+        // Directives print verbatim. Even private names there need aliases.
+        let private = (word.starts_with("cpl_") || word.starts_with("CPL_")) && !in_directive;
+        if !private && !self.alias(&short, word, uses) {
+            return false;
+        }
+        self.words.insert(word.to_string(), short);
+        true
+    }
+
+    /// Include the definition and its newline in the cost of an alias.
+    fn alias(&mut self, short: &str, body: &str, uses: usize) -> bool {
+        let cost = "#define  \n".len() + short.len() + body.len();
+        if uses * body.len().saturating_sub(short.len()) <= cost {
+            return false;
+        }
+        self.macros.insert(short.to_string(), body.to_string());
+        true
+    }
+
     /// The `#define` lines that make each macro mean the word it stands for.
     pub(crate) fn defines(&self) -> C {
         let lines = self
@@ -295,7 +332,12 @@ pub(crate) fn prepare(parts: &mut [&mut C], style: Style) -> Spelling {
     let mut taken: BTreeSet<String> = KEYWORDS.iter().map(|k| k.to_string()).collect();
     for t in parts.iter().flat_map(|c| &c.0) {
         match t {
-            Tok::Name(n) => *uses.entry(*n).or_default() += 1,
+            Tok::Name(n) => {
+                *uses.entry(*n).or_default() += 1;
+                if matches!(n, Name::Int(i) if *i != i64::MIN) {
+                    *words.entry("INT64_C").or_default() += 1;
+                }
+            }
             Tok::Word(w) => {
                 taken.insert(w.clone());
                 *words.entry(w).or_default() += 1;
@@ -348,28 +390,25 @@ pub(crate) fn prepare(parts: &mut [&mut C], style: Style) -> Spelling {
         let Some(s) = free.peek().cloned() else {
             break;
         };
-        match n {
-            Some(n) => {
-                out.names.insert(n, s);
-            }
-            // Both prefixes are private to the generated translation unit.
-            // Directives print verbatim, so their names still need macro aliases.
-            None if (w.starts_with("cpl_") || w.starts_with("CPL_")) && !directives.contains(w) => {
-                out.words.insert(w.to_string(), s);
-            }
-            None if k * w.len().saturating_sub(s.len())
-                > "#define  \n".len() + s.len() + w.len() =>
-            {
-                out.macros.insert(s.clone(), w.to_string());
-                out.words.insert(w.to_string(), s);
-            }
-            None => continue,
+        let used = match n {
+            Some(name) => out.name(name, s, k),
+            None => out.word(w, s, k, directives.contains(w)),
+        };
+        if used {
+            free.next();
         }
-        free.next();
     }
     let shared = patterns::share(parts, &out, &mut free);
     phrases::share(parts, &shared, &mut out, free);
     out
+}
+
+fn integer(i: i64, prefix: &str) -> String {
+    if i == i64::MIN {
+        "INT64_MIN".to_string()
+    } else {
+        format!("{prefix}({i})")
+    }
 }
 
 /// `n`'s symbol: what `Readable` prints.
@@ -381,6 +420,7 @@ fn symbol(n: Name) -> String {
         Name::Struct(i) => format!("S{i}"),
         Name::Closure(i) => format!("C{i}"),
         Name::Union(i) => format!("U{i}"),
+        Name::Int(i) => integer(i, "INT64_C"),
     }
 }
 
