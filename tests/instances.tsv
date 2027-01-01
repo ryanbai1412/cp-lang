@@ -1126,11 +1126,11 @@ core-06/flags-across-calls.cp	31	1	31
 core-06/fn-captures-earlier-top-level-let.cp	49	1	49
 core-06/fn-forms.cp	33	2	33
 core-06/fn-hoists.cp	30	1	30
-core-06/fn-value-fills-defaulted-trailing.cp	40	2	40
-core-06/fn-value-fills-defaults.cp	79	3	79
-core-06/fn-value-fills-named-only-default.cp	40	2	40
-core-06/fn-value-fills-two-defaults.cp	32	1	32
-core-06/fn-value-yes-in-map.cp	40	2	40
+core-06/fn-value-fills-defaulted-trailing.cp	36	2	36
+core-06/fn-value-fills-defaults.cp	77	3	77
+core-06/fn-value-fills-named-only-default.cp	36	2	36
+core-06/fn-value-fills-two-defaults.cp	28	1	28
+core-06/fn-value-yes-in-map.cp	39	2	39
 core-06/for-clauses-run-as-nested-fors.cp	41	2	41
 core-06/for-filter-over-any-seq.cp	52	3	52
 core-06/function-types.cp	31	1	31
@@ -1154,6 +1154,7 @@ core-06/generic-fn-as-a-value.cp	84	3	84
 core-06/generic-fn-as-key.cp	67	3	67
 core-06/generic-free-method.cp	48	2	48
 core-06/get-no-parens.cp	30	1	30
+core-06/held-fn-omits-default.cp	30	2	30
 core-06/interactor-rejects-a-wrong-answer.cp	48	1	48
 core-06/interactor-send-recv.cp	53	2	53
 core-06/interactor-without-parameters-reads-the-hidden-test.cp	29	1	29
@@ -1171,6 +1172,7 @@ core-06/memo-array-runtime-axes.cp	52	4	52
 core-06/memo-array-subset.cp	89	3	89
 core-06/memo-fn-called-from-a-fn.cp	73	3	73
 core-06/memo-map.cp	62	3	62
+core-06/min-max-as-fn-value.cp	36	2	36
 core-06/multitest-above-a-const.cp	52	1	52
 core-06/multitest-branch-array-size.cp	66	3	66
 core-06/multitest-call-before-capture.cp	50	1	50

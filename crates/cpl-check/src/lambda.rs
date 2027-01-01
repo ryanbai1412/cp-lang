@@ -1,13 +1,12 @@
 //! Lambdas: pattern parameters, unpacking a tuple or record argument, generators of tests (R06.1).
-use super::call::CallArg;
 use super::expr::block;
 use super::*;
 use crate::DomId;
-use cpl_base::ids::NodeId;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_ty::walk::Part;
 
 mod bound;
+mod forward;
 
 impl LambdaInfo {
     pub(super) fn new(params: Vec<Ty>, ret: Ty, owner: Option<FnId>) -> Self {
@@ -572,56 +571,6 @@ impl<'a> Infer<'a> {
             false => v,
         }
     }
-    /// A declared fn passed where a fn of fewer parameters is wanted: its defaults fill the rest,
-    /// so `xs.map(bump)` is `xs.map(x => bump(x))` (R06.1.8); or where one taking an entry is.
-    pub(super) fn filled(
-        &mut self,
-        n: &str,
-        want: Option<&Ty>,
-        span: Span,
-        id: Option<NodeId>,
-    ) -> Option<TExpr> {
-        let Some(Ty::Fn(ps, ..)) = want.map(|w| self.shallow(w)) else {
-            return None;
-        };
-        let f = (self.fn_named(self.b.module, n)).filter(|_| self.lookup(n).is_none())?;
-        // A fn given where its parameter is wanted as an entry reads the entry as its value:
-        // `(0..h).find(p).map(probe)` with `probe(r: Int)` (decision 814).
-        let reads = |cx: &Self| ps.iter().any(|p| cx.reads_by_coerce(&cx.zonk(p)));
-        let fd = self.items.f(f);
-        let fewer =
-            fd.params.len() > ps.len() && fd.params[ps.len()..].iter().all(|p| p.default.is_some());
-        if !fewer && !(fd.params.len() == ps.len() && reads(self)) {
-            return None;
-        }
-        Some(self.forwarding(n, ps.len(), want, (span, id)))
-    }
-    /// `(a, ..) => n(a, ..)`: a lambda of `k` parameters that calls the fn `n` with them; the
-    /// name at `span`, its token `id` when written, resolves to the fn that call takes.
-    fn forwarding(
-        &mut self,
-        n: &str,
-        k: usize,
-        want: Option<&Ty>,
-        (span, id): (Span, Option<NodeId>),
-    ) -> TExpr {
-        let params = (0..k)
-            .map(|_| LamParam {
-                pat: None,
-                ty: None,
-                mutable: false,
-            })
-            .collect();
-        let name = n.to_string();
-        let body = move |cx: &mut Infer<'a>, xs: Vec<TExpr>, ret: &Ty| {
-            let args: Vec<CallArg> = (xs.into_iter())
-                .map(|x| CallArg::held(None, x, span))
-                .collect();
-            cx.call_named(CalleeName { name: &name, id }, &[], &args, span, Some(ret))
-        };
-        self.lambda(params, None, LamBody::Built(Box::new(body)), want, span)
-    }
-
     /// An unwritten parameter nothing gives a type: an error's when one is wanted, else said.
     fn unknown_param(&mut self, shown: &str, span: Span, erred: &Option<Cause>) -> Ty {
         let cause = erred.clone().unwrap_or_else(|| {
@@ -654,31 +603,6 @@ impl<'a> Infer<'a> {
             ty: self.lambda_ty(id),
             span,
         })
-    }
-
-    /// A fn item named where a fn of fewer parameters is wanted, each one it leaves out defaulted
-    /// or variadic: `(a, ..) => f(a, ..)`, so a call through the value fills the rest from their
-    /// defaults (R06.1.5) and gives a variadic none, as `max` passed as `(T, T) -> T`.
-    pub(super) fn defaulted_fn_value(
-        &mut self,
-        n: &str,
-        (span, id): (Span, Option<NodeId>),
-        want: Option<&Ty>,
-    ) -> Option<TExpr> {
-        let Ty::Fn(ps, ..) = self.shallow_ref(want?) else {
-            return None;
-        };
-        let d = self
-            .fn_named(self.b.module, n)
-            .filter(|_| self.declared(n))?;
-        let fd = self.items.f(d);
-        let rest = fd.params.get(ps.len()..).filter(|r| !r.is_empty())?;
-        if !rest.iter().all(|p| p.default.is_some() || p.variadic)
-            || fd.params[..ps.len()].iter().any(|p| p.variadic)
-        {
-            return None;
-        }
-        Some(self.forwarding(n, ps.len(), want, (span, id)))
     }
 
     /// The fields a lambda's parameters take apart when it is passed as a fn of one value of

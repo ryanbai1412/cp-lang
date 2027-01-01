@@ -6146,6 +6146,11 @@ core-06/get-no-parens.cp	run	cpp	pass
 core-06/get-no-parens.cp	run	engine	pass	
 core-06/get-no-parens.cp	run	interp	pass	
 core-06/getter-called-with-parens.cp	check	next	pass	E0304: `len` is a getter, read without `()` = help: write `xs.len`
+core-06/held-fn-omits-default.cp	check	next	pass
+core-06/held-fn-omits-default.cp	run	canonical	pass
+core-06/held-fn-omits-default.cp	run	cpp	pass
+core-06/held-fn-omits-default.cp	run	engine	pass
+core-06/held-fn-omits-default.cp	run	interp	pass
 core-06/interactor-rejects-a-wrong-answer.cp	check	next	pass	
 core-06/interactor-rejects-a-wrong-answer.cp	run	canonical	pass	
 core-06/interactor-rejects-a-wrong-answer.cp	run	cpp	pass	
@@ -6243,7 +6248,11 @@ core-06/memo-map.cp	run	canonical	pass
 core-06/memo-map.cp	run	cpp	pass	
 core-06/memo-map.cp	run	engine	pass	
 core-06/memo-map.cp	run	interp	pass	
-core-06/min-max-as-fn-value.cp	check	next	wrong-reject	check: program:7:14: E0302: this function does not fit `(Int, Int) -> Int`
+core-06/min-max-as-fn-value.cp	check	next	pass
+core-06/min-max-as-fn-value.cp	run	canonical	pass
+core-06/min-max-as-fn-value.cp	run	cpp	pass
+core-06/min-max-as-fn-value.cp	run	engine	pass
+core-06/min-max-as-fn-value.cp	run	interp	pass
 core-06/multitest-above-a-const.cp	check	next	pass	
 core-06/multitest-above-a-const.cp	run	canonical	pass	
 core-06/multitest-above-a-const.cp	run	cpp	pass	

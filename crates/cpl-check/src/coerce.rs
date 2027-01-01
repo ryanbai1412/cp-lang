@@ -304,6 +304,12 @@ impl Infer<'_> {
         }
         if let (Ty::Clo(c), Ty::Fn(ps, r, set)) = (have, want_s) {
             self.took(Row::CloFn, have, want_s);
+            // A variable holding a fn item has no receiver or evaluation to repeat.
+            if let (CloRef::Item(f), TK::Var(_)) = (&**c, &e.kind) {
+                if let Some(adapter) = self.forward_item(f, ps.len(), want_s, e.span) {
+                    return Ok(self.coerce(adapter, want_s, want.why));
+                }
+            }
             return Ok(self.clo_into_fn(e, c, (ps, r, set), want_s));
         }
         if let (Ty::Fn(p1, r1, s1), Ty::Fn(p2, r2, s2)) = (have, want_s) {
