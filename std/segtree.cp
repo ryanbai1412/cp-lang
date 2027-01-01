@@ -19,6 +19,7 @@ use std.bag.{SortedBag}
 use std.math.{gcd, bit, popcount, bit_ceil, bit_width, ctz}
 use std.range.{Len, ends, first_true}
 use std.seq.{IndexGet, IndexMut, count, sum}
+use std.show.{Fmt, Inspect}
 
 type Pos = 0..=2_000_000_000
 
@@ -2122,6 +2123,24 @@ fn merge_sort_and_sparse_segtree_match_brute():
                 assert mst.count_lt(rng, v) == cnt(rng, x => x < v)
                 assert mst.count_le(rng, v) == cnt(rng, x => x <= v)
             assert mst.count_in(rng, -3, 4) == cnt(rng, x => -3 <= x <= 4)
+
+// Inspect the aggregate and the logical leaves, including pending updates. A sparse tree
+// can cover billions of positions, so never enumerate it. Bound the dense preview too.
+impl Inspect for SegTree<D, T: Inspect, F>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.append("SegTree(n={self.count}")
+        if self.sparse_layout: out.append(", start={self.base}")
+        if not self.dual:
+            out.append(", all=")
+            self.all.inspect(mut out, fmt)
+        if not self.sparse_layout:
+            out.append(", values=[")
+            for i in 0..min(self.count, 16):
+                if i > 0: out.append(", ")
+                self.get(D.at(i)).inspect(mut out, fmt)
+            if self.count > 16: out.append(", ...")
+            out.push(']')
+        out.push(')')
 
 impl Show for SegTree<D, T: Show, F>:
     /// Every position's value, with tags applied, space-separated; a sparse tree (built with `over:`) shows its size and fold.

@@ -564,6 +564,8 @@ pub struct Roles {
     pub derive_fields: Option<TraitId>,
     /// The `@role(derive_parts)` trait: as `derive_fields`, and a payload enum from its tag and payload.
     pub derive_parts: Option<TraitId>,
+    /// A record or program struct passes each field paired with its source name.
+    pub derive_named: Option<TraitId>,
     /// The `@role(variant_check)` fn: the check an `Int` converted to an enum goes through.
     pub variant_check: Option<FnId>,
     /// The `@role(variant_tag)` fn: the read a derived maker of an enum picks its variant with.
@@ -576,6 +578,8 @@ pub struct Roles {
     pub todo: Option<FnId>,
     /// The `@role(debug_line)` fn: `debug(x)` calls it with its source text and line (Rtrace.4).
     pub debug: Option<FnId>,
+    /// The `@role(debug_all)` fn: `debug(a, b)` logs several values on one line (Rtrace.4).
+    pub debug_all: Option<FnId>,
     /// The `@role(alphabet)` fn: the check of a `Str of ".."` value (R02.3.2).
     pub alphabet: Option<FnId>,
     /// The `@role(fail)` fn: the trap of an `assert` whose message has holes (R09.3.7).

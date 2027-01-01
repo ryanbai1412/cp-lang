@@ -64,7 +64,7 @@ impl<'a> Infer<'a> {
                 })
             }
             SynthBody::PackFields { method, fields } => {
-                let packed = self.packed(&first, fields, span);
+                let packed = self.pack_fields(&first, fields, tr, span);
                 self.method_named(packed, (*method, tr), rest, span)
             }
             SynthBody::VariantName { method, variants } => {
@@ -515,12 +515,29 @@ impl<'a> Infer<'a> {
 
     /// `Pack(a.x, Pack(a.y, ()))` over the `@role(pack)` struct.
     fn packed(&mut self, a: &TExpr, fields: &[Sym], span: Span) -> TExpr {
+        self.pack_fields(a, fields, None, span)
+    }
+
+    fn pack_fields(&mut self, a: &TExpr, fields: &[Sym], tr: Option<TraitId>, span: Span) -> TExpr {
         let Some(pack) = self.role_structs.role_struct(Role::Pack) else {
             let said = self.fail(span, Msg::internal("no struct has `@role(pack)`"));
             return Self::error_said(span, said);
         };
         let ty = a.ty.clone();
-        let xs = self.per_field(&ty, fields, span, |cx, n, _| cx.field_named(a, n, span));
+        let named = tr.is_some() && tr == self.rows.role_trait(Role::DeriveNamed);
+        let xs = self.per_field(&ty, fields, span, |cx, n, _| {
+            let field = cx.field_named(a, n, span);
+            if !named {
+                return field;
+            }
+            let label = cx.text_value(cx.syms.text(n).to_owned(), span);
+            let types = vec![label.ty.clone(), field.ty.clone()];
+            let args = [
+                CallArg::held(None, label, span),
+                CallArg::held(None, field, span),
+            ];
+            cx.construct(pack, types, Vec::new(), &args, span, None)
+        });
         let mut out = lit(TK::Unit, Ty::Unit, span);
         for x in xs.into_iter().rev() {
             let targs = vec![x.ty.clone(), out.ty.clone()];

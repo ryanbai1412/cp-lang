@@ -168,7 +168,8 @@ pub(super) struct Conflicts<'a> {
     cells: Vec<cells::Cell>,
     /// Pairs of variables a condition proved unequal here (`if i != j`).
     ne: Vec<(Var, Var)>,
-    /// Each temp a call's value was put in, so `debug` sees the call it was hoisted from.
+    /// Each temp a call's or a made struct's value was put in, so `debug` sees what it was
+    /// hoisted from.
     hoisted: BTreeMap<usize, Expr<Ty>>,
     pub(super) errors: Vec<Msg>,
 }

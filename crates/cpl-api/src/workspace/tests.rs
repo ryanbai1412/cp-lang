@@ -2445,7 +2445,7 @@ fn completion_offers_ours_for_the_name_another_library_uses() {
 #[test]
 fn a_judge_build_drops_debug_lines() {
     let mut ws = workspace();
-    let f = set(&mut ws, "let x = 3\nprint(debug(x) + 1)\n");
+    let f = set(&mut ws, "let x = 3\ndebug(x, 1)\nprint(debug(x) + 1)\n");
     let s = ws.snapshot();
     let generic = crate::judge_of("print(1)\n").unwrap();
     let judge = s.emit_cpp(&f, &generic).unwrap().unwrap().text;
@@ -2461,7 +2461,7 @@ fn a_judge_build_drops_debug_lines() {
     // Check both streams too. A label alone cannot tell us if the trace runs,
     // or if removing it changes the value of the expression.
     for (mode, cpp, trace) in [
-        ("checked", checked, "[line 2] x = 3\n"),
+        ("checked", checked, "[line 2] x, 1 = 3, 1\n[line 3] x = 3\n"),
         ("judge", judge, ""),
     ] {
         let flags = ["-std=c++17", "-w", "-pthread"];

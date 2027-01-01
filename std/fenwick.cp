@@ -6,6 +6,7 @@ use std.algebra.{Group, Monoid, RangeFold, Summand}
 use std.math.{bit_ceil}
 use std.range.{Len, ends}
 use std.seq.{deduped, sum}
+use std.show.{Fmt, Inspect}
 
 /// Point add and range sum over anything with `+` and `-` (`Int`, `Mod<P>`).
 /// `Fenwick<D, Int>()` starts at zero and `Fenwick<D, Int>(a)` from an array, in \(O(n)\).
@@ -831,3 +832,12 @@ fn an_empty_sparse_fold_is_zero_even_over_infinities():
 impl<D: Ordered, T: Add + Sub + Zero> RangeFold<D, T> for Fenwick<D, T>:
     @get fn monoid(self) -> Monoid<T> = Monoid(T.zero, (a, b) => a + b, x => x)
     fn fold(self, r: Range<D>) -> T = self.fold(r)
+
+impl Inspect for Fenwick<D: Ordered, T: Add + Sub + Zero + Inspect>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.append("Fenwick(n={D.count}, values=[")
+        for i in 0..min(D.count, 16):
+            if i > 0: out.append(", ")
+            self.get(D.nth(i)).inspect(mut out, fmt)
+        if D.count > 16: out.append(", ...")
+        out.append("])")

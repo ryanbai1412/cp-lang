@@ -5,6 +5,7 @@
 //! example: `var m = Map<Str, Int>(); m["a"] += 2; m["a"] == 2`
 use std.range.{Len}
 use std.seq.{Entry, IndexGet, Seq, Sized}
+use std.show.{Fmt, Inspect}
 
 /// A missing key traps (R07.12.9).
 use std.raw.{check_key}
@@ -487,3 +488,25 @@ impl Show for Map<K: Show, V: Show>:
             if not out.is_empty: out += "\n"
             out += "{k} {v}"
         out
+
+impl<K: Inspect, V: Inspect> Inspect for Map<K, V>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.push('{')
+        var first = true
+        for (k, v) in self:
+            if not first: out.append(", ")
+            k.inspect(mut out, fmt)
+            out.append(": ")
+            v.inspect(mut out, fmt)
+            first = false
+        out.push('}')
+
+impl<T: Inspect> Inspect for Set<T>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.push('{')
+        var first = true
+        for x in self:
+            if not first: out.append(", ")
+            x.inspect(mut out, fmt)
+            first = false
+        out.push('}')

@@ -14,6 +14,7 @@ use std.hash.{Hash, HashMap}
 use std.math.{bit_width}
 use std.range.{Len}
 use std.seq.{Seq}
+use std.show.{Fmt, Inspect}
 
 impl<T: Ord + Clone> Seq<T> for Heap<T>:
     fn iter(self) -> yields lends T:
@@ -1710,3 +1711,10 @@ impl Show for MeldHeaps<T>:
     ///
     /// example: `var p = MeldHeaps<Int>(); p.of([4, 2]); p.of([1]); "{p}" == "3 nodes"`
     fn show(p) = "{p._nodes.len} nodes"
+
+// Looking at the next item never runs the comparator or sorts a copy.
+impl Inspect for Heap<T: Ord + Inspect>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.append("Heap(n={self.len}, next=")
+        self.peek.inspect(mut out, fmt)
+        out.push(')')

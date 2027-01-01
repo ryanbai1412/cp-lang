@@ -41,10 +41,22 @@ Status: draft for 0.3.0. Sources: `plan/50-debugging.md`, decisions 41,
   file has it now, on the same arguments, globals and input, and prints
   what it returns and writes before and after the edit; a step with no
   call open is an error (decision 273) (Rtrace.3).
-- **`debug(x)`** prints with a source location in checked builds. A Boolean
-  logs as `true` or `false` and keeps its Boolean type. The logging is
-  removed from submissions: where asserts are off (`cpl build`'s default
-  `--checks none`, `--release`), `debug(x)` lowers to `x` (Rtrace.4).
+- **`debug(x)`** prints with a source location in checked builds and
+  returns `x`. **`debug(a, b, c)`** prints its values on one line,
+  `[line N] a, b, c = 1, 2, 3`, and returns nothing. Each lends its
+  values, so none moves, and `label:` replaces the location and source
+  text. A Boolean logs as `true` or `false` and keeps its Boolean type.
+  The logging is removed from submissions: where asserts are off
+  (`cpl build`'s default `--checks none`, `--release`), `debug(x)`
+  lowers to `x`. A multi-value call still evaluates its values in order
+  and skips formatting and logging. Lists and arrays use brackets, maps
+  use braces, and optional values show `Some(value)` or `None`. A segment
+  tree shows its size, fold when available and up to 16 logical leaves
+  for dense storage. Sparse trees show the starting position in place
+  of the leaves. Program structs and records derive `Inspect` when their
+  non-cache fields implement it. They show field names in declaration
+  order. An explicit implementation takes precedence. Other values with
+  `Show` use their normal formatting by default (Rtrace.4).
 - **The debugger** (the editors' debugger over `cpl dap`) runs on the
   interpreter: breakpoints, conditional breakpoints, step into
   generators and closures, watch expressions in the language, and

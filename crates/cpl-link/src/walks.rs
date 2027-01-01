@@ -86,6 +86,17 @@ impl Linker<'_> {
     }
     /// The slots walks added to `out`, each named and declared as the local it copies.
     pub(crate) fn walked_locals(&mut self, out: &mut Func<CTy>) {
+        // An empty walk has no field zero to type its template locals with. Its body
+        // produces no instructions, so those reserved slots hold no value.
+        for (walk, slots) in &self.making.slots {
+            if slots.is_empty() {
+                for (i, ty) in self.making.generic.iter().enumerate() {
+                    if walked_in(ty, *walk) {
+                        out.locals[i] = CTy::Unit;
+                    }
+                }
+            }
+        }
         let n = out.locals.len();
         out.temps.resize(n, true);
         out.vars.resize(n, false);

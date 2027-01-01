@@ -5,6 +5,7 @@
 use std.algebra.{Group, GroupOp}
 use std.marks.{Id}
 use std.persistent.{PArena}
+use std.show.{Fmt, Inspect}
 
 /// A point in the history of a structure that can step back in time, returned by `mark()`
 /// and taken by `undo_to`. Its own type, so it can't be mixed up with a count or an index.
@@ -1254,3 +1255,15 @@ impl Show for PersistentDsu<V>:
     ///
     /// example: `use std.persistent.{PArena}; domain V = 0..3; var ar = PArena<DsuNode<V>>(); "{PersistentDsu<V>.new(mut ar)}" == "version at node 4"`
     fn show(d) = "version at node {d._root.raw}"
+
+// Follow parent links without path compression, including during rollback.
+impl Inspect for Dsu<V: Inspect>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.append("Dsu(components={self.components}, roots=[")
+        for i in 0..min(V.count, 16):
+            if i > 0: out.append(", ")
+            var x = i
+            while self.p[x] >= 0: x = self.p[x]
+            V.nth(x).inspect(mut out, fmt)
+        if V.count > 16: out.append(", ...")
+        out.append("])")

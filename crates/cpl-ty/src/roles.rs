@@ -10,6 +10,7 @@ pub enum Role {
     Iteration,
     Todo,
     Debug,
+    DebugAll,
     Prelude,
     Recipe,
     Trace,
@@ -36,6 +37,7 @@ pub enum Role {
     Pack,
     DeriveFields,
     DeriveParts,
+    DeriveNamed,
     Fields,
     VariantCheck,
     VariantTag,
@@ -78,6 +80,7 @@ cpl_persist::persist!(
         Iteration,
         Todo,
         Debug,
+        DebugAll,
         Prelude,
         Recipe,
         Trace,
@@ -102,6 +105,7 @@ cpl_persist::persist!(
         Pack,
         DeriveFields,
         DeriveParts,
+        DeriveNamed,
         Fields,
         VariantCheck,
         VariantTag,
@@ -131,7 +135,7 @@ cpl_persist::persist!(
 );
 
 impl Role {
-    pub const ALL: [Role; 56] = [
+    pub const ALL: [Role; 58] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -139,6 +143,7 @@ impl Role {
         Role::Iteration,
         Role::Todo,
         Role::Debug,
+        Role::DebugAll,
         Role::Prelude,
         Role::Recipe,
         Role::Trace,
@@ -163,6 +168,7 @@ impl Role {
         Role::Pack,
         Role::DeriveFields,
         Role::DeriveParts,
+        Role::DeriveNamed,
         Role::Fields,
         Role::VariantCheck,
         Role::VariantTag,
@@ -199,6 +205,7 @@ impl Role {
             Role::Iteration => "iteration",
             Role::Todo => "todo",
             Role::Debug => "debug_line",
+            Role::DebugAll => "debug_all",
             Role::Prelude => "prelude",
             Role::Recipe => "recipe",
             Role::Trace => "trace",
@@ -223,6 +230,7 @@ impl Role {
             Role::Pack => "pack",
             Role::DeriveFields => "derive_fields",
             Role::DeriveParts => "derive_parts",
+            Role::DeriveNamed => "derive_named",
             Role::Fields => "fields",
             Role::VariantCheck => "variant_check",
             Role::VariantTag => "variant_tag",

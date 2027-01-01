@@ -1,23 +1,32 @@
-//! `debug(x)`: the checker hands the `debug` role fn the line and source text of `x`
-//! (Rtrace.4).
+//! `debug(x)` and `debug(a, b)`: the checker hands the `debug` role fns the line and source text
+//! of their values (Rtrace.4).
 
 use super::call::CallArg;
 use super::*;
 
 impl Infer<'_> {
-    /// Whether `n` names the fn filling the `debug` role here (Rtrace.4).
+    /// Whether `n` names the fns filling the `debug` roles here (Rtrace.4).
     pub(crate) fn names_debug(&self, n: &str) -> bool {
-        let d = self.rows.role_fn(Role::Debug);
-        matches!(self.named(self.b.module, n), Some(Named::Fn(f)) if d == Some(f))
+        let d = [Role::Debug, Role::DebugAll].map(|r| self.rows.role_fn(r));
+        matches!(self.named(self.b.module, n), Some(Named::Fn(f)) if d.contains(&Some(f)))
     }
-    /// `debug(x)`'s `src:`: its line and the source text of `x` (Rtrace.4).
+    /// `debug(x)`'s and `debug(a, b)`'s `label:`: the line and the source text of each value,
+    /// unless the call names its own (Rtrace.4).
     pub(crate) fn debug_args(&mut self, args: &[CallArg], span: Span) -> Vec<CallArg> {
         let mut out = args.to_vec();
-        if let [x] = args {
-            let src = format!("[line {}] {}", self.line_at(span), self.text(x.value_at()));
-            let v = self.text_value(src, span);
-            out.push(CallArg::held(Some("src".into()), v, span));
+        // Preserve the original named spelling for an explicit source label.
+        for arg in &mut out {
+            if arg.label.as_deref() == Some("src") && arg.written().is_some() {
+                arg.label = Some("label".into());
+            }
         }
+        if args.is_empty() || out.iter().any(|a| a.label.as_deref() == Some("label")) {
+            return out;
+        }
+        let values: Vec<String> = args.iter().map(|a| self.text(a.value_at())).collect();
+        let label = format!("[line {}] {}", self.line_at(span), values.join(", "));
+        let v = self.text_value(label, span);
+        out.push(CallArg::held(Some("label".into()), v, span));
         out
     }
     /// The 1-based line of its file `span` starts on.

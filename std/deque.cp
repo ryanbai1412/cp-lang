@@ -7,6 +7,7 @@ use std.literal.{ListLiteral}
 use std.range.{Len}
 use std.raw.{raw_empty, raw_get, raw_set, raw_take, raw_cap}
 use std.seq.{Bidir, Entry, IndexGet, IndexSet, Indexed, Keyed, Positional, Seq, Sized}
+use std.show.{Fmt, Inspect}
 
 /// A queue with both ends open: `var q = Deque<Int>()`. `push` / `pop` work at the back,
 /// `push_front` / `pop_front` at the front, all amortized \(O(1)\); `q[i]` is the `i`-th element
@@ -713,3 +714,11 @@ impl Show for LinkedList<T: Show>:
             if not out.is_empty: out += " "
             out += "{x}"
         out
+
+impl Inspect for Deque<T: Inspect>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.append("Deque(n={self.len}, front=")
+        self.first.inspect(mut out, fmt)
+        out.append(", back=")
+        self.last.inspect(mut out, fmt)
+        out.push(')')

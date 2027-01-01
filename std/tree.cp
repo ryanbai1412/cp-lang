@@ -24,6 +24,7 @@ use std.rand.{Random, Rng, shuffle}
 use std.range.{Len, first_true, offset}
 use std.segtree.{SegTree}
 use std.seq.{collect, dedup, get_or_insert, span, any, sum}
+use std.show.{Fmt, Inspect}
 
 /// A BFS spanning tree rooted at `V.first`, as a `Rooted`.
 ///
@@ -4313,3 +4314,14 @@ impl Show for LazyEulerTourTree<V, T: Show, F>:
             if not out.is_empty: out += " "
             out += "{x}"
         out
+
+impl Inspect for Rooted<V: Inspect, Pre: Ordered, A>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.append("Rooted(root=")
+        self.root.inspect(mut out, fmt)
+        out.append(", parents=[")
+        for i in 0..min(V.count, 16):
+            if i > 0: out.append(", ")
+            self.par[V.nth(i)].inspect(mut out, fmt)
+        if V.count > 16: out.append(", ...")
+        out.append("])")

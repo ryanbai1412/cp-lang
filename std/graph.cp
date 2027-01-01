@@ -27,6 +27,7 @@ use std.opt.{is_none_or}
 use std.rand.{Random, shuffle}
 use std.range.{Len}
 use std.seq.{collect, reverse, count, Seq, IndexGet, Indexed, Slice, all, any, first, sorted}
+use std.show.{Fmt, Inspect}
 
 /// \(O(\deg u)\) per walk of `out(u)`.
 /// What every graph algorithm walks: the arcs out of `u`. Implemented by
@@ -4308,3 +4309,28 @@ impl Show for Paths<V: Show, W: Show, A>:
             if not out.is_empty: out += ", "
             out += "{v}={d}"
         out
+
+// Bound both the number of rows and the total number of arcs visited.
+impl<V: Domain + Inspect, A: Target<V> + Inspect> Inspect for Graph<V, A>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.append("Graph(n={V.count}, arcs={self.arcs.len}, out=")
+        out.push('{')
+        var shown = 0
+        for i in 0..min(V.count, 16):
+            if i > 0: out.append(", ")
+            let u = V.nth(i)
+            u.inspect(mut out, fmt)
+            out.append(": [")
+            var first = true
+            for arc in self.out(u):
+                if not first: out.append(", ")
+                if shown == 16:
+                    out.append("...")
+                    break
+                arc.inspect(mut out, fmt)
+                first = false
+                shown += 1
+            out.push(']')
+        if V.count > 16: out.append(", ...")
+        out.push('}')
+        out.push(')')

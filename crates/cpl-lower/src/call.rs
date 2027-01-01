@@ -24,14 +24,29 @@ impl Lw<'_> {
         args: &[TArg],
         out: &mut Vec<Stmt<Ty>>,
     ) -> Expr<Ty> {
-        // `debug(x)` is `x` where asserts are off, so a submission writes nothing (Rtrace.4).
-        let debug = self.items.role_fn(cpl_ty::roles::Role::Debug);
-        if let (true, Some(TArg::Value(x))) = (debug == Some(f.decl), args.first()) {
+        // Where asserts are off, `debug(x)` is `x` and `debug(a, b)` is nothing, so a
+        // submission writes nothing (Rtrace.4).
+        let role = |r| self.items.role_fn(r) == Some(f.decl);
+        let first = args.first().filter(|_| role(cpl_ty::roles::Role::Debug));
+        let one = if let Some(TArg::Value(x)) = first {
+            Some(x)
+        } else {
+            None
+        };
+        if one.is_some() || role(cpl_ty::roles::Role::DebugAll) {
             let asserts = cpl_base::build::CheckName::Asserts;
             return self.by_kept(&[asserts], &e.ty, site, out, |lw, on, t, out| {
-                let v = match on.keeps(asserts) {
-                    true => lw.call_written(e, site, f, recv, args, out),
-                    false => lw.expr(x, out),
+                let v = match (on.keeps(asserts), one) {
+                    (true, _) => lw.call_written(e, site, f, recv, args, out),
+                    (false, Some(x)) => lw.expr(x, out),
+                    (false, None) => {
+                        // Keep argument effects such as consuming input, just as for debug(x).
+                        // The final argument is the log label.
+                        if let Some((_, values)) = args.split_last() {
+                            lw.args(None, values, out);
+                        }
+                        at(e, site, EK::Unit)
+                    }
                 };
                 out.push(Stmt::Let(t, v));
             });

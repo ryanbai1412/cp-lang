@@ -451,6 +451,7 @@ fn layer(
         let rest = matches!(derives, Derives::Rest);
         let each: Vec<_> = (each.iter())
             .filter(|(_, home, _)| derives.keeps(*home))
+            .filter(|(_, _, how)| how.applies_to(is_program || Some(ModId(mi)) == core))
             .cloned()
             .collect();
         // The rest are what std's groups could not derive: no comparison is among them.

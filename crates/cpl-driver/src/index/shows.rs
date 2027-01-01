@@ -152,9 +152,13 @@ impl<'a> Shows<'a> {
     /// Fn `f` as declared, with the type arguments a call inside fn `within` solved.
     pub(super) fn fn_(&self, f: ty::FnId, targs: &[Ty], within: Option<ty::FnId>) -> Arc<Shown> {
         let decl = self.d.f(f);
-        let text = self.loaded.text_of(&decl.span);
-        let title = crate::docs::head(&text.text, text.span(&decl.span).start as usize);
-        let docs = self.fn_doc(f);
+        // A derived method has no written signature. Its synthetic span can land on
+        // unrelated code in the receiver's file. Read the trait declaration instead.
+        let signature = self.derived_signature(decl).unwrap_or(f);
+        let source = &self.d.f(signature).span;
+        let text = self.loaded.text_of(source);
+        let title = crate::docs::head(&text.text, text.span(source).start as usize);
+        let docs = self.fn_doc(signature);
         let generics = decl.generics.iter().map(|g| self.d.text(*g));
         let ty = (!targs.is_empty() && targs.len() == decl.generics.len()).then(|| {
             // A bound's implicit parameters (`g.impl`, `g.impl.Arc`) are how the checker
@@ -453,6 +457,22 @@ impl<'a> Shows<'a> {
             crate::docs::head(&text.text, text.span(&at).start as usize),
             doc,
         ))
+    }
+
+    fn derived_signature(&self, decl: &decls::FnDecl) -> Option<ty::FnId> {
+        use cpl_items::views::Items;
+        let decls::Owner::Impl(id) = decl.owner? else {
+            return None;
+        };
+        let imp = self.d.imp(id);
+        if !imp.derived {
+            return None;
+        }
+        self.d
+            .t(imp.trait_.tr)
+            .methods
+            .get(&self.d.sym(&decl.name)?)
+            .copied()
     }
 
     fn fn_doc(&self, f: ty::FnId) -> Option<String> {

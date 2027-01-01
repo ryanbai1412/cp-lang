@@ -10,6 +10,7 @@ use std.algebra.{desc}
 use std.hash.{Hash, HashMap, HashSet, splitmix64}
 use std.range.{Len}
 use std.seq.{IndexGet, Seq, Track, sum}
+use std.show.{Fmt, Inspect}
 
 // Slot states: 0 = empty, 1 = occupied; `remove` uses backward-shift deletion (no tombstones).
 /// Flat open-addressing hash map from `Int` keys to `V`, salted with `splitmix64`.
@@ -655,3 +656,9 @@ impl Show for FlatMap<V: Show>:
             if not out.is_empty: out += ", "
             out += "{k}={x}"
         out
+
+impl Inspect for Counter<K: Hash + Eq + Clone + Inspect, V: Add + Eq + Default + Clone + Inspect>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.append("Counter(")
+        self.m.inspect(mut out, fmt)
+        out.push(')')

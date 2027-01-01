@@ -135,6 +135,15 @@ pub(crate) enum Derivable {
     /// `@role(derive_parts)`, with the trait's methods: as `Fields`, and on an enum with a
     /// payload its tag and payload packed.
     Parts(Vec<FnForm>),
+    /// A field pack with its names, for records and structs declared by the program.
+    Named(Vec<FnForm>),
+}
+
+impl Derivable {
+    /// Library structures describe their logical contents instead of exposing private storage.
+    pub(crate) fn applies_to(&self, program_or_record: bool) -> bool {
+        program_or_record || !matches!(self, Self::Named(_))
+    }
 }
 
 /// Per struct a module declares, the impls it gets structurally (R08.1.6), made after every written
@@ -236,7 +245,7 @@ pub(crate) fn module_derived(
                                 true,
                             )
                         }
-                        Derivable::Fields(fns) | Derivable::Parts(fns) => (
+                        Derivable::Fields(fns) | Derivable::Parts(fns) | Derivable::Named(fns) => (
                             passing(fns, a, |m| SynthBody::PackFields {
                                 method: m,
                                 fields: uncached.clone(),
@@ -299,7 +308,7 @@ fn enum_derived(
             };
             vec![synth_fn(m.name, vec![plain(a, e.span)], body, e.span)]
         }
-        Derivable::Each(_) => return None,
+        Derivable::Each(_) | Derivable::Named(_) => return None,
         Derivable::Parts(_) if e.variants.iter().all(|v| v.fields.is_empty()) => return None,
         Derivable::Parts(fns) => {
             let variants: Vec<Vec<Sym>> = (e.variants.iter())
@@ -432,6 +441,9 @@ pub(crate) fn derive_each(forms: &[(ModId, &Form)]) -> Vec<(Sym, ModId, Derivabl
                 ([m], _) if derive(t) && t.assoc.is_empty() => Derivable::Each(Box::new(m.clone())),
                 (_, Some(_)) if form_fills(&t.attrs, Role::DeriveFields) => {
                     Derivable::Fields(t.methods.clone())
+                }
+                (_, Some(_)) if form_fills(&t.attrs, Role::DeriveNamed) => {
+                    Derivable::Named(t.methods.clone())
                 }
                 (_, Some(_)) if form_fills(&t.attrs, Role::DeriveParts) => {
                     Derivable::Parts(t.methods.clone())

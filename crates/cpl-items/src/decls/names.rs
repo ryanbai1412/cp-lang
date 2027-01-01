@@ -341,6 +341,7 @@ macro_rules! trait_slot {
             Role::Endpoint => { $($at)* $roles.endpoint }
             Role::DeriveFields => { $($at)* $roles.derive_fields }
             Role::DeriveParts => { $($at)* $roles.derive_parts }
+            Role::DeriveNamed => { $($at)* $roles.derive_named }
             Role::MemoTable => { $($at)* $roles.memo_table }
             Role::Random => { $($at)* $roles.random }
             Role::Uniform => { $($at)* $roles.uniform }

@@ -20,7 +20,7 @@ use std.tuple.{
 }
 
 use std.io.{io}
-use std.raw.{raw_get, check_range}
+use std.raw.{raw_get, check_range, fields}
 
 /// How a value prints, and how an interpolated string formats it (R10.3). `Bool` and `?T` are
 /// not `Show` (R10.3.3, R10.3.7). Records and structs whose fields all have it print their fields
@@ -426,28 +426,194 @@ fn traced<T: Show>(x: T) uses io:
 /// example: `debug(1 < 2) == true`
 pub struct DebugLine
 
+/// Local formatting for `debug`. A value with `Show` uses its usual text unless it supplies a
+/// more informative inspection.
+///
+/// example: `debug([true, false]).len == 2`
+@role(derive_named)
+pub trait Inspect:
+    /// Append one value to the diagnostic line.
+    ///
+    /// cost: formatting one value
+    /// example: `var s = Str(); true.inspect(mut s, Fmt(None, 0, None)); s == "true"`
+    fn inspect(self, mut out: Str, fmt: Fmt)
+
+impl<T: Show> Inspect for T:
+    fn inspect(self, mut out: Str, fmt: Fmt) = self.write_fmt(mut out, None, fmt)
+
+// The compiler pairs each field with its name. Recurse over the borrowed pack,
+// so inspecting a record never clones a field.
+trait InspectFields:
+    fn inspect_fields(self, mut out: Str, fmt: Fmt)
+
+impl InspectFields for ():
+    fn inspect_fields(self, mut out: Str, fmt: Fmt) = ()
+
+impl<H: Inspect, T: InspectFields> InspectFields for Pack<Pack<Str, H>, T>:
+    fn inspect_fields(self, mut out: Str, fmt: Fmt):
+        out.append(", ")
+        self.inspect_entry(mut out, fmt)
+
+impl<H: Inspect, T: InspectFields> Inspect for Pack<Pack<Str, H>, T>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.push('(')
+        self.inspect_entry(mut out, fmt)
+        out.push(')')
+
+impl<H: Inspect, T: InspectFields> Pack<Pack<Str, H>, T>:
+    fn inspect_entry(self, mut out: Str, fmt: Fmt):
+        out.append(self.head.head)
+        out.append(": ")
+        self.head.tail.inspect(mut out, fmt)
+        self.tail.inspect_fields(mut out, fmt)
+
 fn bool_text(x: Bool) -> Str = if x: "true" else: "false"
 
 impl ShowPart<DebugLine> for Bool:
-    fn write_part(self, mut out: Str, sep: ?Str, fmt: Fmt) = out.append(bool_text(self))
+    fn write_part(self, mut out: Str, sep: ?Str, fmt: Fmt) = self.inspect(mut out, fmt)
+
+impl Inspect for ():
+    fn inspect(self, mut out: Str, fmt: Fmt) = out.append("()")
+
+impl Inspect for Bool:
+    fn inspect(self, mut out: Str, fmt: Fmt) = out.append(bool_text(self))
+
+impl<T: Inspect> Inspect for ?T:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        if let x = self:
+            out.append("Some(")
+            x.inspect(mut out, fmt)
+            out.push(')')
+        else: out.append("None")
+
+impl<T: Inspect> Inspect for List<T>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.push('[')
+        var first = true
+        for x in self:
+            if not first: out.append(", ")
+            x.inspect(mut out, fmt)
+            first = false
+        out.push(']')
+
+impl<D: Domain, T: Inspect> Inspect for Array<D, T>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.push('[')
+        let rows = D.count > 0 and D.row_starts(D.count)
+        if rows: out.push('[')
+        var i = 0
+        for x in self:
+            if i > 0:
+                if D.row_starts(i): out.append("], [")
+                else: out.append(", ")
+            x.inspect(mut out, fmt)
+            i += 1
+        if rows: out.push(']')
+        out.push(']')
+
+fn inspect_tuple<T>(x: T, mut out: Str, fmt: Fmt) where fields(T): Inspect:
+    out.push('(')
+    var first = true
+    for v in fields(x):
+        if not first: out.append(", ")
+        v.inspect(mut out, fmt)
+        first = false
+    out.push(')')
+
+impl<A: Inspect> Inspect for Tuple1<A>:
+    fn inspect(self, mut out: Str, fmt: Fmt) = inspect_tuple(self, mut out, fmt)
+
+impl<A: Inspect, B: Inspect> Inspect for Tuple2<A, B>:
+    fn inspect(self, mut out: Str, fmt: Fmt) = inspect_tuple(self, mut out, fmt)
+
+impl<A: Inspect, B: Inspect, C: Inspect> Inspect for Tuple3<A, B, C>:
+    fn inspect(self, mut out: Str, fmt: Fmt) = inspect_tuple(self, mut out, fmt)
+
+impl<A: Inspect, B: Inspect, C: Inspect, D: Inspect> Inspect for Tuple4<A, B, C, D>:
+    fn inspect(self, mut out: Str, fmt: Fmt) = inspect_tuple(self, mut out, fmt)
+
+impl<A: Inspect, B: Inspect, C: Inspect, D: Inspect, E: Inspect> Inspect for Tuple5<A, B, C, D, E>:
+    fn inspect(self, mut out: Str, fmt: Fmt) = inspect_tuple(self, mut out, fmt)
+
+impl<A: Inspect, B: Inspect, C: Inspect, D: Inspect, E: Inspect, F: Inspect> Inspect for Tuple6<A, B, C, D, E, F>:
+    fn inspect(self, mut out: Str, fmt: Fmt) = inspect_tuple(self, mut out, fmt)
+
+impl<A: Inspect, B: Inspect, C: Inspect, D: Inspect, E: Inspect, F: Inspect, G: Inspect> Inspect for Tuple7<A, B, C, D, E, F, G>:
+    fn inspect(self, mut out: Str, fmt: Fmt) = inspect_tuple(self, mut out, fmt)
+
+impl<A: Inspect, B: Inspect, C: Inspect, D: Inspect, E: Inspect, F: Inspect, G: Inspect, H: Inspect> Inspect for Tuple8<A, B, C, D, E, F, G, H>:
+    fn inspect(self, mut out: Str, fmt: Fmt) = inspect_tuple(self, mut out, fmt)
+
+impl<A: Inspect, B: Inspect, C: Inspect, D: Inspect, E: Inspect, F: Inspect, G: Inspect, H: Inspect, I: Inspect> Inspect for Tuple9<A, B, C, D, E, F, G, H, I>:
+    fn inspect(self, mut out: Str, fmt: Fmt) = inspect_tuple(self, mut out, fmt)
+
+impl<A: Inspect, B: Inspect, C: Inspect, D: Inspect, E: Inspect, F: Inspect, G: Inspect, H: Inspect, I: Inspect, J: Inspect> Inspect for Tuple10<A, B, C, D, E, F, G, H, I, J>:
+    fn inspect(self, mut out: Str, fmt: Fmt) = inspect_tuple(self, mut out, fmt)
+
+impl<A: Inspect, B: Inspect, C: Inspect, D: Inspect, E: Inspect, F: Inspect, G: Inspect, H: Inspect, I: Inspect, J: Inspect, K: Inspect> Inspect for Tuple11<A, B, C, D, E, F, G, H, I, J, K>:
+    fn inspect(self, mut out: Str, fmt: Fmt) = inspect_tuple(self, mut out, fmt)
+
+impl<A: Inspect, B: Inspect, C: Inspect, D: Inspect, E: Inspect, F: Inspect, G: Inspect, H: Inspect, I: Inspect, J: Inspect, K: Inspect, L: Inspect> Inspect for Tuple12<A, B, C, D, E, F, G, H, I, J, K, L>:
+    fn inspect(self, mut out: Str, fmt: Fmt) = inspect_tuple(self, mut out, fmt)
+
+impl Inspect for Str:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.push('"')
+        for c in self:
+            if c == '\n': out.append("\\n")
+            elif c == '\t': out.append("\\t")
+            elif c == '\r': out.append("\\r")
+            else:
+                if c == '"' or c == '\\': out.push('\\')
+                out.push(c)
+        out.push('"')
 
 /// `debug(x)` returns `x` and logs `[line N] x = <value>` to stderr in local runs.
 /// The judge gets just `x` (Rtrace.4). A Boolean logs as `true` or `false`.
 ///
 /// short: log one value and return it
-/// param x: the value to inspect. Use `debug((lo, hi))` for a pair.
-/// param src: the compiler supplies the line and expression in `debug(x)`. Pass `"mid"` to set your own label.
+/// param x: the value to inspect. `debug(a, b)` logs several values on one line.
+/// param label: the compiler supplies the line and expression. `label: "mid"` logs `mid = <value>` instead.
 /// cost: formatting and writing the line locally, no logging on the judge
 /// traps: only if formatting the value traps
 /// example: `let x = 3; debug(x + 1) == 4`
 /// see: `print` (write the answer to stdout)
 @role(debug_line)
 @droppable
-pub fn debug<T: ShowPart<DebugLine>>(x: T, src: Str) -> lends(x) T uses io:
-    var line = "{src} = "
-    x.write_part(mut line, None, Fmt(io.precision, io.base, None, ends: true))
+pub fn debug<T: Inspect>(x: T; label: Str) -> lends(x) T uses io:
+    var line = "{label} = "
+    x.inspect(mut line, debug_fmt())
     "{line}\n".write_err()
     x
+
+/// `debug(a, b, c)` logs `[line N] a, b, c = 1, 2, 3` to stderr in local runs. It lends its
+/// values, so each stays usable, and the judge skips the call (Rtrace.4).
+///
+/// short: log several values on one line
+/// param label: the compiler supplies the line and expressions. `label: "lo, hi"` replaces them.
+/// cost: formatting and writing the line locally, no logging on the judge
+/// traps: only if formatting a value traps
+/// example: `let lo = 1; let hi = 4; debug(lo, hi, lo < hi); true`
+/// see: `print` (write the answer to stdout)
+@role(debug_all)
+pub fn debug<A: Inspect, B: Inspect, Ts>(
+    a: A,
+    b: B,
+    ..rest: Ts,
+    label: Str,
+) uses io where fields(Ts): Inspect:
+    var line = "{label} = "
+    let fmt = debug_fmt()
+    a.inspect(mut line, fmt)
+    line.append(", ")
+    b.inspect(mut line, fmt)
+    for x in fields(rest):
+        line.append(", ")
+        x.inspect(mut line, fmt)
+    "{line}\n".write_err()
+
+/// How `debug` formats its values: as `print` would, with ranges by their ends (Rtrace.8).
+fn debug_fmt() -> Fmt uses io = Fmt(io.precision, io.base, None, ends: true)
 
 /// What a trace shows of a `Bool`, which is not `Show` (R10.3): `true` or `false`.
 @role(trace)

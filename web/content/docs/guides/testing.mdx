@@ -31,26 +31,46 @@ There are ten paths to the bottom right. The table has one slot for each of the 
 
 ## `debug` vs `print`
 
-Use `print(lo, hi)` to write both values to the answer (stdout). Use `debug(x)` to inspect **one value** and get it back, even in the middle of a calculation. To inspect two values together, pass a tuple.
+Use `print(lo, hi)` to write both values to the answer (stdout). Use `debug` to inspect values without changing the answer. `debug(lo, hi)` logs several values on one line. `debug(x)` returns `x`, so it also works in the middle of a calculation.
 
 ```cp
 let (lo, hi) = (2, 8)
-debug((lo, hi))
+debug(lo, hi)
 print(debug(lo + hi) / 2)
 ```
 
 The answer is `5`. Both `cpl run` and **Run** in the [playground](/play) send these lines to stderr. The playground shows them below the answer and compares only stdout with the expected output.
 
 ```text
-[line 2] (lo, hi) = 2 8
+[line 2] lo, hi = 2, 8
 [line 3] lo + hi = 10
 ```
 
-The second argument to [`debug`](/docs/ref/std/show#debug), `src`, is a string label. With these integers, `debug(lo, hi)` fails with `E0302`. An explicit label replaces the line and expression, so `debug(lo, "left")` logs `left = 2`.
+[`debug`](/docs/ref/std/show#debug) lends its values, so a list stays usable after you log it. A `label:` replaces the line and expressions, so `debug(lo, label: "left")` logs `left = 2`.
+
+Lists keep their brackets, maps show key-value pairs, and optionals show `Some(value)` or `None`. Structs and records include field names, even inside a list.
+
+```cp
+struct State(cost: Int, seen: Bool, next: ?Int)
+let s = State(7, true, None)
+debug(s)  // [line 3] s = (cost: 7, seen: true, next: None)
+print(s.cost)
+```
+
+A graph shows outgoing arcs, a rooted tree shows parents, and a DSU shows component count and roots. Inspecting a heap shows its size and next item without popping it.
+
+A segment tree shows its size, aggregate and first 16 values after pending updates. A sparse tree shows its starting position instead of listing leaves. A tree with only point queries omits the aggregate.
+
+```cp
+var s = SegTree(+, [1, 2, 3], act: add)
+s.apply(0..2, 10)
+debug(s)  // [line 3] s = SegTree(n=3, all=26, values=[11, 12, 3])
+print(s.all)
+```
 
 Ranges stay compact in the log. With `let r = 1..=3`, `debug(r)` shows `r = 1..=3` and `print(r)` writes `1 2 3`.
 
-In the submission from **Copy C++**, `debug(x)` becomes `x`. The calculation still produces `5` and the log disappears. Keep mutations outside `debug` (`E0312`).
+In the submission from **Copy C++**, `debug(x)` becomes `x` and `debug(lo, hi)` skips formatting and logging. The calculation still produces `5` without writing a log. Keep mutations outside `debug` (`E0312`).
 
 ## Inspect a single run
 

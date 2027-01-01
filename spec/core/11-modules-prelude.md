@@ -139,6 +139,7 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `trace` | `traced`, `traced_bool` and `traced_option` | what a trace event (contract 8) shows of a value: the text the fn whose parameter takes the value writes, kept in the event instead of the output (Rtrace.7) |
 | `todo` | `todo` | the expression `todo`, of any type, that traps when run (R01.6.7) |
 | `debug_line` | `debug` | `debug(x)`: the checker passes its line and source text; writes them and the value apart from the output (Rtrace.4) |
+| `debug_all` | `debug` | `debug(a, b, c)`: the checker passes its line and the source text of each value; writes them and the values on one line apart from the output (Rtrace.4) |
 | `recipe` | `Gen<T>` | the value of a `-> yields T` call made outside a `for` head, which a `for` over it runs (R07.6.2) |
 | `entry` | `Entry<K, T>` | a search hit that holds a lend when it comes from an indexed source (R07.9.11) |
 | `positions` | `Domain` | the trait every domain's positions implement, and nothing else does |
@@ -165,6 +166,7 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `alphabet` | `spelled_len` | the check a value stored or read as `Str of ".."` or `Str(len: ..)` goes through: its length, or -1 when a character is outside the alphabet (R02.3.2) |
 | `fail` | `assert_failed` | the trap of an `assert` whose message has holes: R0401 with the message built (R09.3.7) |
 | `interpolation` | `put_piece` | the fn each piece of an interpolated string calls, with its width, zero fill and digits (R10.3.2) |
+| `derive_named` | `Inspect` | program structs and records pass their non-cache fields as a pack of name and value pairs to the local formatter (Rtrace.4) |
 | `derive_fields` | `Show` | the trait every struct without its own impl gets through its fields, packed as `pack` pairs (R08.1.6) |
 | `derive_parts` | `Hash` | the trait every struct without its own impl gets through its fields packed as `pack` pairs, and every enum with a payload through its tag and payload (R08.1.6) |
 | `fields` | `fields` | `for f in fields(x)` and `P(e for f in fields(..))`: a walk of a value's fields, unrolled into ordinary code (R08.2.12) |

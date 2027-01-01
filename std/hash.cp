@@ -7,7 +7,7 @@
 //! example: `var h = HashMap<Int, Int>(); h[1] = 10; h.get(1) == Some(10) and h.get(2) == None`
 
 use std.memo.{MemoTable}
-use std.show.{Pack}
+use std.show.{Fmt, Inspect, Pack}
 
 /// A value's 64-bit hash: equal values hash equal. `Int`, `I128`, `U64`, `Char`, `Bool`,
 /// `Str` and every domain's positions have it here (splitmix64, decision 28.8); a struct gets
@@ -423,3 +423,21 @@ fn traced_hash_set<T: Show>(s: HashSet<T>) uses io:
     for d in 0..s.m.ks.len:
         if d > 0: write(" ")
         write(s.m.ks[d])
+
+impl<K: Inspect, V: Inspect> Inspect for HashMap<K, V>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.push('{')
+        for i in 0..self.ks.len:
+            if i > 0: out.append(", ")
+            self.ks[i].inspect(mut out, fmt)
+            out.append(": ")
+            self.vs[i].inspect(mut out, fmt)
+        out.push('}')
+
+impl<T: Inspect> Inspect for HashSet<T>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.push('{')
+        for i in 0..self.m.ks.len:
+            if i > 0: out.append(", ")
+            self.m.ks[i].inspect(mut out, fmt)
+        out.push('}')

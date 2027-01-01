@@ -6736,3 +6736,310 @@ let h = Heap.of([3])
 for (x, e) in h.hits(): print(x, e)
 """
 out = "3 3"
+
+[case."Inspect/Array/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+domain R = 0..2
+domain C = 0..2
+let x = [(R, C)]false
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "[[false, false], [false, false]]"
+
+[case."Inspect/Bitset/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+var x = Bitset<0..5>()
+let _ = x.add(3)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "Bitset(n=5, set=[3])"
+
+[case."Inspect/Counter/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = Counter([2, 2])
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "Counter({2: 2})"
+
+[case."Inspect/Deque/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+var x = Deque<Int>()
+x.push(2)
+x.push(4)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "Deque(n=2, front=Some(2), back=Some(4))"
+
+[case."Inspect/Dsu/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+var x = Dsu<0..3>()
+x.unite(0, 2)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "Dsu(components=2, roots=[0, 1, 0])"
+
+[case."Inspect/Fenwick/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+var x = Fenwick([3, 1])
+x.add(0, 5)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "Fenwick(n=2, values=[8, 1])"
+
+[case."Inspect/Graph/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+domain V = 0..2
+domain E = 0..1
+let edges: [E](u: V, v: V) = [(u: 0, v: 1)]
+let x = Graph.directed(edges)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "Graph(n=2, arcs=1, out={0: [(to: 1, e: 0)], 1: []})"
+
+[case."Inspect/HashMap/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+var x = HashMap<Int, Bool>()
+x[3] = true
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "{3: true}"
+
+[case."Inspect/HashSet/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = HashSet([3, 3])
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "{3}"
+
+[case."Inspect/Heap/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = Heap.of([4, 1, 5])
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "Heap(n=3, next=Some(1))"
+
+[case."Inspect/List/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x: List<?Int> = [None, Some(3)]
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "[None, Some(3)]"
+
+[case."Inspect/Map/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+var x = Map<Int, Bool>()
+x[2] = false
+x[1] = true
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "{1: true, 2: false}"
+
+[case."Inspect/Pack/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = (seen: false, count: 3)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "(seen: false, count: 3)"
+
+[case."Inspect/Rooted/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+domain V = 0..2
+let adj: [V]List<V> = [[1], [0]]
+let x = Rooted(adj, root: 1)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "Rooted(root=1, parents=[Some(1), None])"
+
+[case."Inspect/SegTree/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+var x = SegTree(+, [1, 2], act: add)
+x.apply(0..2, 4)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "SegTree(n=2, all=11, values=[5, 6])"
+
+[case."Inspect/Set/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = Set([3, 1, 3])
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "{1, 3}"
+
+[case."Inspect/Str/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = "hi"
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "\"hi\""
+
+[case."Inspect/Tuple1/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+use std.tuple.{Tuple1}
+let x = Tuple1(true)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "(true)"
+
+[case."Inspect/Tuple2/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = (true, 2)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "(true, 2)"
+
+[case."Inspect/Tuple3/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = (true, 2, 3)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "(true, 2, 3)"
+
+[case."Inspect/Tuple4/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = (true, 2, 3, 4)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "(true, 2, 3, 4)"
+
+[case."Inspect/Tuple5/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = (true, 2, 3, 4, 5)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "(true, 2, 3, 4, 5)"
+
+[case."Inspect/Tuple6/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = (true, 2, 3, 4, 5, 6)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "(true, 2, 3, 4, 5, 6)"
+
+[case."Inspect/Tuple7/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = (true, 2, 3, 4, 5, 6, 7)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "(true, 2, 3, 4, 5, 6, 7)"
+
+[case."Inspect/Tuple8/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = (true, 2, 3, 4, 5, 6, 7, 8)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "(true, 2, 3, 4, 5, 6, 7, 8)"
+
+[case."Inspect/Tuple9/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = (true, 2, 3, 4, 5, 6, 7, 8, 9)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "(true, 2, 3, 4, 5, 6, 7, 8, 9)"
+
+[case."Inspect/Tuple10/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = (true, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "(true, 2, 3, 4, 5, 6, 7, 8, 9, 10)"
+
+[case."Inspect/Tuple11/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = (true, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "(true, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)"
+
+[case."Inspect/Tuple12/inspect"]
+code = """
+use std.show.{Fmt, Inspect}
+let x = (true, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
+var text = Str()
+x.inspect(mut text, Fmt(None, 0, None))
+print(text)
+"""
+out = "(true, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)"

@@ -5,6 +5,7 @@
 use std.math.{bit, popcount, bit_width, ctz}
 use std.range.{Len}
 use std.seq.{Seq, take_all, sum}
+use std.show.{Fmt, Inspect}
 
 impl<D> Seq<D> for Bitset<D>:
     /// The positions in the set, in increasing order; `for v in b` walks the same sequence.
@@ -1822,3 +1823,16 @@ impl Show for XorTrie:
             if not out.is_empty: out += " "
             out += "{x}"
         out
+
+impl Inspect for Bitset<D: Inspect>:
+    fn inspect(self, mut out: Str, fmt: Fmt):
+        out.append("Bitset(n={D.count}, set=[")
+        var shown = 0
+        for v in self.each():
+            if shown > 0: out.append(", ")
+            if shown == 16:
+                out.append("...")
+                break
+            v.inspect(mut out, fmt)
+            shown += 1
+        out.append("])")

@@ -505,7 +505,12 @@ impl<'a> Keys<'a> {
                 return Standing::Common;
             }
         }
-        if blanket || tr.is_some_and(|t| self.d.t(t).derived) {
+        // Formatting hooks are common even when a structure has its own implementation.
+        if blanket
+            || tr.is_some_and(|t| {
+                self.d.t(t).derived || self.d.role_trait(decls::Role::DeriveNamed) == Some(t)
+            })
+        {
             return Standing::Common;
         }
         match (fd.getter, &fd.self_ty) {

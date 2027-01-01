@@ -22,6 +22,7 @@ pub(crate) fn role_struct_of(roles: &Roles, sugar: &Sugar, r: Role) -> Option<St
         | Role::Iteration
         | Role::Todo
         | Role::Debug
+        | Role::DebugAll
         | Role::Prelude
         | Role::Trace
         | Role::Positions
@@ -39,6 +40,7 @@ pub(crate) fn role_struct_of(roles: &Roles, sugar: &Sugar, r: Role) -> Option<St
         | Role::Interpolation
         | Role::DeriveFields
         | Role::DeriveParts
+        | Role::DeriveNamed
         | Role::Fields
         | Role::VariantCheck
         | Role::VariantTag
@@ -142,6 +144,7 @@ pub(crate) fn fn_role(r: Role) -> bool {
             | Role::Write
             | Role::Todo
             | Role::Debug
+            | Role::DebugAll
             | Role::Alphabet
             | Role::Fail
             | Role::KeyPrefix
@@ -171,6 +174,7 @@ pub(crate) fn fn_slot<'a>(
         Role::Write => &mut roles.write,
         Role::Todo => &mut roles.todo,
         Role::Debug => &mut roles.debug,
+        Role::DebugAll => &mut roles.debug_all,
         Role::Alphabet => &mut roles.alphabet,
         Role::Fail => &mut roles.fail,
         Role::KeyPrefix => &mut roles.key_prefix,
@@ -211,6 +215,7 @@ pub(crate) fn fn_slot<'a>(
         | Role::Pack
         | Role::DeriveFields
         | Role::DeriveParts
+        | Role::DeriveNamed
         | Role::MemoTable
         | Role::FromInt
         | Role::Random
