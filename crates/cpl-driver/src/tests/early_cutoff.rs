@@ -25,10 +25,10 @@ fn redone_from(base: &str, edited: &str) -> (usize, usize) {
 fn reran(base: &str, edited: &str) -> std::collections::HashMap<&'static str, usize> {
     let (db, root) = alone(base, &Roots::std());
     let build = Build::program(None, Checks::CHECKED);
-    let _ = crate::compile(&db, &root, false, &build, None);
+    crate::compile(&db, &root, false, &build, None).expect("baseline must reach the backend");
     let before = db.computed();
     program(&db, edited, &Roots::std());
-    let _ = crate::compile(&db, &root, false, &build, None);
+    crate::compile(&db, &root, false, &build, None).expect("edited program must reach the backend");
     let after = db.computed();
     (after.into_iter())
         .map(|(q, n)| (q, n - before.get(q).copied().unwrap_or(0)))
@@ -256,7 +256,7 @@ fn a_body_edit_adding_a_record_checks_only_that_body() {
 }
 
 /// A memo fn, a struct and a fn that uses both.
-const MEMO: &str = "fn a(x: Int) -> Int:\n    x + 1\n\n@memo(map)\nfn steps(k: Int) -> Int = if k <= 1: 0 else: 1 + steps(k / 2)\n\nstruct P: x: Int\n\nfn b(p: P) -> Int = steps(p.x) + a(1)\n\nprint(b(P(6)) == 2, P(1) == P(2))\n";
+const MEMO: &str = "fn a(x: Int) -> Int:\n    x + 1\n\n@memo(map)\nfn steps(k: Int) -> Int = if k <= 1: 0 else: 1 + steps(k / 2)\n\nstruct P: x: Int\n\nfn b(p: P) -> Int = steps(p.x) + a(1)\n\nprint(b(P(6)), if P(1) == P(2): 1 else: 0)\n";
 
 /// Adding a struct checks no body and lowers 1: lowering reads the items it uses through
 /// `DbItems`, not the whole `decls` (I3a), which reran every lowering (25) before.
@@ -318,7 +318,7 @@ fn adding_a_memo_fn_renames_no_other_top_level_lambda() {
 /// another renames none.
 #[test]
 fn adding_a_fresh_domain_renames_no_other() {
-    let base = "fn halves(n: Int) -> (domain P, [P]Int):\n    domain J = 0..n\n    (J, [J] j => j.ord * 2)\n\nlet (H, t) = halves(3)\nprint(t[H.first])\n";
+    let base = "fn halves(n: Int) -> (domain P, [P]Int):\n    domain J = 0..n\n    (J, [J] j => j.ord * 2)\n\nlet (H, t) = halves(3)\nprint(t[H.first!])\n";
     let more = "fn thirds(n: Int) -> (domain Q, [Q]Int):\n    domain J = 0..n\n    (J, [J] j => j.ord * 3)\n\n";
     let keys = |src: &str| {
         let (db, root) = alone(src, &Roots::std());
@@ -340,7 +340,7 @@ fn adding_a_fresh_domain_renames_no_other() {
     );
 }
 
-const DOMS: &str = "fn halves(n: Int) -> (domain P, [P]Int):\n    domain J = 0..n\n    (J, [J] j => j.ord * 2)\n\nfn g(x: Int) -> Int = x + 1\n\nlet (H, t) = halves(3)\nprint(t[H.first] + g(1))\n";
+const DOMS: &str = "fn halves(n: Int) -> (domain P, [P]Int):\n    domain J = 0..n\n    (J, [J] j => j.ord * 2)\n\nfn g(x: Int) -> Int = x + 1\n\nlet (H, t) = halves(3)\nprint(t[H.first!] + g(1))\n";
 
 /// I4c: a top-level `let` above a domain's checks no other body: the domain's end slots are
 /// keyed by the statement that makes them, so the new value renumbers none `top_read` names.
@@ -431,6 +431,16 @@ fn a_body_edit_checks_no_top_level() {
     assert_eq!(n.get("top"), None, "{n:?}");
 }
 
+/// The snapshot imports a retired module. Keep it as a recovery exercise:
+/// a line edit must move the diagnostics just as a fresh check would.
+#[test]
+fn slow_missing_import_diagnostics_after_edit_match_a_fresh_build() {
+    let base = include_str!("../../../../tests/v02-snapshot/cco16p3/port.cp");
+    let (again, fresh) = again_and_fresh(base, &format!("\n{base}"));
+    assert!(fresh.as_ref().is_some_and(|d| !d.is_empty()));
+    assert_eq!(again, fresh);
+}
+
 /// The P1–P3 gates (core-plan.md section 2) on three contest programs: how many times each
 /// query computes again after a blank line at the top, and after a `let` added to the first fn's
 /// body. Each bound is the most any of the three reran: lower it when it falls, never raise it.
@@ -452,9 +462,12 @@ fn slow_the_core_plan_gates_hold_on_three_programs() {
     let mut over = vec![];
     for name in ["cco23p5", "cco16p3", "ccc19s4"] {
         let dir = env!("CARGO_MANIFEST_DIR");
-        let base =
-            std::fs::read_to_string(format!("{dir}/../../tests/v02-snapshot/{name}/port.cp"));
-        let base = base.unwrap();
+        let inputs = if name == "cco16p3" {
+            "corpus/problems"
+        } else {
+            "tests/v02-snapshot"
+        };
+        let base = std::fs::read_to_string(format!("{dir}/../../{inputs}/{name}/port.cp")).unwrap();
         let first = base.find("\nfn ").expect("a fn") + 1;
         let body = (base[first..].find(":\n")).map(|i| first + i + 2).unwrap();
         let indent: String = base[body..].chars().take_while(|c| *c == ' ').collect();
