@@ -210,6 +210,18 @@ impl Emit<'_> {
             CTy::Int | CTy::Range(..) | CTy::RangeTo(..) | CTy::Dom(_) | CTy::Error => {
                 "int64_t".into()
             }
+            CTy::Packed(cell) => {
+                use cpl_ir::prog::IntCell::*;
+                match cell {
+                    U8 => "uint8_t",
+                    I8 => "int8_t",
+                    U16 => "uint16_t",
+                    I16 => "int16_t",
+                    U32 => "uint32_t",
+                    I32 => "int32_t",
+                }
+                .into()
+            }
             CTy::Bool => "bool".into(),
             CTy::Char => "uint8_t".into(),
             CTy::U64 => "uint64_t".into(),
@@ -272,7 +284,12 @@ impl Emit<'_> {
         };
         let t = &self.names[t];
         if self.tail[i] {
-            return c!("{}& {}({})", t, name, joined(&ps, ","));
+            return c!(
+                "{}& {}({})",
+                &self.names[&self.region_type(i)],
+                name,
+                joined(&ps, ",")
+            );
         }
         // Recursing with a templated callback would instantiate a new type at each level.
         if self.calls.recursive[i] {
@@ -288,7 +305,16 @@ impl Emit<'_> {
         c!("template <class B> int {}({})", name, joined(&ps, ","))
     }
     /// The type a generator or lender hands to the caller's code.
-    fn locals_of(&self, f: usize, _lend: bool) -> CTy {
+    fn region_type(&self, f: usize) -> CTy {
+        if self.tail[f] {
+            let func = &self.funcs[f];
+            if let Some(Stmt::LendOut(slot @ Place::Slot(..))) = func.body.last() {
+                let ty = self.place_ty_in(slot, &func.locals);
+                if matches!(ty, CTy::Packed(_)) {
+                    return ty;
+                }
+            }
+        }
         self.funcs[f]
             .region
             .as_ref()
@@ -322,23 +348,26 @@ impl Emit<'_> {
     }
     /// The type of the value at `p`, as the layout table gives its parts.
     fn place_ty(&self, p: &Place) -> CTy {
+        self.place_ty_in(p, self.locals.get())
+    }
+    fn place_ty_in(&self, p: &Place, locals: &[CTy]) -> CTy {
         match p {
             Place::Walked(gen, ..) => match *gen {},
-            Place::Local(l) => self.locals.get()[*l].clone(),
+            Place::Local(l) => locals[*l].clone(),
             Place::Global(g) => self.p.globals[*g].clone(),
             Place::Named(c) => match *c {},
             Place::Field(b, i) | Place::Variant(b, i) => {
-                let t = self.place_ty(b);
+                let t = self.place_ty_in(b, locals);
                 (self.lays.get(self.p.rep(t.unlent())))
                     .and_then(|l| self.lays.part(l, *i))
                     .map_or(CTy::Error, |(_, l)| self.lays.ty[l as usize].clone())
             }
-            Place::Deref(b) => match self.place_ty(b).unlent() {
+            Place::Deref(b) => match self.place_ty_in(b, locals).unlent() {
                 CTy::Ref(t) => (**t).clone(),
                 _ => CTy::Error,
             },
-            Place::Through(b) => self.place_ty(b).unlent().clone(),
-            Place::Slot(b, _) => match self.place_ty(b).unlent() {
+            Place::Through(b) => self.place_ty_in(b, locals).unlent().clone(),
+            Place::Slot(b, _) => match self.place_ty_in(b, locals).unlent() {
                 CTy::Raw(e) => (**e).clone(),
                 _ => CTy::Error,
             },
@@ -395,7 +424,7 @@ impl Emit<'_> {
                 .and_then(|k| args.get(k))
                 .map(|a| self.arg(a))
         };
-        tokens::fill_holes(&text, &|h| match h {
+        let expr = tokens::fill_holes(&text, &|h| match h {
             "R" if let Some(Arg::Value(x)) = args.first() => self.borrowed(x),
             "R" if let Some(a) = args.first() => self.arg(a),
             ">" if bool_cell => ".f0".into(),
@@ -412,7 +441,14 @@ impl Emit<'_> {
                 None => format!("${h}").as_str().into(),
             },
             h => arg(h.trim_start_matches('<')).unwrap_or_else(|| format!("${h}").as_str().into()),
-        })
+        });
+        // C++ promotes a pair of uint32_t operands to unsigned arithmetic.
+        // Restore Int at the read, before the result can be used inline.
+        if matches!(raw, Some(CTy::Packed(_))) && e.ty == CTy::Int {
+            c!("int64_t({})", expr)
+        } else {
+            expr
+        }
     }
     fn expr(&self, e: &Expr<CTy>) -> C {
         let list = |xs: &[Expr<CTy>]| {

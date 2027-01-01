@@ -118,8 +118,20 @@ template <class F> cpl_exit(F) -> cpl_exit<F>;
 /// the previous cell, even if evaluating it read from the same storage.
 const CELLS: Rows = &[
     (
+        &["cpl_widen"],
+        r##"// A mutable integer parameter borrows a full word until the callback returns.
+template <class T> struct cpl_widen {
+    T& cell;
+    int64_t value;
+    explicit cpl_widen(T& x) : cell(x), value(x) {}
+    operator int64_t&() { return value; }
+    ~cpl_widen() { cell = static_cast<T>(value); }
+};
+"##,
+    ),
+    (
         &["cpl_store"],
-        r##"template <class T> void cpl_store(T& cell, const T& x) { cell = x; }
+        r##"template <class T, class X> void cpl_store(T& cell, const X& x) { cell = x; }
 "##,
     ),
     (

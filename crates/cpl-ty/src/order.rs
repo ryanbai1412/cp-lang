@@ -104,7 +104,8 @@ impl Ordered for LambdaId {
 
 impl Ordered for crate::ty::BodyRange {
     fn cmp_in<K: Keys + ?Sized>(&self, o: &Self, k: &K) -> Ordering {
-        (self.owner.cmp_in(&o.owner, k)).then_with(|| (self.copy, self.n).cmp(&(o.copy, o.n)))
+        (self.owner.cmp_in(&o.owner, k))
+            .then_with(|| (self.copy, self.n, self.cell).cmp(&(o.copy, o.n, o.cell)))
     }
 }
 

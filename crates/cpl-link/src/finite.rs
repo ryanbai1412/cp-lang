@@ -38,7 +38,7 @@ fn visit(p: &Program, t: &CTy, stack: &mut Vec<CTy>, bad: &mut Option<Growth>) {
         CTy::Struct(..) => p.parts(t),
         CTy::Fn(_, _, ms) => (ms.iter()).map(|k| CTy::Clo(Box::new(k.clone()))).collect(),
         CTy::Clo(k) => p.captures(k).into_iter().collect(),
-        CTy::Range(..) | CTy::RangeTo(..) | CTy::Const(..) => Vec::new(),
+        CTy::Packed(_) | CTy::Range(..) | CTy::RangeTo(..) | CTy::Const(..) => Vec::new(),
     };
     if stack.contains(t) {
         let at = stack.iter().rev().find_map(|t| {

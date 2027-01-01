@@ -3474,6 +3474,11 @@ core-04/named-product-domain-runs.cp	run	canonical	pass
 core-04/named-product-domain-runs.cp	run	cpp	pass	
 core-04/named-product-domain-runs.cp	run	engine	pass	
 core-04/named-product-domain-runs.cp	run	interp	pass	
+core-04/narrow-cell-mutable-arguments.cp	check	next	pass	
+core-04/narrow-cell-mutable-arguments.cp	run	canonical	pass	
+core-04/narrow-cell-mutable-arguments.cp	run	cpp	pass	
+core-04/narrow-cell-mutable-arguments.cp	run	engine	pass	
+core-04/narrow-cell-mutable-arguments.cp	run	interp	pass	
 core-04/nested-slice-below-view-start-traps.cp	check	next	pass	
 core-04/nested-slice-below-view-start-traps.cp	run	canonical	pass	
 core-04/nested-slice-below-view-start-traps.cp	run	cpp	pass	
@@ -3695,10 +3700,10 @@ core-04/range-arg-is-domain-when-nth-used.cp	run	cpp	pass
 core-04/range-arg-is-domain-when-nth-used.cp	run	engine	pass	
 core-04/range-arg-is-domain-when-nth-used.cp	run	interp	pass	
 core-04/range-bound-from-capped-lets.cp	check	next	pass	
-core-04/range-bound-from-capped-lets.cp	run	canonical	pass	
+core-04/range-bound-from-capped-lets.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
 core-04/range-bound-from-capped-lets.cp	run	cpp	pass	
-core-04/range-bound-from-capped-lets.cp	run	engine	pass	
-core-04/range-bound-from-capped-lets.cp	run	interp	wrong-trap	trap: R0001: line 8: storage larger than the memory limit
+core-04/range-bound-from-capped-lets.cp	run	engine	pass	engine: events uncompared: traced past budget
+core-04/range-bound-from-capped-lets.cp	run	interp	pass	
 core-04/range-bounding-cuts.cp	check	next	pass	
 core-04/range-bounding-cuts.cp	run	canonical	pass	
 core-04/range-bounding-cuts.cp	run	cpp	pass	

@@ -388,6 +388,7 @@ crates/cpl-engine/src/lib.rs	struct Engine
 crates/cpl-engine/src/lib.rs	struct Prepared
 crates/cpl-engine/src/lib.rs	use cpl_ir::run::{Io, Limits, Outcome, RunInput, Trap}
 crates/cpl-engine/src/lib.rs	use exec::Run
+crates/cpl-interp/src/cells.rs	enum Buffer
 crates/cpl-interp/src/lib.rs	enum V
 crates/cpl-interp/src/lib.rs	fn run
 crates/cpl-interp/src/lib.rs	mod model
@@ -530,6 +531,7 @@ crates/cpl-ir/src/prog.rs	struct Program
 crates/cpl-ir/src/prog.rs	struct StructArgs
 crates/cpl-ir/src/prog.rs	type CSet
 crates/cpl-ir/src/prog.rs	type ClosureMember
+crates/cpl-ir/src/prog.rs	use crate::ty::IntCell
 crates/cpl-ir/src/run.rs	const EXIT_BROKEN_PIPE
 crates/cpl-ir/src/run.rs	const EXIT_HOST_OVERFLOW
 crates/cpl-ir/src/run.rs	const EXIT_REFUSED
@@ -1193,6 +1195,7 @@ crates/cpl-syntax/src/visit.rs	fn pattern_names
 crates/cpl-ty/src/cause.rs	enum Cause
 crates/cpl-ty/src/cause.rs	enum Layer
 crates/cpl-ty/src/cause.rs	struct DiagRef
+crates/cpl-ty/src/cell.rs	enum IntCell
 crates/cpl-ty/src/intr.rs	enum CheckKind
 crates/cpl-ty/src/intr.rs	enum FloatFn
 crates/cpl-ty/src/intr.rs	enum Intr
@@ -1245,6 +1248,7 @@ crates/cpl-ty/src/ty.rs	struct TopValueId
 crates/cpl-ty/src/ty.rs	struct TraitId
 crates/cpl-ty/src/ty.rs	type LocalId
 crates/cpl-ty/src/ty.rs	use crate::cause::{Cause, DiagRef, Layer}
+crates/cpl-ty/src/ty.rs	use crate::cell::IntCell
 crates/cpl-ty/src/ty.rs	use grew::grew
 crates/cpl-ty/src/ty/grew.rs	fn grew
 crates/cpl-ty/src/walk.rs	enum Part

@@ -48,6 +48,7 @@ impl Ordered for CTy {
             RangeTo(..) => 15,
             Const(_) => 16,
             Error => 17,
+            Packed(_) => 18,
         };
         match (self, o) {
             (Raw(a), Raw(b)) | (Ref(a), Ref(b)) | (Lent(a), Lent(b)) => a.cmp_in(b, k),
@@ -65,6 +66,7 @@ impl Ordered for CTy {
                 .then_with(|| f.cmp_in(g, k))
                 .then_with(|| (x, y).cmp(&(z, w))),
             (Const(a), Const(b)) => a.cmp(b),
+            (Packed(a), Packed(b)) => a.cmp(b),
             _ => rank(self).cmp(&rank(o)),
         }
     }

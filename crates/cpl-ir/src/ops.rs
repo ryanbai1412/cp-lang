@@ -673,7 +673,7 @@ impl Operand {
     /// The kind of a value of type `t`.
     pub fn of(t: &CTy) -> Operand {
         match t {
-            CTy::Int | CTy::Dom(_) => Operand::Int,
+            CTy::Int | CTy::Packed(_) | CTy::Dom(_) => Operand::Int,
             CTy::U64 => Operand::U64,
             CTy::I128 => Operand::I128,
             CTy::F64 => Operand::F64,

@@ -394,30 +394,39 @@ if a == None and b != None and not (None == b):\n    print(b!.f(1))\n";
     assert_eq!(c.run("").output, "2\n");
 }
 
-/// Types told apart only by which domain a position counts share one representation, which
-/// link decides once: `S<P>` and `S<Q>` map to the same type for every backend.
-/// A list of a ranged `Int` and a list of `Int` lie in memory alike, so they share one
-/// representation: C++ names one struct for both and passes one where the other is wanted.
+/// Link can share a list representation only when the cells agree in width and sign.
 #[test]
-fn a_ranged_int_shares_the_representation_of_an_int() {
-    let src =
-        "var x: 0..=10 = 5\nvar xs: List<0..=10> = List.new()\nxs.push(x)\nvar ys: List<Int> = List.new()\nys.push(x)\nprint(xs.get(0) + ys.get(0))\n";
+fn ranged_lists_share_their_storage_representation() {
+    let src = "let xs: List<0..=10> = [5]
+let ys: List<0..=255> = [255]
+let zs: List<-128..=127> = [-1]
+let wide: List<0..=5000000000> = [5000000000]
+let plain: List<Int> = [7]
+print(xs[0], ys[0], zs[0], wide[0], plain[0])
+";
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
-    let list = |t: &CTy, ranged: bool| matches!(t, CTy::Struct(_, ts, _) if ts.len() == 1 && matches!(ts[0], CTy::Range(..)) == ranged && matches!(ts[0], CTy::Range(..) | CTy::Int));
-    let all: Vec<&CTy> = (c.prog.insts.iter())
-        .flat_map(|f| f.locals.iter().chain([&f.ret]))
-        .collect();
-    let ranged = all.iter().find(|t| list(t, true)).expect("a List<0..=10>");
-    let plain = all
-        .iter()
-        .find(|t| list(t, false) && c.prog.rep(t) == c.prog.rep(ranged));
-    assert!(
-        plain.is_some(),
-        "no List<Int> shares {ranged:?}: {:?}",
-        c.prog.shares
-    );
+    let list = |elem: CTy| {
+        let t = c
+            .prog
+            .insts
+            .iter()
+            .flat_map(|f| &f.locals)
+            .find(|t| {
+                matches!(t, CTy::Struct(_, ts, _) if ts.len() == 1 && ts[0] == elem
+                && c.prog.parts(t).iter().any(|field| matches!(field, CTy::Raw(_))))
+            })
+            .expect("a list with the requested element type");
+        c.prog.rep(t)
+    };
+    let byte = list(CTy::Range(0, 10));
+    assert_eq!(byte, list(CTy::Range(0, 255)));
+    assert_ne!(byte, list(CTy::Range(-128, 127)));
+    assert_ne!(byte, list(CTy::Int));
+    assert_eq!(list(CTy::Range(0, 5000000000)), list(CTy::Int));
 }
 
+/// Types told apart only by which domain a position counts share one representation, which
+/// link decides once: `S<P>` and `S<Q>` map to the same type for every backend.
 #[test]
 fn types_told_apart_by_domains_share_a_representation() {
     let src = "struct S<P>:\n    at: [P]Int\nfn a(k: Int) -> S<_>:\n    domain P = 0..k\n    S<P>([P] _ => 1)\nfn b(k: Int) -> S<_>:\n    domain Q = 0..k\n    S<Q>([Q] _ => 2)\nlet s = a(3)\nlet t = b(2)\nprint(s.at.len, t.at.len)\n";

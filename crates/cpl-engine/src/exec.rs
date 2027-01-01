@@ -7,6 +7,7 @@ use cpl_ir::run::{Calls, Stack};
 use cpl_ir::session::Cancel;
 use std::sync::Arc;
 
+mod cells;
 mod session;
 mod text;
 use cpl_ir::layout::Shape;
@@ -19,6 +20,7 @@ use cpl_ir::run::{Outcome, Trap, Written};
 struct Obj {
     elem: Lay,
     len: usize,
+    packed: Option<cpl_ir::prog::IntCell>,
     words: Arc<Vec<u64>>,
 }
 
@@ -189,6 +191,7 @@ impl M<'_> {
         self.insert(Obj {
             elem,
             len,
+            packed: self.packing(elem),
             words: Arc::new(words),
         })
     }
@@ -245,6 +248,7 @@ impl M<'_> {
         let mut hs = Vec::new();
         let words = match loc.h {
             0 => &self.stack[loc.i..],
+            h if self.heap[h as usize].packed.is_some() => return,
             h => &self.heap[h as usize].words[loc.i..],
         };
         self.c.lays.handles(lay, words, &mut hs);
@@ -270,43 +274,6 @@ impl M<'_> {
                 }
             }
             self.free.push(h);
-        }
-    }
-    fn word(&self, loc: Loc) -> u64 {
-        match loc.h {
-            0 => self.stack[loc.i],
-            h => self.heap[h as usize].words[loc.i],
-        }
-    }
-    fn set_word(&mut self, loc: Loc, v: u64) {
-        match loc.h {
-            0 => self.stack[loc.i] = v,
-            h => Arc::make_mut(&mut self.heap[h as usize].words)[loc.i] = v,
-        }
-    }
-    /// Copies `n` stack words at `s` to `d`.
-    fn copy(&mut self, s: usize, d: usize, n: usize) {
-        if n == 1 {
-            self.stack[d] = self.stack[s];
-        } else {
-            self.stack.copy_within(s..s + n, d);
-        }
-    }
-    /// Copies `n` words at `loc` to stack address `a`.
-    fn read(&mut self, loc: Loc, a: usize, n: usize) {
-        match loc.h {
-            0 => self.copy(loc.i, a, n),
-            h => {
-                self.stack[a..a + n].copy_from_slice(&self.heap[h as usize].words[loc.i..loc.i + n])
-            }
-        }
-    }
-    /// Copies `n` words at stack address `a` to `loc`.
-    fn write(&mut self, loc: Loc, a: usize, n: usize) {
-        match loc.h {
-            0 => self.copy(a, loc.i, n),
-            h => Arc::make_mut(&mut self.heap[h as usize].words)[loc.i..loc.i + n]
-                .copy_from_slice(&self.stack[a..a + n]),
         }
     }
     /// Place resolution keeps a stable handle. The write detaches its buffer.
@@ -624,7 +591,9 @@ impl M<'_> {
     fn filled(&mut self, elem: Lay, len: usize, fill: usize) -> u32 {
         let stride = self.size(elem);
         let cell = &self.stack[fill..fill + stride];
-        let words = if stride == 1 {
+        let words = if let Some(pack) = self.packing(elem) {
+            pack.filled(len, cell[0] as i64)
+        } else if stride == 1 {
             vec![cell[0]; len]
         } else {
             cell.repeat(len)
@@ -873,12 +842,12 @@ impl M<'_> {
                     let at = ops::cell(self.stack[r(i)] as i64, len, false)? * size;
                     let h = self.word(loc) as u32;
                     self.read(Loc::heap(h, at), r(d), size);
-                    Arc::make_mut(&mut self.heap[h as usize].words)[at..at + size].fill(0);
+                    self.heap[h as usize].clear(at, size);
                 }
                 Op::RawCap { d, n, elem } => {
                     let cell = self.c.lays.cell_bytes(elem);
                     let len = ops::storage_size(self.stack[r(n)] as i64, cell, self.memory)?;
-                    let words = vec![0; len * self.size(elem)];
+                    let words = self.empty_words(elem, len);
                     self.stack[r(d)] = u64::from(self.alloc(elem, len, words));
                 }
                 Op::Machine { op, .. } if self.closed && ops::reads_input(op) => {

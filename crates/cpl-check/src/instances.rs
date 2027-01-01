@@ -11,6 +11,16 @@ pub enum LetFact {
 }
 
 impl Env {
+    pub(super) fn range_cell(
+        &self,
+        lo: Option<VarRef>,
+        hi: Option<VarRef>,
+    ) -> Option<cpl_ty::ty::IntCell> {
+        let min = self.let_ranges.get(&lo?)?.0;
+        let max = self.let_ranges.get(&hi?)?.1;
+        cpl_ty::ty::IntCell::for_bounds(min, max)
+    }
+
     pub(super) fn keep_fact(&mut self, v: VarRef, fact: LetFact) {
         match fact {
             LetFact::Integer(lo, hi) => {

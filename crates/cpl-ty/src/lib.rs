@@ -2,6 +2,7 @@
 //! No syntax nodes, no IR nodes.
 use cpl_base::ids;
 mod cause;
+mod cell;
 pub mod intr;
 pub mod order;
 pub mod prim;

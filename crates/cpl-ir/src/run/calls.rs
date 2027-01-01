@@ -298,6 +298,7 @@ impl<'a> CallsOf<'a> {
             | CTy::Raw(_)
             | CTy::Struct(..)
             | CTy::Dom(_)
+            | CTy::Packed(_)
             | CTy::Range(..)
             | CTy::RangeTo(..)
             | CTy::Const(_)

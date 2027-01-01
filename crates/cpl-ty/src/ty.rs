@@ -1,6 +1,7 @@
 //! Contract "facts/types": one type representation for every layer.
 //! Var forms exist only inside the checker; `zonk` removes them.
 pub use crate::cause::{Cause, DiagRef, Layer};
+pub use crate::cell::IntCell;
 
 /// A fn declaration: an index into `Decls::fns`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
@@ -197,8 +198,14 @@ pub struct BodyRange {
     pub owner: BodyOf,
     pub copy: u64,
     pub n: u32,
+    pub cell: Option<IntCell>,
 }
-cpl_persist::persist!(BodyRange { owner, copy, n });
+cpl_persist::persist!(BodyRange {
+    owner,
+    copy,
+    n,
+    cell
+});
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum Ty {

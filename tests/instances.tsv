@@ -642,6 +642,7 @@ core-04/membership-of-a-far-int-is-false.cp	56	3	56
 core-04/min-rotation-is-key.cp	55	1	55
 core-04/mod-int-operand-is-mod.cp	55	2	55
 core-04/named-product-domain-runs.cp	44	2	44
+core-04/narrow-cell-mutable-arguments.cp	73	5	73
 core-04/nested-slice-below-view-start-traps.cp	46	2	46
 core-04/nth-past-end-traps.cp	46	2	46
 core-04/open-ended.cp	62	4	62
@@ -684,7 +685,7 @@ core-04/product-tuple-part-outside-factor-traps.cp	38	2	38
 core-04/product-type-array-is-the-parts-array.cp	53	3	53
 core-04/product-walk-offsets.cp	50	2	50
 core-04/range-arg-is-domain-when-nth-used.cp	31	1	31
-core-04/range-bound-from-capped-lets.cp	68	3	68
+core-04/range-bound-from-capped-lets.cp	59	2	59
 core-04/range-bounding-cuts.cp	36	1	36
 core-04/range-clip.cp	47	2	47
 core-04/range-dim-binds-generic-domain.cp	55	3	55

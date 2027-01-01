@@ -47,7 +47,7 @@ impl<'a> Machine<'a> {
             Place::Slot(b, l) => {
                 let (r, i) = self.slot(fp, b, *l)?;
                 let cells = r.borrow();
-                dup(&cells[i])
+                cells.get(i).into_owned()
             }
         })
     }
@@ -239,8 +239,8 @@ impl Edge<'_> {
                 });
                 let i = out.len();
                 let mut ws = vec![0; cells.len() * stride];
-                for (k, c) in cells.iter().enumerate() {
-                    self.write(elem, c, &mut ws[k * stride..], out)?;
+                for k in 0..cells.len() {
+                    self.write(elem, &cells.get(k), &mut ws[k * stride..], out)?;
                 }
                 out[i - 1].cells = ws;
                 words[0] = i as u64;

@@ -48,6 +48,7 @@ fn start(c: &Code, input: Option<RunInput>, calls: Calls) -> M<'_> {
         heap: vec![Obj {
             elem: 0,
             len: 0,
+            packed: None,
             words: Arc::default(),
         }],
         free: Vec::new(),
@@ -417,6 +418,13 @@ impl M<'_> {
                 for k in 0..len {
                     self.adopt(el, &mut cells[k * stride..], v, made)?;
                 }
+                if let Some(pack) = self.packing(el) {
+                    let mut packed = pack.filled(len, 0);
+                    for (i, value) in cells.into_iter().enumerate() {
+                        pack.store(&mut packed, i, value as i64);
+                    }
+                    cells = packed;
+                }
                 let h = self.alloc(el, len, cells);
                 made[i] = h;
                 words[0] = u64::from(h);
@@ -449,7 +457,11 @@ impl M<'_> {
             Shape::Handle => {
                 let o = &self.heap[words[0] as usize];
                 let (elem, len, stride) = (o.elem, o.len, self.size(o.elem));
-                let mut cells = o.words[..len * stride].to_vec();
+                let mut cells = if o.packed.is_some() {
+                    (0..len).map(|i| o.word(i)).collect()
+                } else {
+                    o.words[..len * stride].to_vec()
+                };
                 out.push(Storage {
                     len: len as u64,
                     cells: Vec::new(),

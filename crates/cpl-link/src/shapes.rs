@@ -2,7 +2,7 @@
 use crate::{Env, Linker};
 use cpl_base::build::Checks;
 use cpl_ir::prog::{parts, CTy};
-use cpl_ty::ty::Ty;
+use cpl_ty::ty::{RangeRef, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Each struct type's fields and each sum type's payloads, as linked.
@@ -29,6 +29,17 @@ impl Shapes {
 }
 
 impl Linker<'_> {
+    /// A type argument as written: a constant range keeps its ends, so its instance is its own.
+    pub(crate) fn targ(&mut self, t: &Ty, env: &Env) -> CTy {
+        match t {
+            Ty::Range(lo, hi) => CTy::Range(*lo, *hi),
+            Ty::RangeOf(RangeRef::Body(id)) => id.cell.map_or(CTy::Int, CTy::Packed),
+            Ty::RangeTo(d, m, lo, k) => CTy::RangeTo(Box::new(self.targ(d, env)), *m, *lo, *k),
+            Ty::Param(i) => env.targs.get(*i).cloned().unwrap_or(CTy::Error),
+            Ty::Walked(e, w) => self.field_targ(e, self.walk_at(*w), env),
+            t => self.ty(t, env),
+        }
+    }
     /// Takes the fields and payloads of struct type `t`, or of the one it points at or a fn
     /// type names, whichever linker typed it first: a key's type arguments arrive made, and
     /// its instance still reads their fields.
@@ -74,6 +85,7 @@ impl Linker<'_> {
             | CTy::Unit
             | CTy::Clo(_)
             | CTy::Dom(_)
+            | CTy::Packed(_)
             | CTy::Range(..)
             | CTy::Const(_)
             | CTy::Error => {}
@@ -99,6 +111,7 @@ impl Linker<'_> {
             | CTy::Unit
             | CTy::Clo(_)
             | CTy::Dom(_)
+            | CTy::Packed(_)
             | CTy::Range(..)
             | CTy::Const(_)
             | CTy::Error => vec![],
@@ -113,4 +126,13 @@ pub fn shape_parts(v: crate::Inputs, t: &CTy) -> Vec<CTy> {
     l.take_doms([t]);
     l.shape(t, v.checks);
     l.cache.shapes.parts(t)
+}
+
+/// Ranges may share storage exactly when their cell layouts agree.
+pub(super) fn cell_type(t: CTy) -> CTy {
+    match t {
+        CTy::Range(lo, hi) => cpl_ty::ty::IntCell::for_bounds(lo, hi).map_or(CTy::Int, CTy::Packed),
+        CTy::RangeTo(..) => CTy::Int,
+        other => other,
+    }
 }

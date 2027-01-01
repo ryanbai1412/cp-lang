@@ -84,6 +84,7 @@ impl Layouts {
             // A constant argument only names an instance: no value has it as its type.
             CTy::Unit | CTy::Error | CTy::Const(_) => (Shape::Zero, 0),
             CTy::Int
+            | CTy::Packed(_)
             | CTy::Range(..)
             | CTy::RangeTo(..)
             | CTy::Bool
@@ -162,10 +163,11 @@ impl Layouts {
         let size = 1 + ls.iter().map(|l| self.size[*l as usize]).max().unwrap_or(0);
         (Shape::Union(ls), size)
     }
-    /// The bytes one storage cell of layout `l` takes against `Limits::memory`: a `Bool` or a
-    /// `Char` takes one, as the C++ stores it, and every other value its words.
+    /// The bytes one storage cell of layout `l` takes against `Limits::memory`: narrow integers
+    /// use their proven width, Bool and Char one byte, other values their words.
     pub fn cell_bytes(&self, l: Lay) -> i64 {
         match (&self.shape[l as usize], &self.ty[l as usize]) {
+            (Shape::Word, CTy::Packed(cell)) => cell.bytes(),
             (Shape::Word, CTy::Bool | CTy::Char) | (Shape::Zero, _) => 1,
             _ => 8 * i64::from(self.size[l as usize]),
         }

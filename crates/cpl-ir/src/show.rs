@@ -76,6 +76,7 @@ pub fn cty(t: &CTy, n: &dyn Names) -> String {
         CTy::Struct(s, ts, _) => format!("{}<{}>", n.strukt(*s), list(ts)),
         CTy::Fn(ps, r, _) => format!("({}) -> {}", list(ps), cty(r, n)),
         CTy::Clo(_) => "<closure>".into(),
+        CTy::Packed(cell) => format!("Int[{cell:?}]"),
         CTy::Range(lo, hi) => format!("{lo}..={hi}"),
         CTy::Const(k) => k.to_string(),
         CTy::Error => "error".into(),

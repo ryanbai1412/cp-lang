@@ -1,6 +1,7 @@
 //! Contract 5's output: the instances of a whole program and the concrete types they use.
 use crate::ir::*;
 use crate::msg::Msg;
+pub use crate::ty::IntCell;
 use crate::ty::*;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -30,6 +31,8 @@ pub enum CTy {
     /// `lo..=hi` as a type argument: `MemoArray<0..=90, V>` is an instance of its own, whose
     /// `K.count` is 91. A value of it is an `Int`.
     Range(i64, i64),
+    /// The storage width of a range. Loads and arithmetic still use Int.
+    Packed(IntCell),
     /// `lo..=D.m + k` as a type argument, `m` the `Domain` getter `Ty::RangeTo` names:
     /// `Tree<V>`'s `[0..V.count - 1]` axis. Its count is `D`'s plus `k - lo + 1`; a value of it
     /// is an `Int`.
@@ -61,7 +64,7 @@ impl CTy {
                 .collect::<Option<Vec<_>>>()
         };
         Some(match self {
-            CTy::Int => Ty::Int,
+            CTy::Int | CTy::Packed(_) => Ty::Int,
             CTy::Bool => Ty::Bool,
             CTy::Char => Ty::Char,
             CTy::U64 => Ty::U64,
@@ -329,6 +332,7 @@ pub fn holds(
                 | CTy::F64
                 | CTy::Unit
                 | CTy::Dom(_)
+                | CTy::Packed(_)
                 | CTy::Range(..)
                 | CTy::RangeTo(..)
                 | CTy::Const(_) => Holds::Nothing,

@@ -19,17 +19,18 @@ mod session;
 mod value;
 use value::{dup, forget_scalar, scalar, value};
 
-// Lends share a handle. Owned handles may share leaf data until the first write.
-type Cells = Rc<RefCell<Rc<Vec<V>>>>;
-
-fn write_cells(cells: &Cells) -> std::cell::RefMut<'_, Vec<V>> {
-    std::cell::RefMut::map(cells.borrow_mut(), Rc::make_mut)
-}
+mod cells;
+use cells::Buffer;
+type Cells = Rc<RefCell<Rc<Buffer>>>;
 
 impl V {
-    fn raw(cells: Vec<V>) -> Self {
-        Self::Raw(RefCell::new(cells.into()).into())
+    fn buffer(buffer: Buffer) -> Self {
+        Self::Raw(RefCell::new(buffer.into()).into())
     }
+}
+
+fn write_cells(cells: &Cells) -> std::cell::RefMut<'_, Buffer> {
+    std::cell::RefMut::map(cells.borrow_mut(), Rc::make_mut)
 }
 
 pub use session::Interp;
@@ -266,7 +267,7 @@ impl<'a> Machine<'a> {
             Place::Slot(b, l) => {
                 let (r, i) = self.slot(fp, b, *l)?;
                 let mut cells = write_cells(&r);
-                f(&mut cells[i])
+                cells.edit(i, f)
             }
         }
     }
@@ -284,7 +285,10 @@ impl<'a> Machine<'a> {
                 V::Raw(RefCell::new(r.borrow().clone()).into())
             }
             (CTy::Raw(elem), V::Raw(r)) => {
-                let cells: Vec<_> = r.borrow().iter().map(|x| self.owned(elem, x)).collect();
+                let cells = r.borrow();
+                let cells = (0..cells.len())
+                    .map(|i| self.owned(elem, &cells.get(i)))
+                    .collect();
                 V::raw(cells)
             }
             (ty @ CTy::Struct(..), V::Agg(fs)) if self.owning.contains(ty) => {
@@ -522,7 +526,10 @@ impl<'a> Machine<'a> {
             return broken("text of non-storage");
         };
         let cells = r.borrow();
-        Ok(ops::text(n, cells.iter().map(scalar))?)
+        let Buffer::Values(chars) = &**cells else {
+            return broken("text of integer storage");
+        };
+        Ok(ops::text(n, chars.iter().map(scalar))?)
     }
     fn int(&mut self, a: &'a Arg<CTy>, fp: usize) -> R<i64> {
         match self.arg(a, fp)? {
@@ -682,7 +689,7 @@ impl<'a> Machine<'a> {
             }
         }
         Ok(match op {
-            Intr::RawEmpty => V::Raw(Cells::default()),
+            Intr::RawEmpty => V::raw(Vec::new()),
             Intr::RawNew | Intr::RawCap => {
                 let n = self.int(&args[0], fp)?;
                 let fill = match op {
@@ -693,7 +700,9 @@ impl<'a> Machine<'a> {
                 let CTy::Raw(elem) = ty else {
                     return broken("storage created at a non-storage type");
                 };
-                if self.p.stores(elem) {
+                if let CTy::Packed(cell) = **elem {
+                    V::packed(cell, n, fill)?
+                } else if self.p.stores(elem) {
                     V::raw((0..n).map(|_| self.owned(elem, &fill)).collect())
                 } else {
                     V::raw(vec![fill; n])
@@ -704,7 +713,7 @@ impl<'a> Machine<'a> {
                 let raw = self.lent_raw(&args[0], fp)?;
                 let mut xs = write_cells(&raw);
                 let i = ops::cell(i, xs.len(), false)?;
-                std::mem::take(&mut xs[i])
+                xs.edit(i, &mut |v| Ok(std::mem::take(v)))?
             }
             Intr::RawGet => {
                 let V::Raw(r) = self.arg(&args[0], fp)? else {
@@ -712,7 +721,7 @@ impl<'a> Machine<'a> {
                 };
                 let i = self.int(&args[1], fp)?;
                 let cells = r.borrow();
-                self.owned(ty, &cells[ops::cell(i, cells.len(), false)?])
+                self.owned(ty, &cells.get(ops::cell(i, cells.len(), false)?))
             }
             Intr::Fail => {
                 let text = self.text(args, fp)?;
@@ -727,11 +736,14 @@ impl<'a> Machine<'a> {
             Intr::ParseF64 => V::F64(ops::f64_token(&self.text(args, fp)?)?),
             Intr::RawSet => {
                 let i = self.int(&args[1], fp)?;
-                let x = self.arg(&args[2], fp)?;
+                let mut x = self.arg(&args[2], fp)?;
                 let raw = self.lent_raw(&args[0], fp)?;
                 let mut xs = write_cells(&raw);
                 let i = ops::cell(i, xs.len(), true)?;
-                xs[i] = x;
+                xs.edit(i, &mut |v| {
+                    *v = std::mem::take(&mut x);
+                    Ok(V::Unit)
+                })?;
                 V::Unit
             }
             _ => return broken("a scalar operation outside `ops::scalar`"),

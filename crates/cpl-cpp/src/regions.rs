@@ -80,17 +80,23 @@ impl Emit<'_> {
     /// loop writes in turn; the generator stops as soon as the loop leaves, as at a `yield`.
     pub(crate) fn lend_out(&self, p: &Place, ctx: Ctx) -> C {
         let mut s = C::default();
+        let cell = self.place(p);
+        let cell = if matches!(p, Place::Slot(..)) && matches!(self.place_ty(p), CTy::Packed(_)) {
+            c!("cpl_widen({})", cell)
+        } else {
+            cell
+        };
         match (self.hands.get(), ctx.in_lambda) {
             (Some(Hands::Steered), true) => stmt!(
                 s,
                 "if (int c = cpl_callback({})) {{ cpl_code = c; return 2; }}",
-                self.place(p)
+                cell
             ),
             (Some(Hands::Steered), false) => {
-                stmt!(s, "if (int c = cpl_callback({})) return c;", self.place(p))
+                stmt!(s, "if (int c = cpl_callback({})) return c;", cell)
             }
             (Some(Hands::Owned | Hands::Lent | Hands::Cell) | None, _) => {
-                stmt!(s, "cpl_code = cpl_callback({});", self.place(p))
+                stmt!(s, "cpl_code = cpl_callback({});", cell)
             }
         }
         s
@@ -121,6 +127,16 @@ impl Emit<'_> {
         Some(out)
     }
 
+    fn callback_start(&self, s: &mut C, f: usize, args: &[C]) {
+        if !self.tail[f] {
+            s.push(c!("{}(", Name::Fn(f)));
+            if !args.is_empty() {
+                s.push(joined(args, ","));
+                s.push(",");
+            }
+        }
+    }
+
     /// The callback result says how it left: 0 went on, 1 broke, 2 returned,
     /// 3 continued a loop around a lend. A tail lender can hand the cell
     /// straight back when the callback has no jump out of its body.
@@ -136,7 +152,9 @@ impl Emit<'_> {
         else {
             unreachable!("a canonical region call")
         };
-        let vt = &self.names[&self.locals_of(*f, *lend)];
+        let cell_ty = self.region_type(*f);
+        let packed = matches!(cell_ty, CTy::Packed(_));
+        let vt = &self.names[if packed { &CTy::Int } else { &cell_ty }];
         let a: Vec<C> = args.iter().map(|a| self.arg(a)).collect();
         if self.tail[*f] {
             let cell = c!("{}({})", Name::Fn(*f), joined(&a, ","));
@@ -148,7 +166,7 @@ impl Emit<'_> {
         stmt!(s, "{{");
         let start = s.0.len();
         let jumps = leaves(body, false);
-        if self.tail[*f] && !jumps {
+        if self.tail[*f] && !jumps && !packed {
             self.save_line(s);
             stmt!(
                 s,
@@ -168,13 +186,7 @@ impl Emit<'_> {
             if jumps {
                 s.push("int c = ");
             }
-            if !self.tail[*f] {
-                s.push(c!("{}(", Name::Fn(*f)));
-                if !a.is_empty() {
-                    s.push(joined(&a, ","));
-                    s.push(",");
-                }
-            }
+            self.callback_start(s, *f, &a);
             stmt!(s, "[&]({}{} {}) {{", vt, by, Name::Local(*var));
             self.save_line(s);
             s.push(self.item_release(*var, *lend));
@@ -190,7 +202,9 @@ impl Emit<'_> {
             );
             locals.region(*var, start..s.0.len());
             stmt!(s, "return 0;");
-            if self.tail[*f] {
+            if packed {
+                stmt!(s, "}}(cpl_widen({}({})));", Name::Fn(*f), joined(&a, ","));
+            } else if self.tail[*f] {
                 stmt!(s, "}}({}({}));", Name::Fn(*f), joined(&a, ","));
             } else {
                 stmt!(s, "}});");

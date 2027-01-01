@@ -109,6 +109,7 @@ pub(crate) fn doms_of(t: &CTy, out: &mut Vec<cpl_ty::ty::DomId>) {
         | CTy::I128
         | CTy::F64
         | CTy::Unit
+        | CTy::Packed(_)
         | CTy::Range(..)
         | CTy::Const(_)
         | CTy::Error => {}

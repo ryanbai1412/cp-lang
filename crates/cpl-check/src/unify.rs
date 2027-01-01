@@ -903,8 +903,7 @@ pub(super) fn any_ty(t: &Ty, f: &mut dyn FnMut(&Ty) -> bool) -> bool {
 }
 
 /// The range an `Int` expression is known to lie in: a literal, a `let` that keeps one, a
-/// variable of a range type, and
-/// `+`, `-` and `*` of those (R02.10.2); no loop or call is followed.
+/// variable of a range type, and arithmetic on those (R02.10.2). No loop or call is followed.
 pub(super) fn known_range(
     lets: &HashMap<VarRef, (i64, i64)>,
     declared: &dyn Fn(VarRef) -> Ty,
@@ -928,15 +927,10 @@ pub(super) fn known_range(
             match op {
                 BinOp::Add => Some((a.checked_add(c)?, b.checked_add(d)?)),
                 BinOp::Sub => Some((a.checked_sub(d)?, b.checked_sub(c)?)),
-                BinOp::Mul => {
-                    let ps = [
-                        a.checked_mul(c)?,
-                        a.checked_mul(d)?,
-                        b.checked_mul(c)?,
-                        b.checked_mul(d)?,
-                    ];
-                    Some((*ps.iter().min()?, *ps.iter().max()?))
-                }
+                BinOp::Mul => extrema((a, b), (c, d), i64::checked_mul),
+                // Euclidean division is monotone in each operand while the divisor
+                // keeps its sign. A possible zero leaves the check to the program.
+                BinOp::Div if c > 0 || d < 0 => extrema((a, b), (c, d), i64::checked_div_euclid),
                 _ => None,
             }
         }
@@ -945,6 +939,15 @@ pub(super) fn known_range(
             _ => None,
         },
     }
+}
+
+fn extrema(
+    (a, b): (i64, i64),
+    (c, d): (i64, i64),
+    op: fn(i64, i64) -> Option<i64>,
+) -> Option<(i64, i64)> {
+    let ends = [op(a, c)?, op(a, d)?, op(b, c)?, op(b, d)?];
+    Some((*ends.iter().min()?, *ends.iter().max()?))
 }
 
 /// The value a constant type argument is: the expression written for it is worked out
@@ -1166,4 +1169,30 @@ impl Infer<'_> {
             span,
         }
     }
+}
+
+#[test]
+fn quotient_bounds_follow_euclidean_division() {
+    let bounds = |lhs: (i64, i64), rhs: (i64, i64)| {
+        let span = Span::new(0, 0);
+        let var = |i| {
+            Box::new(TExpr {
+                kind: TK::Var(VarRef::Local(i)),
+                ty: Ty::Int,
+                span,
+            })
+        };
+        let q = TExpr {
+            kind: TK::Bin(BinOp::Div, var(0), var(1)),
+            ty: Ty::Int,
+            span,
+        };
+        let lets = [(VarRef::Local(0), lhs), (VarRef::Local(1), rhs)].into();
+        known_range(&lets, &|_| Ty::Int, &q)
+    };
+    assert_eq!(bounds((-9, 7), (2, 4)), Some((-5, 3)));
+    assert_eq!(bounds((-9, 7), (-4, -2)), Some((-3, 5)));
+    assert_eq!(bounds((1, 15001), (2, 2)), Some((0, 7500)));
+    assert_eq!(bounds((1, 3), (-1, 1)), None);
+    assert_eq!(bounds((i64::MIN, 0), (-2, -1)), None);
 }

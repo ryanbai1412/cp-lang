@@ -787,6 +787,7 @@ impl Infer<'_> {
         }
         let n = self.next_made(super::Table::Range);
         let id = cpl_ty::ty::BodyRange {
+            cell: self.b.env.range_cell(lo, hi),
             owner: self.body_of(),
             copy: self.copies.copy,
             n,

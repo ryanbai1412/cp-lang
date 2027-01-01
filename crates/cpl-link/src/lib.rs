@@ -361,16 +361,6 @@ impl Linker<'_> {
             },
         }
     }
-    /// A type argument as written: a constant range keeps its ends, so its instance is its own.
-    fn targ(&mut self, t: &Ty, env: &Env) -> CTy {
-        match t {
-            Ty::Range(lo, hi) => CTy::Range(*lo, *hi),
-            Ty::RangeTo(d, m, lo, k) => CTy::RangeTo(Box::new(self.targ(d, env)), *m, *lo, *k),
-            Ty::Param(i) => env.targs.get(*i).cloned().unwrap_or(CTy::Error),
-            Ty::Walked(e, w) => self.field_targ(e, self.walk_at(*w), env),
-            t => self.ty(t, env),
-        }
-    }
     fn ty(&mut self, t: &Ty, env: &Env) -> CTy {
         match t {
             // Read off the argument as linked, so a pack's lent item is lent (R08.2.13).
@@ -394,7 +384,7 @@ impl Linker<'_> {
             Ty::I128 => CTy::I128,
             Ty::F64 => CTy::F64,
             Ty::Unit => CTy::Unit,
-            Ty::Raw(e) => CTy::Raw(Box::new(self.ty(e, env))),
+            Ty::Raw(e) => CTy::Raw(Box::new(shapes::cell_type(self.targ(e, env)))),
             Ty::Ref(e) => CTy::Ref(Box::new(self.ty(e, env))),
             // The place a `mut` parameter is lent has the parameter's own type.
             Ty::Mut(e) | Ty::Lends(e) => self.ty(e, env),
@@ -451,7 +441,7 @@ impl Linker<'_> {
                 }
             },
             Ty::Param(i) | Ty::AnyRange(i) => match env.targs.get(*i) {
-                Some(CTy::Range(..) | CTy::RangeTo(..)) => CTy::Int,
+                Some(CTy::Packed(_) | CTy::Range(..) | CTy::RangeTo(..)) => CTy::Int,
                 t => t.cloned().unwrap_or(CTy::Error),
             },
             Ty::Dom(d) => CTy::Dom(d.clone()),
@@ -807,16 +797,21 @@ fn fit_cty(p: &Ty, t: &CTy, binds: &mut [Option<CTy>]) -> bool {
             // A range's values are `Int`s: `List<0..=9>`'s `T` meets `ListLiteral<Int>`.
             Some(b) => {
                 b == t
-                    || [b, t]
-                        .iter()
-                        .all(|x| matches!(x, CTy::Int | CTy::Range(..) | CTy::RangeTo(..)))
+                    || [b, t].iter().all(|x| {
+                        matches!(
+                            x,
+                            CTy::Int | CTy::Packed(_) | CTy::Range(..) | CTy::RangeTo(..)
+                        )
+                    })
             }
             None => {
                 binds[*i] = Some(t.clone());
                 true
             }
         },
-        (t, CTy::Int | CTy::Range(..) | CTy::RangeTo(..)) if *t == Ty::Int || t.is_int_range() => {
+        (t, CTy::Int | CTy::Packed(_) | CTy::Range(..) | CTy::RangeTo(..))
+            if *t == Ty::Int || t.is_int_range() =>
+        {
             true
         }
         (Ty::Bool, CTy::Bool)
