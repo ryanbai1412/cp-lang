@@ -1856,7 +1856,11 @@ core-02/str-push.cp	run	canonical	pass
 core-02/str-push.cp	run	cpp	pass	
 core-02/str-push.cp	run	engine	pass	
 core-02/str-push.cp	run	interp	pass	
-core-02/str-slices-concat.cp	check	next	wrong-reject	check: program:5:7: E0606: `Slice<Str>` does not implement `Add`
+core-02/str-slices-concat.cp	check	next	pass	
+core-02/str-slices-concat.cp	run	canonical	pass	
+core-02/str-slices-concat.cp	run	cpp	pass	
+core-02/str-slices-concat.cp	run	engine	pass	
+core-02/str-slices-concat.cp	run	interp	pass	
 core-02/struct-defaults.cp	check	next	pass	
 core-02/struct-defaults.cp	run	canonical	pass	
 core-02/struct-defaults.cp	run	cpp	pass	
@@ -2026,6 +2030,11 @@ core-02/variant-through-tuple-annotation.cp	run	canonical	pass
 core-02/variant-through-tuple-annotation.cp	run	cpp	pass	
 core-02/variant-through-tuple-annotation.cp	run	engine	pass	
 core-02/variant-through-tuple-annotation.cp	run	interp	pass	
+core-02/window-concat-owns-result.cp	check	next	pass	
+core-02/window-concat-owns-result.cp	run	canonical	pass	
+core-02/window-concat-owns-result.cp	run	cpp	pass	
+core-02/window-concat-owns-result.cp	run	engine	pass	
+core-02/window-concat-owns-result.cp	run	interp	pass	
 core-02/write-into-a-fixed-field-of-a-list-element.cp	check	next	pass	
 core-02/write-into-a-fixed-field-of-a-list-element.cp	run	canonical	pass	
 core-02/write-into-a-fixed-field-of-a-list-element.cp	run	cpp	pass	
@@ -2482,7 +2491,11 @@ core-04/a2-compare-by-order.cp	run	canonical	pass
 core-04/a2-compare-by-order.cp	run	cpp	pass	
 core-04/a2-compare-by-order.cp	run	engine	pass	
 core-04/a2-compare-by-order.cp	run	interp	pass	
-core-04/a3-concat.cp	check	next	wrong-reject	check: program:4:9: E0606: `Slice<List<Int>>` does not implement `Add`
+core-04/a3-concat.cp	check	next	pass	
+core-04/a3-concat.cp	run	canonical	pass	
+core-04/a3-concat.cp	run	cpp	pass	
+core-04/a3-concat.cp	run	engine	pass	
+core-04/a3-concat.cp	run	interp	pass	
 core-04/a4-zip-offsets.cp	check	next	pass	
 core-04/a4-zip-offsets.cp	run	canonical	pass	
 core-04/a4-zip-offsets.cp	run	cpp	pass	

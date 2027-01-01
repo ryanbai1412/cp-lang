@@ -191,6 +191,7 @@ impl Infer<'_> {
     /// For lifted arithmetic, read the payload before lifting its neighbour:
     /// `1 + xs.max()` needs `?Int`, not a conversion from 1 to an entry.
     pub(super) fn read_beside(&mut self, op: BinOp, l: TExpr, r: TExpr) -> (TExpr, TExpr) {
+        let (l, r) = self.operator_windows(op, l, r);
         // An ordinary operator may take an integer by FromInt before either side reads.
         let (l, r) = self.int_beside(op, l, r);
         let (left, right) = (self.optional_of(&l.ty), self.optional_of(&r.ty));
@@ -220,6 +221,24 @@ impl Infer<'_> {
             return self.int_beside(op, l, r);
         }
         (l, r)
+    }
+    /// Use a lent window only when the operator accepts it. A direct impl
+    /// (including one taking a slice as a sequence) keeps the original keys.
+    fn operator_windows(&mut self, op: BinOp, l: TExpr, r: TExpr) -> (TExpr, TExpr) {
+        match (self.window_read(&l.ty), self.window_read(&r.ty)) {
+            (None, None) => (l, r),
+            _ if self.takes_pair(op, &l.ty, &r.ty) => (l, r),
+            (Some((f, src)), _) if self.takes_pair(op, &src, &r.ty) => {
+                (self.coerce_by(f, l, &src), r)
+            }
+            (_, Some((g, rhs))) if self.takes_pair(op, &l.ty, &rhs) => {
+                (l, self.coerce_by(g, r, &rhs))
+            }
+            (Some((f, src)), Some((g, rhs))) if self.takes_pair(op, &src, &rhs) => {
+                (self.coerce_by(f, l, &src), self.coerce_by(g, r, &rhs))
+            }
+            (Some(_), _) | (None, Some(_)) => (l, r),
+        }
     }
     fn takes_pair(&self, op: BinOp, l: &Ty, r: &Ty) -> bool {
         let Some(tr) = self.op_trait_of(op.spelling(), true) else {
