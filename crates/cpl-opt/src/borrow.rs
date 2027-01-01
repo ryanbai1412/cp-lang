@@ -281,7 +281,7 @@ pub(crate) fn any_expr(b: &[Stmt<CTy>], is: &mut dyn FnMut(&Expr<CTy>) -> bool) 
         Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Break | Stmt::Continue => false,
     })
 }
-fn any_in(e: &Expr<CTy>, is: &mut dyn FnMut(&Expr<CTy>) -> bool) -> bool {
+pub(crate) fn any_in(e: &Expr<CTy>, is: &mut dyn FnMut(&Expr<CTy>) -> bool) -> bool {
     is(e)
         || match &e.kind {
             EK::WalkBuild { gen, .. } => match *gen {},

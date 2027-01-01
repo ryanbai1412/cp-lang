@@ -175,7 +175,7 @@ fn walking_a_weighted_view_borrows_the_graph() {
 }
 
 #[test]
-fn swapping_subtree_maps_on_a_chain_keeps_copies_linear() {
+fn building_a_weighted_tree_and_swapping_subtree_maps_transfer_storage() {
     // On a path every parent takes a map one entry larger than the last.
     // A deep copy in the exchange makes this small-to-large merge quadratic.
     let bin = build("corpus/problems/ioi11p2/port.cp");
@@ -186,8 +186,8 @@ fn swapping_subtree_maps_on_a_chain_keeps_copies_linear() {
         }
         let (allocated, copied) = work(&bin, &input, &(n - 1).to_string());
         eprintln!("n={n}: {allocated} bytes allocated, {copied} copied");
-        // Allow graph construction to copy its adjacency offsets and arcs.
-        assert!(copied <= 64 * n, "n={n}: copied {copied}");
+        // The weighted constructor can take the freshly built graph as well.
+        assert_eq!(copied, 0, "n={n}");
     }
 }
 

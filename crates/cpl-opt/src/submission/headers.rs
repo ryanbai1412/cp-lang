@@ -1,6 +1,5 @@
-//! Borrow storage when a call only repacks it with plain metadata and
-//! the resulting record is consumed by a single read. The ordinary owning
-//! constructor remains available to callers that keep the result.
+//! When a call only repacks storage with plain metadata, transfer a fresh
+//! owner into the record or borrow a stable one for a single read.
 use super::*;
 
 pub(super) struct Header {
@@ -77,7 +76,12 @@ pub(super) fn constructors(
 }
 
 impl Header {
-    fn at(&self, args: &[Arg<CTy>], site: Site, plain: &dyn Fn(&CTy) -> bool) -> Option<EK<CTy>> {
+    fn at(
+        &self,
+        args: &[Arg<CTy>],
+        site: Site,
+        plain: &dyn Fn(&CTy) -> bool,
+    ) -> Option<Vec<Expr<CTy>>> {
         if !args.iter().all(|arg| leaves::direct(arg, plain)) {
             return None;
         }
@@ -95,8 +99,37 @@ impl Header {
                 leaves::atom(&self.params, args, input)?
             };
         }
-        Some(EK::MakeStruct(fields))
+        Some(fields)
     }
+}
+
+/// Require a fresh owner on every execution, including each loop turn.
+/// Only cleanup of the receiving slot may separate producer and consumer.
+fn fresh(prefix: &[Stmt<CTy>], source: usize, dest: usize) -> bool {
+    let prefix = prefix
+        .strip_suffix(&[Stmt::Drop(Place::Local(dest))])
+        .unwrap_or(prefix);
+    matches!(prefix.last(), Some(Stmt::Let(slot, _)) if *slot == source)
+}
+
+/// A single argument may expand into several fields. Move only a whole
+/// owner used once, never a projection or a source also read by metadata.
+/// Direct substitution above admits only copies as place reads.
+fn take_source(fields: &mut [Expr<CTy>], source: usize) -> bool {
+    let mut owner = None;
+    for field in fields {
+        if field.kind == EK::Copy(Place::Local(source)) && owner.is_none() {
+            owner = Some(field);
+        } else if borrow::any_in(
+            field,
+            &mut |e| matches!(&e.kind, EK::Copy(p) if p.local() == Some(source)),
+        ) {
+            return false;
+        }
+    }
+    let Some(field) = owner else { return false };
+    field.kind = EK::Move(Place::Local(source));
+    true
 }
 
 /// A later argument can make lowering save the first operand into
@@ -127,7 +160,35 @@ fn saved_operand(temp: usize, tail: &mut [Stmt<CTy>]) -> Option<SavedOperand<'_>
     })
 }
 
-pub(super) fn borrow(
+/// A walk is one call, but the caller's loop body runs inside it.
+/// Check the entire region for writes to the source of the borrowed fields.
+fn read_before_write(
+    rest: &[Stmt<CTy>],
+    slot: usize,
+    source: usize,
+    locals: &[CTy],
+    plain: &dyn Fn(&CTy) -> bool,
+) -> bool {
+    let place = Place::Local(source);
+    if let Some(
+        stmt @ Stmt::Region {
+            var,
+            args,
+            lend: false,
+            ..
+        },
+    ) = rest.first()
+    {
+        return plain(&locals[*var])
+            && args
+                .iter()
+                .any(|a| matches!(a, Arg::View(Place::Local(l)) if *l == slot))
+            && !borrow::written(std::slice::from_ref(stmt), source, &place);
+    }
+    borrow::read_before_write(rest, slot, source, &place, plain)
+}
+
+pub(super) fn simplify(
     f: &mut Func<CTy>,
     headers: &BTreeMap<usize, Header>,
     plain: &dyn Fn(&CTy) -> bool,
@@ -152,45 +213,39 @@ pub(super) fn borrow(
     let single_use = |l: usize| available[l] && uses[l] == 2;
     let mut lent = BTreeSet::new();
     borrow::rewrite_blocks(&mut f.body, &mut |block| {
-        let mut tail = block.as_mut_slice();
-        while let Some((stmt, rest)) = tail.split_first_mut() {
-            tail = rest;
-            let Stmt::Let(l, value) = stmt else { continue };
+        for index in 0..block.len() {
+            let (prefix, rest) = block.split_at_mut(index);
+            let [Stmt::Let(l, value), tail @ ..] = rest else {
+                continue;
+            };
             let EK::Call(Target::Inst(i), args, _) = &value.kind else {
                 continue;
             };
             let Some(header) = headers.get(i) else {
                 continue;
             };
-            let Some(Arg::View(place @ Place::Local(source))) = args.get(header.source) else {
+            let Some(Arg::View(Place::Local(source))) = args.get(header.source) else {
                 continue;
             };
-            if !single_use(*l) || !available[*source] {
+            if !available[*l] || !available[*source] {
                 continue;
             }
-            let Some(fields) = header.at(args, value.site, plain) else {
+            let Some(mut fields) = header.at(args, value.site, plain) else {
                 continue;
             };
-            let read = |slot, rest: &[Stmt<CTy>]| {
-                // A walk is one call, but the caller's loop body runs
-                // inside it. Check the entire region for source writes.
-                if let Some(
-                    stmt @ Stmt::Region {
-                        var,
-                        args,
-                        lend: false,
-                        ..
-                    },
-                ) = rest.first()
-                {
-                    return plain(&f.locals[*var])
-                        && args
-                            .iter()
-                            .any(|a| matches!(a, Arg::View(Place::Local(l)) if *l == slot))
-                        && !borrow::written(std::slice::from_ref(stmt), *source, place);
-                }
-                borrow::read_before_write(rest, slot, *source, place, plain)
-            };
+            if single_use(*source)
+                && !lent.contains(source)
+                && fresh(prefix, *source, *l)
+                && take_source(&mut fields, *source)
+            {
+                value.kind = EK::MakeStruct(fields);
+                continue;
+            }
+            if !single_use(*l) {
+                continue;
+            }
+            let read =
+                |slot, rest: &[Stmt<CTy>]| read_before_write(rest, slot, *source, &f.locals, plain);
             if let Some(saved) = saved_operand(*l, tail) {
                 if !single_use(saved.slot) || !read(saved.slot, saved.rest) {
                     continue;
@@ -202,7 +257,7 @@ pub(super) fn borrow(
             } else if !read(*l, tail) {
                 continue;
             }
-            value.kind = fields;
+            value.kind = EK::MakeStruct(fields);
             lent.insert(*l);
         }
     });
@@ -214,13 +269,67 @@ mod tests {
     use super::*;
     use crate::tests::{e, func};
 
+    fn record_type(id: u64) -> CTy {
+        CTy::Struct(
+            cpl_ty::ty::StructId(cpl_base::ids::ItemNo(id)),
+            vec![],
+            vec![],
+        )
+    }
+
+    #[test]
+    fn only_a_fresh_owner_used_by_one_field_can_transfer() {
+        let owner = Place::Local(0);
+        let source = |kind| Expr {
+            ty: record_type(0),
+            ..e(kind)
+        };
+        let pack = |kind| {
+            Stmt::Let(
+                1,
+                Expr {
+                    ty: record_type(1),
+                    ..e(kind)
+                },
+            )
+        };
+        let field = source(EK::Copy(owner.clone()));
+        let make = pack(EK::Call(Target::Inst(0), vec![Arg::View(owner.clone())], 0));
+        let produce = Stmt::Let(0, source(EK::Call(Target::Inst(1), vec![], 0)));
+        let run = |body, fields| {
+            let header = Header {
+                params: vec![(0, Mode::Read)],
+                source: 0,
+                fields,
+                scalar: None,
+            };
+            let mut f = func(body);
+            f.locals = vec![record_type(0), record_type(1)];
+            f.drops = vec![0, 1];
+            simplify(&mut f, &BTreeMap::from([(0, header)]), &|t| *t == CTy::Bool);
+            assert_eq!(f.drops, [0, 1]);
+            f.body
+        };
+        let body = vec![produce.clone(), Stmt::Drop(Place::Local(1)), make.clone()];
+        let moved = run(body.clone(), vec![field.clone()]);
+        assert_eq!(
+            moved[2],
+            pack(EK::MakeStruct(vec![source(EK::Move(owner.clone()))]))
+        );
+        let metadata = e(EK::Copy(Place::Field(Box::new(owner), 0)));
+        for second in [field.clone(), metadata] {
+            assert_eq!(run(body.clone(), vec![field.clone(), second]), body);
+        }
+        let mut reused = body;
+        reused.push(Stmt::Return(Some(field.clone())));
+        assert_eq!(run(reused.clone(), vec![field.clone()]), reused);
+        let repeated = vec![produce, Stmt::Loop(vec![make], vec![], 0)];
+        assert_eq!(run(repeated.clone(), vec![field]), repeated);
+    }
+
     #[test]
     fn only_an_exclusive_read_can_borrow_the_header() {
-        let record = CTy::Struct(
-            cpl_ty::ty::StructId(cpl_base::ids::ItemNo(0)),
-            vec![],
-            vec![],
-        );
+        let record = record_type(0);
         let typed = |kind| Expr {
             ty: record.clone(),
             ..e(kind)
@@ -264,7 +373,7 @@ mod tests {
             let mut f = caller(args, result);
             f.body.extend(after);
             let before = f.clone();
-            borrow(&mut f, &headers, &|t| *t == CTy::Bool);
+            simplify(&mut f, &headers, &|t| *t == CTy::Bool);
             (before, f)
         };
         let (_, f) = run(vec![view.clone()], CTy::Bool, vec![]);
@@ -285,7 +394,7 @@ mod tests {
                 site: 0,
                 body_site: 0,
             };
-            borrow(&mut f, &headers, &|t| *t == CTy::Bool);
+            simplify(&mut f, &headers, &|t| *t == CTy::Bool);
             f
         };
         assert!(walk(vec![]).is_lent(2));
@@ -309,7 +418,7 @@ mod tests {
             ],
         );
         let mut candidate = saved.clone();
-        borrow(&mut candidate, &headers, &|t| *t == CTy::Bool);
+        simplify(&mut candidate, &headers, &|t| *t == CTy::Bool);
         assert_eq!(candidate, saved);
         let again = Stmt::Return(Some(typed(EK::Move(temp.clone()))));
         let alias = Stmt::Expr(Expr {
