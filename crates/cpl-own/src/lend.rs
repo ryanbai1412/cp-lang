@@ -241,6 +241,10 @@ impl Lw<'_> {
                 let slot = match p {
                     Place::Global(g) => self.globals.get_mut(*g),
                     Place::Local(l) => fr.locals.get_mut(*l),
+                    Place::Field(..) if has_marks(&v.ty) => {
+                        self.stored_at(fr, p, &v.ty);
+                        return;
+                    }
                     _ => None,
                 };
                 if let Some(t) = slot {
@@ -699,18 +703,27 @@ fn placed<T: IrStage>(a: &Arg<T>) -> bool {
     }
 }
 
+/// Different writes can mark different parts of a single type argument.
+/// Keep every mark already required by an earlier write.
+fn merge_marks(slot: &mut Ty, value: &Ty) -> bool {
+    if slot == value || !has_marks(value) || strip_lent(slot) != strip_lent(value) {
+        return false;
+    }
+    let marked = mark_lent(slot, value);
+    if marked == *slot {
+        return false;
+    }
+    *slot = marked;
+    true
+}
+
 /// Bind type parameter `k` of `decl` to `arg`'s lent form where `arg` is `targs[k]` lent.
 /// Report any added mark, including a whole parameter: in a field like
 /// `List<Slice<B>>` that parameter is a nested part of the owner.
 fn rebind(decl: &Ty, arg: &Ty, targs: &mut [Ty]) -> bool {
     match (decl, arg) {
         (Ty::Param(k), a) => {
-            if let Some(t) = targs.get_mut(*k) {
-                if a != t && strip_lent(a) == *t {
-                    *t = a.clone();
-                    return true;
-                }
-            }
+            return targs.get_mut(*k).is_some_and(|t| merge_marks(t, a));
         }
         (Ty::Struct(d, ts, _), Ty::Struct(e, us, _)) if d == e => {
             let mut changed = false;

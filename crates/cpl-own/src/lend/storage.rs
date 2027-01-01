@@ -78,7 +78,7 @@ impl Lw<'_> {
     /// Follow a write back to the owner through the declared field types.
     /// A type parameter can occur in several fields, or in a different
     /// order than the fields themselves.
-    fn stored_at(&mut self, fr: &mut Fr, p: &Place<Ty>, expected: &Ty) {
+    pub(super) fn stored_at(&mut self, fr: &mut Fr, p: &Place<Ty>, expected: &Ty) {
         let slot = match p {
             Place::Local(l) if !fr.params.contains(l) => fr.locals.get_mut(*l),
             Place::Global(g) => self.globals.get_mut(*g),
@@ -102,13 +102,7 @@ impl Lw<'_> {
             | Place::Variant(..) => None,
         };
         if let Some(slot) = slot {
-            if slot != expected && strip_lent(expected) == strip_lent(slot) {
-                let marked = mark_lent(slot, expected.unlent());
-                if marked != *slot {
-                    fr.storage_changed = true;
-                    *slot = marked;
-                }
-            }
+            fr.storage_changed |= super::merge_marks(slot, expected.unlent());
         }
     }
 
