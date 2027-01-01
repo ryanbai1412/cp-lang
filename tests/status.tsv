@@ -19787,7 +19787,11 @@ std-ntt/convolve-cyclic-length-mismatch-traps.cp	run	canonical	pass
 std-ntt/convolve-cyclic-length-mismatch-traps.cp	run	cpp	pass	
 std-ntt/convolve-cyclic-length-mismatch-traps.cp	run	engine	pass	
 std-ntt/convolve-cyclic-length-mismatch-traps.cp	run	interp	pass	
-std-ntt/convolve-f64-fft-matches-the-loop.cp	check	next	unbuilt	check: program:16:29: slice: this operator on `F64`
+std-ntt/convolve-f64-fft-matches-the-loop.cp	check	next	pass
+std-ntt/convolve-f64-fft-matches-the-loop.cp	run	canonical	pass
+std-ntt/convolve-f64-fft-matches-the-loop.cp	run	cpp	pass
+std-ntt/convolve-f64-fft-matches-the-loop.cp	run	engine	pass
+std-ntt/convolve-f64-fft-matches-the-loop.cp	run	interp	pass
 std-ntt/convolve-fast-product.cp	check	next	pass	
 std-ntt/convolve-fast-product.cp	run	canonical	pass	
 std-ntt/convolve-fast-product.cp	run	cpp	pass	

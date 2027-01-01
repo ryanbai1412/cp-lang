@@ -3767,6 +3767,7 @@ std-models/xor-trie.cp	164	5	164
 std-ntt/convolve-2d-matches-the-loop.cp	291	9	291
 std-ntt/convolve-any-modulus-matches-the-loop.cp	420	12	420
 std-ntt/convolve-cyclic-length-mismatch-traps.cp	231	8	231
+std-ntt/convolve-f64-fft-matches-the-loop.cp	124	5	124
 std-ntt/convolve-fast-product.cp	391	14	391
 std-ntt/convolve-index-ops-and-semirings.cp	294	9	294
 std-ntt/convolve-linear-and-cyclic.cp	314	10	314
