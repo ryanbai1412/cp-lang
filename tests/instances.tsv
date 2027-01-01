@@ -3092,7 +3092,9 @@ std-graph/euler-walk-no-edges.cp	155	7	155
 std-graph/euler-walk-odd-degrees-none.cp	152	7	152
 std-graph/find-cycle-self-loop.cp	78	4	78
 std-graph/floyd-warshall-diagonal.cp	89	3	89
+std-graph/floyd-warshall-range-weights-sum-past-range.cp	115	4	115
 std-graph/floyd-warshall-total-matrix.cp	114	6	114
+std-graph/free-fns-infer-v-from-a-closure.cp	275	13	275
 std-graph/functional-call-builds-and-matches-brute.cp	66	3	66
 std-graph/functional-cycles-of-a-permutation-match-brute.cp	100	5	100
 std-graph/functional-walks-match-brute-with-jump-pointers.cp	97	5	97
@@ -3119,6 +3121,7 @@ std-graph/kruskal-ties-and-disconnected.cp	120	5	120
 std-graph/kruskal-totals-range-weights-as-int.cp	118	5	118
 std-graph/list-graph-transpose-and-spanning-tree.cp	121	8	121
 std-graph/matrix-closure-no-arcs.cp	87	3	87
+std-graph/matrix-keeps-ordered-weights.cp	81	4	81
 std-graph/min-mean-cycle-acyclic-is-none.cp	135	6	135
 std-graph/negative-cycle-none.cp	123	6	123
 std-graph/next-lambda-explicit-domain.cp	61	3	61

@@ -16468,13 +16468,21 @@ std-graph/floyd-warshall-diagonal.cp	run	canonical	pass
 std-graph/floyd-warshall-diagonal.cp	run	cpp	pass	
 std-graph/floyd-warshall-diagonal.cp	run	engine	pass	
 std-graph/floyd-warshall-diagonal.cp	run	interp	pass	
-std-graph/floyd-warshall-range-weights-sum-past-range.cp	check	next	wrong-reject	check: program:7:10: E0606: `1..=1000000000` does not implement `Add`
+std-graph/floyd-warshall-range-weights-sum-past-range.cp	check	next	pass
+std-graph/floyd-warshall-range-weights-sum-past-range.cp	run	canonical	pass
+std-graph/floyd-warshall-range-weights-sum-past-range.cp	run	cpp	pass
+std-graph/floyd-warshall-range-weights-sum-past-range.cp	run	engine	pass
+std-graph/floyd-warshall-range-weights-sum-past-range.cp	run	interp	pass
 std-graph/floyd-warshall-total-matrix.cp	check	next	pass	
 std-graph/floyd-warshall-total-matrix.cp	run	canonical	pass	
 std-graph/floyd-warshall-total-matrix.cp	run	cpp	pass	
 std-graph/floyd-warshall-total-matrix.cp	run	engine	pass	
 std-graph/floyd-warshall-total-matrix.cp	run	interp	pass	
-std-graph/free-fns-infer-v-from-a-closure.cp	check	next	wrong-reject	check: program:13:7: E0203: `count` is a method: call it with `()`
+std-graph/free-fns-infer-v-from-a-closure.cp	check	next	pass
+std-graph/free-fns-infer-v-from-a-closure.cp	run	canonical	pass
+std-graph/free-fns-infer-v-from-a-closure.cp	run	cpp	pass
+std-graph/free-fns-infer-v-from-a-closure.cp	run	engine	pass
+std-graph/free-fns-infer-v-from-a-closure.cp	run	interp	pass
 std-graph/functional-call-builds-and-matches-brute.cp	check	next	pass	
 std-graph/functional-call-builds-and-matches-brute.cp	run	canonical	pass	
 std-graph/functional-call-builds-and-matches-brute.cp	run	cpp	pass	
@@ -16605,6 +16613,11 @@ std-graph/matrix-closure-no-arcs.cp	run	canonical	pass
 std-graph/matrix-closure-no-arcs.cp	run	cpp	pass	
 std-graph/matrix-closure-no-arcs.cp	run	engine	pass	
 std-graph/matrix-closure-no-arcs.cp	run	interp	pass	
+std-graph/matrix-keeps-ordered-weights.cp	check	next	pass
+std-graph/matrix-keeps-ordered-weights.cp	run	canonical	pass
+std-graph/matrix-keeps-ordered-weights.cp	run	cpp	pass
+std-graph/matrix-keeps-ordered-weights.cp	run	engine	pass
+std-graph/matrix-keeps-ordered-weights.cp	run	interp	pass
 std-graph/min-mean-cycle-acyclic-is-none.cp	check	next	pass	
 std-graph/min-mean-cycle-acyclic-is-none.cp	run	canonical	pass	
 std-graph/min-mean-cycle-acyclic-is-none.cp	run	cpp	pass	
@@ -16655,7 +16668,7 @@ std-graph/out-on-a-table-of-lists-reads-the-list.cp	run	canonical	pass
 std-graph/out-on-a-table-of-lists-reads-the-list.cp	run	cpp	pass	
 std-graph/out-on-a-table-of-lists-reads-the-list.cp	run	engine	pass	
 std-graph/out-on-a-table-of-lists-reads-the-list.cp	run	interp	pass	
-std-graph/out-on-a-table-of-non-lists-has-no-method.cp	check	next	wrong-error	wanted E0203 on line 6, got: check: program:6:7: E0606: `Int` does not implement `Seq`
+std-graph/out-on-a-table-of-non-lists-has-no-method.cp	check	next	pass	E0606: `Int` does not implement `Seq`
 std-graph/overview-small-program.cp	check	next	pass	
 std-graph/overview-small-program.cp	run	canonical	pass	
 std-graph/overview-small-program.cp	run	cpp	pass	

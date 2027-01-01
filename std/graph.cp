@@ -31,6 +31,8 @@ use std.seq.{collect, reverse, count, Seq, IndexGet, Indexed, Slice, all, any, f
 /// \(O(\deg u)\) per walk of `out(u)`.
 /// What every graph algorithm walks: the arcs out of `u`. Implemented by
 /// `Graph`, by any `[V]S` with `S: Seq` of arcs, and by any fn `V -> Seq`.
+///
+/// example: `domain V = 0..3; let g: [V]List<V> = [[1], [], []]; g.out(V(0)).collect() == [V(1)]`
 pub trait Next<V>:
     type Arc: Target<V>
     /// The arcs out of `u`, lazily. Every graph algorithm reads the graph only through this.
@@ -43,6 +45,8 @@ pub trait Next<V>:
 
 /// \(O(1)\). Where an arc leads. A plain vertex is its own target, and a record
 /// with a `to: V` field is one (a field is a `@get`).
+///
+/// example: `domain V = 0..2; let arcs: [V]List<(to: V, label: Int)> = [[(to: 1, label: 7)], []]; bfs(arcs, from: [V(0)]).reached(1)`
 pub trait Target<V>:
     /// The vertex an arc leads to. A plain vertex is its own target; a record's `to` field is
     /// its target.
@@ -83,6 +87,8 @@ impl<V: Domain, S: Seq<A>, A: Target<V>> Next<V> for V -> S:
         for a in self(u): yield a
 
 /// \(O(1)\). The weight of an arc: a record with a `w` field, or `.weighted(f)`.
+///
+/// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 2), (u: 1, v: 2, w: 5)]; Graph.directed(es).matrix()[1, 2] == Some(5)`
 pub trait Weighted<W>:
     /// The weight of an arc: its `w` field, or `f(a)` through `g.weighted(f)`.
     ///
@@ -103,6 +109,8 @@ pub fn arc_len<A>(a: A) -> Int:
     1
 
 /// \(O(1)\). The edge an arc belongs to; both arcs of an undirected edge share it.
+///
+/// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; Graph.undirected(es).out(1).collect()[0].e == E(0)`
 pub trait Edged<E>:
     /// The edge an arc belongs to. Both arcs of an undirected edge carry the same `e`.
     ///
@@ -111,12 +119,38 @@ pub trait Edged<E>:
     /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V) = [(u: 0, v: 1)]; let g = Graph.undirected(es); g.out(0).collect()[0].e == g.out(1).collect()[0].e`
     @get fn e(self) -> lends E
 
+/// The type `Graph.matrix()` stores for an ordered edge weight. A range bounds one edge,
+/// so its matrix stores `Int` to hold longer paths. Other weights keep their type.
+///
+/// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V, w: 1..=9) = [(u: 0, v: 1, w: 8), (u: 1, v: 2, w: 7)]; var d = Graph.directed(es).matrix(); floyd_warshall(mut d) and d[0, 2] == Some(15)`
+pub trait MatrixWeight:
+    /// The weight type used in each matrix cell.
+    type Cost
+    /// The edge weight as a matrix entry.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `let w: 1..=9 = 8; w.into_cost() + w.into_cost() == 16`
+    fn into_cost(var self) -> Self.Cost
+
+impl<W: Ord> MatrixWeight for W:
+    type Cost = W
+    fn into_cost(var self) -> W = self
+
+impl MatrixWeight for _..=_:
+    type Cost = Int
+    fn into_cost(var self) -> Int = Int(self)
+
 /// A graph whose arcs carry weights: shortest paths, MST over arcs, DAG folds.
+///
+/// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; let g = Graph.directed(es); let h = g.weighted(a => 3); dijkstra(h, from: [(V(0), 0)])[2] == Some(6)`
 pub trait WeightedNext<V, W> = Next<V> where Self.Arc: Weighted<W>
 
 /// A graph whose arcs carry edge ids: bridges, two-edge components, edge blocks.
 /// These skip the arc back along the same edge, not to the same vertex, so
 /// parallel edges are right.
+///
+/// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; bridges(Graph.undirected(es)) == [true, true]`
 pub trait EdgedNext<V, E> = Next<V> where Self.Arc: Edged<E>
 
 /// The arc a build stores by default: the target, the edge id, and every
@@ -126,6 +160,8 @@ pub type EdgeArc<V, E, R> = (to: V, e: E, ..R without (u, v))
 
 /// \(O(1)\) per arc read: `g.weighted(f)`, the arcs of `g` with `.w` read as
 /// `f(a)` (or `f(u, a)`), `.to` and `.e` passed through. Nothing is stored.
+///
+/// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; let g = Graph.directed(es); let h = g.weighted(a => 4 + a.e.ord); h.out(1).collect()[0].w == 5`
 pub struct Reweighted<V, E, A, W>(g: Graph<V, A>, f: A -> W)
 
 impl<V: Domain, E, A: Target<V> + (e: E, ..), W> Next<V> for Reweighted<V, E, A, W>:
@@ -336,19 +372,19 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
 
     /// The weight matrix: `d[u, v]` is the least `.w` over the arcs `u -> v`, `None` without
     /// one. The diagonal holds the least loop weight, or `None`; `floyd_warshall` starts it at
-    /// zero itself.
+    /// zero itself. Range weights become `Int` so path sums can exceed the edge bound.
     ///
     /// cost: \(O(n^2 + m)\) time, \(O(n^2)\) memory
     /// ties: `domain V = 0..2; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 1, w: 3)]; Graph.directed(es).matrix()[0, 1] == Some(3)`
     /// traps: never
     /// example: `domain V = 0..2; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 1, w: 3), (u: 1, v: 0, w: 4)]; let d = Graph.directed(es).matrix(); d[0, 1] == Some(3) and d[1, 0] == Some(4) and d[0, 0] == None`
-    pub fn matrix<W: Ord>(self) -> [V, V]?W where A: Weighted<W>:
-        var d: [V, V]?W = None
+    pub fn matrix<W: MatrixWeight>(self) -> [V, V]?W.Cost where A: Weighted<W>, W.Cost: Ord:
+        var d: [V, V]?W.Cost = None
         for u in V:
             for i in start[V.cuts(u.ord)]..start[V.cuts(u.ord + 1)]:
                 let a = arcs[i]
                 let v = a.to
-                let w = a.w
+                let w = a.w.into_cost()
                 if let cur = d[u, v]:
                     if w < cur: d[u, v] = Some(w)
                 else:
@@ -382,7 +418,7 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
     /// cost: \(O(1)\) to make; `keep` and `from` run per arc walked
     /// traps: never
     /// example: `domain V = 0..4; domain E = 0..4; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 0, v: 2), (u: 1, v: 3), (u: 2, v: 3)]; Graph.directed(es).only(keep: v => v != 1).deg(0) == 1`
-    /// example: `domain V = 0..4; domain E = 0..4; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 0, v: 2), (u: 1, v: 3), (u: 2, v: 3)]; let h = Graph.directed(es).only(from: v => v != 1); h.deg(0) == 2 and h.deg(1) == 0`
+    /// example: `domain V = 0..4; domain E = 0..4; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 0, v: 2), (u: 1, v: 3), (u: 2, v: 3)]; let g = Graph.directed(es); let h = g.only(from: v => v != 1); h.deg(0) == 2 and h.deg(1) == 0`
     pub fn only(
         self,
         keep: V -> Bool = v => true,
@@ -1235,6 +1271,8 @@ fn a_plain_edge_list_needs_no_edge_domain():
 /// tuple of them); `hashed: true` on the search makes them hash maps over the states
 /// reached, for state spaces like `Int` values or unbounded tuples. An unbounded `V`
 /// without it is a compile error that names `hashed: true`.
+///
+/// example: `domain V = 0..3; let g: [V]List<V> = [[1], [], []]; let p = bfs(g, from: [V(0)]); p[1] == Some(1) and p.path(2) == None`
 pub struct Paths<V, W, A>:
     /// `dist[v]` is the distance to `v`, or `None` if unreachable. With `until`, only settled distances are final.
     pub dist: [V]?W
@@ -1844,6 +1882,8 @@ pub fn bridges<V, E>(g: EdgedNext<V, E>) -> [E]Bool:
 /// \(O(m)\) memory.
 /// A walk: where it starts, then each arc taken (`to` is where the arc leads, `e` the
 /// edge it uses), the same arcs a `Graph` yields.
+///
+/// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; let w = euler_walk(es, directed: true)!; w.start == 0 and w.arcs.len == 2`
 pub struct Walk<V, E>:
     pub start: V
     pub arcs: List<(to: V, e: E)>
@@ -1912,6 +1952,8 @@ pub fn euler_walk<V, E>(edges: [E](u: V, v: V), directed: Bool) -> ?Walk<V, E>:
 
 /// \(O(1)\).
 /// A variable or its negation: `Lit(x, true)` is "x holds".
+///
+/// example: `domain X = 0..1; let p = Lit(X(0), true); p.neg.x == p.x and not p.neg.value`
 pub struct Lit<X: Domain>(pub x: X, pub value: Bool):
     /// The opposite literal: `Lit(x, v).neg == Lit(x, not v)`.
     ///
@@ -2381,6 +2423,8 @@ pub fn reachable<V, G: Next<V>, S: Seq<V>>(g: G, from: S) -> yields V:
 
 /// \(O(1)\): one event of `dfs`, the same shape as `Rooted.tour` yields: `via` is the arc that
 /// discovered `v` (`None` for a source); `Again(from, via)` is an arc into a discovered vertex.
+///
+/// example: `domain V = 0..3; let g: [V]List<V> = [[1], [], []]; dfs(g, from: [V(2)]).collect() == [Visit.Enter(V(2), None), Visit.Exit(V(2), None)]`
 pub enum Visit<V, A> = Enter(v: V, via: ?A) | Exit(v: V, via: ?A) | Again(from: V, via: A)
 
 /// A step copies by value, so a collected walk keeps its own arcs.
@@ -3120,6 +3164,8 @@ pub fn blocks<V: Domain, E>(g: EdgedNext<V, E>) -> (domain B, block: [E]B):
 /// the set of unvisited vertices and scanning only it, so the complement graph's components
 /// are the ordinary search: `components(complement(g))`. `bfs` and `dfs` still walk `out(u)`,
 /// \(O(\lvert V \rvert^2)\) in all.
+///
+/// example: `domain V = 0..3; let missing: [V]List<V> = [[1], [0], []]; bfs(complement(missing), from: [V(0)])[1] == Some(2)`
 pub struct Complement<V, G>(missing: G)
 
 // A graph whose searches keep the unvisited vertices and ask the graph which of them `u`
@@ -3774,6 +3820,8 @@ pub fn spanning_forest<V, E>(g: EdgedNext<V, E>) -> [E]Bool:
     in_tree
 
 /// \(O(n)\) build: the functional graph `v -> next[v]` (every vertex one out-arc).
+///
+/// example: `domain V = 0..3; let nx: [V]V = [1, 2, 1]; let f = Functional(nx); f.depth(0) == 1 and f.cycle_len(0) == 2`
 pub struct Functional<V>:
     pub next: [V]V
     _root: List<Len>
@@ -3942,6 +3990,8 @@ pub struct Functional<V>:
         out
 
 /// \(O(\log n)\) amortized per edge: 2-edge-connectivity under edge insertions.
+///
+/// example: `domain V = 0..2; var b = IncrementalBridges<V>(); b.add(V(0), V(1)); b.same(V(0), V(1)) and not b.two_edge_same(V(0), V(1))`
 pub struct IncrementalBridges<V>:
     pub var bridges: Int
     _par: List<?Int>
@@ -4080,6 +4130,8 @@ pub struct IncrementalBridges<V>:
 
 /// \(O(1)\): one edge of a `Graph`: its id and its ends (as built for a directed graph, first in
 /// `V` order for an undirected one).
+///
+/// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; Graph.directed(es).edges().collect()[1] == Edge(E(1), V(1), V(2))`
 pub struct Edge<V, E>(pub e: E, pub u: V, pub v: V)
 
 /// `directed_of_pairs` on named `(u, v)` arcs: neighbour lists indexed by vertex. Each arc goes
@@ -4113,6 +4165,8 @@ pub fn only<V, G: Next<V>>(
     Only(self, keep, from)
 
 /// `g.only(keep)`; see `only`. Implements every arc capability `G` has.
+///
+/// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; let g = Graph.directed(es); let h = g.only(keep: v => v != 2); h.deg(0) == 1 and h.deg(1) == 0`
 pub struct Only<V, G: Next<V>>(g: G, keep: V -> Bool, from: V -> Bool):
     /// The number of arcs out of `u` the view keeps.
     ///

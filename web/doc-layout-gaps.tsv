@@ -50,22 +50,6 @@ geometry.Pt3	example
 geometry.Rect	example
 geometry.Vec	example
 geometry.Vec3	example
-graph.Complement	example
-graph.Edge	example
-graph.Edged	example
-graph.EdgedNext	example
-graph.Functional	example
-graph.IncrementalBridges	example
-graph.Lit	example
-graph.Next	example
-graph.Only	example
-graph.Paths	example
-graph.Reweighted	example
-graph.Target	example
-graph.Visit	example
-graph.Walk	example
-graph.Weighted	example
-graph.WeightedNext	example
 grid.Dir	example
 grid.Dir.delta	example, cost
 grid.Dir4	example

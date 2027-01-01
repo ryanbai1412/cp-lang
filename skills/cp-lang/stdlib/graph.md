@@ -31,6 +31,10 @@ In prelude (no `use` needed): `Complement`, `Functional`, `Graph`, `Lit`, `Targe
 
 \(O(1)\).
 
+## `trait MatrixWeight`
+
+The type `Graph.matrix()` stores for an ordered edge weight.
+
 ## `trait WeightedNext<V, W>`
 
 A graph whose arcs carry weights: shortest paths, MST over arcs, DAG folds.
@@ -53,7 +57,7 @@ Fields: `start: [V.cuts]Len`, `arcs: List<A>`.
 - `fn undirected<S: Indexed<E, R>, E, R: (u: V, v: V, ..), B: Target<V>>(edges: S, keep: EdgeArc<V, E, R> -> B = a => a) -> Graph<V, B>`
 - `fn of(arcs: Seq<(from: V, arc: A)>) -> Graph<V, A>` — \(O(n + m)\); A graph from `(from, arc)` pairs: `arc` is stored as one of `from`'s arcs.
 - `fn at(self, u: V) -> lends Slice<List<A>>` — \(O(1)\); `g[u]`: the arcs out of `u` as an `Indexed` view, without copying.
-- `fn matrix<W: Ord>(self) -> [V, V]?W where A: Weighted<W>` — \(O(n^2 + m)\) time, \(O(n^2)\) memory; The weight matrix: `d[u, v]` is the least `.w` over the arcs `u -> v`, `None` without one.
+- `fn matrix<W: MatrixWeight>(self) -> [V, V]?W.Cost where A: Weighted<W>, W.Cost: Ord` — \(O(n^2 + m)\) time, \(O(n^2)\) memory; The weight matrix: `d[u, v]` is the least `.w` over the arcs `u -> v`, `None` without one.
 - `fn deg(self, u: V) -> Int` — \(O(1)\); The number of arcs out of `u`.
 - `fn next(self, u: V) -> yields V` — \(O(1)\) per vertex yielded; Where `u`'s arcs lead: `out(u)` mapped to `.to`, repeats kept.
 - `fn only(self, keep: V -> Bool = v => true, from: V -> Bool = v => true) -> lends(self, keep, from) Only<V, Self>` — \(O(1)\) to make; `keep` and `from` run per arc walked; The induced view on the vertices `keep` accepts: arcs from or to a rejected vertex are skipped.
