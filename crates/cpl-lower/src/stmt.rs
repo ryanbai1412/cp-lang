@@ -96,7 +96,7 @@ impl Lw<'_> {
     }
     fn let_(&mut self, v: &VarRef, e: &TExpr, out: &mut Vec<Stmt<Ty>>) {
         let val = self.expr(e, out);
-        let place = self.bind(*v);
+        let place = self.bind(*v, e);
         // A value that never comes (`let x: Int = todo`) leaves nothing to store.
         if ends(out) {
             return;

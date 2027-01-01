@@ -370,8 +370,26 @@ impl Lw<'_> {
     pub(super) fn var(&mut self, v: VarRef) -> Place<Ty> {
         self.f.var(v)
     }
-    /// Binds a new variable. At top level a block-local or lambda parameter becomes a local of main.
-    pub(super) fn bind(&mut self, v: VarRef) -> Place<Ty> {
+    /// At file scope the checker gives block bindings global rows. A walk
+    /// maps its item to a frame local. Keep storage unpacked from that item
+    /// in the same frame so ownership can borrow it for the turn. Only follow
+    /// fields of mapped bindings: a call temporary has its own lifetime.
+    pub(super) fn bind(&mut self, v: VarRef, init: &TExpr) -> Place<Ty> {
+        let VarRef::Global(g) = v else {
+            return self.var(v);
+        };
+        if self.rows[g].top || self.f.remapped(&v).is_some() {
+            return self.var(v);
+        }
+        let mut source = init;
+        while let TK::Field(base, _) = &source.kind {
+            source = base;
+        }
+        if matches!(&source.kind, TK::Var(x) if self.f.remapped(x).is_some())
+            && !init.ty.copied(&cpl_items::fields::fields(self.items))
+        {
+            return Place::Local(self.region_local(&v, init.span));
+        }
         self.var(v)
     }
     /// Refuses `u` at node `span` of the body being lowered: with `refuse_item`, the only way

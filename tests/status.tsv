@@ -4387,7 +4387,11 @@ core-05/closure-captures-locally.cp	run	engine	pass
 core-05/closure-captures-locally.cp	run	interp	pass	
 core-05/closure-capturing-a-parameter-not-returned.cp	check	next	pass	E0603: `size` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-05/closure-capturing-a-view-keeps-its-source-lent.cp	check	next	pass	E0602: `xs` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
-core-05/closure-lends-captured-list.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-05/closure-lends-captured-list.cp	check	next	pass	
+core-05/closure-lends-captured-list.cp	run	canonical	pass	
+core-05/closure-lends-captured-list.cp	run	cpp	pass	
+core-05/closure-lends-captured-list.cp	run	engine	pass	
+core-05/closure-lends-captured-list.cp	run	interp	pass	
 core-05/closure-moves-heap-local-at-last-use.cp	check	next	pass	
 core-05/closure-moves-heap-local-at-last-use.cp	run	canonical	pass	
 core-05/closure-moves-heap-local-at-last-use.cp	run	cpp	pass	
@@ -4858,7 +4862,11 @@ core-05/map-entry-var-copies.cp	run	canonical	pass
 core-05/map-entry-var-copies.cp	run	cpp	pass	
 core-05/map-entry-var-copies.cp	run	engine	pass	
 core-05/map-entry-var-copies.cp	run	interp	unbuilt	a `// copies:` count: ownership reports none
-core-05/map-walk-lends-entry-list.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-05/map-walk-lends-entry-list.cp	check	next	pass	
+core-05/map-walk-lends-entry-list.cp	run	canonical	pass	
+core-05/map-walk-lends-entry-list.cp	run	cpp	pass	
+core-05/map-walk-lends-entry-list.cp	run	engine	pass	
+core-05/map-walk-lends-entry-list.cp	run	interp	pass	
 core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	check	next	pass	
 core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	run	canonical	pass	
 core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	run	cpp	pass	

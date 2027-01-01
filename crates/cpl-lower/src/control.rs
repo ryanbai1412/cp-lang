@@ -87,7 +87,7 @@ impl Lw<'_> {
     ) {
         // `for i in lo..hi` or `lo..=hi`: both ends are evaluated once, before the loop.
         let lov = self.expr(lo, out);
-        let var = self.bind(*v);
+        let var = self.var(*v);
         // The start, kept for the fact that the variable is at or after it.
         let start = match lov.kind {
             EK::Int(_) => lov,

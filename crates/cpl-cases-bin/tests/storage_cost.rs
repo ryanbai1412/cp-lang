@@ -153,6 +153,29 @@ fn superset_sos_storage_grows_with_the_table() {
 }
 
 #[test]
+fn forwarded_predicates_borrow_the_captured_list() {
+    let bin = build("spec/conformance/core-05/closure-lends-captured-list.cp");
+    for n in [256, 512, 1024] {
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &(n / 2).to_string());
+        assert_eq!(copied, 0, "n={n}");
+        // One growing list plus a singleton set and decimal I/O.
+        assert!(allocated <= 2 * n * 8 + 256, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
+fn unpacking_map_entries_borrows_each_list() {
+    let bin = build("spec/conformance/core-05/map-walk-lends-entry-list.cp");
+    for n in [256, 512, 1024] {
+        let expected = n * (n / 2);
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &expected.to_string());
+        assert_eq!(copied, 0, "n={n}");
+        // Building the two groups is linear. Repeated walks need no buffers.
+        assert!(allocated <= 48 * n + 512, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
 fn rewalking_a_generator_borrows_each_row_for_one_turn() {
     let bin = build("spec/conformance/core-05/recipe-lends-row.cp");
     for n in [256, 512, 1024] {

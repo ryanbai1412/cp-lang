@@ -128,7 +128,17 @@ impl Lw<'_> {
                 Place::Slot(Box::new(self.place(b, out)), t)
             }
             _ => {
+                let start = out.len();
                 let v = self.expr(e, out);
+                // A call already spilled its result. Project directly from that
+                // slot so ownership can keep a lent result through the projection.
+                if let (EK::Copy(Place::Local(l)), Some(Stmt::Let(t, result))) =
+                    (&v.kind, out[start..].last())
+                {
+                    if l == t && matches!(result.kind, EK::Call(..)) {
+                        return Place::Local(*l);
+                    }
+                }
                 let t = self.temp(v.ty.clone());
                 out.push(Stmt::Let(t, v));
                 Place::Local(t)
