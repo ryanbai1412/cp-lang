@@ -1160,7 +1160,7 @@ pub fn runs<S: Indexed<D, T>, D: Domain, T, K: Eq>(
                     k = next
                     break
                 j += 1
-            yield self[self.keys.nth(i)..=self.keys.nth(j - 1)]
+            yield piece(self, i, j)
             i = j
 
 /// Bucket the keys of `self` by value: `b[k]` lists every `i` with `self[i] == k`, in key order.
@@ -4912,20 +4912,15 @@ pub fn split<S: Indexed<D, T>, D: Domain, T, P: Sep<T>>(self: S, sep: P) -> yiel
             i = j + 1
     yield piece(self, i, self.len)
 
-/// The ordinals `i..j` of `s` as a slice keeping its keys; an empty piece sits at key `i` when there is one.
 fn clamp_count(k: Int, n: Int) -> Int:
     assert k >= 0, "a count must not be negative"
     if k < n: k else: n
 
+// Callers already have valid ordinals. A trailing empty piece on a
+// nonempty source sits at its last key, as with the cut k..k.
 fn piece<S: Indexed<D, T>, D: Domain, T>(s: S, i: Int, j: Int) -> lends Slice<S>:
-    let n = s.len
-    if i < j: return s[s.keys.nth(i)..=s.keys.nth(j - 1)]
-    if i < n:
-        let k = s.keys.nth(i)
-        return s[k..k]
-    if n == 0: return s[..]
-    let k = s.keys.nth(n - 1)
-    s[k..k]
+    if i == j and i > 0 and i == s.len: return Slice(s, i - 1, i - 1)
+    Slice(s, i, j)
 
 /// Which end of a piece a two-pointer result is keyed by.
 pub enum Anchor = Start | End

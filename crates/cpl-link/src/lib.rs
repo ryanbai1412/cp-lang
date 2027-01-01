@@ -412,6 +412,9 @@ impl Linker<'_> {
                         }
                         let keys: Vec<InstKey> = match &s {
                             CTy::Struct(..) => {
+                                // A type argument can arrive with only its outer shape.
+                                // Missing nested fields would make lent_slot see a plain value.
+                                self.shape(&s, env.checks);
                                 todo.extend(self.cache.shapes.parts(&s));
                                 continue;
                             }

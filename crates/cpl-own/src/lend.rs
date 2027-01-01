@@ -20,6 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod group;
 mod shape;
 mod storage;
+mod yields;
 pub use group::{lent_copy, mark_group, mark_top, signature};
 pub(crate) use shape::has_marks;
 use shape::{lent_shape, mark_lent, strip_lent};
@@ -157,6 +158,7 @@ impl Lw<'_> {
                 packs.insert(*l);
             }
         });
+        yields::borrow_views(self.d, &mut f);
         let last = cpl_ir::last::Last::new(&f.body);
         let mut fr = Fr {
             locals: std::mem::take(&mut f.locals),

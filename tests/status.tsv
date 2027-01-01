@@ -6943,6 +6943,11 @@ core-07/range-sum-is-ranges-own.cp	run	canonical	pass
 core-07/range-sum-is-ranges-own.cp	run	cpp	pass	
 core-07/range-sum-is-ranges-own.cp	run	engine	pass	
 core-07/range-sum-is-ranges-own.cp	run	interp	pass	
+core-07/read-pieces.cp	check	next	pass	
+core-07/read-pieces.cp	run	canonical	pass	
+core-07/read-pieces.cp	run	cpp	pass	
+core-07/read-pieces.cp	run	engine	pass	
+core-07/read-pieces.cp	run	interp	pass	
 core-07/record-literal-compared-takes-other-side-type.cp	check	next	pass	
 core-07/record-literal-compared-takes-other-side-type.cp	run	canonical	pass	
 core-07/record-literal-compared-takes-other-side-type.cp	run	cpp	pass	
@@ -7049,6 +7054,11 @@ core-07/runs.cp	run	canonical	pass
 core-07/runs.cp	run	cpp	pass	
 core-07/runs.cp	run	engine	pass	
 core-07/runs.cp	run	interp	pass	
+core-07/saved-pieces.cp	check	next	pass	
+core-07/saved-pieces.cp	run	canonical	pass	
+core-07/saved-pieces.cp	run	cpp	pass	
+core-07/saved-pieces.cp	run	engine	pass	
+core-07/saved-pieces.cp	run	interp	pass	
 core-07/sequence-names-are-std-types.cp	check	next	pass	
 core-07/sequence-names-are-std-types.cp	run	canonical	pass	
 core-07/sequence-names-are-std-types.cp	run	cpp	pass	

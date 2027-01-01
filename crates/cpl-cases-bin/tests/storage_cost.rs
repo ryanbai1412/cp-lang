@@ -399,3 +399,14 @@ fn saving_windows_allocates_records_without_copying_the_source() {
         assert!(allocated <= 144 * n + 256, "n={n}: allocated {allocated}");
     }
 }
+
+#[test]
+fn reading_each_piece_does_not_copy_the_source() {
+    let bin = build("spec/conformance/core-07/read-pieces.cp");
+    for n in [256, 512, 1024] {
+        let expected = format!("{} {}", n * (n + 1) / 2, n + 1);
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert_eq!(copied, 0, "n={n}");
+        assert!(allocated <= 40 * n, "n={n}: allocated {allocated}");
+    }
+}
