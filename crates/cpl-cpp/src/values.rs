@@ -2,7 +2,7 @@
 //! says which value releases it, so a copy or release of a value holding storage is code the
 //! emitter writes, never a C++ constructor or destructor.
 
-use crate::tokens::{c, text, Name, C};
+use crate::tokens::{c, text, Name, Tok, C};
 use crate::Emit;
 use cpl_ir::ir::{Arg, Expr, Func, Hands, Place, Stmt, EK};
 use cpl_ir::layout::Shape;
@@ -68,15 +68,99 @@ pub(crate) fn tagged(n: &C, ms: &[C]) -> C {
     b
 }
 
+/// Use one C++ name for identical aggregate definitions with the same
+/// ownership convention. The IR still has a layout for every source type.
+#[derive(Default)]
+struct Aggregates {
+    first: BTreeMap<(bool, Vec<Option<Tok>>), Name>,
+    aliases: BTreeMap<Name, Name>,
+}
+
+impl Aggregates {
+    fn rename(&self, c: &mut C) {
+        for token in &mut c.0 {
+            if let Tok::Name(n) = token {
+                *n = self.aliases.get(n).copied().unwrap_or(*n);
+            }
+        }
+    }
+
+    fn insert(&mut self, name: &C, definition: &mut C, stores: bool) -> bool {
+        let [Tok::Name(n)] = name.0[..] else {
+            unreachable!("an aggregate has one generated name")
+        };
+        self.rename(definition);
+        // Only the type's own name can vary, including in constructors.
+        let key = definition
+            .0
+            .iter()
+            .map(|t| (*t != Tok::Name(n)).then(|| t.clone()))
+            .collect();
+        let other = *self.first.entry((stores, key)).or_insert(n);
+        if other == n {
+            return true;
+        }
+        self.aliases.insert(n, other);
+        false
+    }
+
+    /// A field can mention a later type through storage or a pointer.
+    /// Resolve those names too, declaring only types used before definition.
+    fn forward(&self, types: &mut [C]) -> C {
+        let mut declared = BTreeSet::new();
+        let mut forward = C::default();
+        for def in types {
+            self.rename(def);
+            // Every definition starts with `struct NAME`.
+            let mut names = def.0.iter().filter_map(|t| match t {
+                Tok::Name(n) => Some(*n),
+                Tok::Word(_)
+                | Tok::Punct(_)
+                | Tok::Lit(_)
+                | Tok::Pre(_)
+                | Tok::Nl
+                | Tok::Comment(_) => None,
+            });
+            declared.extend(names.next());
+            for n in names {
+                if declared.insert(n) {
+                    stmt!(forward, "struct {};", n);
+                }
+            }
+        }
+        forward
+    }
+}
+
+#[test]
+fn shared_aggregates_resolve_forward_references_and_keep_distinct_owners() {
+    let mut types = Aggregates::default();
+    let [a, b, c, d, e] = [0, 1, 2, 3, 4].map(Name::Struct);
+    let mut early = c!("struct {} {{ {}* f0; }};", a, c);
+    let mut first = c!("struct {} {{ int f0; }};", b);
+    assert!(types.insert(&a.into(), &mut early, false));
+    assert!(types.insert(&b.into(), &mut first, false));
+    let mut same = c!("struct {} {{ int f0; }};", c);
+    assert!(!types.insert(&c.into(), &mut same, false));
+    let mut owner = c!("struct {} {{ int f0; }};", d);
+    assert!(types.insert(&d.into(), &mut owner, true));
+    let mut other = c!("struct {} {{ bool f0; }};", e);
+    assert!(types.insert(&e.into(), &mut other, false));
+    let mut defs = [early, first, owner, other];
+    let mut expected = C::default();
+    stmt!(expected, "struct {};", b);
+    assert_eq!(types.forward(&mut defs), expected);
+    assert_eq!(defs[0], c!("struct {} {{ {}* f0; }};", a, b));
+}
+
 /// The C++ type of each named struct, closure and fn value, its fields and members in the order,
 /// and with the tag where, the IR's layout table puts them.
-pub(crate) fn type_defs(e: &mut Emit, types: &mut Vec<C>) {
+pub(crate) fn type_defs(e: &mut Emit) -> Vec<C> {
     let p = e.p;
     let mut lays = std::mem::take(&mut e.lays);
-    for t in e.order.clone() {
-        if !matches!(t, CTy::Struct(..) | CTy::Clo(_) | CTy::Fn(..)) {
-            continue;
-        }
+    let mut aggregates = Aggregates::default();
+    let mut types = Vec::new();
+    for t in std::mem::take(&mut e.order) {
         let n = &e.names[&t];
         let l = lays.of(p, &t) as usize;
         let part = |m: u32| &e.names[&lays.ty[m as usize]];
@@ -96,9 +180,18 @@ pub(crate) fn type_defs(e: &mut Emit, types: &mut Vec<C>) {
             // A struct, closure or fn value laid out as a word or nothing has no parts.
             Shape::Zero | Shape::Word | Shape::Handle => stmt!(s, "struct {} {{ }};", n),
         }
-        types.push(s);
+        if aggregates.insert(n, &mut s, e.stores(&t)) {
+            types.push(s);
+            e.order.push(t);
+        }
     }
     e.lays = lays;
+    for name in e.names.values_mut() {
+        aggregates.rename(name);
+    }
+    let forward = aggregates.forward(&mut types);
+    types.insert(0, forward);
+    types
 }
 
 /// Copy and release of each type holding storage, all declared first: types reach each other

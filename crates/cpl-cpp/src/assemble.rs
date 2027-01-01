@@ -98,12 +98,7 @@ fn sections(
     stack: &cpl_ir::run::Stack,
 ) -> (Vec<C>, Vec<(String, C)>) {
     let mut e = Emit::new(p, funcs, lines);
-    let mut decls = C::default();
-    for t in &e.order {
-        stmt!(decls, "struct {};", &e.names[t]);
-    }
-    let mut types = vec![decls];
-    values::type_defs(&mut e, &mut types);
+    let mut types = values::type_defs(&mut e);
     values::glue(&mut e, &mut types);
     let mut out = Vec::new();
     let mut s = C::default();
