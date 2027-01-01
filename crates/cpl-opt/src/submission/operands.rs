@@ -1,7 +1,8 @@
-//! Fold a scalar temporary into the very next operation or call. C++ may
-//! evaluate arguments in any order, so every argument must be a read or a
+//! Simplify scalar operations and fold a temporary into the next operation
+//! or call. C++ may evaluate arguments in any order, so every argument must be a read or a
 //! reference to a place. Only the outer operation may trap or have effects.
 use super::*;
+use cpl_ty::intr::Intr;
 
 // Keep generated expressions shallow even for long chains of bindings.
 const MAX_DEPTH: usize = 8;
@@ -11,20 +12,54 @@ pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>]) {
     borrow::rewrite_blocks(&mut f.body, &|block| {
         let mut out = Vec::with_capacity(block.len());
         for mut stmt in block.drain(..) {
+            let (Stmt::Let(_, expr)
+            | Stmt::Assign(Place::Local(_), expr)
+            | Stmt::Expr(expr)
+            | Stmt::If(expr, ..)
+            | Stmt::Return(Some(expr))) = &mut stmt
+            else {
+                out.push(stmt);
+                continue;
+            };
             // Try only the nearest binding so work stays linear in the arity.
             if let Some(Stmt::Let(l, value)) = out.last_mut() {
                 if uses[*l] == 2
                     && f.locals[*l] == value.ty
                     && read(value, MAX_DEPTH)
-                    && substitute(&mut stmt, fs, *l, value)
+                    && substitute(expr, fs, *l, value)
                 {
                     out.pop();
                 }
             }
+            reduce_division(expr);
             out.push(stmt);
         }
         *block = out;
     });
+}
+
+/// For positive 2^k the Euclidean quotient rounds down, exactly like
+/// arithmetic right shift, and the low k bits give the nonnegative
+/// remainder even for a negative dividend (R01.5.2). Keep the dividend
+/// and its evaluation order. No new fault is possible: k is in 1..=62.
+fn reduce_division(e: &mut Expr<CTy>) {
+    let EK::Intr(op @ (Intr::Div | Intr::Rem), args, _) = &mut e.kind else {
+        return;
+    };
+    let [Arg::Value(x), Arg::Value(y)] = args.as_mut_slice() else {
+        return;
+    };
+    let EK::Int(d) = y.kind else { return };
+    if x.ty != CTy::Int || y.ty != CTy::Int || d <= 1 || d.count_ones() != 1 {
+        return;
+    }
+    if *op == Intr::Div {
+        *op = Intr::Shr;
+        y.kind = EK::Int(i64::from(d.trailing_zeros()));
+    } else {
+        *op = Intr::BitAnd;
+        y.kind = EK::Int(d - 1);
+    }
 }
 
 fn read(e: &Expr<CTy>, depth: usize) -> bool {
@@ -43,15 +78,7 @@ fn read(e: &Expr<CTy>, depth: usize) -> bool {
         || matches!(e.kind, EK::Int(_)) && matches!(e.ty, CTy::Int | CTy::Dom(_))
 }
 
-fn substitute(s: &mut Stmt<CTy>, fs: &[Func<CTy>], l: usize, value: &mut Expr<CTy>) -> bool {
-    let (Stmt::Let(_, e)
-    | Stmt::Assign(Place::Local(_), e)
-    | Stmt::Expr(e)
-    | Stmt::If(e, ..)
-    | Stmt::Return(Some(e))) = s
-    else {
-        return false;
-    };
+fn substitute(e: &mut Expr<CTy>, fs: &[Func<CTy>], l: usize, value: &mut Expr<CTy>) -> bool {
     let (args, callee) = if let EK::Call(Target::Inst(i), args, _) = &mut e.kind {
         (args, Some(&fs[*i]))
     } else if let EK::Intr(op, args, _) = &mut e.kind {
@@ -90,7 +117,6 @@ fn substitute(s: &mut Stmt<CTy>, fs: &[Func<CTy>], l: usize, value: &mut Expr<CT
 mod tests {
     use super::*;
     use crate::tests::{e, func};
-    use cpl_ty::intr::Intr;
 
     fn int(kind: EK<CTy>) -> Expr<CTy> {
         Expr {
@@ -101,6 +127,33 @@ mod tests {
 
     fn pair(x: Expr<CTy>, y: Expr<CTy>) -> Vec<Arg<CTy>> {
         vec![Arg::Value(x), Arg::Value(y)]
+    }
+
+    #[test]
+    fn power_of_two_division_preserves_euclidean_results_and_faults() {
+        let x = int(EK::Copy(Place::Local(0)));
+        let binary = |op, d| int(EK::Intr(op, pair(x.clone(), int(EK::Int(d))), 0));
+        for op in [Intr::Div, Intr::Rem] {
+            for k in 1..=62 {
+                let d = 1_i64 << k;
+                let mut f = func(vec![Stmt::Return(Some(binary(op, d)))]);
+                simplify(&mut f, &[]);
+                let (reduced, rhs) = if op == Intr::Div {
+                    (Intr::Shr, k)
+                } else {
+                    (Intr::BitAnd, d - 1)
+                };
+                assert_eq!(f.body, [Stmt::Return(Some(binary(reduced, rhs)))]);
+                for n in [-i64::MAX, -d - 1, -d, -1, 0, 1, d - 1, d, i64::MAX] {
+                    assert_eq!(ops::int(op, n, d), ops::int(reduced, n, rhs));
+                }
+            }
+            for d in [-8, -1, 0, 1, 3, i64::MAX] {
+                let mut expr = binary(op, d);
+                reduce_division(&mut expr);
+                assert_eq!(expr, binary(op, d));
+            }
+        }
     }
 
     #[test]
