@@ -42,10 +42,17 @@ impl Infer<'_> {
                 let r = self.ret_ty(f);
                 (ps, r)
             }
-            CloRef::Lambda(id, ..) => (
-                self.sticky.lambdas[id].params.clone(),
-                self.sticky.lambdas[id].ret.clone(),
-            ),
+            CloRef::Lambda(id, tys, sets) => {
+                let info = &self.sticky.lambdas[id];
+                if info.generic.is_none() {
+                    return (info.params.clone(), info.ret.clone());
+                }
+                let sub = Subst { tys, sets };
+                (
+                    info.params.iter().map(|t| sub.ty(t)).collect(),
+                    sub.ty(&info.ret),
+                )
+            }
         }
     }
     /// A bare operator (`+`) wanted as a value of an open type, or of a struct with a `@from_op`

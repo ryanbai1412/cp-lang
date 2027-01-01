@@ -51,7 +51,20 @@ impl Infer<'_> {
                 end_run(self, &mut run);
                 continue;
             }
+            let generic = fd.generics().map(|g| {
+                let names: Vec<_> = g
+                    .params()
+                    .filter_map(|p| p.name())
+                    .map(|n| self.b.env.syms.intern(self.syms, n.text()))
+                    .collect();
+                (self.b.generics.len(), names)
+            });
+            let outer = self.b.generics.len();
+            if let Some((_, names)) = &generic {
+                self.b.generics.extend_from_slice(names);
+            }
             let (params, ret) = self.nested_sig(fd);
+            self.b.generics.truncate(outer);
             let ret = match self.generator(fd) {
                 Some(gen) => {
                     let sets = self.recipe_sets(gen);
@@ -65,6 +78,7 @@ impl Infer<'_> {
                 .map(|((n, _), j)| (n, j.map(|(_, t)| t)))
                 .collect();
             let id = self.new_lambda(LambdaInfo {
+                generic,
                 written,
                 ..LambdaInfo::new(params, ret, self.b.decl)
             });
@@ -111,14 +125,19 @@ impl Infer<'_> {
             });
         }
         let &(_, _, id) = self.b.nest.group.iter().rev().find(|g| g.0 == span.start)?;
+        let source = fd.body()?;
+        let outer = self.b.generics.len();
+        if let Some((_, names)) = &self.sticky.lambdas[&id].generic {
+            self.b.generics.extend_from_slice(names);
+        }
         let (tys, ret) = sig.unwrap_or_else(|| self.fn_sig(fd, out));
         let (body, ret) = match self.generator(fd) {
             // The walk its calls give, with the sets its siblings' and its own calls read.
             Some(gen) => {
                 let walked = self.sticky.lambdas[&id].ret.clone();
-                (generator_body(gen, ret, fd.body()?, span), walked)
+                (generator_body(gen, ret, source, span), walked)
             }
-            None => (LamBody::Fn(fd.body()?), ret),
+            None => (LamBody::Fn(source), ret),
         };
         let params = (nested_params(fd).into_iter().zip(tys))
             .map(|(p, ty)| LamParam {
@@ -137,7 +156,11 @@ impl Infer<'_> {
                 None => Want::bare(&ret),
             },
         };
-        let v = self.lambda(params, Some(ret), body, None, span);
+        let mut v = self.lambda(params, Some(ret), body, None, span);
+        self.b.generics.truncate(outer);
+        if self.sticky.lambdas[&id].generic.is_some() {
+            v.ty = self.lambda_ty(id);
+        }
         self.resolve_jagged_reads(&nested_params(fd));
         self.b.nest.nested = None;
         self.b.nest.recur = None;
@@ -323,7 +346,14 @@ fn nested_gap(fd: &next::FnDecl) -> Option<&'static str> {
     let ret = fd.ret();
     Some(if fd.decorators().any(|x| !memo(&x)) {
         "a decorator"
-    } else if fd.generics().is_some() || fd.where_clause().is_some() {
+    } else if fd.where_clause().is_some()
+        || fd.generics().is_some_and(|g| {
+            fd.is_move()
+                || fd.decorators().next().is_some()
+                || g.params()
+                    .any(|p| p.is_const() || p.bound().is_some() || p.default().is_some())
+        })
+    {
         "type parameters"
     } else if ret.as_ref().is_some_and(|r| r.lends()) {
         "a `lends` result"

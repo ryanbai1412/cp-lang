@@ -64,9 +64,55 @@ impl Infer<'_> {
     /// itself, a field of `self`, or a const.
     pub(super) fn hidden(&self, n: &str) -> bool {
         self.lookup(n).is_some()
-            || self.itself(n, Span::new(0, 0)).is_some()
+            || self.itself(n).is_some()
             || self.self_field(n).is_some()
             || matches!(self.named(self.b.module, n), Some(decls::Named::Const(_)))
+    }
+    fn local_name_value(&mut self, n: &str, span: Span, id: Option<NodeId>) -> Option<TExpr> {
+        if let Some(key) = self.itself(n) {
+            let e = self.nested_value(key, span);
+            self.read_unbound(&e, id);
+            return Some(e);
+        }
+        let (v, ty) = self.lookup(n)?;
+        self.resolve(id, Resolution::Var(self.read_fact(n, v)));
+        if let Some(key) = self.generic_binding(&ty) {
+            return Some(self.nested_value(key, span));
+        }
+        Some(TExpr {
+            kind: TK::Var(v),
+            ty,
+            span,
+        })
+    }
+
+    fn generic_binding(&self, ty: &Ty) -> Option<LambdaId> {
+        let Ty::Clo(c) = ty else { return None };
+        let CloRef::Lambda(id, ts, _) = &**c else {
+            return None;
+        };
+        let (outer, _) = self.sticky.lambdas.get(id)?.generic.as_ref()?;
+        (ts.len() == *outer).then_some(*id)
+    }
+
+    /// Each use gets fresh arguments beyond the enclosing parameters,
+    /// including forward references and calls between siblings.
+    fn nested_value(&mut self, id: LambdaId, span: Span) -> TExpr {
+        let ty = match &self.sticky.lambdas[&id].generic {
+            Some((outer, names)) => {
+                let mut types: Vec<_> = (0..*outer).map(Ty::Param).collect();
+                for _ in 0..names.len() {
+                    types.push(self.new_ty(VarKind::Hole, span));
+                }
+                self.lambda_with_types(id, types)
+            }
+            None => self.lambda_ty(id),
+        };
+        TExpr {
+            kind: TK::Itself(id),
+            ty,
+            span,
+        }
     }
     /// Nested `fn` `n`, read above its statement in its block (R06.1.7).
     fn ahead(&mut self, n: &str, span: Span, at: Option<NodeId>) -> Option<TExpr> {
@@ -74,11 +120,7 @@ impl Infer<'_> {
             (self.b.nest.group.iter()).find(|g| g.1.as_deref() == Some(n) && g.0 > span.start)?;
         let set = self.names_set();
         self.b.nest.ahead.push((id, n.to_string(), span, set));
-        let e = TExpr {
-            kind: TK::Itself(id),
-            ty: self.lambda_ty(id),
-            span,
-        };
+        let e = self.nested_value(id, span);
         self.read_unbound(&e, at);
         Some(e)
     }
@@ -108,17 +150,8 @@ impl Infer<'_> {
     }
     /// The name `n` read at `span`, its token `id` when the program wrote it.
     pub(super) fn name(&mut self, n: &str, span: Span, id: Option<NodeId>) -> TExpr {
-        if let Some(e) = self.itself(n, span) {
-            self.read_unbound(&e, id);
-            return e;
-        }
-        if let Some((v, ty)) = self.lookup(n) {
-            self.resolve(id, Resolution::Var(self.read_fact(n, v)));
-            return TExpr {
-                kind: TK::Var(v),
-                ty,
-                span,
-            };
+        if let Some(value) = self.local_name_value(n, span, id) {
+            return value;
         }
         // A field of `self`, written bare inside a method.
         if let Some(s) = self.self_expr(span) {

@@ -95,6 +95,13 @@ impl Lw<'_> {
         }
     }
     fn let_(&mut self, v: &VarRef, e: &TExpr, out: &mut Vec<Stmt<Ty>>) {
+        if let TK::Lambda { id, params, body } = &e.kind {
+            if self.infos[id].generic.is_some() {
+                self.lambda(*id, params, body, e);
+                self.f.retire(*v);
+                return;
+            }
+        }
         let val = self.expr(e, out);
         let place = self.bind(*v, e);
         // A value that never comes (`let x: Int = todo`) leaves nothing to store.

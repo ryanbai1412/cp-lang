@@ -389,6 +389,8 @@ pub struct TypedFn {
 
 #[derive(Clone, PartialEq)]
 pub struct LambdaInfo {
+    /// The enclosing type argument count and this declaration's own type parameters.
+    pub generic: Option<(usize, Vec<Sym>)>,
     pub params: Vec<Ty>,
     pub ret: Ty,
     /// The fn it sits in; `None` for a top-level statement.

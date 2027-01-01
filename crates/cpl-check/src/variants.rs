@@ -422,7 +422,7 @@ impl Infer<'_> {
     fn nearer(&self, n: &str) -> bool {
         !n.starts_with(|c: char| c.is_ascii_uppercase())
             || self.lookup(n).is_some()
-            || self.itself(n, Span::new(0, 0)).is_some()
+            || self.itself(n).is_some()
             || self.self_field(n).is_some()
     }
     pub(super) fn expected_variant(&self, n: &str, want: Option<&Ty>) -> Option<(StructId, usize)> {

@@ -14,6 +14,7 @@ impl LambdaInfo {
             params,
             ret,
             owner,
+            generic: None,
             group: Vec::new(),
             yields: None,
             takes: Vec::new(),
@@ -465,12 +466,14 @@ impl<'a> Infer<'a> {
         let b = self.no_int_default(before, span, b);
         let b = block(pre, b);
         self.close_scope(span);
-        let written = (self.sticky.lambdas.get_mut(&id))
-            .map_or_else(Vec::new, |l| std::mem::take(&mut l.written));
+        let prior = self.sticky.lambdas.get_mut(&id).unwrap();
+        let generic = prior.generic.take();
+        let written = std::mem::take(&mut prior.written);
         self.sticky.lambdas.insert(
             id,
             LambdaInfo {
                 group,
+                generic,
                 written,
                 moving,
                 ..LambdaInfo::new(ptys, ret, self.b.decl)
@@ -589,12 +592,16 @@ impl<'a> Infer<'a> {
     }
     pub(super) fn lambda_ty(&self, id: LambdaId) -> Ty {
         let targs = (0..self.b.generics.len()).map(Ty::Param).collect();
+        self.lambda_with_types(id, targs)
+    }
+
+    pub(super) fn lambda_with_types(&self, id: LambdaId, targs: Vec<Ty>) -> Ty {
         let sets = (0..self.b.solver.params).map(SetTy::Param).collect();
         Ty::Clo(Box::new(CloRef::Lambda(id, targs, sets)))
     }
 
     /// `n` inside the body of the lambda `let n = ...` binds, unless something inside shadows it.
-    pub(super) fn itself(&self, n: &str, span: Span) -> Option<TExpr> {
+    pub(super) fn itself(&self, n: &str) -> Option<LambdaId> {
         let &(_, id, depth) = self.b.nest.selves.iter().rev().find(|s| s.0 == n)?;
         if self.b.env.scopes[depth - 1..]
             .iter()
@@ -602,11 +609,7 @@ impl<'a> Infer<'a> {
         {
             return None;
         }
-        Some(TExpr {
-            kind: TK::Itself(id),
-            ty: self.lambda_ty(id),
-            span,
-        })
+        Some(id)
     }
 
     /// The fields a lambda's parameters take apart when it is passed as a fn of one value of

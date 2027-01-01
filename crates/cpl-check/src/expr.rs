@@ -920,7 +920,7 @@ impl<'a> Infer<'a> {
             _ => None,
         };
         // A lambda or nested `fn` calling itself names it, not a `@free_form` std method (R11.2.3).
-        let unbound = |cx: &Self, n: &str| cx.lookup(n).is_none() && cx.itself(n, span).is_none();
+        let unbound = |cx: &Self, n: &str| cx.lookup(n).is_none() && cx.itself(n).is_none();
         let param = (name.as_deref())
             .and_then(|n| self.b.env.syms.of(self.syms, n))
             .and_then(|g| self.b.generics.iter().position(|x| *x == g));
@@ -1105,7 +1105,7 @@ impl<'a> Infer<'a> {
     }
     pub(super) fn declared(&self, n: &str) -> bool {
         self.lookup(n).is_none()
-            && self.itself(n, Span::new(0, 0)).is_none()
+            && self.itself(n).is_none()
             && self.self_field(n).is_none()
             && self.named(self.b.module, n).is_some()
     }

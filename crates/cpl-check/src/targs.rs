@@ -222,6 +222,9 @@ impl Infer<'_> {
             // Anything else is what the name alone is: unknown, the error, or a value that
             // takes no type arguments.
             let alone = self.expr(&base, None);
+            if let Some(v) = self.nested_arguments(n, &alone, targs, span) {
+                return v;
+            }
             if self.is_error(&alone.ty) {
                 return Self::error_said(span, self.error_of(&alone.ty, span));
             }
@@ -242,6 +245,34 @@ impl Infer<'_> {
         let f = self.fnref(d, given, Vec::new(), span);
         let v = self.fn_item_value(f, span);
         block(pre, v)
+    }
+
+    fn nested_arguments(
+        &mut self,
+        name: &str,
+        v: &TExpr,
+        written: &[next::Type],
+        span: Span,
+    ) -> Option<TExpr> {
+        let TK::Itself(id) = v.kind else { return None };
+        let (outer, names) = self.sticky.lambdas[&id].generic.as_ref()?;
+        let Ty::Clo(c) = &v.ty else { return None };
+        let CloRef::Lambda(_, args, _) = &**c else {
+            return None;
+        };
+        if written.len() > names.len() {
+            let said = self.fail(
+                span,
+                decls::wrong_type_arg_count(name, names.len(), written.len()),
+            );
+            return Some(Self::error_said(span, said));
+        }
+        let mut pre = Vec::new();
+        for (t, hole) in written.iter().zip(&args[*outer..]) {
+            let given = self.body_ty_open(t, &[], &mut pre, true);
+            self.unify_said(span, &given, hole);
+        }
+        Some(block(pre, v.clone()))
     }
 
     /// `recv.m<A>(args)`: the written arguments are `m`'s own, after its owner's.

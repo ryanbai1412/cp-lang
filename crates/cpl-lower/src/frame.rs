@@ -182,6 +182,13 @@ impl Frame {
     pub(super) fn get(&self, l: usize) -> Option<&Ty> {
         self.locals.get(l)
     }
+    /// A lifted generic's bindings have no concrete type in the enclosing
+    /// frame. Keep slot indices stable for the remaining bindings.
+    pub(super) fn retire(&mut self, v: VarRef) {
+        if let Place::Local(slot) = self.var(v) {
+            self.locals[slot] = Ty::Unit;
+        }
+    }
     pub(super) fn ret(&self) -> &Ty {
         &self.ret
     }

@@ -70,6 +70,11 @@ impl Lw<'_> {
             |v| moving || info.takes.contains(v),
         );
         let (inner, fparams) = self.lambda_frame(info, &caps, &param_refs, &bound, node);
+        if info.generic.is_some() {
+            for v in param_refs.iter().chain(&bound) {
+                self.f.retire(*v);
+            }
+        }
         let itself = (caps.iter())
             .map(|(key, _, ty, _)| Expr {
                 site: 0,
