@@ -37,7 +37,7 @@
 "crates/cpl-driver/src/lib.rs" = 900
 "crates/cpl-driver/src/tests.rs" = 1050
 "crates/cpl-engine/src/compile.rs" = 1400
-"crates/cpl-engine/src/exec.rs" = 950
+"crates/cpl-engine/src/exec.rs" = 925
 "crates/cpl-engine/src/peep.rs" = 1175
 "crates/cpl-ir/src/ops.rs" = 925
 "crates/cpl-items/src/decls.rs" = 1375
@@ -57,9 +57,8 @@
 "crates/cpl-check/src/call.rs::call_fn" = 110
 "crates/cpl-check/src/call.rs::call_of" = 220
 "crates/cpl-check/src/cell.rs::cell_method" = 100
-"crates/cpl-check/src/cell.rs::lend_cell" = 90
 "crates/cpl-check/src/expr.rs::call_value_of" = 150
-"crates/cpl-check/src/expr.rs::compare" = 120
+"crates/cpl-check/src/expr.rs::compare" = 110
 "crates/cpl-check/src/expr.rs::op_call" = 130
 "crates/cpl-check/src/fields.rs::fields_ctor" = 110
 "crates/cpl-check/src/lambda.rs::lambda_of" = 190
@@ -76,7 +75,6 @@
 "crates/cpl-check/src/pattern.rs::refute" = 120
 "crates/cpl-check/src/pattern.rs::useful" = 90
 "crates/cpl-check/src/range.rs::open_ends" = 100
-"crates/cpl-check/src/recipe.rs::recipe" = 120
 "crates/cpl-check/src/stmt.rs::entries" = 90
 "crates/cpl-check/src/stmt.rs::let_else" = 90
 "crates/cpl-check/src/stmt.rs::let_parts" = 100
@@ -102,7 +100,7 @@
 "crates/cpl-items/src/decls/attr_rules.rs::lint_error" = 120
 "crates/cpl-items/src/decls/bounds.rs::bound_ref" = 90
 "crates/cpl-items/src/decls/build.rs::add_fn" = 290
-"crates/cpl-items/src/decls/collect.rs::layer" = 830
+"crates/cpl-items/src/decls/collect.rs::layer" = 820
 "crates/cpl-items/src/decls/collect/merge.rs::merged" = 230
 "crates/cpl-items/src/decls/domains.rs::domain_params" = 140
 "crates/cpl-items/src/decls/names.rs::name_struct" = 130
@@ -132,7 +130,7 @@
 "crates/cpl-check/src/index.rs" = 2
 "crates/cpl-check/src/instances.rs" = 2
 "crates/cpl-check/src/lambda.rs" = 1
-"crates/cpl-check/src/lib.rs" = 16
+"crates/cpl-check/src/lib.rs" = 15
 "crates/cpl-check/src/list.rs" = 4
 "crates/cpl-check/src/loops.rs" = 3
 "crates/cpl-check/src/member.rs" = 1

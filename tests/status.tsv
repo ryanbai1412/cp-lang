@@ -1056,7 +1056,7 @@ core-01/unwrap-none-traps.cp	run	cpp	pass
 core-01/unwrap-none-traps.cp	run	engine	pass	
 core-01/unwrap-none-traps.cp	run	interp	pass	
 core-01/upper-let-names-const.cp	check	next	pass	E0208: a value's name starts lowercase, not `NEG` = help: make it a `const`
-core-01/uppercase-value-fix-renames-uses.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-01/uppercase-value-fix-renames-uses.cp	check	next	pass
 core-01/uppercase-value.cp	check	next	pass	E0208: a value's name starts lowercase, not `N` = help: make it a `const`
 core-01/user-none-variant.cp	check	next	pass	
 core-01/user-none-variant.cp	run	canonical	pass	
@@ -3294,7 +3294,7 @@ core-04/if-let-at-just-outside.cp	run	cpp	pass
 core-04/if-let-at-just-outside.cp	run	engine	pass	
 core-04/if-let-at-just-outside.cp	run	interp	pass	
 core-04/if-let-at-other-domain.cp	check	next	pass	E0302: `V(..)` cannot match a `W`
-core-04/impl-index-old-names-fix.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-04/impl-index-old-names-fix.cp	check	next	unbuilt	diagnostics offer no rewrite
 core-04/inline-product-domain-is-seq.cp	check	next	pass	
 core-04/inline-product-domain-is-seq.cp	run	canonical	pass	
 core-04/inline-product-domain-is-seq.cp	run	cpp	pass	
@@ -6049,7 +6049,7 @@ core-06/gen-range-value-draws-a-position.cp	run	canonical	pass
 core-06/gen-range-value-draws-a-position.cp	run	cpp	pass	
 core-06/gen-range-value-draws-a-position.cp	run	engine	pass	
 core-06/gen-range-value-draws-a-position.cp	run	interp	pass	
-core-06/gen-rooted-old-shape-fixes.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-06/gen-rooted-old-shape-fixes.cp	check	next	unbuilt	diagnostics offer no rewrite
 core-06/gen-rooted-old-shape-names-variant.cp	check	next	pass	E0201: no `star` in scope, and not in the stdlib (yet) = help: declare it first: `let star = todo`
 core-06/gen-rooted-shape.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
 core-06/gen-rooted-star.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
@@ -6939,7 +6939,7 @@ core-07/fold-a-generator.cp	run	canonical	pass
 core-07/fold-a-generator.cp	run	cpp	pass	
 core-07/fold-a-generator.cp	run	engine	pass	
 core-07/fold-a-generator.cp	run	interp	pass	
-core-07/fold-by-a-fn-fixes-to-reduce.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-07/fold-by-a-fn-fixes-to-reduce.cp	check	next	unbuilt	diagnostics offer no rewrite
 core-07/fold-from-folds-into-another-type.cp	check	next	pass	
 core-07/fold-from-folds-into-another-type.cp	run	canonical	pass	
 core-07/fold-from-folds-into-another-type.cp	run	cpp	pass	
@@ -6966,7 +6966,7 @@ core-07/fold-of-and-or-over-empty-uses-identity.cp	run	canonical	pass
 core-07/fold-of-and-or-over-empty-uses-identity.cp	run	cpp	pass	
 core-07/fold-of-and-or-over-empty-uses-identity.cp	run	engine	pass	
 core-07/fold-of-and-or-over-empty-uses-identity.cp	run	interp	pass	
-core-07/fold-seeded-fixes-to-fold-from.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-07/fold-seeded-fixes-to-fold-from.cp	check	next	unbuilt	diagnostics offer no rewrite
 core-07/fold-with-init.cp	check	next	pass	
 core-07/fold-with-init.cp	run	canonical	pass	
 core-07/fold-with-init.cp	run	cpp	pass	
@@ -7078,7 +7078,7 @@ core-07/impl-bound-gives-element.cp	run	canonical	pass
 core-07/impl-bound-gives-element.cp	run	cpp	pass	
 core-07/impl-bound-gives-element.cp	run	engine	pass	
 core-07/impl-bound-gives-element.cp	run	interp	pass	
-core-07/in-on-a-list-fixes-to-contains.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-07/in-on-a-list-fixes-to-contains.cp	check	next	pass
 core-07/in-place-needs-var.cp	check	next	pass	E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 core-07/in-place-verb-on-a-lent-view.cp	check	next	pass	E0602: `a` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
 core-07/in-place-verbs.cp	check	next	pass	
@@ -7294,7 +7294,7 @@ core-07/next-permutation.cp	run	canonical	pass
 core-07/next-permutation.cp	run	cpp	pass	
 core-07/next-permutation.cp	run	engine	pass	
 core-07/next-permutation.cp	run	interp	pass	
-core-07/op-first-fold-fixes-to-method.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-07/op-first-fold-fixes-to-method.cp	check	next	unbuilt	diagnostics offer no rewrite
 core-07/optional-entry-arithmetic.cp	check	next	pass	
 core-07/optional-entry-arithmetic.cp	run	canonical	pass	
 core-07/optional-entry-arithmetic.cp	run	cpp	pass	
@@ -7318,8 +7318,8 @@ core-07/pairs.cp	run	engine	pass
 core-07/pairs.cp	run	interp	pass	
 core-07/parens-mean-work.cp	check	next	unbuilt	a lint
 core-07/permutation-on-lent-view.cp	check	next	pass	E0602: `a` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
-core-07/prefix-excl-fixes-to-two-scans.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
-core-07/prefix-excl-on-a-list-fixes-to-keys-map.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-07/prefix-excl-fixes-to-two-scans.cp	check	next	unbuilt	diagnostics offer no rewrite
+core-07/prefix-excl-on-a-list-fixes-to-keys-map.cp	check	next	unbuilt	diagnostics offer no rewrite
 core-07/prefix-reads-by-cut-and-position.cp	check	next	pass	
 core-07/prefix-reads-by-cut-and-position.cp	run	canonical	pass	
 core-07/prefix-reads-by-cut-and-position.cp	run	cpp	pass	
@@ -7684,7 +7684,7 @@ core-07/suffix-and-all-but-one-folds-are-scans.cp	run	canonical	pass
 core-07/suffix-and-all-but-one-folds-are-scans.cp	run	cpp	pass	
 core-07/suffix-and-all-but-one-folds-are-scans.cp	run	engine	pass	
 core-07/suffix-and-all-but-one-folds-are-scans.cp	run	interp	pass	
-core-07/suffix-fold-fixes-to-rev-scan.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-07/suffix-fold-fixes-to-rev-scan.cp	check	next	pass
 core-07/suffix-fold-is-gone.cp	check	next	unbuilt	decls: slice: `std.prefix` has no pub `suffix_fold` the slice declares
 core-07/suffix-fold-is-not-a-name.cp	check	next	pass	E0201: no `suffix_fold` in scope, and not in the stdlib (yet) = help: write `a.rev.scan(+)`
 core-07/suffix-fold-is-removed.cp	check	next	pass	E0201: no `suffix_fold` in scope, and not in the stdlib (yet) = help: write `a.rev.scan(+)`
@@ -10683,7 +10683,7 @@ diagnostics/missing-pattern.cp	check	next	pass	E0106: expected a pattern, found 
 diagnostics/missing-type.cp	check	next	pass	E0105: expected a type, found `=`
 diagnostics/operator-impl-for-another-rhs.cp	check	next	pass	E0606: `P` does not implement `Add<Int>` = help: write `impl Add<Int> for P` to define `P + Int`
 diagnostics/pair-first-is-part-zero.cp	check	next	pass	E0203: a tuple has no `.second`: its parts have numbers = help: the parts of this tuple are `.0` to `.1`
-diagnostics/partition-point-fixes-to-bsearch.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+diagnostics/partition-point-fixes-to-bsearch.cp	check	next	pass
 diagnostics/partition-point-names-a-users-bsearch.cp	check	next	pass	E0203: `Line` has no member `partition_point` = help: `partition_point` is spelled `bsearch`: `l.bsearch(x => x < 3)`
 diagnostics/planned-domain-list.cp	check	next	pass	E0504: not implemented yet: several domains on one line (not in the design) = help: write a separate `domain` declaration on each line
 diagnostics/stepping-needs-ordered.cp	check	next	pass	E0203: `D` has no member `next` = help: `next` is `Ordered`'s: bound `D: Ordered`
@@ -16318,7 +16318,7 @@ std-graph/a-vertex-and-an-arc-record-are-targets.cp	run	canonical	pass
 std-graph/a-vertex-and-an-arc-record-are-targets.cp	run	cpp	pass	
 std-graph/a-vertex-and-an-arc-record-are-targets.cp	run	engine	pass	
 std-graph/a-vertex-and-an-arc-record-are-targets.cp	run	interp	pass	
-std-graph/adjacency-into-bitset-fixes-to-undirected.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+std-graph/adjacency-into-bitset-fixes-to-undirected.cp	check	next	unbuilt	diagnostics offer no rewrite
 std-graph/adjacency-is-directed-over-any-walk.cp	check	next	pass	
 std-graph/adjacency-is-directed-over-any-walk.cp	run	canonical	pass	
 std-graph/adjacency-is-directed-over-any-walk.cp	run	cpp	pass	

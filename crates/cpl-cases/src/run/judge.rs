@@ -35,7 +35,9 @@ pub fn ask(tool: Option<&str>) -> Result<Ask<'_>, String> {
         ["run", "--steps", n] if n.parse::<u64>().is_ok() => Ok(Ask::Run),
         ["check"] => Ok(Ask::Check),
         ["check", flag] if flag.starts_with("--") => Ok(Ask::Cli(args)),
-        ["fmt", "--check"] | ["build", "-o", "-"] | ["build", "--json"] => Ok(Ask::Cli(args)),
+        ["fix"] | ["fmt", "--check"] | ["build", "-o", "-"] | ["build", "--json"] => {
+            Ok(Ask::Cli(args))
+        }
         ["build", "--judge", _, "-o", "-" | "/dev/null"] => Ok(Ask::Cli(args)),
         _ => Err(match facade_row(&words) {
             Some(row) => format!(
@@ -330,11 +332,11 @@ pub fn is_lint(code: &str) -> bool {
 /// and those files, which its `cp.toml` and library modules are read from.
 pub fn beside_its_files(path: &Path, text: &str) -> Result<Option<PathBuf>, String> {
     let files = header_values(text, "file:");
-    // A JSON build writes the default .cpp beside its input.
+    // A JSON build writes beside its input, and fix rewrites the input itself.
     if files.is_empty()
         && !header_values(text, "tool:")
             .iter()
-            .any(|tool| tool.split_whitespace().next() == Some("build"))
+            .any(|tool| matches!(tool.split_whitespace().next(), Some("build" | "fix")))
     {
         return Ok(None);
     }
@@ -348,7 +350,16 @@ pub fn beside_its_files(path: &Path, text: &str) -> Result<Option<PathBuf>, Stri
         .join(format!("{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    crate::artifact::write(dir.join(path.file_name().unwrap()), text).map_err(|e| e.to_string())?;
+    let mut source = String::new();
+    for line in text.split_inclusive('\n') {
+        if matches!(header_key(line), Some("rewritten" | "has" | "lacks")) {
+            source.push('\n');
+        } else {
+            source.push_str(line);
+        }
+    }
+    crate::artifact::write(dir.join(path.file_name().unwrap()), &source)
+        .map_err(|e| e.to_string())?;
     for spec in files {
         let (rel, body) = (spec.split_once(char::is_whitespace))
             .ok_or("`// file:` needs a path and a quoted body")?;
@@ -438,6 +449,33 @@ pub fn one_verdict(rows: &[Said]) -> (&'static str, String) {
         .map_or(("pass", String::new()), |r| (r.verdict, r.detail.clone()))
 }
 
+/// A rewrite requires a diagnostic with a structured edit. Once the
+/// compiler offers one, a bad exit or a missing rewrite is a test failure.
+fn missing_edit(path: &Path, input: &[u8], limit: Duration) -> bool {
+    let (raw, diagnostics) = diagnosed(next(path, &["--check", "--json"], input, limit));
+    raw.status == Some(1)
+        && !diagnostics.is_empty()
+        && diagnostics
+            .iter()
+            .all(|d| d.at(&["fixes"]).as_array() == Some(&[]))
+}
+
+fn check_rewrites(path: &Path, text: &str) -> Said {
+    let wants = header_values(text, "rewritten:");
+    if !wants.is_empty() {
+        let output = match std::fs::read_to_string(path) {
+            Ok(output) => output,
+            Err(e) => return check("wrong-output", e.to_string()),
+        };
+        for wanted in wants.into_iter().map(unquote) {
+            if !output.contains(&wanted) {
+                return check("wrong-output", format!("missing rewrite {wanted:?}"));
+            }
+        }
+    }
+    check("pass", String::new())
+}
+
 /// A case's rows, what its deciding run printed, and that run's stdout. Every form runs, so a
 /// case says how each one fared, not only the first that failed.
 pub fn judged(
@@ -451,6 +489,13 @@ pub fn judged(
     // The CLI's JSON report is public output. Keep both streams intact for
     // text assertions and compare the process status, including usage errors.
     if let Ask::Cli(args) = ask {
+        if args == "fix"
+            && !header_values(text, "rewritten:").is_empty()
+            && missing_edit(path, &input, limit)
+        {
+            let row = check("refused", "diagnostics offer no rewrite".into());
+            return (vec![row], String::new(), String::new());
+        }
         let mut cmd = std::process::Command::new(&cfg().bin);
         cmd.arg("--cli")
             .args(args.split_whitespace().filter(|w| *w != "{case}"))
@@ -462,7 +507,7 @@ pub fn judged(
         };
         let row = match raw.status {
             None => check("timeout", format!("the CLI passed {} s", limit.as_secs())),
-            Some(n) if n == wanted => check("pass", String::new()),
+            Some(n) if n == wanted => check_rewrites(path, text),
             Some(4) => check("refused", raw.stderr.lines().next().unwrap_or("").into()),
             Some(1) if has_refusal(&raw.stderr) => {
                 check("masked", raw.stderr.lines().next().unwrap_or("").into())
