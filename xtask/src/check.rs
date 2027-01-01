@@ -127,8 +127,12 @@ fn cases(
     root: &Path,
     files: &BTreeSet<String>,
     crates: &BTreeSet<String>,
+    docs_only: bool,
 ) -> bool {
     for (id, cmd) in focused_checks(root, files) {
+        if docs_only && id != "site.doc-layout" {
+            continue;
+        }
         if (id == "api.judge" && crates.contains("cpl-api"))
             || (matches!(id.as_str(), "cpl-fmt.docs" | "cpl-fmt.lexer")
                 && crates.contains("cpl-fmt"))
@@ -157,6 +161,16 @@ fn cases(
         })
     {
         return false;
+    }
+    if docs_only {
+        // Hover and completion transcripts include the text of std docs.
+        return phases.step("LSP transcripts", || {
+            crate::run(
+                root,
+                "cargo",
+                &["nextest", "run", "-p", "cpl-lsp", "--test", "transcripts"],
+            )
+        });
     }
     let edited = files.iter().any(|f| {
         f.ends_with(".cp")
@@ -226,6 +240,39 @@ fn new_cases_only(root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> 
     })
 }
 
+// Only replace existing doc comments in place. Keep the full gate for
+// insertions and deletions, which can move diagnostic line numbers.
+fn doc_replacements(before: &str, after: &str) -> bool {
+    fn code(line: &str) -> &str {
+        match line.split_once("/// ") {
+            Some((indent, _)) if indent.trim_matches(' ').is_empty() => &line[..indent.len() + 4],
+            _ => line,
+        }
+    }
+    before.split('\n').map(code).eq(after.split('\n').map(code))
+}
+
+fn std_docs_only(root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> bool {
+    if files.is_empty()
+        || !files
+            .iter()
+            .all(|f| f.starts_with("std/") && f.ends_with(".cp"))
+    {
+        return false;
+    }
+    let Some(base) = base
+        .map(str::to_owned)
+        .or_else(|| crate::output(root, "git", &["merge-base", "origin/main", "HEAD"]))
+    else {
+        return false;
+    };
+    files.iter().all(|file| {
+        let old = crate::output(root, "git", &["show", &format!("{}:{file}", base.trim())]);
+        let new = std::fs::read_to_string(root.join(file)).ok();
+        old.zip(new).is_some_and(|(a, b)| doc_replacements(&a, &b))
+    })
+}
+
 /// The gate over `files`; arch runs on its own thread beside the build, which it doesn't read.
 fn gate(phases: &Phases, root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> bool {
     let start = Instant::now();
@@ -258,8 +305,9 @@ fn gate(phases: &Phases, root: &Path, files: &BTreeSet<String>, base: Option<&st
             }
         }
         let crates = affected(root, files);
-        let focused = || cases(phases, root, files, &crates);
-        let ok = if new_cases_only(root, files, base) {
+        let docs_only = std_docs_only(root, files, base);
+        let focused = || cases(phases, root, files, &crates, docs_only);
+        let ok = if docs_only || new_cases_only(root, files, base) {
             focused()
         } else {
             fast_tests(phases, root, &crates, focused)
@@ -613,6 +661,24 @@ pub fn affected(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
+
+    #[test]
+    fn only_in_place_doc_replacements_skip_std_behavior_tests() {
+        let before = "    /// example: x\n    pub fn f(): pass\n";
+        assert!(super::doc_replacements(
+            before,
+            &before.replace(": x", ": y")
+        ));
+        for after in [
+            before.replace("pass", "return"),
+            before.replace("///", "//"),
+            before.replace("    ///", "///"),
+            before.replace("x\n", "x\n    /// more\n"),
+            before.lines().next().unwrap().to_string(),
+        ] {
+            assert!(!super::doc_replacements(before, &after));
+        }
+    }
 
     #[test]
     fn a_root_build_input_tests_every_crate() {
