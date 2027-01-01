@@ -47,7 +47,7 @@ impl Scalars {
         self.0.contains_key(&local)
     }
 
-    pub(super) fn eval(&self, e: &Expr<CTy>, origins: &[u32]) -> Option<Scalar> {
+    pub(super) fn eval(&self, e: &Expr<CTy>, facts: &Conditions) -> Option<Scalar> {
         if !matches!(e.ty, CTy::Int | CTy::Bool) {
             return None;
         }
@@ -60,6 +60,11 @@ impl Scalars {
             };
             return Some(Scalar::Int(i64::try_from(tag).ok()?));
         }
+        if let EK::Copy(p) = &e.kind {
+            if let Some((_, value)) = facts.fixed.iter().find(|(place, _)| place == p) {
+                return Some(Scalar::Bool(*value));
+            }
+        }
         if let EK::Copy(Place::Local(l)) = e.kind {
             let Known::Scalar(v) = *self.0.get(&l)? else {
                 return None;
@@ -69,12 +74,12 @@ impl Scalars {
         let EK::Intr(op, args, site) = &e.kind else {
             return None;
         };
-        if !ops::on_scalars(*op) || origins[*site as usize] != 0 {
+        if !ops::on_scalars(*op) || facts.origins[*site as usize] != 0 {
             return None;
         }
         let arg = |a: &Arg<CTy>| {
             let Arg::Value(x) = a else { return None };
-            self.eval(x, origins)
+            self.eval(x, facts)
         };
         match &args[..] {
             [x] => ops::scalar(*op, &[arg(x)?])?.ok(),
@@ -95,7 +100,7 @@ impl Scalars {
                 } else if matches!(e.kind, EK::MakeUnion(..)) {
                     literal(e)
                 } else {
-                    self.eval(e, facts.origins).map(Known::Scalar)
+                    self.eval(e, facts).map(Known::Scalar)
                 };
                 if let Some(v) = value {
                     self.0.insert(*l, v);

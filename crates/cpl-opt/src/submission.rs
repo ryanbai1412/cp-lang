@@ -6,6 +6,7 @@ use cpl_ir::ops::{self, Scalar};
 use cpl_ir::run::Stack;
 use std::collections::BTreeMap;
 
+mod fields;
 mod storage;
 mod values;
 use values::{constant, Known, Scalars};
@@ -107,7 +108,7 @@ fn targets(
 struct Conditions<'a> {
     func: usize,
     proved: &'a mut Vec<Proved>,
-    params: BTreeMap<usize, bool>,
+    fixed: Vec<(Place, bool)>,
     uses: Vec<usize>,
     constants: &'a [Option<Known>],
     origins: &'a [u32],
@@ -204,12 +205,7 @@ impl Conditions<'_> {
     }
 
     fn known(&self, c: &Expr<CTy>, scalars: &Scalars) -> Option<bool> {
-        if let EK::Copy(Place::Local(l)) = c.kind {
-            if let Some(&v) = self.params.get(&l) {
-                return Some(v);
-            }
-        }
-        let Scalar::Bool(value) = scalars.eval(c, self.origins)? else {
+        let Scalar::Bool(value) = scalars.eval(c, self)? else {
             return None;
         };
         Some(value)
@@ -279,6 +275,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
         .map(|f| vec![Flag::Unseen; f.params.len()])
         .collect();
     let mut out = fs.to_vec();
+    let fields = fields::Fields::new(fs);
     for f in &mut out {
         visit_calls(&mut f.body, &mut |t, args| {
             if let Target::Inst(i) = t {
@@ -290,11 +287,11 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
     }
     with_inputs(fs, p, |v| {
         for (i, f) in out.iter_mut().enumerate() {
-            let mut fixed = BTreeMap::new();
+            let mut fixed = fields.of(f);
             for (&(l, mode), flag) in f.params.iter().zip(&flags[i]) {
                 if let Flag::Fixed(value) = flag {
                     if mode == Mode::Read && f.locals[l] == CTy::Bool && !writes(&f.body, l) {
-                        fixed.insert(l, *value);
+                        fixed.push((Place::Local(l), *value));
                     }
                 }
             }
@@ -316,7 +313,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
                 Conditions {
                     func: i,
                     proved,
-                    params: fixed,
+                    fixed,
                     uses: local_uses(f.locals.len(), &f.params, &mut f.body),
                     constants: &constants,
                     origins: &f.origins,
@@ -406,7 +403,7 @@ mod tests {
             Conditions {
                 func: 0,
                 proved: &mut vec![],
-                params: BTreeMap::new(),
+                fixed: vec![],
                 uses: vec![2],
                 constants: &[],
                 origins: &[origin],
@@ -483,7 +480,7 @@ mod tests {
         Conditions {
             func: 1,
             proved: &mut proved,
-            params: BTreeMap::new(),
+            fixed: vec![],
             uses: local_uses(f.locals.len(), &f.params, &mut f.body),
             constants: &[constant(&choose)],
             origins: &[0],
@@ -516,7 +513,7 @@ mod tests {
         Conditions {
             func: 0,
             proved: &mut proved,
-            params: BTreeMap::new(),
+            fixed: vec![],
             uses: vec![0],
             constants: &[],
             origins: &[0],
@@ -549,7 +546,7 @@ mod tests {
         Conditions {
             func: 0,
             proved: &mut proved,
-            params: BTreeMap::new(),
+            fixed: vec![],
             uses: local_uses(1, &[], &mut body),
             constants: &[],
             origins: &[0],
@@ -582,7 +579,7 @@ mod tests {
             Conditions {
                 func: 0,
                 proved: &mut vec![],
-                params: BTreeMap::new(),
+                fixed: vec![],
                 uses: vec![2],
                 constants: &constants,
                 origins: &[origin],

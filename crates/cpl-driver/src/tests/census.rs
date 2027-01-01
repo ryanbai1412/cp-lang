@@ -3,6 +3,21 @@
 use super::*;
 
 #[test]
+fn standard_input_alone_needs_no_string_tokenizer() {
+    let tokenizer = |src: &str| {
+        compile(src, &Roots::std(), false, None, Checks::NONE)
+            .expect("compiles")
+            .cpp_parts()
+            .iter()
+            .any(|(name, _)| name == "fn skip_blank")
+    };
+    assert!(!tokenizer("print(read<Int>())\n"));
+    assert!(tokenizer(
+        "print(read<Int>())\nprint(read<Int>(from: \"42\")!)\n"
+    ));
+}
+
+#[test]
 fn compact_cpp_only_declares_globals_still_used_after_localization() {
     let globals = |src: &str| {
         let program = compile(src, &Roots::std(), false, None, Checks::NONE).expect("compiles");

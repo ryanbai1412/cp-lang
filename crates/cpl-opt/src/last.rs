@@ -39,8 +39,8 @@ fn block(b: &mut [Stmt<CTy>], total: &BTreeMap<Key, usize>, var: &dyn Fn(&Place<
             continue;
         };
         let Some(at) = key(&v) else { continue };
-        let held = |e: &Expr<CTy>| matches!(&e.kind, EK::AddrOf(p) | EK::Lent(p) if key(root(p)) == Some(at));
-        if mentions(&b[j..=k]).get(&at) != total.get(&at) || any_expr(&b[j..=k], &held) {
+        let mut held = |e: &Expr<CTy>| matches!(&e.kind, EK::AddrOf(p) | EK::Lent(p) if key(root(p)) == Some(at));
+        if mentions(&b[j..=k]).get(&at) != total.get(&at) || any_expr(&b[j..=k], &mut held) {
             continue;
         }
         if let Stmt::Let(_, e) = &mut b[k] {

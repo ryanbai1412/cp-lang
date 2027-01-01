@@ -56,7 +56,7 @@ fn written(b: &[Stmt<CTy>], root: usize, p: &Place<CTy>) -> bool {
         matches!(s, Stmt::Let(x, _) if *x == root)
             || matches!(s, Stmt::Assign(q, _) | Stmt::LendOut(q) | Stmt::Drop(q) if hit(q))
             || matches!(s, Stmt::Region { args, .. } if lends(args))
-    }) || any_expr(b, &|e| {
+    }) || any_expr(b, &mut |e| {
         matches!(&e.kind, EK::Move(q) | EK::AddrOf(q) if hit(q))
             || matches!(&e.kind, EK::Call(_, xs, _) | EK::Intr(_, xs, _) | EK::CallValue(_, xs, _) if lends(xs))
     })
@@ -194,29 +194,28 @@ pub(crate) fn retain(b: &mut Vec<Stmt<CTy>>, keep: &dyn Fn(&Stmt<CTy>) -> bool) 
 fn moves(b: &[Stmt<CTy>], l: usize) -> bool {
     any_expr(
         b,
-        &|e| matches!(&e.kind, EK::Move(p) if p.local() == Some(l)),
+        &mut |e| matches!(&e.kind, EK::Move(p) if p.local() == Some(l)),
     )
 }
 
 /// Whether `is` holds of an expression of `b`, at any depth.
-pub(crate) fn any_expr(b: &[Stmt<CTy>], is: &dyn Fn(&Expr<CTy>) -> bool) -> bool {
-    let e = |e: &Expr<CTy>| any_in(e, is);
+pub(crate) fn any_expr(b: &[Stmt<CTy>], is: &mut dyn FnMut(&Expr<CTy>) -> bool) -> bool {
     b.iter().any(|s| match s {
         Stmt::Walk { gen, .. } => match *gen {},
         Stmt::Let(_, x) | Stmt::Assign(_, x) | Stmt::Expr(x) | Stmt::Yield(x) | Stmt::Fact(x) => {
-            e(x)
+            any_in(x, is)
         }
-        Stmt::Return(x) => x.as_ref().is_some_and(e),
-        Stmt::If(c, x, y) => e(c) || any_expr(x, is) || any_expr(y, is),
+        Stmt::Return(x) => x.as_ref().is_some_and(|e| any_in(e, is)),
+        Stmt::If(c, x, y) => any_in(c, is) || any_expr(x, is) || any_expr(y, is),
         Stmt::Loop(x, y, _) => any_expr(x, is) || any_expr(y, is),
-        Stmt::Switch(c, arms) => e(c) || arms.iter().any(|a| any_expr(a, is)),
-        Stmt::Check { cond, .. } => e(cond),
-        Stmt::Event(EventPoint { vals, .. }) => vals.iter().any(e),
+        Stmt::Switch(c, arms) => any_in(c, is) || arms.iter().any(|a| any_expr(a, is)),
+        Stmt::Check { cond, .. } => any_in(cond, is),
+        Stmt::Event(EventPoint { vals, .. }) => vals.iter().any(|e| any_in(e, is)),
         Stmt::Region { args, body, .. } => any_arg(args, is) || any_expr(body, is),
         Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Break | Stmt::Continue => false,
     })
 }
-fn any_in(e: &Expr<CTy>, is: &dyn Fn(&Expr<CTy>) -> bool) -> bool {
+fn any_in(e: &Expr<CTy>, is: &mut dyn FnMut(&Expr<CTy>) -> bool) -> bool {
     is(e)
         || match &e.kind {
             EK::WalkBuild { gen, .. } => match *gen {},
@@ -233,7 +232,7 @@ fn any_in(e: &Expr<CTy>, is: &dyn Fn(&Expr<CTy>) -> bool) -> bool {
             EK::HasBound(..) => false,
         }
 }
-fn any_arg(xs: &[Arg<CTy>], is: &dyn Fn(&Expr<CTy>) -> bool) -> bool {
+fn any_arg(xs: &[Arg<CTy>], is: &mut dyn FnMut(&Expr<CTy>) -> bool) -> bool {
     xs.iter()
         .any(|a| matches!(a, Arg::Value(v) if any_in(v, is)))
 }
