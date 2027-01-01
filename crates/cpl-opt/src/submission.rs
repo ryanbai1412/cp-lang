@@ -553,7 +553,7 @@ mod tests {
         let ty = |i| {
             CTy::Struct(
                 cpl_ty::ty::StructId(cpl_base::ids::ItemNo(i)),
-                vec![],
+                Default::default(),
                 vec![],
             )
         };

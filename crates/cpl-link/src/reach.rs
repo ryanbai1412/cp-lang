@@ -160,7 +160,7 @@ fn take_marks(
     } else if let (Ty::Struct(d, ts, _), CTy::Struct(e, us, _)) = (decl, arg) {
         if d == e && ts.len() == us.len() {
             let kept = held(*d);
-            for (i, (t, u)) in ts.iter().zip(us).enumerate() {
+            for (i, (t, u)) in ts.iter().zip(us.iter()).enumerate() {
                 if kept.contains(&i) {
                     take_marks(t, u, targs, held, false);
                 }

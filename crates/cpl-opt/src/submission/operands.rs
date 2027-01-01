@@ -535,7 +535,7 @@ mod tests {
         let local = |i| int(EK::Copy(Place::Local(i)));
         let ty = CTy::Struct(
             cpl_ty::ty::StructId(cpl_base::ids::ItemNo(0)),
-            vec![],
+            Default::default(),
             vec![],
         );
         let record = |x, y| {

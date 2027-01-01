@@ -228,7 +228,7 @@ mod tests {
         Expr {
             ty: CTy::Struct(
                 cpl_ty::ty::StructId(cpl_base::ids::ItemNo(0)),
-                vec![],
+                Default::default(),
                 vec![],
             ),
             ..e(EK::MakeStruct(vec![e(EK::Bool(value)), e(EK::Bool(false))]))

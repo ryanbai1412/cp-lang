@@ -456,7 +456,7 @@ impl Linker<'_> {
                 // A lend changes a struct only through a field that holds it: `Version<S>`
                 // keeps no `S`, so `Version<lent Arr>` is `Version<Arr>`.
                 let held = held_params(self.v.decls, self.v.structs, *d);
-                let ts: Vec<CTy> = (ts.iter().enumerate())
+                let ts = (ts.iter().enumerate())
                     .map(|(i, t)| match self.targ(t, env) {
                         t if held.contains(&i) => t,
                         t => t.unlent().clone(),
@@ -823,7 +823,9 @@ fn fit_cty(p: &Ty, t: &CTy, binds: &mut [Option<CTy>]) -> bool {
         | (Ty::Unit, CTy::Unit) => true,
         (Ty::Raw(a), CTy::Raw(b)) | (Ty::Ref(a), CTy::Ref(b)) => fit_cty(a, b, binds),
         (Ty::Struct(d1, a, _), CTy::Struct(d2, b, _)) => {
-            d1 == d2 && a.len() == b.len() && a.iter().zip(b).all(|(x, y)| fit_cty(x, y, binds))
+            d1 == d2
+                && a.len() == b.len()
+                && a.iter().zip(b.iter()).all(|(x, y)| fit_cty(x, y, binds))
         }
         (Ty::Clo(c), CTy::Clo(k)) => {
             matches!(&**c, CloRef::Item(f) if k.func.decl() == Some(f.decl))
@@ -854,7 +856,7 @@ fn ret_sets_in(t: &Ty, c: &CTy, out: &mut [Option<CSet>]) {
         (Ty::Fn(_, _, s), CTy::Fn(_, _, cs)) => put(s, cs),
         (Ty::Struct(_, ts, ss), CTy::Struct(_, cs, css)) => {
             ss.iter().zip(css).for_each(|(s, cs)| put(s, cs));
-            for (t, c) in ts.iter().zip(cs) {
+            for (t, c) in ts.iter().zip(cs.iter()) {
                 ret_sets_in(t, c, out);
             }
         }

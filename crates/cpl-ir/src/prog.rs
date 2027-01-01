@@ -3,6 +3,7 @@ use crate::ir::*;
 use crate::msg::Msg;
 use crate::ty::*;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum CTy {
@@ -17,7 +18,8 @@ pub enum CTy {
     Ref(Box<CTy>),
     /// A slot that points at a heap value it does not own (`Ty::Lent`).
     Lent(Box<CTy>),
-    Struct(StructId, Vec<CTy>, Vec<CSet>),
+    /// Instance keys and shapes clone the same nested arguments at every field walk.
+    Struct(StructId, Arc<[CTy]>, Vec<CSet>),
     /// A function value: its parameter and result types as the checker gave them, and one of
     /// these closures. The order is the tag.
     Fn(Vec<CTy>, Box<CTy>, CSet),
@@ -353,8 +355,8 @@ mod tests {
             CTy::U64,
             CTy::Raw(Box::new(CTy::Int)),
             CTy::Ref(Box::new(CTy::Bool)),
-            CTy::Struct(s, vec![CTy::Int], vec![]),
-            CTy::Struct(s, vec![CTy::Bool], vec![]),
+            CTy::Struct(s, Arc::from([CTy::Int]), vec![]),
+            CTy::Struct(s, Arc::from([CTy::Bool]), vec![]),
             CTy::Fn(vec![CTy::Int], Box::new(CTy::Bool), vec![]),
             CTy::Dom(dom(2)),
             CTy::Range(0, 5),
@@ -390,7 +392,10 @@ mod tests {
         assert_ne!(k, CTy::Const(6).to_ty());
         assert_eq!(CTy::Lent(Box::new(CTy::Int)).to_ty(), Some(Ty::Int));
         // A type in error has no checker type: an impl lookup over it finds nothing.
-        assert_eq!(CTy::Struct(s, vec![CTy::Error], vec![]).to_ty(), None);
+        assert_eq!(
+            CTy::Struct(s, Arc::from([CTy::Error]), vec![]).to_ty(),
+            None
+        );
     }
 
     /// A fn value is plain exactly when what it captures is (R1), and holds storage exactly when
@@ -420,7 +425,7 @@ mod tests {
     #[test]
     fn a_view_is_copied_but_lends() {
         let caps = |_: &InstKey| None;
-        let view = CTy::Struct(StructId(crate::ids::ItemNo(0)), vec![], vec![]);
+        let view = CTy::Struct(StructId(crate::ids::ItemNo(0)), Arc::from([]), vec![]);
         let parts = |t: &CTy| match t {
             CTy::Struct(..) => vec![CTy::Ref(Box::new(CTy::Raw(Box::new(CTy::Int)))), CTy::Int],
             _ => Vec::new(),

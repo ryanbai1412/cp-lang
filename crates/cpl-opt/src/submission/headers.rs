@@ -261,7 +261,7 @@ mod tests {
     fn record_type(id: u64) -> CTy {
         CTy::Struct(
             cpl_ty::ty::StructId(cpl_base::ids::ItemNo(id)),
-            vec![],
+            Default::default(),
             vec![],
         )
     }
