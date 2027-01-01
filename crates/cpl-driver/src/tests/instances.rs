@@ -315,6 +315,30 @@ fn a_session_build_makes_no_instance_a_run_build_made() {
     assert_eq!(n("threaded"), p.insts.len() - ran);
 }
 
+/// Only a count that varies at run time needs to travel into a generic function.
+#[test]
+fn a_literal_domain_count_needs_no_hidden_parameter() {
+    let src = "fn size<D: Domain>() -> Int = D.count
+fn sizes(n: Int) -> Int:
+    domain Fixed = 3..=7
+    domain Empty = 4..2
+    domain Dynamic = 3..n
+    size<Fixed>() * 100 + size<Empty>() * 10 + size<Dynamic>()
+print(sizes(6), sizes(4))
+";
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    let (p, fs) = c.form(Form::Raw);
+    let mut hidden: Vec<_> = fs
+        .iter()
+        .enumerate()
+        .filter(|(_, f)| f.name == "size")
+        .map(|(i, _)| p.hidden[i].len())
+        .collect();
+    hidden.sort_unstable();
+    assert_eq!(hidden, [0, 0, 1]);
+    assert_eq!(raw(&c).output, "503 501\n");
+}
+
 /// Threading a domain's size reads another instance only through its key's needs, so needs
 /// settled one key at a time from each instance's own answer are the hidden params the whole
 /// program hands it, and each body is threaded alone with a source for every size it reads.

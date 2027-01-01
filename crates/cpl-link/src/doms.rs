@@ -164,9 +164,14 @@ impl Linker<'_> {
         EK::Intr(Intr::SubWrap, args, 0)
     }
 
-    /// A range with constant ends is the domain of its integers (R04.2.18).
+    /// Resolve constant sizes before threading hidden parameters. A named
+    /// domain keeps its identity even when its size is a literal.
     pub(super) fn dom_len(&mut self, t: CTy) -> EK<CTy> {
         match t {
+            CTy::Dom(ref d) => match self.cache.taken.domains.get(d).and_then(|d| d.count) {
+                Some(n) => EK::Int(n),
+                None => EK::DomLen(t),
+            },
             CTy::Range(lo, hi) => EK::Int((hi - lo + 1).max(0)),
             CTy::RangeTo(d, m, lo, k) => {
                 // Its count is `D.count`'s: `Domain` has no other getter a range may end at.
@@ -184,10 +189,7 @@ impl Linker<'_> {
                     ty: CTy::Int,
                     site: 0,
                 };
-                let of = match *d {
-                    CTy::Range(a, b) => EK::Int((b - a + 1).max(0)),
-                    d => EK::DomLen(d),
-                };
+                let of = self.dom_len(*d);
                 let more = int(EK::Int(k - lo + 1));
                 EK::Intr(Intr::Add, vec![Arg::Value(int(of)), Arg::Value(more)], 0)
             }

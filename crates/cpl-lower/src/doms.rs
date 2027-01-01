@@ -49,6 +49,7 @@ pub fn lowered_dom(
     let (owner, len, lo) = slots.unwrap_or((x.owner.map(FuncKey::Decl), x.len, x.lo));
     cpl_ir::whole::Dom {
         name: x.name.clone(),
+        count: x.count,
         len,
         lo,
         owner,
