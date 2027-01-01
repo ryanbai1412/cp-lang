@@ -43,8 +43,9 @@ A missing time means there is no local JUnit or case timing for that test.
    Lexer, parser, IDE, API and editor fixture edits run the golden cursor
    cases. Lexer edits also check which incomplete programs the formatter
    can safely format. IDE, API, LSP and transcript edits replay the native
-   protocol transcripts. So do edits to the math, ops, seq and strings
-   modules whose docs appear in recorded completions. Markdown edits in the README,
+   protocol transcripts. Standard library source edits also replay them
+   because a new trait implementation can change recorded completions
+   anywhere in the library. Markdown edits in the README,
    handbook, spec, docs, standard library and site content run the formatter
    check on CP code blocks. Parser, item and checker edits
    also run the diagnostic marker tests. Those edits and changes to
