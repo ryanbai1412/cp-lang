@@ -664,6 +664,11 @@ core-01/min-assign-from-none.cp	run	canonical	pass
 core-01/min-assign-from-none.cp	run	cpp	pass	
 core-01/min-assign-from-none.cp	run	engine	pass	
 core-01/min-assign-from-none.cp	run	interp	pass	
+core-01/min-max-assign-cell.cp	check	next	pass	
+core-01/min-max-assign-cell.cp	run	canonical	pass	
+core-01/min-max-assign-cell.cp	run	cpp	pass	
+core-01/min-max-assign-cell.cp	run	engine	pass	
+core-01/min-max-assign-cell.cp	run	interp	pass	
 core-01/mod-pow.cp	check	next	pass	
 core-01/mod-pow.cp	run	canonical	pass	
 core-01/mod-pow.cp	run	cpp	pass	

@@ -32,10 +32,55 @@ pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>]) {
                 }
             }
             reduce_division(expr);
+            let store = select_extreme(&mut stmt, out.last(), &uses);
             out.push(stmt);
+            out.extend(store);
         }
         *block = out;
     });
+}
+
+/// Turn a conditional integer store into a selection followed by one
+/// store, so C++ can use a conditional move for a dense min/max update.
+/// The candidate is a fresh local used only by the comparison and store.
+/// Reuse it on a loss. Both paths already read the destination and only
+/// set a boolean, so the store can follow the branch even for a lent cell.
+fn select_extreme(
+    stmt: &mut Stmt<CTy>,
+    prev: Option<&Stmt<CTy>>,
+    uses: &[usize],
+) -> Option<Stmt<CTy>> {
+    let Some(Stmt::Let(tmp, value)) = prev else {
+        return None;
+    };
+    if value.ty != CTy::Int || uses[*tmp] != 3 {
+        return None;
+    }
+    let Stmt::If(cond, yes, no) = stmt else {
+        return None;
+    };
+    let EK::Intr(Intr::Lt | Intr::Gt, args, _) = &cond.kind else {
+        return None;
+    };
+    let [Arg::Value(new), Arg::Value(old)] = args.as_slice() else {
+        return None;
+    };
+    let [Stmt::Assign(Place::Local(dst), rhs), _] = yes.as_slice() else {
+        return None;
+    };
+    let (flag, true) = flag_set(yes)? else {
+        return None;
+    };
+    if no.len() != 1
+        || flag_set(no) != Some((flag, false))
+        || new.kind != EK::Copy(Place::Local(*tmp))
+        || rhs.kind != new.kind
+        || old.kind != EK::Copy(Place::Local(*dst))
+    {
+        return None;
+    }
+    no.insert(0, Stmt::Assign(Place::Local(*tmp), old.clone()));
+    Some(yes.remove(0))
 }
 
 /// For positive 2^k the Euclidean quotient rounds down, exactly like
@@ -127,6 +172,35 @@ mod tests {
 
     fn pair(x: Expr<CTy>, y: Expr<CTy>) -> Vec<Arg<CTy>> {
         vec![Arg::Value(x), Arg::Value(y)]
+    }
+
+    #[test]
+    fn an_extreme_update_reuses_only_a_dead_candidate() {
+        let dst = Place::Local(0);
+        let candidate = int(EK::Copy(Place::Local(1)));
+        let old = int(EK::Copy(dst.clone()));
+        let set = Stmt::Assign(dst, candidate.clone());
+        let flag = |v| Stmt::Assign(Place::Local(2), e(EK::Bool(v)));
+        for op in [Intr::Lt, Intr::Gt] {
+            let cmp = e(EK::Intr(op, pair(candidate.clone(), old.clone()), 0));
+            let branch = Stmt::If(
+                cmp.clone(),
+                vec![set.clone(), flag(true)],
+                vec![flag(false)],
+            );
+            let mut f = func(vec![Stmt::Let(1, int(EK::Int(7))), branch]);
+            f.locals.extend([CTy::Int, CTy::Bool]);
+            let mut live = f.clone();
+            live.body.push(Stmt::Return(Some(candidate.clone())));
+            let before = live.body.clone();
+            simplify(&mut live, &[]);
+            assert_eq!(live.body, before);
+
+            simplify(&mut f, &[]);
+            let keep = Stmt::Assign(Place::Local(1), old.clone());
+            let select = Stmt::If(cmp, vec![flag(true)], vec![keep, flag(false)]);
+            assert_eq!(f.body[1..], [select, set.clone()]);
+        }
     }
 
     #[test]

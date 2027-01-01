@@ -294,26 +294,26 @@ fn scalar(t: &CTy) -> bool {
     )
 }
 
+/// The flag set to a literal at the end of a branch.
+fn flag_set(b: &[Stmt<CTy>]) -> Option<(usize, bool)> {
+    let Stmt::Assign(Place::Local(f), e) = b.last()? else {
+        return None;
+    };
+    let EK::Bool(v) = e.kind else { return None };
+    Some((*f, v))
+}
+
 /// `if c: A; f = a else: B; f = !a` then `if f: X else: Y` becomes `if c: A; X else: B; Y`
 /// (or `Y`, `X` when `a` is false): `f` is a `Bool` named only by the two sets and the test.
 fn fold(b: &mut Vec<Stmt<CTy>>, flags: &[bool]) {
-    let set = |s: Option<&Stmt<CTy>>| match s {
-        Some(Stmt::Assign(
-            Place::Local(f),
-            Expr {
-                kind: EK::Bool(v), ..
-            },
-        )) if flags[*f] => Some((*f, *v)),
-        _ => None,
-    };
     let mut i = 0;
     while i < b.len() {
         let (head, tail) = b.split_at_mut(i + 1);
         if let (Stmt::If(_, x, y), Some(Stmt::If(t, xx, yy))) = (&mut head[i], tail.first_mut()) {
             if let (Some((f, a)), Some((g, z)), EK::Copy(Place::Local(h))) =
-                (set(x.last()), set(y.last()), &t.kind)
+                (flag_set(x), flag_set(y), &t.kind)
             {
-                if f == g && f == *h && a != z {
+                if f == g && f == *h && flags[f] && a != z {
                     let (xx, yy) = (std::mem::take(xx), std::mem::take(yy));
                     let (to_x, to_y) = if a { (xx, yy) } else { (yy, xx) };
                     x.pop();
