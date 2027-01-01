@@ -19,19 +19,44 @@ impl Lw<'_> {
         let Some(mut im) = self.d.impl_shape(tr, &strip_lent(receiver), &written) else {
             return;
         };
-        rebind(im.receiver, receiver, &mut im.binds);
+        let from_receiver = rebind(im.receiver, receiver, &mut im.binds);
         let mut stored = false;
-        for (decl, arg) in im.args.iter().zip(args) {
+        for (decl, arg) in im.args.iter().zip(args.iter()) {
             stored |= rebind(decl, arg, &mut im.binds);
         }
-        if stored {
-            let expected = Subst {
-                tys: &im.binds,
-                sets: &[],
+        let sub = Subst {
+            tys: &im.binds,
+            sets: &[],
+        };
+        if from_receiver {
+            for (decl, arg) in im.args.iter().zip(args) {
+                *arg = mark_lent(arg, &sub.ty(decl));
             }
-            .ty(im.receiver);
+        }
+        if stored {
+            let expected = sub.ty(im.receiver);
             *receiver = mark_lent(receiver, &expected);
             self.stored_at(fr, place, receiver);
+        }
+    }
+
+    /// A fresh element constructed before the container's first write
+    /// takes the layout of the slot the call fills.
+    pub(super) fn inputs(
+        &mut self,
+        fr: &mut Fr,
+        params: &[Ty],
+        slots: &[Ty],
+        args: &mut [Arg<Ty>],
+    ) {
+        let sub = Subst {
+            tys: slots,
+            sets: &[],
+        };
+        for (param, arg) in params.iter().zip(args) {
+            if let Arg::Value(v) = arg {
+                self.value(fr, v, &sub.ty(param), false);
+            }
         }
     }
 
@@ -122,7 +147,7 @@ impl Lw<'_> {
                 }
             }
             EK::Call(target, args, _) if !whole => {
-                if !self.constructor(target, args, &v.ty, &t) {
+                if !self.constructor(fr, target, args, &v.ty, &t) {
                     return;
                 }
             }
@@ -160,18 +185,46 @@ impl Lw<'_> {
 
     fn constructor(
         &self,
+        fr: &Fr,
         target: &mut Target<Ty>,
-        args: &[Arg<Ty>],
+        args: &mut [Arg<Ty>],
         written: &Ty,
         marked: &Ty,
     ) -> bool {
         match target {
-            // The result alone determines the arguments of a zero-argument
-            // generic constructor.
-            Target::Fn(f) if args.is_empty() => self
-                .sigs
-                .sig(f.decl)
-                .is_some_and(|sig| rebind(&sig.ret, marked, &mut f.targs)),
+            Target::Fn(f) => {
+                let Some(sig) = self.sigs.sig(f.decl) else {
+                    return false;
+                };
+                if args.is_empty() {
+                    return rebind(&sig.ret, marked, &mut f.targs);
+                }
+                let mut required = f.targs.clone();
+                if !rebind(&sig.ret, marked, &mut required) {
+                    return false;
+                }
+                // A slice made on the source's last use would normally
+                // move it in. If its slot also stores borrowed values,
+                // keep that source in place for the lifetime of the slot.
+                // Never turn a copy requested by lowering into a view.
+                let mut bound = false;
+                for (param, arg) in sig.params.iter().zip(args) {
+                    let (Ty::Param(k), Arg::Value(v)) = (param, arg) else {
+                        continue;
+                    };
+                    let EK::Pass(Place::Local(l), view, site) = &mut v.kind else {
+                        continue;
+                    };
+                    if matches!(required.get(*k), Some(Ty::Lent(_)))
+                        && fr.moved_in.contains(&(*l, *site))
+                    {
+                        *view = true;
+                        f.targs[*k] = required[*k].clone();
+                        bound = true;
+                    }
+                }
+                bound
+            }
             // Link binds the impl parameters by matching the marked Self
             // against the impl head. The trait arguments select the impl.
             Target::Trait {
@@ -181,11 +234,7 @@ impl Lw<'_> {
                 *ret = marked.clone();
                 true
             }
-            Target::Fn(_)
-            | Target::Trait { .. }
-            | Target::Value(_)
-            | Target::Case
-            | Target::Inst(_) => false,
+            Target::Trait { .. } | Target::Value(_) | Target::Case | Target::Inst(_) => false,
         }
     }
 }

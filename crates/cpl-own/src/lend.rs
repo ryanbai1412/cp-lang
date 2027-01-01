@@ -21,6 +21,7 @@ mod group;
 mod shape;
 mod storage;
 pub use group::{lent_copy, mark_group, mark_top, signature};
+pub(crate) use shape::has_marks;
 use shape::{lent_shape, mark_lent, strip_lent};
 
 /// What a declared fn lends its callers: its parameter types as lowered, receiver first, its
@@ -109,6 +110,9 @@ struct Fr {
     packs: BTreeSet<usize>,
     params: Vec<usize>,
     last: cpl_ir::last::Last,
+    /// Last-use views moved into a result on the first walk. A later
+    /// write can require the result to use the borrowed representation.
+    moved_in: BTreeSet<(usize, u32)>,
     storage_changed: bool,
     revisit: bool,
     temps: Vec<bool>,
@@ -162,6 +166,7 @@ impl Lw<'_> {
             packs,
             params: f.params.iter().map(|(l, _)| *l).collect(),
             last,
+            moved_in: BTreeSet::new(),
             storage_changed: false,
             revisit: false,
             temps: std::mem::take(&mut f.temps),
@@ -169,12 +174,12 @@ impl Lw<'_> {
         };
         self.block(&mut fr, &mut f.body);
         // A write can add marks to a binding after an earlier use (e.g.
-        // reserve before push). Revisit its calls with the same last uses.
+        // reserve before push). Revisit its calls, keeping the first walk's
+        // move decisions unless a shared slot requires a view.
         // Only adding a nested mark can request another walk.
         while fr.storage_changed {
             fr.storage_changed = false;
             fr.revisit = true;
-            fr.last = cpl_ir::last::Last::new(&f.body);
             self.block(&mut fr, &mut f.body);
         }
         // A closure can precede the write that determines a captured
@@ -209,7 +214,9 @@ impl Lw<'_> {
         }
     }
     fn stmt(&mut self, fr: &mut Fr, s: &mut Stmt<Ty>) {
-        fr.last.stmt(s);
+        if !fr.revisit {
+            fr.last.stmt(s);
+        }
         match s {
             Stmt::Walk { body, .. } => self.block(fr, body),
             Stmt::Let(l, v) => {
@@ -268,27 +275,48 @@ impl Lw<'_> {
                 target,
                 args,
                 var,
+                lend,
                 body,
                 ..
             } => {
                 self.args(fr, target, args);
                 self.target(fr, target, args);
-                // The caller's code binds what the callee hands it, with its marks.
                 if let Target::Fn(f) = target {
-                    let y = self.sigs.sig(f.decl).and_then(|s| s.yields);
-                    if let (Some(y), Some(t)) = (y, fr.locals.get_mut(*var)) {
-                        let y = Subst {
-                            tys: &f.targs,
-                            sets: &f.sets,
-                        }
-                        .ty(&y);
-                        *t = mark_lent(t, &y).unlent().clone();
-                    }
+                    self.region_item(fr, f, args, *var, *lend);
                 }
                 self.block(fr, body);
             }
             Stmt::Break | Stmt::Continue | Stmt::LendOut(_) | Stmt::Drop(_) => {}
         }
+    }
+    /// The item takes the callee's marks. A lender cell also carries
+    /// the caller's writes back through the callee's mutable parameters.
+    fn region_item(
+        &mut self,
+        fr: &mut Fr,
+        f: &mut FnRef,
+        args: &[Arg<Ty>],
+        var: usize,
+        lend: bool,
+    ) {
+        let Some(LendSig {
+            params,
+            yields: Some(y),
+            ..
+        }) = self.sigs.sig(f.decl)
+        else {
+            return;
+        };
+        if lend && fr.revisit && rebind(&y, &fr.locals[var], &mut f.targs) {
+            self.mutated(fr, &params, f, args);
+        }
+        let y = Subst {
+            tys: &f.targs,
+            sets: &f.sets,
+        }
+        .ty(&y);
+        let t = &mut fr.locals[var];
+        *t = mark_lent(t, &y).unlent().clone();
     }
     /// Which argument of a call to `target` is its variadic pack.
     fn pack(&self, target: &Target<Ty>) -> Option<usize> {
@@ -297,21 +325,6 @@ impl Lw<'_> {
     }
     fn args(&mut self, fr: &mut Fr, target: &Target<Ty>, args: &mut [Arg<Ty>]) {
         let pack = self.pack(target);
-        // R05.5.3: an owned local the result holds, read for the last time, moves in.
-        if let Target::Fn(f) = target {
-            let holds = self.d.lends(f.decl);
-            for (i, a) in args.iter_mut().enumerate() {
-                if holds.contains(&i) && moves_in(fr, a) {
-                    if let Arg::Value(Expr {
-                        kind: EK::Pass(_, view, _),
-                        ..
-                    }) = a
-                    {
-                        *view = false;
-                    }
-                }
-            }
-        }
         for (i, a) in args.iter_mut().enumerate() {
             if let Arg::Value(v) = a {
                 self.expr_in(fr, v, pack == Some(i));
@@ -320,7 +333,7 @@ impl Lw<'_> {
     }
     /// The callee with each type argument a held argument fills from a place lent, and the
     /// receiver type a bound's method is picked by lent where the receiver is.
-    fn target(&mut self, fr: &mut Fr, target: &mut Target<Ty>, args: &[Arg<Ty>]) {
+    fn target(&mut self, fr: &mut Fr, target: &mut Target<Ty>, args: &mut [Arg<Ty>]) {
         match target {
             Target::Fn(f) => self.lent_targs(fr, f, args),
             Target::Trait {
@@ -338,7 +351,7 @@ impl Lw<'_> {
                     .enumerate()
                     .filter_map(|(i, a)| {
                         let t = self.arg_ty(fr, a)?;
-                        shape::has_marks(&t).then_some((i, t))
+                        has_marks(&t).then_some((i, t))
                     })
                     .peekable();
                 if marked.peek().is_none() {
@@ -357,12 +370,15 @@ impl Lw<'_> {
                         stored |= rebind(param, &ty, &mut slots);
                     }
                 }
-                let (head, method_args) = slots.split_at_mut(1 + tr_args.len());
                 if stored {
                     if let Some(Arg::Lend(place)) = args.first() {
-                        self.trait_storage(fr, place, *tr, head);
+                        self.trait_storage(fr, place, *tr, &mut slots[..1 + tr_args.len()]);
+                    }
+                    if fr.revisit {
+                        self.inputs(fr, &params, &slots, args);
                     }
                 }
+                let (head, method_args) = slots.split_at_mut(1 + tr_args.len());
                 *self_ty = head[0].clone();
                 tr_args.clone_from_slice(&head[1..]);
                 targs.clone_from_slice(method_args);
@@ -371,7 +387,15 @@ impl Lw<'_> {
             Target::Case | Target::Inst(_) => {}
         }
     }
-    fn lent_targs(&mut self, fr: &mut Fr, f: &mut FnRef, args: &[Arg<Ty>]) {
+    fn lent_targs(&mut self, fr: &mut Fr, f: &mut FnRef, args: &mut [Arg<Ty>]) {
+        let holds = self.d.lends(f.decl);
+        if !fr.revisit {
+            for &i in &holds {
+                if let Some(Arg::Value(v)) = args.get_mut(i) {
+                    move_in(fr, v);
+                }
+            }
+        }
         let Some(LendSig {
             params: ps,
             modes,
@@ -381,9 +405,8 @@ impl Lw<'_> {
         else {
             return;
         };
-        let holds = self.d.lends(f.decl);
         let mut stored = false;
-        for (i, (decl, a)) in ps.iter().zip(args).enumerate() {
+        for (i, (decl, a)) in ps.iter().zip(args.iter()).enumerate() {
             if let Some(t) = self.arg_ty(fr, a) {
                 stored |= rebind(decl, &t, &mut f.targs);
                 if f.ctx == 0 && modes.get(i) == Some(&Mode::Read) {
@@ -651,19 +674,20 @@ fn through(p: &mut Place<Ty>, lent: &[usize]) {
     }
 }
 
-/// A local passed whole where it is read for the last time, owned by this fn.
-fn moves_in(fr: &Fr, a: &Arg<Ty>) -> bool {
-    let Arg::Value(Expr {
-        kind: EK::Pass(Place::Local(l), true, _),
-        ..
-    }) = a
-    else {
-        return false;
+/// R05.5.3: move a held local into the result at its last read.
+fn move_in(fr: &mut Fr, v: &mut Expr<Ty>) {
+    let EK::Pass(Place::Local(l), view, site) = &mut v.kind else {
+        return;
     };
-    fr.last.here.contains(l)
+    if *view
+        && fr.last.here.contains(l)
         && !fr.params.contains(l)
         && !fr.packs.contains(l)
         && !matches!(fr.locals.get(*l), Some(Ty::Lent(_)))
+    {
+        fr.moved_in.insert((*l, *site));
+        *view = false;
+    }
 }
 /// Whether an argument is read where the caller has it, not made fresh for the call.
 fn placed<T: IrStage>(a: &Arg<T>) -> bool {

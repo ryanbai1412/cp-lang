@@ -5,7 +5,7 @@ use super::{Keep, Src, Srcs};
 use crate::check::conflicts::{uses_in, Use};
 use crate::check::{root, Var};
 use crate::generic::Bodies;
-use cpl_ir::ir::{Arg, Expr, Stmt, Target, EK};
+use cpl_ir::ir::{Arg, Expr, Stmt, EK};
 use cpl_ty::ty::{SetTy, Ty};
 use std::collections::BTreeSet;
 
@@ -87,10 +87,8 @@ impl Keep<'_> {
         self.err(site, m.to_string());
     }
     /// The fn arguments of a call, each against its parameter's declared fn type.
-    pub(super) fn owned_args(&mut self, t: &Target<Ty>, args: &[Arg<Ty>]) {
-        let Target::Fn(r) = t else { return };
-        let tys = self.b.d.param_tys(r.decl);
-        for (a, ty) in args.iter().zip(&tys) {
+    pub(super) fn owned_args(&mut self, args: &[Arg<Ty>], tys: &[Ty]) {
+        for (a, ty) in args.iter().zip(tys) {
             if let Arg::Value(x) = a {
                 self.owned_slot(x, ty, x.site);
             }

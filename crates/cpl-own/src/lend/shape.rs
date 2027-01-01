@@ -59,6 +59,6 @@ pub(super) fn strip_lent(t: &Ty) -> Ty {
 }
 
 /// Only struct arguments carry nested marks in a value's storage.
-pub(super) fn has_marks(t: &Ty) -> bool {
+pub(crate) fn has_marks(t: &Ty) -> bool {
     matches!(t, Ty::Lent(_)) || matches!(t, Ty::Struct(_, args, _) if args.iter().any(has_marks))
 }

@@ -972,6 +972,9 @@ core-05/recipe-takes-temporary.cp	84	3	84
 core-05/return-built-list-moves-out.cp	36	2	36
 core-05/return-slot.cp	65	3	65
 core-05/return-through-recursive-generator.cp	31	1	31
+core-05/saved-window-cell-generic-last-use.cp	67	3	67
+core-05/saved-window-cell-sibling.cp	65	3	65
+core-05/saved-window-cells.cp	85	5	85
 core-05/saved-window-comprehension.cp	68	3	68
 core-05/saved-window-fields.cp	75	4	75
 core-05/saved-window-records.cp	89	3	89
@@ -3440,7 +3443,7 @@ std-models/math-trig.cp	91	3	91
 std-models/matrix-mat.cp	328	11	328
 std-models/matrix-sparse.cp	297	11	297
 std-models/matrix-xor.cp	229	6	229
-std-models/meld-heap.cp	202	8	202
+std-models/meld-heap.cp	201	8	201
 std-models/memo-array.cp	48	2	48
 std-models/merge-segs.cp	133	5	133
 std-models/merge-sort-tree.cp	136	5	136

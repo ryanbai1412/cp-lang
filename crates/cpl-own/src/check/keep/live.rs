@@ -10,6 +10,33 @@ use cpl_ir::ir::{Arg, Expr, Place, Stmt};
 use cpl_ty::ty::Ty;
 use std::collections::{BTreeMap, BTreeSet};
 
+/// One value's lifetime sources and the places it freezes. Each source
+/// that names storage has at least one place, the whole variable when
+/// the projection is unknown. Captures carry a lifetime only (R06.2).
+#[derive(Clone, Default, PartialEq, Eq)]
+pub(super) struct Loan {
+    pub(super) sources: Srcs,
+    places: Vec<Pl>,
+}
+
+impl Loan {
+    pub(super) fn caller(l: usize) -> Self {
+        Self {
+            sources: BTreeSet::from([Src::Caller(l)]),
+            places: vec![Pl::whole(Var::Local(l))],
+        }
+    }
+
+    /// Joining branches and writing part of an aggregate both preserve
+    /// every place the old or incoming value may still view.
+    pub(super) fn merge(&mut self, other: Self) {
+        self.sources.extend(other.sources);
+        self.places.extend(other.places);
+        self.places.sort();
+        self.places.dedup();
+    }
+}
+
 /// What a walk or a lender keeps lent for its body.
 pub(super) struct Walk {
     pub(super) at: Vec<Pl>,
@@ -34,8 +61,7 @@ pub(super) struct Wrote {
 /// borrowed values have not been used since, and whether the path has returned.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub(super) struct Flow {
-    pub(super) from: BTreeMap<Var, Srcs>,
-    views: BTreeMap<Var, Vec<Pl>>,
+    loans: BTreeMap<Var, Loan>,
     fn_vals: BTreeMap<Var, crate::check::conflicts::Touch>,
     pub(super) pending: BTreeMap<Var, Vec<Wrote>>,
     pub(super) relent: BTreeSet<Var>,
@@ -47,8 +73,7 @@ impl Flow {
     fn end_turn(&mut self, scoped: &[Var]) {
         for v in scoped {
             self.pending.remove(v);
-            self.from.remove(v);
-            self.views.remove(v);
+            self.loans.remove(v);
             self.fn_vals.remove(v);
             self.relent.remove(v);
             self.via.remove(v);
@@ -63,17 +88,11 @@ impl Flow {
             return self;
         }
         let mut f = self;
-        for (v, places) in o.views {
-            let p = f.views.entry(v).or_default();
-            p.extend(places);
-            p.sort();
-            p.dedup();
+        for (v, loan) in o.loans {
+            f.loans.entry(v).or_default().merge(loan);
         }
         for (v, touch) in o.fn_vals {
             f.fn_vals.entry(v).or_default().add(&touch);
-        }
-        for (v, s) in o.from {
-            f.from.entry(v).or_default().extend(s);
         }
         for (v, w) in o.pending {
             let p = f.pending.entry(v).or_default();
@@ -169,15 +188,10 @@ fn src_var(s: &Src) -> Option<Var> {
     }
 }
 
-fn hit(s: &Src, v: Var) -> bool {
-    src_var(s) == Some(v)
-}
-
 impl Keep<'_> {
     pub(super) fn flow(&mut self) -> Flow {
         Flow {
-            from: std::mem::take(&mut self.from),
-            views: std::mem::take(&mut self.views),
+            loans: std::mem::take(&mut self.loans),
             fn_vals: std::mem::take(&mut self.fn_vals),
             pending: std::mem::take(&mut self.pending),
             relent: std::mem::take(&mut self.relent),
@@ -186,8 +200,7 @@ impl Keep<'_> {
         }
     }
     pub(super) fn set_flow(&mut self, f: Flow) {
-        self.from = f.from;
-        self.views = f.views;
+        self.loans = f.loans;
         self.fn_vals = f.fn_vals;
         self.pending = f.pending;
         self.relent = f.relent;
@@ -227,11 +240,9 @@ impl Keep<'_> {
         }
     }
     /// R7 for `p = e`: a whole binding rebinds; a part is written through its binding.
-    fn assigned(&mut self, p: &Place<Ty>, e: &Expr<Ty>) {
-        let mut uses = Vec::new();
-        uses_of(e, &mut uses);
+    fn assigned(&mut self, p: &Place<Ty>, e: &Expr<Ty>, uses: &[Use]) {
         let whole = matches!(p, Place::Local(_) | Place::Global(_));
-        self.live_uses(&uses, e.site);
+        self.live_uses(uses, e.site);
         self.moved_out(e, e.site);
         let Some(v) = root(self.b, p) else {
             return;
@@ -245,36 +256,29 @@ impl Keep<'_> {
         }
         self.wrote(pl(self.b, p).unwrap_or(Pl::whole(v)), e.site);
         if whole {
-            self.viewed(v, e, &uses);
-            self.relends(v, &uses);
+            self.relends(v, uses);
         }
     }
     /// R7 for the uses statement `s` makes itself, not those of the blocks it holds.
-    pub(super) fn live(&mut self, s: &Stmt<Ty>) {
+    pub(super) fn live<'e>(&mut self, s: &'e Stmt<Ty>) -> Vec<Use<'e>> {
         let mut uses = Vec::new();
-        if let Stmt::Let(l, e) = s {
-            self.reads(e);
-            self.bind_fns(Var::Local(*l), e);
-        }
         let site = match s {
-            Stmt::Assign(p, e) => return self.assigned(p, e),
-            Stmt::Let(l, e) if !self.temp(*l) => {
+            Stmt::Assign(p, e) => {
+                uses_of(e, &mut uses);
+                self.assigned(p, e, &uses);
+                return uses;
+            }
+            Stmt::Let(l, e) => {
+                self.reads(e);
+                self.bind_fns(Var::Local(*l), e);
                 uses_of(e, &mut uses);
                 self.live_uses(&uses, e.site);
-                self.moved_out(e, e.site);
+                if !self.temp(*l) {
+                    self.moved_out(e, e.site);
+                }
                 self.rebind(Var::Local(*l), e);
-                self.viewed(Var::Local(*l), e, &uses);
                 self.relends(Var::Local(*l), &uses);
-                return;
-            }
-            // A temporary holds what it views too, so a binding made from it views the same.
-            Stmt::Let(l, e) => {
-                uses_in(std::slice::from_ref(s), &mut uses);
-                self.live_uses(&uses, e.site);
-                self.rebind(Var::Local(*l), e);
-                self.viewed(Var::Local(*l), e, &uses);
-                self.relends(Var::Local(*l), &uses);
-                return;
+                return uses;
             }
             Stmt::Return(Some(e)) | Stmt::Yield(e) | Stmt::Expr(e) | Stmt::Fact(e) => {
                 uses_in(std::slice::from_ref(s), &mut uses);
@@ -322,9 +326,10 @@ impl Keep<'_> {
             | Stmt::Break
             | Stmt::Continue
             | Stmt::Drop(_)
-            | Stmt::Event(_) => return,
+            | Stmt::Event(_) => return uses,
         };
         self.live_uses(&uses, site);
+        uses
     }
     fn live_uses(&mut self, uses: &[Use], site: u32) {
         for u in uses {
@@ -398,9 +403,21 @@ impl Keep<'_> {
         if self.b.plain(&e.ty) && !owning_fn {
             return;
         }
-        if let Some(v) = moves_whole(self.b, e).filter(|v| !self.from.contains_key(v)) {
+        if let Some(v) = moves_whole(self.b, e).filter(|v| !self.loans.contains_key(v)) {
             self.moves.insert(site);
             self.wrote(Pl::whole(v), site);
+        }
+    }
+    /// An indexed read and a lender at a literal key freeze only that cell (R05.8.2).
+    fn cut_cell(&self, places: &mut [Pl], args: &[Arg<Ty>]) {
+        let Some((p, Some(k))) = cell(true, args) else {
+            return;
+        };
+        let Some(at) = pl(self.b, p) else { return };
+        for q in places {
+            if *q == at {
+                *q = at.clone().cell(k);
+            }
         }
     }
     /// The places a value borrowing `srcs` views, from the places its making names: a field
@@ -411,8 +428,8 @@ impl Keep<'_> {
         for v in srcs.iter().filter_map(src_var) {
             let direct: Vec<Pl> = pls.iter().filter(|q| q.var == v).cloned().collect();
             let through: Vec<Pl> = (pls.iter())
-                .filter_map(|q| self.views.get(&q.var))
-                .flatten()
+                .filter_map(|q| self.loans.get(&q.var))
+                .flat_map(|loan| &loan.places)
                 .filter(|q| q.var == v)
                 .cloned()
                 .collect();
@@ -424,12 +441,10 @@ impl Keep<'_> {
         }
         out
     }
-    fn viewed(&mut self, h: Var, e: &Expr<Ty>, uses: &[Use]) {
-        self.pending.remove(&h);
-        let srcs = self.value(e);
-        if srcs.is_empty() {
-            self.views.remove(&h);
-            return;
+    pub(super) fn loan(&self, e: &Expr<Ty>, uses: &[Use]) -> Loan {
+        let sources = self.value(e);
+        if sources.is_empty() {
+            return Loan::default();
         }
         let named: Vec<&Place<Ty>> = (uses.iter())
             .filter_map(|u| match u {
@@ -437,18 +452,13 @@ impl Keep<'_> {
                 Use::Call(_) | Use::CallValue(_) => None,
             })
             .collect();
-        let mut v = self.views_of(&srcs, &named);
-        // An `s[k]` read at a literal key views only that cell (R05.8.2).
+        let mut places = self.views_of(&sources, &named);
         if let cpl_ir::ir::EK::Call(cpl_ir::ir::Target::Fn(f), args, _) = &e.kind {
-            let cut = (cell(self.b.d.reads_key(f.decl), args))
-                .and_then(|(p, k)| Some((pl(self.b, p)?, k?)));
-            if let Some((at, k)) = cut {
-                v = (v.into_iter())
-                    .map(|q| if q == at { q.cell(k) } else { q })
-                    .collect();
+            if self.b.d.reads_key(f.decl) {
+                self.cut_cell(&mut places, args);
             }
         }
-        self.views.insert(h, v);
+        Loan { sources, places }
     }
     /// The variables named only within `ss`: a loop body's own, which no turn passes on.
     pub(super) fn scoped(&self, ss: &[&Vec<Stmt<Ty>>]) -> Vec<Var> {
@@ -456,6 +466,10 @@ impl Keep<'_> {
             .filter(|(v, n)| self.seen.get(v) == Some(n))
             .map(|(v, _)| v)
             .collect()
+    }
+    pub(super) fn loan_from_args(&self, sources: Srcs, lend: bool, args: &[Arg<Ty>]) -> Loan {
+        let places = self.walked(&sources, lend, args);
+        Loan { sources, places }
     }
     /// The places a walk with arguments `args` keeps lent for its body.
     pub(super) fn walked(&self, srcs: &Srcs, lend: bool, args: &[Arg<Ty>]) -> Vec<Pl> {
@@ -466,20 +480,11 @@ impl Keep<'_> {
                 Arg::Value(x) => named.extend(crate::check::named(x)),
             }
         }
-        let out = self.views_of(srcs, &named);
-        let Some((p, Some(k))) = cell(lend, args) else {
-            return out;
-        };
-        let cut = pl(self.b, p);
-        (out.into_iter())
-            .map(|q| {
-                if cut.as_ref() == Some(&q) {
-                    q.cell(k)
-                } else {
-                    q
-                }
-            })
-            .collect()
+        let mut out = self.views_of(srcs, &named);
+        if lend {
+            self.cut_cell(&mut out, args);
+        }
+        out
     }
     /// A use of `h`: every write to its sources since it was set was too early.
     fn used(&mut self, h: Var) {
@@ -576,7 +581,7 @@ impl Keep<'_> {
             self.lent_err(site, m);
             return;
         }
-        let holders: Vec<Var> = (self.from.iter())
+        let holders: Vec<Var> = (self.loans.iter())
             // A temporary lives within its statement, whose order R11 fixes.
             .filter(|(h, _)| !matches!(h, Var::Local(l) if self.temp(*l)))
             // A closure uses its captures in place at each call, so it holds no lend (R06.2).
@@ -584,9 +589,8 @@ impl Keep<'_> {
             // A holder of closures uses their captures at each use, so a call writing one through
             // them writes between uses (R05.10.14).
             .filter(|(h, _)| !(self.via_fn && self.holds_fns(**h)))
-            .filter(|(h, s)| {
-                let direct = s.iter().any(|s| hit(s, v))
-                    && (self.views.get(h)).is_none_or(|w| w.iter().any(|q| q.overlaps(&at)));
+            .filter(|(h, loan)| {
+                let direct = loan.places.iter().any(|q| q.overlaps(&at));
                 // A write through a lender's cell writes what a value re-lent from it borrows.
                 let relent = self.via.get(h).is_some_and(|c| c.contains(&v));
                 **h != v && (direct || relent)
@@ -619,11 +623,12 @@ impl Keep<'_> {
     /// `v` was just bound from an expression reading `uses`: the lender cells it re-lends
     /// (R05.3.6), directly or through values that re-lend them.
     fn relends(&mut self, v: Var, uses: &[Use]) {
+        self.pending.remove(&v);
         let mut cells = BTreeSet::new();
         for u in uses {
             let Use::Read(p) = u else { continue };
             let Some(r) = root(self.b, p) else { continue };
-            if self.cells.contains(&r) {
+            if self.cells.contains_key(&r) {
                 cells.insert(r);
             }
             cells.extend(self.via.get(&r).into_iter().flatten().copied());

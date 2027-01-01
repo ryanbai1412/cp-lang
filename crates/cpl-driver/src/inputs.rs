@@ -82,6 +82,37 @@ impl cpl_own::Cx for OwnView<'_> {
     fn param_tys(&self, f: FnId) -> Vec<Ty> {
         param_tys(self.0.f(f))
     }
+    fn cell_params(&self, f: FnId, k: usize) -> BTreeSet<usize> {
+        use cpl_ty::ty::params_in;
+        let fd = self.0.f(f);
+        let bounds = fd
+            .bounds
+            .iter()
+            .chain(&fd.implied)
+            .filter(|(i, _)| *i == k)
+            .map(|(_, bound)| bound.clone())
+            .collect();
+        let mut out = BTreeSet::new();
+        // A supertrait may declare the lender. Substitute its arguments
+        // back into the enclosing function's parameter numbering.
+        for bound in cpl_items::solve::with_supers(self.0, &Ty::Param(k), bounds) {
+            let mut slots = BTreeSet::new();
+            for (_, &id) in self.0.t(bound.tr).methods.in_name_order() {
+                let method = self.0.f(id);
+                if let (SelfMode::Mut, Some((true, item))) = (method.self_mode, &method.region) {
+                    params_in(item, &mut slots);
+                }
+            }
+            // Slot zero is Self. Parameters after the trait arguments
+            // belong to the method and have no binding here.
+            for (i, arg) in bound.args.iter().enumerate() {
+                if slots.contains(&(i + 1)) {
+                    params_in(arg, &mut out);
+                }
+            }
+        }
+        out
+    }
     fn copy_params(&self, f: FnId) -> BTreeSet<usize> {
         let is_plain = |b: &TraitRef| self.plain_trait(b.tr);
         let fd = self.0.f(f);

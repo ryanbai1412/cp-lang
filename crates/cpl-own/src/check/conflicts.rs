@@ -51,7 +51,20 @@ impl Pl {
         })
     }
     pub(super) fn overlaps(&self, o: &Pl) -> bool {
-        self.var == o.var && self.path.iter().zip(&o.path).all(|(a, b)| a == b)
+        if self.var != o.var {
+            return false;
+        }
+        for (a, b) in self.path.iter().zip(&o.path) {
+            if a != b {
+                // A lender can implement a key with storage in any field.
+                // Steps after this point no longer have a common base.
+                return matches!(
+                    (a, b),
+                    (Step::Key(_), Step::Field(_)) | (Step::Field(_), Step::Key(_))
+                );
+            }
+        }
+        true
     }
 }
 

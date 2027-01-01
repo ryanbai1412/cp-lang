@@ -18,6 +18,8 @@ pub trait Cx: cpl_ir::order::Keys {
     fn lends(&self, f: FnId) -> BTreeSet<usize>;
     /// Each parameter's declared type of fn `f`, receiver first.
     fn param_tys(&self, f: FnId) -> Vec<Ty>;
+    /// Type parameters exposed as writable cells by a bound on parameter `k`.
+    fn cell_params(&self, f: FnId, k: usize) -> BTreeSet<usize>;
     /// The type parameters of fn `f` that are plain in its body: bound `Copy`, or a domain's
     /// positions (R05.2.4).
     fn copy_params(&self, f: FnId) -> BTreeSet<usize>;

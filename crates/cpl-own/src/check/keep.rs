@@ -17,6 +17,7 @@ pub(crate) use fn_lends::globals_named;
 mod holds;
 mod live;
 mod region;
+use live::Loan;
 
 /// The table a `@memo` fn keeps: named like a hoisted temporary, but it lives as long as the fn.
 const MEMO: &str = "$memo";
@@ -59,7 +60,7 @@ pub(super) struct Keep<'a> {
     depth: usize,
     life: BTreeMap<Var, Life>,
     /// What each variable's value borrows from; absent when it borrows nothing.
-    from: BTreeMap<Var, Srcs>,
+    loans: BTreeMap<Var, Loan>,
     /// The parameter positions the signature's `lends` names.
     lends_out: BTreeSet<usize>,
     /// Whether this is a lambda, whose result may borrow what it uses (R05.10.18).
@@ -71,8 +72,6 @@ pub(super) struct Keep<'a> {
     pending: BTreeMap<Var, Vec<live::Wrote>>,
     /// What the walks around this point lend for their body; each a lender's cell or a loop.
     walks: Vec<live::Walk>,
-    /// The places each lent value views, where its making shows them.
-    views: BTreeMap<Var, Vec<crate::check::conflicts::Pl>>,
     /// What calling each variable's closures touches, as its binding records (R06.2).
     fn_vals: BTreeMap<Var, crate::check::conflicts::Touch>,
     via_fn: bool,
@@ -80,8 +79,9 @@ pub(super) struct Keep<'a> {
     read_at: BTreeMap<crate::check::conflicts::Pl, u32>,
     /// The bindings holding a lent value, which own nothing to write through (R05.3.8).
     relent: BTreeSet<Var>,
-    /// The lender cells around this point, each a place to write through.
-    cells: BTreeSet<Var>,
+    /// Each active cell and the mutable arguments that can own its contents.
+    /// Unlike the value's borrow sources these persist across assignments.
+    cells: BTreeMap<Var, Vec<Var>>,
     /// The lender cells each value re-lends: a write through one is a write to what it lends.
     via: BTreeMap<Var, BTreeSet<Var>>,
     /// The sites whose write to a variable is a move out of it.
@@ -118,19 +118,18 @@ impl<'a> Keep<'a> {
             main: matches!(f.key, FuncKey::Main | FuncKey::Case),
             depth: 0,
             life: BTreeMap::new(),
-            from: BTreeMap::new(),
+            loans: BTreeMap::new(),
             lends_out,
             lambda: matches!(f.key, FuncKey::Lambda(_)),
             returns_lent: false,
             near: 0,
             pending: BTreeMap::new(),
             walks: Vec::new(),
-            views: BTreeMap::new(),
             fn_vals: BTreeMap::new(),
             via_fn: false,
             read_at: BTreeMap::new(),
             relent: BTreeSet::new(),
-            cells: BTreeSet::new(),
+            cells: BTreeMap::new(),
             via: BTreeMap::new(),
             moves: BTreeSet::new(),
             seen: live::occurrences(b, &[&f.body]),
@@ -141,8 +140,7 @@ impl<'a> Keep<'a> {
         for (n, &(l, m)) in f.params.iter().enumerate() {
             k.life.insert(Var::Local(l), Life { depth: 0 });
             if n < f.n_captures || m == Mode::Read {
-                k.from
-                    .insert(Var::Local(l), BTreeSet::from([Src::Caller(l)]));
+                k.loans.insert(Var::Local(l), Loan::caller(l));
             }
         }
         k
@@ -166,23 +164,23 @@ impl<'a> Keep<'a> {
         *self.life.entry(v).or_insert(Life { depth })
     }
     fn stmt(&mut self, s: &Stmt<Ty>) {
-        self.live(s);
+        let uses = self.live(s);
         match s {
             // A walk reads as a loop over its fields (check.md 5.3a).
             Stmt::Walk { body, .. } => self.turns(&self.scoped(&[body]), body, &[]),
             Stmt::Let(l, e) => {
                 self.expr(e);
-                let srcs = self.value(e);
                 self.born(Var::Local(*l), self.depth);
-                self.store(&Place::Local(*l), srcs, e.site);
+                self.store(Some(Var::Local(*l)), self.loan(e, &uses), e.site, true);
             }
             Stmt::Assign(p, e) => {
                 self.expr(e);
-                let srcs = self.value(e);
-                if let (true, Some(Var::Global(g))) = (self.main, root(self.b, p)) {
+                let dest = root(self.b, p);
+                if let (true, Some(Var::Global(g))) = (self.main, dest) {
                     self.born(Var::Global(g), self.depth);
                 }
-                self.store(p, srcs, e.site);
+                let whole = matches!(p, Place::Local(_) | Place::Global(_));
+                self.store(dest, self.loan(e, &uses), e.site, whole);
             }
             Stmt::Return(Some(e)) => {
                 let srcs = self.returned(e);
@@ -260,14 +258,10 @@ impl<'a> Keep<'a> {
             .filter(|&k| k >= self.f.n_captures)
             .map(|k| k - self.f.n_captures)
     }
-    /// `p = <a value borrowing srcs>`.
-    fn store(&mut self, p: &Place<Ty>, srcs: Srcs, site: u32) {
-        let whole = matches!(p, Place::Local(_) | Place::Global(_));
-        self.store_as(p, srcs, site, whole)
-    }
-    /// A store into `p` that replaces what it borrows when `whole`, else adds to it.
-    fn store_as(&mut self, p: &Place<Ty>, srcs: Srcs, site: u32, whole: bool) {
-        let v = match root(self.b, p) {
+    /// A whole assignment replaces the previous loan. A partial write adds to it.
+    fn store(&mut self, dest: Option<Var>, loan: Loan, site: u32, whole: bool) {
+        let srcs = &loan.sources;
+        let v = match dest {
             Some(Var::Global(g)) if self.main => Var::Global(g),
             Some(Var::Local(t)) => Var::Local(t),
             Some(Var::Global(_)) | None => {
@@ -277,9 +271,18 @@ impl<'a> Keep<'a> {
                 return;
             }
         };
+        // Storing a borrowed value through a cell changes part of its
+        // owner's contents. The owner may itself be an enclosing cell.
+        if !srcs.is_empty() {
+            if let Some(owners) = self.cells.get(&v).cloned() {
+                for owner in owners {
+                    self.store(Some(owner), loan.clone(), site, false);
+                }
+            }
+        }
         if let Var::Local(t) = v {
             if self.temp(t) {
-                self.set(v, srcs, whole);
+                self.set(v, loan, whole);
                 return;
             }
             if self.param(t).is_some()
@@ -306,7 +309,7 @@ impl<'a> Keep<'a> {
         });
         match short {
             Some(s) => self.kept(*s, self.name(v), site),
-            None => self.set(v, srcs, whole),
+            None => self.set(v, loan, whole),
         }
     }
     /// Whether storage of life `at` outlives `v`.
@@ -316,9 +319,10 @@ impl<'a> Keep<'a> {
         };
         s.depth > at.depth
     }
-    fn set(&mut self, v: Var, srcs: Srcs, whole: bool) {
+    fn set(&mut self, v: Var, mut loan: Loan, whole: bool) {
         // A value lives as long as itself: what its own fns capture is already its own.
-        let srcs: Srcs = srcs.into_iter().filter(|s| *s != Src::Caps(v)).collect();
+        loan.sources.remove(&Src::Caps(v));
+        let srcs = &loan.sources;
         let named = !matches!(v, Var::Local(t) if self.temp(t));
         if named && !srcs.is_empty() {
             let names: Vec<String> = srcs.iter().map(|s| self.src_name(*s)).collect();
@@ -335,7 +339,7 @@ impl<'a> Keep<'a> {
         }
         if whole {
             if srcs.is_empty() {
-                if self.from.remove(&v).is_some() {
+                if self.loans.remove(&v).is_some() {
                     let log = self.b.log.at(&self.f.name);
                     cpl_base::ev!(
                         log,
@@ -346,10 +350,10 @@ impl<'a> Keep<'a> {
                     );
                 }
             } else {
-                self.from.insert(v, srcs);
+                self.loans.insert(v, loan);
             }
         } else if !srcs.is_empty() {
-            self.from.entry(v).or_default().extend(srcs);
+            self.loans.entry(v).or_default().merge(loan);
         }
     }
     fn ret(&mut self, srcs: Srcs, site: u32) {
@@ -419,7 +423,11 @@ impl<'a> Keep<'a> {
                 let made =
                     (args.iter()).any(|a| matches!(a, Arg::Value(x) if caps::makes_closure(x)));
                 self.args(args, &ms, made || !self.b.plain(&e.ty));
-                self.owned_args(t, args);
+                if let Target::Fn(f) = t {
+                    let params = self.b.d.param_tys(f.decl);
+                    self.cell_writes(f, args, &params, &ms, e.site);
+                    self.owned_args(args, &params);
+                }
             }
             EK::Intr(i, args, _) => self.args(args, &intr_modes(*i, args.len()), false),
             EK::CallValue(_, args, _) => self.args(args, &[], false),
@@ -514,15 +522,25 @@ impl<'a> Keep<'a> {
                 self.err(site, m);
             }
             for p in into {
-                self.store_as(p, srcs.clone(), site, false);
+                self.store_arg(p, a, &srcs, site);
             }
         }
+    }
+    fn store_arg(&mut self, p: &Place<Ty>, a: &Arg<Ty>, srcs: &Srcs, site: u32) {
+        let loan = self.loan_from_args(srcs.clone(), false, std::slice::from_ref(a));
+        self.store(root(self.b, p), loan, site, false);
+    }
+    fn sources(&self, v: Var) -> Srcs {
+        self.loans
+            .get(&v)
+            .map(|loan| loan.sources.clone())
+            .unwrap_or_default()
     }
     /// What the value stored at `p` borrows.
     fn held(&self, p: &Place<Ty>) -> Srcs {
         match root(self.b, p) {
-            Some(v @ Var::Local(_)) => self.from.get(&v).cloned().unwrap_or_default(),
-            Some(v @ Var::Global(_)) if self.main => self.from.get(&v).cloned().unwrap_or_default(),
+            Some(v @ Var::Local(_)) => self.sources(v),
+            Some(v @ Var::Global(_)) if self.main => self.sources(v),
             // Top-level state seen from a fn outlives the fn's every value.
             Some(Var::Global(_)) => BTreeSet::from([Src::Static]),
             None => Srcs::new(),
@@ -668,15 +686,6 @@ impl<'a> Keep<'a> {
                 }
             })
             .collect()
-    }
-    /// The place a lender (a `lends` place access) hands out lives inside what it lends from:
-    /// the parameters its `lends` names, or else every argument it borrows.
-    fn lender(&self, t: &Target<Ty>, args: &[Arg<Ty>]) -> Srcs {
-        let from = match self.decl(t) {
-            Some(f) if self.b.d.declares_lends(f) => self.b.d.lends(f),
-            Some(_) | None => (0..args.len()).collect(),
-        };
-        self.lent_by(&from, args)
     }
     /// A generator declared `yields lends T` lends each item from what it walks.
     fn yields_lent(&self, t: &Target<Ty>, args: &[Arg<Ty>]) -> Option<Srcs> {

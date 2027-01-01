@@ -82,11 +82,10 @@ impl Keep<'_> {
     }
     /// What a copy of `p` borrows: what the places it views hold, not those places (R01.6.4).
     pub(super) fn copied(&self, p: &Place<Ty>) -> Srcs {
-        let of = |v: Var| self.from.get(&v).cloned().unwrap_or_default();
         (self.held(p).into_iter())
             .flat_map(|s| match s {
-                Src::Local(l) => of(Var::Local(l)),
-                Src::Global(g) => of(Var::Global(g)),
+                Src::Local(l) => self.sources(Var::Local(l)),
+                Src::Global(g) => self.sources(Var::Global(g)),
                 Src::Temp => Srcs::new(),
                 Src::Caller(_) | Src::Static | Src::Caps(_) => BTreeSet::from([s]),
             })
