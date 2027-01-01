@@ -460,3 +460,13 @@ fn printing_rows_does_not_copy_the_matrix() {
         assert_eq!(copied, 0, "n={n}");
     }
 }
+
+#[test]
+fn reading_optional_cells_does_not_copy_the_row() {
+    let bin = build("spec/conformance/core-05/indexed-optional-read.cp");
+    for n in [256, 512, 1024] {
+        let expected = n * (n + 1) / 2;
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected.to_string());
+        assert_eq!(copied, 0, "n={n}");
+    }
+}

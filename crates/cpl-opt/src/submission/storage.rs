@@ -11,6 +11,19 @@ pub(super) fn field_base(mut place: &Place) -> &Place {
     place
 }
 
+/// A callback cannot replace a fixed global. Local owners also need a
+/// write check over the lifetime of the loan. Indirect bases are unknown.
+pub(super) fn stable_base<'a>(
+    place: &'a Place,
+    available: &[bool],
+    globals: &[GlobalRow],
+) -> Option<&'a Place> {
+    let base = field_base(place);
+    let stable = matches!(base, Place::Local(l) if available[*l])
+        || matches!(base, Place::Global(g) if globals.get(*g).is_some_and(GlobalRow::fixed));
+    stable.then_some(base)
+}
+
 /// A walk consumes these views by the end of the region. Plain items
 /// cannot carry storage out. The caller must check the entire region
 /// (including the loop body) for writes to the backing owner.

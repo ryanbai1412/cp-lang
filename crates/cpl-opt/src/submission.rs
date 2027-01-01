@@ -408,7 +408,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
             runner.pass(!f.drops.is_empty(), "storage", f, |f, _| {
                 headers::simplify(f, &headers, &p.global_rows, &|t| p.plain(t));
                 storage::simplify(f);
-                snapshots::borrow(f, &readers, &|t| p.plain(t));
+                snapshots::borrow(f, &readers, &p.global_rows, &|t| p.plain(t));
             });
             runner.pass(true, "results", f, |f, _| {
                 results::forward(f, fs, &|t| p.plain(t))

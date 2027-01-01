@@ -90,10 +90,8 @@ impl Header {
         let Arg::View(source) = args.get(self.source)? else {
             return None;
         };
-        let base = storage::field_base(source);
-        let stable = matches!(base, Place::Local(l) if available[*l])
-            || matches!(base, Place::Global(g) if globals[*g].fixed());
-        stable.then_some(source)
+        storage::stable_base(source, available, globals)?;
+        Some(source)
     }
 
     fn at(&self, args: &[Arg<CTy>], site: Site, plain: &dyn Fn(&CTy) -> bool) -> Option<EK<CTy>> {
