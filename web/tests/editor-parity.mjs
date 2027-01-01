@@ -35,7 +35,35 @@ await row("[ wraps the selection", "a", async () => (await selectAll(), await pa
 await row("( closes itself", "", () => page.keyboard.type("f("), "f()");
 await row(") types over its pair", "", () => page.keyboard.type("f()"), "f()");
 await row("\" closes itself", "", () => page.keyboard.type('print("'), 'print("")');
-await row("Ctrl+/ toggles a comment", "let x = 1", () => page.keyboard.press("ControlOrMeta+/"), "// let x = 1");
+const toggleComment = () => page.keyboard.press("ControlOrMeta+/");
+await row("Mod+/ stays on the last line", "let x = 1", toggleComment, "// let x = 1");
+await row("Mod+/ advances after both comment and uncomment without drifting", "abc\n// def\nghi", async () => {
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.press("ArrowRight");
+  await toggleComment();
+  await toggleComment();
+  await page.keyboard.insertText("!");
+}, "// abc\ndef\ng!hi");
+await row("undo restores the last toggled line and its caret", "abc\nd\nef", async () => {
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.press("End");
+  await toggleComment();
+  await toggleComment();
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.keyboard.insertText("!");
+}, "// abc\nd!\nef");
+await row("Mod+/ keeps a block selected for the next toggle", "a\nb\nc", async () => {
+  await selectAll();
+  await toggleComment();
+  await toggleComment();
+}, "a\nb\nc");
+await row("Mod+/ toggles multiple cursors in place", "abc\ndef\nghi", async () => {
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ControlOrMeta+Alt+ArrowDown");
+  await toggleComment();
+  await page.keyboard.insertText("!");
+}, "// a!bc\n// d!ef\nghi");
 
 // Indent cases use real Enter presses and a following token to check the caret.
 const enter = () => page.keyboard.press("Enter");

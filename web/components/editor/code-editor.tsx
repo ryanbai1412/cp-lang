@@ -1,13 +1,13 @@
 'use client';
 
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } from '@codemirror/commands';
 import { bracketMatching, indentOnInput, syntaxHighlighting } from '@codemirror/language';
 import { blockIndent, typedIndent } from './indent';
 import { diagnosticCard, diagnosticCardTheme } from './diagnostic-card';
 import { type Diagnostic as CmDiagnostic, lintGutter, setDiagnostics } from '@codemirror/lint';
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
-import { EditorState } from '@codemirror/state';
+import { countColumn, EditorState, findColumn, type StateCommand } from '@codemirror/state';
 import {
   drawSelection,
   EditorView,
@@ -27,6 +27,22 @@ import { formatDocument } from './lsp-actions';
 import { captureReport, registerReport, type ReportContext } from './report';
 import { ReportDialog } from './report-dialog';
 
+const commentAndAdvance: StateCommand = ({ state, dispatch }) => {
+  const { main, ranges } = state.selection;
+  const line = state.doc.lineAt(main.head);
+  if (!main.empty || ranges.length > 1 || line.number === state.doc.lines) return false;
+
+  // Use the column before toggling so repeated presses don't drift by the width of "// ".
+  const column = countColumn(line.text, state.tabSize, main.head - line.from);
+  return toggleComment({
+    state,
+    dispatch(tr) {
+      const next = tr.newDoc.line(line.number + 1);
+      const anchor = next.from + findColumn(next.text, column, state.tabSize);
+      dispatch(state.update(tr, { sequential: true, selection: { anchor }, scrollIntoView: true }));
+    },
+  });
+};
 
 const theme = EditorView.theme({
   ...diagnosticCardTheme,
@@ -131,6 +147,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
         EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': label ?? (readOnly ? 'CP Lang example' : 'CP Lang source') }),
         keymap.of([
           { key: 'Mod-Enter', run: () => (callbacks.current.onRun?.(), true) },
+          { key: 'Mod-/', run: commentAndAdvance },
           indentWithTab,
           ...closeBracketsKeymap,
           ...defaultKeymap,

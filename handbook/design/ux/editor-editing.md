@@ -222,7 +222,7 @@ Up/Down retain context, and moving the caret scrolls only enough to reveal it.
 | Add carets | Alt/Option-click; Add Cursor Above/Below | Preserve preferred column and primary caret. Combine overlaps once. Shift+Alt/Option-drag makes a rectangle |
 | Move / copy lines | Alt/Option+↑↓ / platform Copy Line | Move as one block, or select the new copy in the direction requested. Preserve relative indent. At file edge a move does nothing |
 | Delete / join | Mod+Shift+K / Join Lines | Delete only touched lines. Join removes the break and redundant leading indent, not the next token. Never silently join through a line comment |
-| Toggle line comments | Mod+/ | Insert `// ` at common indent on nonblank lines, or remove one layer if all commented. Mixed selections round-trip. Preserve `///` docs |
+| Toggle line comments | Mod+/ | One caret: toggle and move to the next logical line at the same column, clamped to its end. Stay on the last line. Selections and multiple cursors toggle in place: insert `// ` at common indent on nonblank lines, or remove one layer if all commented. Mixed selections round-trip. Preserve `///` docs |
 | Undo / redo | Mod+Z / platform Redo | Restore ranges, primary caret and useful viewport. Cursor-only changes do not fill text history |
 
 **Worked trace: revise a DP.** Select `dp[i]` in one transition, then press
