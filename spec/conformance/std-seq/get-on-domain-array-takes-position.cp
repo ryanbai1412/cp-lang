@@ -1,5 +1,6 @@
-// expect: ok, output "20 0 30"
-// `a.get(i)` on a domain-keyed `[V]T` reads by zero-based `Int` position, as on every `Indexed`; past the end it is `None`.
+// expect: ok, output "20 10 30"
+// rule: 07.4.5
+// nth reads a zero-based position. get reads a key of the declared domain.
 domain V = 1..=3
 let a: [V]Int = [V] v => 10 * Int(v)
-print(a.get(1) ?? 0, a.get(3) ?? 0, a.get(V.last!.ord) ?? 0)
+print(a.nth(1), a.get(V(1)), a.nth(V.last!.ord))

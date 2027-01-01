@@ -1319,6 +1319,7 @@ core-07/cut-keyed-table-keys-are-cuts.cp	122	3	122
 core-07/cyclic-pairs.cp	37	2	37
 core-07/domain-map-sorted-is-list.cp	68	2	68
 core-07/domain-rev-walks-backwards.cp	40	2	40
+core-07/domain-slice-past-its-keys-traps.cp	60	2	60
 core-07/drain-row-transfer.cp	71	5	71
 core-07/drop-while.cp	43	2	43
 core-07/entry-after-last-use.cp	45	2	45
@@ -2014,6 +2015,7 @@ core-12/clone-copies.cp	37	2	37
 core-12/closure-borrows-per-call.cp	35	2	35
 core-12/contains-from-declared-method.cp	32	2	32
 core-12/contains-range.cp	45	2	45
+core-12/each-types-generic-folds.cp	45	3	45
 core-12/field-trait-get.cp	31	1	31
 core-12/generic-indexed-walks-with-nth.cp	45	2	45
 core-12/impl-head-bound-names-the-element.cp	56	4	56
@@ -2977,6 +2979,7 @@ std-bitset/counts.cp	109	9	109
 std-bitset/dyn-basic.cp	90	8	90
 std-bitset/dyn-nav.cp	79	6	79
 std-bitset/dyn-ops.cp	89	3	89
+std-bitset/folds-take-its-positions.cp	49	2	49
 std-bitset/indexed-intersection.cp	69	2	69
 std-bitset/matrix-membership.cp	62	2	62
 std-bitset/or-with-empty-is-self.cp	59	3	59
@@ -4006,6 +4009,7 @@ std-seq/covering-matches-brute.cp	121	4	121
 std-seq/cycle-on-list-literal.cp	50	2	50
 std-seq/dedup-first-some-tally-group.cp	155	6	155
 std-seq/deduped-edges.cp	50	3	50
+std-seq/domain-nth-past-end.cp	54	2	54
 std-seq/drop-past-len-is-empty.cp	56	2	56
 std-seq/drop_while-1.cp	45	2	45
 std-seq/ends-of-empty-range.cp	39	2	39
@@ -4022,6 +4026,7 @@ std-seq/flat-map-keeps-closure-element.cp	92	4	92
 std-seq/flat-map-view-lends-its-source.cp	36	2	36
 std-seq/flat_map-1.cp	49	2	49
 std-seq/flatten-and-fold-methods.cp	73	4	73
+std-seq/get-on-domain-array-takes-position.cp	42	3	42
 std-seq/group-by-euclidean-keys-ascending.cp	75	3	75
 std-seq/halve-subsequences-reserve-track.cp	254	16	254
 std-seq/insert-at-len-appends.cp	38	2	38

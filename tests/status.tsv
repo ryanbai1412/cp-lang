@@ -6989,7 +6989,11 @@ core-07/domain-rev-walks-backwards.cp	run	canonical	pass
 core-07/domain-rev-walks-backwards.cp	run	cpp	pass	
 core-07/domain-rev-walks-backwards.cp	run	engine	pass	
 core-07/domain-rev-walks-backwards.cp	run	interp	pass	
-core-07/domain-slice-past-its-keys-traps.cp	check	next	wrong-reject	check: program:7:15: E0302: expected `V`, found `Int`
+core-07/domain-slice-past-its-keys-traps.cp	check	next	pass
+core-07/domain-slice-past-its-keys-traps.cp	run	canonical	pass
+core-07/domain-slice-past-its-keys-traps.cp	run	cpp	pass
+core-07/domain-slice-past-its-keys-traps.cp	run	engine	pass
+core-07/domain-slice-past-its-keys-traps.cp	run	interp	pass
 core-07/domain-slice-raw-int.cp	check	next	pass	E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 core-07/drain-row-transfer.cp	check	next	pass	
 core-07/drain-row-transfer.cp	run	canonical	pass	
@@ -10732,7 +10736,11 @@ core-12/contains-range.cp	run	canonical	pass
 core-12/contains-range.cp	run	cpp	pass	
 core-12/contains-range.cp	run	engine	pass	
 core-12/contains-range.cp	run	interp	pass	
-core-12/each-types-generic-folds.cp	check	next	wrong-reject	check: program:9:7: E0606: `W` does not implement `Seq`
+core-12/each-types-generic-folds.cp	check	next	pass
+core-12/each-types-generic-folds.cp	run	canonical	pass
+core-12/each-types-generic-folds.cp	run	cpp	pass
+core-12/each-types-generic-folds.cp	run	engine	pass
+core-12/each-types-generic-folds.cp	run	interp	pass
 core-12/field-trait-get.cp	check	next	pass	
 core-12/field-trait-get.cp	run	canonical	pass	
 core-12/field-trait-get.cp	run	cpp	pass	
@@ -10892,7 +10900,7 @@ core-12/view-nth-past-view-traps.cp	run	canonical	pass
 core-12/view-nth-past-view-traps.cp	run	cpp	pass	
 core-12/view-nth-past-view-traps.cp	run	engine	pass	
 core-12/view-nth-past-view-traps.cp	run	interp	pass	
-core-12/view-of-a-temporary.cp	check	next	wrong-reject	own: program:6:9: E0603: `r` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
+core-12/view-of-a-temporary.cp	check	next	pass	E0603: `r` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 core-12/was-on-a-user-item-runs.cp	check	next	pass	
 core-12/was-on-a-user-item-runs.cp	run	canonical	pass	
 core-12/was-on-a-user-item-runs.cp	run	cpp	pass	
@@ -15802,7 +15810,11 @@ std-bitset/dyn-ops.cp	run	canonical	pass
 std-bitset/dyn-ops.cp	run	cpp	pass	
 std-bitset/dyn-ops.cp	run	engine	pass	
 std-bitset/dyn-ops.cp	run	interp	pass	
-std-bitset/folds-take-its-positions.cp	check	next	wrong-reject	check: program:8:10: E0310: no `fn max` takes `by:`
+std-bitset/folds-take-its-positions.cp	check	next	pass
+std-bitset/folds-take-its-positions.cp	run	canonical	pass
+std-bitset/folds-take-its-positions.cp	run	cpp	pass
+std-bitset/folds-take-its-positions.cp	run	engine	pass
+std-bitset/folds-take-its-positions.cp	run	interp	pass
 std-bitset/indexed-intersection.cp	check	next	pass	
 std-bitset/indexed-intersection.cp	run	canonical	pass	
 std-bitset/indexed-intersection.cp	run	cpp	pass	
@@ -20982,6 +20994,11 @@ std-seq/deduped-edges.cp	run	canonical	pass
 std-seq/deduped-edges.cp	run	cpp	pass	
 std-seq/deduped-edges.cp	run	engine	pass	
 std-seq/deduped-edges.cp	run	interp	pass	
+std-seq/domain-nth-past-end.cp	check	next	pass
+std-seq/domain-nth-past-end.cp	run	canonical	pass
+std-seq/domain-nth-past-end.cp	run	cpp	pass
+std-seq/domain-nth-past-end.cp	run	engine	pass
+std-seq/domain-nth-past-end.cp	run	interp	pass
 std-seq/drop-negative-is-rejected.cp	check	next	pass	E0902: -1 is out of range for `0..=2147483647`
 std-seq/drop-past-len-is-empty.cp	check	next	pass	
 std-seq/drop-past-len-is-empty.cp	run	canonical	pass	
@@ -21062,7 +21079,11 @@ std-seq/flatten-and-fold-methods.cp	run	canonical	pass
 std-seq/flatten-and-fold-methods.cp	run	cpp	pass	
 std-seq/flatten-and-fold-methods.cp	run	engine	pass	
 std-seq/flatten-and-fold-methods.cp	run	interp	pass	
-std-seq/get-on-domain-array-takes-position.cp	check	next	unbuilt	check: program:5:7: slice: `??` on a `Int`
+std-seq/get-on-domain-array-takes-position.cp	check	next	pass
+std-seq/get-on-domain-array-takes-position.cp	run	canonical	pass
+std-seq/get-on-domain-array-takes-position.cp	run	cpp	pass
+std-seq/get-on-domain-array-takes-position.cp	run	engine	pass
+std-seq/get-on-domain-array-takes-position.cp	run	interp	pass
 std-seq/group-by-euclidean-keys-ascending.cp	check	next	pass	
 std-seq/group-by-euclidean-keys-ascending.cp	run	canonical	pass	
 std-seq/group-by-euclidean-keys-ascending.cp	run	cpp	pass	

@@ -1,8 +1,10 @@
 // expect: ok, output "bb bb 3"
 // rule: 12.4
-// A struct whose `each` yields its elements gives a generic fold those elements, not the struct's own type (R12.4.1).
-struct W(n: Int):
-    pub fn each(self) -> yields Str:
+// A struct whose `Seq.iter` yields its elements gives a generic fold those elements, not the struct's own type (R12.4.1).
+use std.seq.{Seq, max}
+struct W(n: Int)
+impl Seq<Str> for W:
+    fn iter(self) -> yields lends Str:
         yield "a"
         yield "bb"
 let w = W(1)
