@@ -3523,6 +3523,11 @@ core-04/list-fill-copies-per-key.cp	run	canonical	pass
 core-04/list-fill-copies-per-key.cp	run	cpp	pass	
 core-04/list-fill-copies-per-key.cp	run	engine	pass	
 core-04/list-fill-copies-per-key.cp	run	interp	pass	
+core-04/list-index-anonymous-position.cp	check	next	pass
+core-04/list-index-anonymous-position.cp	run	canonical	pass
+core-04/list-index-anonymous-position.cp	run	cpp	pass
+core-04/list-index-anonymous-position.cp	run	engine	pass
+core-04/list-index-anonymous-position.cp	run	interp	pass
 core-04/list-literal-cell-outside-let-range-traps.cp	check	next	pass	
 core-04/list-literal-cell-outside-let-range-traps.cp	run	canonical	pass	
 core-04/list-literal-cell-outside-let-range-traps.cp	run	cpp	pass	
@@ -3549,7 +3554,7 @@ core-04/list-literal-sizes-a-generic-domain.cp	run	canonical	pass
 core-04/list-literal-sizes-a-generic-domain.cp	run	cpp	pass	
 core-04/list-literal-sizes-a-generic-domain.cp	run	engine	pass	
 core-04/list-literal-sizes-a-generic-domain.cp	run	interp	pass	
-core-04/list-of-domain-array-loses-domain.cp	check	next	wrong-error	wanted E0301 on line 6, got: check: program:6:10: E0302: expected `Int`, found `V`
+core-04/list-of-domain-array-loses-domain.cp	check	next	pass	E0301: this index takes an `Int` position, found `V`
 core-04/list-of-slice-old-key-traps.cp	check	next	pass	
 core-04/list-of-slice-old-key-traps.cp	run	canonical	pass	
 core-04/list-of-slice-old-key-traps.cp	run	cpp	pass	
@@ -22080,7 +22085,7 @@ std-seq/span-of-two-cuts-is-the-range-between.cp	run	canonical	pass
 std-seq/span-of-two-cuts-is-the-range-between.cp	run	cpp	pass	
 std-seq/span-of-two-cuts-is-the-range-between.cp	run	engine	pass	
 std-seq/span-of-two-cuts-is-the-range-between.cp	run	interp	pass	
-std-seq/span-rejects-cuts-of-two-domains.cp	check	next	wrong-error	wanted E0301 on line 5, got: check: program:5:20: E0302: expected `Cut<I>`, found `Cut<J>`
+std-seq/span-rejects-cuts-of-two-domains.cp	check	next	pass	E0301: expected `Cut<I>`, found `Cut<J>`
 std-seq/split-on-a-value.cp	check	next	pass	
 std-seq/split-on-a-value.cp	run	canonical	pass	
 std-seq/split-on-a-value.cp	run	cpp	pass	

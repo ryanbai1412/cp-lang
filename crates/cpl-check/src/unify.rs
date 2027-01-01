@@ -826,10 +826,10 @@ impl<'a> Infer<'a> {
                 format!("check each element into the range: `[x for x in {text}]`")
             })
             .or_else(|| self.array_help(have, want_s));
-        // A position of one domain is never one of another (R04.3.1).
-        let code = match (self.shallow(have), self.shallow(want_s)) {
-            (Ty::Dom(_), Ty::Dom(_)) => cpl_diag::codes::WRONG_DOMAIN,
-            _ => cpl_diag::codes::TYPE_MISMATCH,
+        let code = if self.domain_mismatch(have, want_s) {
+            cpl_diag::codes::WRONG_DOMAIN
+        } else {
+            cpl_diag::codes::TYPE_MISMATCH
         };
         let text = self.expected_found(want_s, have);
         let msg = self.none_for(&e, want_s, why, Msg::verdict(code, text));

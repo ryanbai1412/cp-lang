@@ -112,7 +112,13 @@ impl Infer<'_> {
             Msg::verdict(cpl_diag::codes::NOT_INDEXABLE, format!("`[{v}]` reads key {v}, which {reason}: write `.nth({v})` for its element {v}, or index the source for its key {v}")),
         );
     }
-    /// An `Int` used to index an array is checked against the array's domain. The proof that removes the check is the facts layer's.
+    pub(super) fn domain_mismatch(&self, have: &Ty, want: &Ty) -> bool {
+        // Both positions and cuts carry the domain's identity (R04.3.1).
+        let positions = |a: &Ty, b: &Ty| matches!((a, b), (Ty::Dom(_), Ty::Dom(_)));
+        positions(self.shallow_ref(have), self.shallow_ref(want))
+            || matches!((self.cut_domain(have), self.cut_domain(want)),
+                (Some(a), Some(b)) if positions(&a, &b))
+    }
     /// A declared domain, or a type that implements core's `Domain`.
     pub(super) fn is_domain(&self, t: &Ty) -> bool {
         match t {
@@ -147,9 +153,15 @@ impl Infer<'_> {
             let (k, t) = (self.zonk(&k), self.zonk(&i.ty));
             // A key holding an error is that error's, not a second domain's (check.md 4.3).
             let erred = self.error_cause(&t).is_some();
-            if k != t && !erred && self.is_domain(&k) && self.is_domain(&t) {
+            // A materialized sequence takes Int positions. Anonymous range
+            // positions convert to Int, but named ones retain their identity.
+            let rebased =
+                k == Ty::Int && matches!(&t, Ty::Dom(d) if !self.sticky.domains[d].anonymous());
+            if rebased || (k != t && !erred && self.is_domain(&k) && self.is_domain(&t)) {
                 let (ks, ts) = (self.show(&k), self.show(&t));
-                let message = if ks == ts {
+                let message = if rebased {
+                    format!("this index takes an `Int` position, found `{ts}`")
+                } else if ks == ts {
                     format!("array index: {}", self.expected_found(&k, &t))
                 } else {
                     format!("a `{ts}` indexes a `[{ks}]` array: index it with a `{ks}`")

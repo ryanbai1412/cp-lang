@@ -656,6 +656,7 @@ core-04/library-domain-walk-visits-each.cp	48	2	48
 core-04/library-domain-walk.cp	54	3	54
 core-04/library-type-into-int-and-f64.cp	86	5	86
 core-04/list-fill-copies-per-key.cp	40	2	40
+core-04/list-index-anonymous-position.cp	37	2	37
 core-04/list-literal-cell-outside-let-range-traps.cp	36	2	36
 core-04/list-literal-cell-outside-param-range-traps.cp	37	2	37
 core-04/list-literal-for-narrow-param.cp	39	2	39

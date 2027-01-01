@@ -204,7 +204,7 @@
 "crates/cpl-check/src/synth.rs" = 3
 "crates/cpl-check/src/targs.rs" = 1
 "crates/cpl-check/src/top.rs" = 3
-"crates/cpl-check/src/unify.rs" = 20
+"crates/cpl-check/src/unify.rs" = 19
 "crates/cpl-check/src/variants.rs" = 4
 "crates/cpl-cpp/src/lib.rs" = 15
 "crates/cpl-db/src/db.rs" = 2
