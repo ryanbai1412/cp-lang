@@ -34,10 +34,12 @@ const replace = async (target, text) => {
   await page.keyboard.insertText(text);
 };
 const reads = 'let n: Int = read()\nlet a: [n]Int = read()\n';
+const bruteEditor = page.getByLabel('Brute source', { exact: true });
+const generatorEditor = page.getByLabel('Generator source', { exact: true });
 await replace(editor, reads + 'print(n + 1)\n');
 await button('Stress').click();
 const stress = page.getByRole('region', { name: 'Stress' });
-await replace(page.getByLabel('Brute source', { exact: true }), reads + 'print(n)\n');
+await replace(bruteEditor, reads + 'print(n)\n');
 await button('Preview input').click();
 const generated = stress.getByLabel('Generated input');
 await generated.waitFor({ timeout: 20000 });
@@ -52,7 +54,27 @@ assert.equal(await stress.getByText('Expected 1, got 2').count(), 0);
 if (process.env.LEARN_SHOTS) await page.screenshot({ path: `${process.env.LEARN_SHOTS}/stress.png` });
 await button('Original').click();
 assert.equal(await generated.textContent(), original);
+await replace(generatorEditor, 'let bad =');
+await button('Preview input').click();
+await stress.getByRole('alert').filter({ hasText: 'Generator' }).waitFor();
+assert.equal(await generated.textContent(), original);
+await generatorEditor.press('ControlOrMeta+z');
 await button('Smaller').click();
+assert.equal(await generated.textContent(), '1\n1\n');
+await replace(bruteEditor, reads + 'print(n + 2)\n');
+assert(await button('Add as test').isDisabled());
+await button('Replay').click();
+await stress.getByText('Brute changed.', { exact: false }).waitFor({ state: 'hidden' });
+assert(await button('Add as test').isEnabled());
+await button('Original').click();
+assert(await button('Add as test').isDisabled());
+await replace(bruteEditor, reads + 'print(n)\n');
+assert(await button('Add as test').isEnabled());
+await button('Smaller').click();
+assert(await button('Add as test').isDisabled());
+await button('Replay').click();
+await stress.getByText('Brute changed.', { exact: false }).waitFor({ state: 'hidden' });
+assert(await button('Add as test').isEnabled());
 
 // Debug takes the displayed bytes. An invalid edit must leave the recording
 // available, and retry must keep using those bytes, even with case 1 selected.
@@ -100,9 +122,10 @@ const desktop = page.viewportSize();
 await page.setViewportSize({ width: 375, height: 740 });
 await button('Stress').click();
 await stress.getByLabel('Cases', { exact: true }).fill('10000');
-await page.getByLabel('Brute source', { exact: true }).press('ControlOrMeta+Enter');
+await bruteEditor.press('ControlOrMeta+Enter');
 await button('Stop').click();
 await button('Start stress').waitFor();
+assert.equal(await generated.textContent(), '1\n1\n');
 assert(await stress.evaluate(el => el.scrollWidth <= el.clientWidth));
 await page.setViewportSize(desktop);
 console.log('Stress shrinks a valid row, replays the fix and promotes it to Tests');
@@ -213,6 +236,8 @@ await button('Stress').click();
 await button('Start stress').click();
 const solutionError = stress.getByRole('alert').getByRole('link').first();
 assert.equal(await solutionError.getAttribute('href'), href);
+assert.equal(await generated.textContent(), '1\n1\n');
+
 await button('Run all').click();
 const status = page.getByRole('status');
 assert.equal(await status.filter({ hasText: /^error\[/ }).getByRole('link').first().getAttribute('href'), href);
@@ -220,6 +245,32 @@ await button('Copy C++').click();
 assert.equal(await status.filter({ hasText: /^Not built/ }).getByRole('link').first().getAttribute('href'), href);
 await replace(editor, 'print(42)');
 await status.filter({ hasText: /^Not built/ }).waitFor({ state: 'hidden' });
+
+// Use the guide's generator with the real draw helper and both programs.
+const guide = readFileSync(new URL('../content/docs/guides/stress.mdx', import.meta.url), 'utf8');
+const blocks = title => {
+  const section = guide.split('## ' + title + '\n')[1].split('\n## ')[0];
+  return [...section.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)].map(match => match[1]);
+};
+const [body, preview] = blocks('Write a custom generator');
+const [submission, bruteLoop] = blocks('Check a sum over subsets');
+await replace(editor, submission);
+await button('Stress').click();
+await replace(generatorEditor, body);
+await bruteEditor.press('ControlOrMeta+a');
+await page.keyboard.press('Backspace');
+await editor.press('ControlOrMeta+Home');
+for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+ArrowDown');
+await button('Copy selection').click();
+await bruteEditor.locator('.cm-line').filter({ hasText: 'type Mask = K.subsets' }).waitFor();
+await bruteEditor.press('ControlOrMeta+End');
+await page.keyboard.insertText(bruteLoop);
+await button('Preview input').click();
+await button('Compare input').waitFor();
+assert.equal(await generated.textContent(), preview);
+await button('Compare input').click();
+await stress.getByText('Outputs match').waitFor();
+assert.equal(await stress.locator('pre').filter({ hasText: /^6\s*$/ }).count(), 2);
 
 await page.goto(base + '/docs/guides/tour');
 const example = page.locator('.live-code').filter({ has: button('Run') }).first();

@@ -1,11 +1,17 @@
 ---
 title: "Stress testing and replay"
-description: "Find a counterexample with a brute force, reduce it by hand and replay the fix."
+description: "Compare a solution with brute force, shrink a failing input and replay the fix."
 ---
 
 Suppose you can buy once and sell later, or do nothing. What's the most you can earn? One tempting shortcut is to take the largest increase between **neighbouring** prices. Let's test it against every pair of days.
 
-## Find a failing case
+## Check a submission in the Playground
+
+Open **Stress** in the [Playground](/play). Keep the submission in the main editor. In **Brute**, read the same prices and try all pairs of days. In **Generator**, print the number of days and a row of prices. The starter already produces this format.
+
+Choose **Start stress**. On a mismatch, Stress tries smaller inputs and checks that the programs still disagree. Switch between **Original** and **Smaller** to see what mattered. After editing your solution, choose **Replay** to check the same prices, then **Add as test** to save them. [Write a custom generator](/docs/guides/stress#write-a-custom-generator) for inputs with several rows.
+
+## Find a failing case in one program
 
 Press **Run**. The two functions receive the same list. The loop stops at the first disagreement and prints the seed, both answers and the input.
 

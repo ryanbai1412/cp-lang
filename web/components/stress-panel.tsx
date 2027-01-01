@@ -68,10 +68,17 @@ export default function StressPanel({ starter, solution, scope, selection, tools
   const ready = !!brute.trim() && !same;
   const current = showOriginal ? report?.original : report?.smaller ?? report?.original;
   const input = current?.input ?? report?.input;
-  const snapshot = current?.programs ?? report?.programs;
-  const stale = snapshot && (current || report?.passed) &&
-    (snapshot.solution !== solution || snapshot.brute !== brute);
+  const snapshot = current?.programs ?? (report?.passed ? report.programs : undefined);
+  const changedBrute = !!snapshot && snapshot.brute !== brute;
+  const changedSolution = !!snapshot && snapshot.solution !== solution;
   const changedGenerator = report && report.programs.generator.body !== generator;
+
+  // Keep the last replayable case until its replacement is ready. A stopped
+  // run or a broken edit in any of the three editors can leave us here.
+  function publish(next: Report) {
+    setOriginal(false);
+    setReport(next);
+  }
 
   function start(action: 'preview' | 'stress' | 'replay') {
     results.current?.scrollTo(0, 0);
@@ -84,26 +91,24 @@ export default function StressPanel({ starter, solution, scope, selection, tools
         setReport({ ...report, [key]: { ...checked, programs } });
         return;
       }
-      setOriginal(false);
-      setReport(undefined);
       const total = action === 'preview' ? 1 : count;
       for (let i = 0; i < total; i++) {
         const next = seed + i;
         setProgress(action === 'preview' ? 'Generating…' : `Case ${i + 1} of ${count} · seed ${next}`);
         const text = await generate(programs.generator, next, signal);
         if (action === 'preview') {
-          setReport({ programs, seed: next, input: text });
+          publish({ programs, seed: next, input: text });
           return;
         }
         const original = await compare(programs, text, signal);
         if (!original.difference && !original.trap) continue;
         const failure = { programs, seed: next, original: { ...original, programs } };
-        setReport(failure);
+        publish(failure);
         setProgress('Shrinking…');
         await shrink(programs, next, original, signal, smaller => setReport({ ...failure, smaller: { ...smaller, programs } }));
         return;
       }
-      setReport({ programs, seed, passed: count });
+      publish({ programs, seed, passed: count });
     }, setError);
   }
 
@@ -134,7 +139,9 @@ export default function StressPanel({ starter, solution, scope, selection, tools
         {error && <pre role="alert" className="whitespace-pre-wrap break-words text-destructive"><DiagnosticText text={error} /></pre>}
         {report && <div className="space-y-2 border-b pb-3">
           {changedGenerator && <p className="text-muted-foreground">Input from an earlier generator</p>}
-          {stale && <p className="text-muted-foreground">Earlier solution or brute</p>}
+          {changedBrute && current
+            ? <p className="text-muted-foreground">Brute changed. Replay to update the expected output.</p>
+            : (changedSolution || changedBrute) && <p className="text-muted-foreground">Earlier solution or brute</p>}
           {report.passed && <p role="status">{report.passed} passed · seeds {report.seed}–{report.seed + report.passed - 1}</p>}
           {input !== undefined && <>
             <div className="flex flex-wrap items-center gap-2">
@@ -150,7 +157,7 @@ export default function StressPanel({ starter, solution, scope, selection, tools
                 {current ? 'Replay' : 'Compare input'}
               </Button>
               <Button size="sm" variant="outline" disabled={tools.busy} onClick={() => debug(input)}>Debug input</Button>
-              {current && <Button size="sm" variant="secondary" disabled={!add || tools.busy}
+              {current && <Button size="sm" variant="secondary" disabled={!add || tools.busy || changedBrute}
                 onClick={() => add?.({ input, expected: current.expected })}>{add ? 'Add as test' : 'Case limit reached'}</Button>}
             </div>
           </>}

@@ -14,6 +14,64 @@ In the [Playground](/play), open **Stress** beside **Tests**. Keep your submissi
 
 Brute and generator drafts are local to the browser. Shared links include your solution and tests. Copy C++ builds the solution.
 
+## Write a custom generator
+
+Suppose the first line contains `n k`, followed by two rows of `n` masks with `k` bits each. Paste this into **Generator**. The Playground provides `draw` and sets the seed.
+
+```text
+let n = draw(1, 8)
+let k = draw(1, 5)
+let hi = (1 << k) - 1
+print(n, k)
+print([n] i => draw(0, hi))
+print([n] i => draw(0, hi))
+```
+
+Set **Seed** to `1412` and choose **Preview input**. Both programs will read these three lines.
+
+```text
+4 5
+16 2 19 17
+9 29 5 17
+```
+
+Compute lengths and bounds from earlier draws. When Stress tries a smaller `n`, the generator rebuilds both rows. When it lowers `k` to `1`, every mask is either `0` or `1`.
+
+## Check a sum over subsets
+
+How many pairs, one mask from each row, have no set bits in common? Count repeated masks separately. For each `y` in the second row, every matching `x` is a subset of `y.complement()`.
+
+Paste this into the main editor. The table starts with exact frequencies. After [`sos(mut sub)`](/docs/ref/std/ntt#sos), each cell counts all submasks, including the mask itself.
+
+```cp status=runs input="4 5\n16 2 19 17\n9 29 5 17\n"
+let (n, k): (Int, 1..=20) = read()
+domain K = 0..k
+type Mask = K.subsets
+let a: [n]Mask = read()
+let b: [n]Mask = read()
+
+var sub = [Mask] m => 0
+for x in a: sub[x] += 1
+sos(mut sub)
+var ans = 0
+for y in b: ans += sub[y.complement()]
+print(ans)
+```
+
+To keep the exact frequencies too, fill a table named `freq` and put `var sub = freq.clone()` before the transform. This copies all `2^k` counts.
+
+Select the first five lines and choose **Copy selection** in **Brute**. Append this loop.
+
+```text
+var ans = 0
+for x in a:
+    for y in b:
+        if (x & y).is_empty: ans += 1
+print(ans)
+```
+
+With the generator above, **Preview input** then **Compare input** gives `6` on both sides for seed `1412`. Try replacing `sub[y.complement()]` with `sub[y]` and choose **Start stress**. Inspect the smaller masks, undo the edit and choose **Replay**.
+
 ## Write the loop yourself
 
 In the [Playground](/play), choose **Load an example → Stress test: fast vs brute** and press **Run**. No stdin is needed. The example compares a formula with a loop on 1,000 small inputs and prints `OK` if they agree.
