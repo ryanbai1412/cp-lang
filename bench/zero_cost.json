@@ -6,7 +6,7 @@
     "hand": 1.231
   },
   "atcoder_dp_n": {
-    "hand": 8.015
+    "hand": 4.352
   },
   "atcoder_dp_o": {
     "hand": 1.364
@@ -26,8 +26,8 @@
     "hand": 1.041
   },
   "fixed_arrays": {
-    "direct": 3.962,
-    "hand": 3.551
+    "direct": 3.265,
+    "hand": 2.898
   },
   "grid4": {
     "direct": 0.603,
@@ -42,7 +42,7 @@
     "hand": 1.738
   },
   "ioi11p2": {
-    "hand": 2.194
+    "hand": 1.521
   },
   "iterators": {
     "direct": 1.047,
@@ -50,14 +50,14 @@
   },
   "list_last": {
     "direct": 1.011,
-    "hand": 2.48
+    "hand": 1.394
   },
   "modular": {
     "direct": 1.059,
     "hand": 1.098
   },
   "noi15p1": {
-    "hand": 2.402
+    "hand": 0.996
   },
   "op_values": {
     "direct": 0.986,
@@ -75,12 +75,12 @@
     "hand": 0.949
   },
   "prev_cell": {
-    "direct": 2.01,
-    "hand": 1.512
+    "direct": 1.23,
+    "hand": 0.885
   },
   "segtree_prefix": {
-    "direct": 1.172,
-    "hand": 1.191
+    "direct": 1.017,
+    "hand": 0.931
   },
   "slices_views": {
     "direct": 1.007,
