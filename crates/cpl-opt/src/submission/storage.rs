@@ -52,9 +52,9 @@ pub(super) fn simplify(f: &mut Func<CTy>) {
 }
 
 /// Repacking an owned record at the end of a function can transfer its
-/// buffers directly. Require disjoint field reads and no other expressions
-/// in the constructor: even a later read through a borrow could observe an
-/// emptied field. The frame still releases every field left behind.
+/// buffers directly. Apart from disjoint fields, allow only literals and
+/// scalar locals. A read through a borrow could observe an emptied field.
+/// The frame still releases every field left behind.
 fn move_returned_fields(f: &mut Func<CTy>, owned: &[bool]) {
     let Some(Stmt::Return(Some(Expr {
         kind: EK::MakeStruct(fields),
@@ -65,6 +65,14 @@ fn move_returned_fields(f: &mut Func<CTy>, owned: &[bool]) {
     };
     let mut seen = BTreeSet::new();
     for field in fields.iter() {
+        if scalar(&field.ty)
+            && matches!(
+                field.kind,
+                EK::Int(_) | EK::Bool(_) | EK::Copy(Place::Local(_))
+            )
+        {
+            continue;
+        }
         let EK::Copy(Place::Field(base, index)) = &field.kind else {
             return;
         };
@@ -76,7 +84,7 @@ fn move_returned_fields(f: &mut Func<CTy>, owned: &[bool]) {
         }
     }
     for field in fields {
-        if let EK::Copy(place) = &field.kind {
+        if let EK::Copy(place @ Place::Field(..)) = &field.kind {
             field.kind = EK::Move(place.clone());
         }
     }

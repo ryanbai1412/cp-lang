@@ -92,6 +92,18 @@ fn counted_array_list_reads_borrow_the_buffer() {
 }
 
 #[test]
+fn owned_array_list_grows_without_cloning_the_original() {
+    let bin = build("spec/conformance/core-02/counted-array-owned-list.cp");
+    for n in [0, 1, 65, 257] {
+        let expected = format!("{} {}", n + 1, (n * n - n) / 2 + 10);
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert_eq!(copied, 0, "n={n}");
+        // One original buffer, one doubled on push, and decimal I/O.
+        assert!(allocated <= 3 * n * 8 + 128, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
 fn table_fills_allocate_once_per_buffer() {
     let bin = build("spec/conformance/core-04/table-fill-count.cp");
     for n in [0, 17, 33, 65] {

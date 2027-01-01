@@ -138,7 +138,10 @@ pub struct List<T>:
     /// An array's storage as a list: the same buffer and keys, lent, and no room to grow
     /// (R02.8.2).
     fn of_array<D: Domain>(a: Array<D, T>) -> lends List<T> = List(a.buf, 0, a.hi - a.lo, 0)
-    fn from_array<D: Domain>(var a: Array<D, T>) -> List<T> = List(a.buf, 0, a.hi - a.lo, 0)
+
+    fn from_array<D: Domain>(var a: Array<D, T>) -> List<T>:
+        let n = a.hi - a.lo
+        List(a.buf, 0, n, n)
 
     /// Its positions `l..r`, lent: the same buffer and keys, and no room to grow (R07.4.17).
     fn window_of(self, l: Int, r: Int) -> lends List<T> =

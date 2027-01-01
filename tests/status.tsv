@@ -1174,6 +1174,11 @@ core-02/counted-array-list-reads.cp	run	cpp	pass
 core-02/counted-array-list-reads.cp	run	engine	pass	
 core-02/counted-array-list-reads.cp	run	interp	pass	
 core-02/counted-array-never-grows.cp	check	next	pass	E0203: `[3]Int` has no member `push` = help: its methods are `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `bsearch`, `buckets`, `c
+core-02/counted-array-owned-list.cp	check	next	pass	
+core-02/counted-array-owned-list.cp	run	canonical	pass	
+core-02/counted-array-owned-list.cp	run	cpp	pass	
+core-02/counted-array-owned-list.cp	run	engine	pass	
+core-02/counted-array-owned-list.cp	run	interp	pass	
 core-02/counted-arrays-share-keys.cp	check	next	pass	
 core-02/counted-arrays-share-keys.cp	run	canonical	pass	
 core-02/counted-arrays-share-keys.cp	run	cpp	pass	
