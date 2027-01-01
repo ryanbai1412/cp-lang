@@ -330,7 +330,7 @@ fn guarded_rejections_stay_rejected() {
         .filter(|(id, _)| passing.contains(id) && !accepted.contains(id))
         .filter(|(_, path)| {
             let text = std::fs::read_to_string(path).unwrap_or_default();
-            matches!(parse_header(&text), Ok(Expect::Diag { code, .. }) if !code.starts_with('L'))
+            matches!(parse_header(&text), Ok(Expect::Diag { code, .. }) if code.starts_with('E'))
                 && header_values(&text, "tool:").is_empty()
         })
         .collect();
