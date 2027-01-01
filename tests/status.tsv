@@ -5937,7 +5937,11 @@ core-06/code-after-a-sometimes-leaving-statement-runs.cp	run	canonical	pass
 core-06/code-after-a-sometimes-leaving-statement-runs.cp	run	cpp	pass	
 core-06/code-after-a-sometimes-leaving-statement-runs.cp	run	engine	pass	
 core-06/code-after-a-sometimes-leaving-statement-runs.cp	run	interp	pass	
-core-06/dijkstra-from-unpacks-tuple-vertex.cp	check	next	wrong-reject	check: program:8:45: E0806: the type of `v` is not known here; write `(v: T) => ...`
+core-06/dijkstra-from-unpacks-tuple-vertex.cp	check	next	pass
+core-06/dijkstra-from-unpacks-tuple-vertex.cp	run	canonical	pass
+core-06/dijkstra-from-unpacks-tuple-vertex.cp	run	cpp	pass
+core-06/dijkstra-from-unpacks-tuple-vertex.cp	run	engine	pass
+core-06/dijkstra-from-unpacks-tuple-vertex.cp	run	interp	pass
 core-06/droppable-unused-silent.cp	check	next	unbuilt	decls: program:3:1: slice: decorator `@droppable`
 core-06/droppable.cp	check	next	unbuilt	decls: program:3:1: slice: decorator `@droppable`
 core-06/fed-loop-closure-writes-the-caller-var.cp	check	next	pass	
@@ -6169,7 +6173,11 @@ core-06/lambda-unpacks-record-and-product.cp	run	canonical	pass
 core-06/lambda-unpacks-record-and-product.cp	run	cpp	pass	
 core-06/lambda-unpacks-record-and-product.cp	run	engine	pass	
 core-06/lambda-unpacks-record-and-product.cp	run	interp	pass	
-core-06/lambda-unpacks-tuple-vertex.cp	check	next	wrong-reject	check: program:9:18: E0806: the type of `v` is not known here; write `(v: T) => ...`
+core-06/lambda-unpacks-tuple-vertex.cp	check	next	pass
+core-06/lambda-unpacks-tuple-vertex.cp	run	canonical	pass
+core-06/lambda-unpacks-tuple-vertex.cp	run	cpp	pass
+core-06/lambda-unpacks-tuple-vertex.cp	run	engine	pass
+core-06/lambda-unpacks-tuple-vertex.cp	run	interp	pass
 core-06/lambda-unpacks-tuple.cp	check	next	pass	
 core-06/lambda-unpacks-tuple.cp	run	canonical	pass	
 core-06/lambda-unpacks-tuple.cp	run	cpp	pass	
@@ -6448,6 +6456,16 @@ core-06/top-memo-fn-called-from-a-lambda-in-its-body.cp	run	canonical	pass
 core-06/top-memo-fn-called-from-a-lambda-in-its-body.cp	run	cpp	pass	
 core-06/top-memo-fn-called-from-a-lambda-in-its-body.cp	run	engine	pass	
 core-06/top-memo-fn-called-from-a-lambda-in-its-body.cp	run	interp	pass	
+core-06/trait-bound-prefers-written-arity.cp	check	next	pass
+core-06/trait-bound-prefers-written-arity.cp	run	canonical	pass
+core-06/trait-bound-prefers-written-arity.cp	run	cpp	pass
+core-06/trait-bound-prefers-written-arity.cp	run	engine	pass
+core-06/trait-bound-prefers-written-arity.cp	run	interp	pass
+core-06/trait-bound-unpacks-one-argument.cp	check	next	pass
+core-06/trait-bound-unpacks-one-argument.cp	run	canonical	pass
+core-06/trait-bound-unpacks-one-argument.cp	run	cpp	pass
+core-06/trait-bound-unpacks-one-argument.cp	run	engine	pass
+core-06/trait-bound-unpacks-one-argument.cp	run	interp	pass
 core-06/tuple-field-shorthand-is-a-fn.cp	check	next	pass	
 core-06/tuple-field-shorthand-is-a-fn.cp	run	canonical	pass	
 core-06/tuple-field-shorthand-is-a-fn.cp	run	cpp	pass	

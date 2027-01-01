@@ -7,6 +7,8 @@ use cpl_base::ids::NodeId;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_ty::walk::Part;
 
+mod bound;
+
 impl LambdaInfo {
     pub(super) fn new(params: Vec<Ty>, ret: Ty, owner: Option<FnId>) -> Self {
         Self {
@@ -306,8 +308,9 @@ impl<'a> Infer<'a> {
             }
         });
         // Given to a type parameter a trait bounds, the lambda is the fn type an impl of it targets.
+        let unpack = params.len() > 1 && params.iter().all(|p| p.ty.is_none() && p.pat.is_some());
         let expected = match expected {
-            Some(Ty::Var(v)) => self.fn_impl_for(v, params.len()).or(Some(Ty::Var(v))),
+            Some(Ty::Var(v)) => Some(self.lambda_impl(v, params.len(), unpack)),
             e => e,
         };
         // Given to a type parameter nothing else fixes, unwritten parameters are `Int`s, as a
@@ -323,7 +326,7 @@ impl<'a> Infer<'a> {
         let mut params = params;
         let mut parts_of_one = None;
         if let Some([one]) = eps.as_deref() {
-            if params.len() > 1 && params.iter().all(|p| p.ty.is_none() && p.pat.is_some()) {
+            if unpack {
                 match self.parts(one) {
                     Some(fields) if fields.len() == params.len() => {
                         let pats: Vec<next::Pattern> =
