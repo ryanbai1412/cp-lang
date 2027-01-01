@@ -13,6 +13,20 @@ pub(super) struct Filling {
     push: String,
 }
 
+// A propagated error or a block that leaves the walk can avoid almost
+// all pushes, even when the written upper bound is enormous.
+fn exits_early(body: &TExpr) -> bool {
+    let mut exits = false;
+    body.each(&mut |e| {
+        if let TK::Block(stmts, _) = &e.kind {
+            exits |= stmts
+                .iter()
+                .any(|s| matches!(s, TStmt::Return(_) | TStmt::Break | TStmt::Continue));
+        }
+    });
+    exits
+}
+
 fn room(n: usize, span: Span) -> TExpr {
     TExpr {
         kind: TK::Int(n as i64),
@@ -33,10 +47,9 @@ impl Infer<'_> {
     fn new_list(
         &mut self,
         name: &str,
-        room: TExpr,
         want: Option<&Ty>,
         span: Span,
-    ) -> Result<(Filling, TStmt), Cause> {
+    ) -> Result<(Filling, impl FnOnce(TExpr) -> TStmt), Cause> {
         let list = self.list_made(span)?;
         let tr = (self.syms.get("[]")).and_then(|op| self.rows.literal_trait(op));
         let fns = tr.map(|tr| self.methods.trait_fns(tr)).unwrap_or_default();
@@ -89,33 +102,37 @@ impl Infer<'_> {
             ty: lty.clone(),
             span,
         };
-        let call = TK::CallTrait {
-            ctx: self.trait_ctx(tr.tr, &new),
+        // The loop determines the capacity of a comprehension only after
+        // its body has been checked against the element type.
+        let ctx = self.trait_ctx(tr.tr, &new);
+        let method = Sym::of(&new);
+        let filling = Filling {
+            read,
+            elem,
             tr: tr.clone(),
-            method: Sym::of(&new),
-            recv: None,
-            self_ty: Box::new(lty.clone()),
-            targs: Box::new([]),
-            sets: Box::default(),
-            args: vec![TArg::Value(room)],
+            push,
         };
-        let init = TStmt::Let(
-            tmp,
-            TExpr {
-                kind: call,
-                ty: lty,
-                span,
-            },
-        );
-        Ok((
-            Filling {
-                read,
-                elem,
+        let init = move |room| {
+            let kind = TK::CallTrait {
+                ctx,
                 tr,
-                push,
-            },
-            init,
-        ))
+                method,
+                recv: None,
+                self_ty: Box::new(lty.clone()),
+                targs: Box::new([]),
+                sets: Box::default(),
+                args: vec![TArg::Value(room)],
+            };
+            TStmt::Let(
+                tmp,
+                TExpr {
+                    kind,
+                    ty: lty,
+                    span,
+                },
+            )
+        };
+        Ok((filling, init))
     }
 
     /// `x` pushed onto the list being filled.
@@ -158,9 +175,9 @@ impl Infer<'_> {
         let cells = self.cells_wanted(xs, want);
         let want = cells.as_ref().or(want);
         self.b.env.scopes.push(HashMap::new());
-        let e = match self.new_list("$list", room(xs.len(), span), want, span) {
+        let e = match self.new_list("$list", want, span) {
             Ok((l, init)) => {
-                let mut stmts = vec![init];
+                let mut stmts = vec![init(room(xs.len(), span))];
                 for x in xs {
                     let push = self.push_onto(&l, x, span);
                     stmts.push(TStmt::Expr(push));
@@ -175,9 +192,9 @@ impl Infer<'_> {
 
     /// A list of the checked `vs`, as a literal of them is.
     pub(super) fn list_of(&mut self, vs: Vec<TExpr>, span: Span) -> TExpr {
-        match self.new_list("$list", room(vs.len(), span), None, span) {
+        match self.new_list("$list", None, span) {
             Ok((l, init)) => {
-                let mut stmts = vec![init];
+                let mut stmts = vec![init(room(vs.len(), span))];
                 for v in vs {
                     let push = self.push_value(&l, v, span);
                     stmts.push(TStmt::Expr(push));
@@ -249,11 +266,15 @@ impl Infer<'_> {
             return self.unread(span);
         };
         self.b.env.scopes.push(HashMap::new());
-        let e = match self.new_list("$comp", room(0, span), want, span) {
+        let e = match self.new_list("$comp", want, span) {
             Ok((l, init)) => {
-                let mut stmts = vec![init];
-                self.comp_clauses(&l, &body, &clauses, span, &mut stmts);
-                self.fill_walked_error(&l, &stmts);
+                let mut walk = Vec::new();
+                self.comp_clauses(&l, &body, &clauses, span, &mut walk);
+                self.fill_walked_error(&l, &walk);
+                let mut stmts = Vec::new();
+                let hint = self.counted_room(&l, &clauses, &mut walk, &mut stmts);
+                stmts.push(init(hint.unwrap_or_else(|| room(0, span))));
+                stmts.extend(walk);
                 filled(stmts, l, span)
             }
             Err(said) => Self::error_said(span, said),
@@ -261,6 +282,32 @@ impl Infer<'_> {
         self.close_scope(span);
         e
     }
+    /// A single unfiltered walk over 0..end pushes once per position. Save
+    /// the checked end once for both the allocation and the loop. A custom
+    /// literal constructor can observe its hint and must still receive zero.
+    fn counted_room(
+        &mut self,
+        list: &Filling,
+        clauses: &[next::CompClause],
+        walk: &mut [TStmt],
+        pre: &mut Vec<TStmt>,
+    ) -> Option<TExpr> {
+        let [clause] = clauses else { return None };
+        let [TStmt::For(_, lo, hi, body, false)] = walk else {
+            return None;
+        };
+        if clause.filters().next().is_some()
+            || !matches!(lo.kind, TK::Int(0))
+            || !matches!(&list.read.ty, Ty::Struct(d, ..) if Some(*d) == self.role_structs.role_struct(Role::List))
+            || exits_early(body)
+        {
+            return None;
+        }
+        let end = std::mem::replace(hi, room(0, hi.span));
+        *hi = self.hold(end, "$count", pre);
+        Some(hi.clone())
+    }
+
     /// A table's fill, `[D] k => e`: a new list, then `body` pushed for each element of the
     /// checked `walk`, its parts bound by `pats`, as a comprehension's one clause would.
     pub(super) fn fill_over(
@@ -273,9 +320,9 @@ impl Infer<'_> {
         span: Span,
     ) -> TExpr {
         self.b.env.scopes.push(HashMap::new());
-        let e = match self.new_list("$fill", room, want, span) {
+        let e = match self.new_list("$fill", want, span) {
             Ok((l, init)) => {
-                let mut stmts = vec![init];
+                let mut stmts = vec![init(room)];
                 let each = |cx: &mut Self, out: &mut Vec<TStmt>| {
                     let v = body(cx, &l.elem);
                     let push = cx.push_value(&l, v, span);

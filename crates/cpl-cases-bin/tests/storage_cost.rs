@@ -67,6 +67,18 @@ fn work(bin: &Path, input: &str, expected: &str) -> (usize, usize) {
 }
 
 #[test]
+fn counted_comprehension_allocates_once() {
+    let bin = build("spec/conformance/core-01/counted-list-room.cp");
+    for n in [255usize, 512, 1025] {
+        let expected = format!("1 {n} {} 0 0", n * (n - 1) / 2);
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert_eq!(copied, 0);
+        // One Int per item and a small allowance for IO.
+        assert!(allocated <= 8 * n + 256, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
 fn bfs_reuses_the_queue_for_settling_order() {
     let bin = build("corpus/problems/btoi16p1/port.cp");
     // On a ring, each of n searches visits all n vertices. At powers of

@@ -8,7 +8,7 @@ core-01/a-max-assign-arm-under-an-if-let.cp	29	1	29
 core-01/a-parenthesized-pattern-is-its-pattern.cp	36	2	36
 core-01/a-semicolon-separates-top-level-statements.cp	29	1	29
 core-01/a-todo-gives-the-type-wanted.cp	31	1	31
-core-01/a-walk-inside-a-comprehension-runs-each-turn.cp	96	3	96
+core-01/a-walk-inside-a-comprehension-runs-each-turn.cp	92	3	92
 core-01/an-arm-of-a-whole-value-leaves.cp	53	8	53
 core-01/and-as-a-value-is-an-eager-fn.cp	42	3	42
 core-01/and-or-short-circuit.cp	35	2	35
@@ -34,7 +34,7 @@ core-01/comprehension-filter-commas-and-clauses.cp	54	4	54
 core-01/comprehension-filter-if-let.cp	41	3	41
 core-01/comprehension-if-let-binds-later-clauses.cp	41	3	41
 core-01/comprehension-is-binds-in-its-and-chain.cp	41	3	41
-core-01/comprehension-over-generic-type-filters.cp	60	2	60
+core-01/comprehension-over-generic-type-filters.cp	56	2	56
 core-01/comprehension-several-for-clauses.cp	44	2	44
 core-01/concat-with-plus.cp	31	1	31
 core-01/const-capitalized.cp	29	1	29
@@ -44,6 +44,7 @@ core-01/continuation-leading-or.cp	33	2	33
 core-01/continuation-skips-blank-and-comment-lines.cp	45	2	45
 core-01/continuation-skips-comment-line.cp	43	2	43
 core-01/continuation.cp	42	2	42
+core-01/counted-list-room.cp	67	5	67
 core-01/crlf-source.cp	43	3	43
 core-01/destructure-element-places-type-each-part.cp	48	3	48
 core-01/destructure-swaps-array-places.cp	39	2	39
