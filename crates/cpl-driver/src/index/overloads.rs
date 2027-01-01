@@ -25,7 +25,7 @@ impl Keys<'_> {
         let d = self.d;
         let built = |s: ty::StructId| d.s(s).ctor.map(|c| self.overload_group(c));
         let others: Vec<Arc<Shown>> = match to {
-            Resolution::Fn { fn_, .. } => {
+            Resolution::Fn { fn_, .. } | Resolution::Method { fn_, .. } => {
                 let group = self.overload_group(*fn_);
                 let owner = match d.f(*fn_).owner {
                     Some(decls::Owner::Struct(s)) => Some(s),
@@ -63,7 +63,6 @@ impl Keys<'_> {
             | Resolution::BindsDomain { .. }
             | Resolution::BindsType { .. }
             | Resolution::Var(_)
-            | Resolution::Method { .. }
             | Resolution::Const(_)
             | Resolution::Field { .. }
             | Resolution::Variant { .. }

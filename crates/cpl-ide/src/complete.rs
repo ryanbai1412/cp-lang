@@ -236,6 +236,16 @@ fn bare(root: &crate::Tree, text: &str, index: &host::Index, range: Span) -> Com
     let prefix = text
         .get(range.start as usize..range.end as usize)
         .unwrap_or("");
+    let arguments = crate::call::argument_labels(root, text, &index.names, range);
+    for (label, detail) in &arguments {
+        if label.starts_with(prefix) {
+            candidates.push(Candidate {
+                argument: Some(detail),
+                named: !prefix.is_empty(),
+                ..Candidate::own(label, CompletionKind::Param, None)
+            });
+        }
+    }
     if after == crate::cursor::Follows::End && prefix.len() >= 2 {
         let mut words = declarations(prefix).peekable();
         if words.peek().is_some() && crate::cursor::statement_name(root, range) {
@@ -318,6 +328,8 @@ fn types<'a>(text: &str, index: &'a host::Index, t: &'a crate::cursor::TypeAt) -
 /// A name completion may offer, before it is matched and ranked.
 pub(crate) struct Candidate<'a> {
     pub(crate) name: &'a str,
+    /// Declaration of a named argument whose label includes the colon.
+    argument: Option<&'a str>,
     pub(crate) kind: CompletionKind,
     pub(crate) shown: Option<&'a host::Shown>,
     /// Declared in this file, as every local is: it ranks before a library's names.
@@ -344,6 +356,9 @@ impl<'a> Candidate<'a> {
     // Hover has a separate type line for locals. Completion clients that
     // render only LSP detail need the declaration and type together.
     fn head(&self) -> Option<String> {
+        if let Some(detail) = self.argument {
+            return Some(detail.to_owned());
+        }
         let shown = self.shown?;
         if let (CompletionKind::Local, Some(ty)) = (self.kind, &shown.ty) {
             return Some(format!("{}: {ty}", shown.title));
@@ -355,6 +370,7 @@ impl<'a> Candidate<'a> {
     fn own(name: &'a str, kind: CompletionKind, shown: Option<&'a host::Shown>) -> Candidate<'a> {
         Candidate {
             name,
+            argument: None,
             kind,
             shown,
             own: true,
@@ -373,6 +389,7 @@ impl<'a> Candidate<'a> {
         let shown = o.shown.as_deref();
         Candidate {
             name: &o.name,
+            argument: None,
             kind,
             shown,
             own: o.own,
@@ -497,7 +514,14 @@ pub(crate) fn ranked<'a>(text: &str, range: Span, candidates: Vec<Candidate<'a>>
                     None if c.kind == CompletionKind::Keyword => "keyword".to_string(),
                     None => head.clone().unwrap_or_default(),
                 },
-                insert: (range, c.name.to_string()),
+                insert: (
+                    range,
+                    if c.argument.is_some() {
+                        format!("{} ", c.name)
+                    } else {
+                        c.name.to_string()
+                    },
+                ),
                 call_empty: c.call_empty,
                 edits: (c.import.iter())
                     .map(|m| cpl_diag::use_edit(text, m, c.name))
@@ -625,6 +649,7 @@ mod tests {
         let names: Vec<_> = (0..MAX_ITEMS + 5).map(|i| format!("m{i:03}")).collect();
         let offered = (names.iter()).map(|name| Candidate {
             name,
+            argument: None,
             kind: CompletionKind::Method,
             shown: None,
             own: true,

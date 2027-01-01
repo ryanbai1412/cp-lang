@@ -12,6 +12,7 @@
 | after `T.` or `T<A>.`, `T` a type's name | `T`'s variants and consts, the fns with no `self` it or a trait it has an impl of declares (`P.origin()`, `Str.default()`), as a written `T.name` finds them; plus its value's members when `T` is also a value (an enum's or domain's range) |
 | after `D.` for a named domain | the library's `@member` types (`D.cuts`, `D.subsets`), also in types and dimensions (`[D.cuts]Int`); only expressions also offer the range's members |
 | identifier in an expression | locals in scope (innermost first), params, fns and items of the module, imported items, std prelude |
+| start of a call argument, including after a line break | values plus unused labels from the callee's signatures, excluding the method receiver and parameters already supplied by position |
 | type position (`: T`, `<T>`, `-> T`) | types, traits (in bounds), type params in scope |
 | `use` path | modules, then items of the module |
 | struct literal field `S { f` | fields of `S` not yet given |
@@ -53,6 +54,9 @@ besides the receiver. The plain text edit remains the name; a client can add par
 without parsing signatures. No snippets in the first release (`lsp.md` §6).
 Declaration keywords use `CompletionKind::Keyword` (LSP kind 14). The edit inserts only
 the word, not a space or a declaration template.
+Argument labels use `CompletionKind::Param`. The colon distinguishes `lift:` from
+a value named `lift`. Accepting the label inserts the colon and one trailing space
+so parameter help opens at the value.
 
 ## 3. Ranking
 
@@ -75,7 +79,7 @@ is `Missing` (`recovery.md` R1).
 
 Every label is a name legal at the cursor, and inserting it yields no `E0201` there
 (`api.complete-legal`, 100%); locals and params in scope are always offered; an empty prefix
-never offers a non-identifier label (today 108 of 477 are, such as `$memo(array)`).
+offers identifiers and, at the start of a call argument, legal argument labels.
 
 A type's name is a value only called (`T(x)` builds or converts, R02.6.3, R07.8.1) or as a
 path's head (`T.new()`), so at a bare name it is offered only where the next token on the line

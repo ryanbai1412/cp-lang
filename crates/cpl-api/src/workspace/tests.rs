@@ -824,6 +824,45 @@ fn completion_offers_names_where_none_is_typed_yet() {
 }
 
 #[test]
+fn argument_completions_follow_the_call_across_lines() {
+    let mut ws = workspace();
+    let mut labels = |src: &str| {
+        let at = src.find('|').unwrap() as u32;
+        let file = set(&mut ws, &src.replace('|', ""));
+        let got = ws.snapshot().file(&file).unwrap().complete(at).unwrap();
+        got.items
+            .into_iter()
+            .filter(|item| item.insert.1.ends_with(": "))
+            .collect::<Vec<_>>()
+    };
+    let head = "fn join(first: Int, lift: Int, finish: Int) -> Int = first + lift + finish\n";
+    let call = format!("{head}print(join(min(1, 2),\n    li|, finish: 3))\n");
+    let items = labels(&call);
+    assert_eq!(items.len(), 1);
+    let lift = &items[0];
+    assert_eq!(lift.sort, 0);
+    assert_eq!(lift.detail, "lift: Int");
+    assert_eq!(lift.insert.1, "lift: ");
+    assert_eq!(lift.insert.0.start as usize, call.find("li|").unwrap());
+    assert_eq!(lift.insert.0.end as usize, call.find('|').unwrap());
+    let blank = labels(&call.replace("li|", "|"));
+    assert_eq!(blank.len(), 1);
+    assert_eq!(blank[0].label, "lift:");
+    for src in [
+        "join(1, lift: li|)",
+        "join(1, 2 + li|)",
+        "join(1, lift: 2, li|)",
+        "join(1, (2, li|))",
+    ] {
+        assert!(labels(&format!("{head}{src}\n")).is_empty(), "{src}");
+    }
+    let methods = labels("let xs = [1, 2]\nlet ys = xs.sorted(\n    |");
+    assert!(methods.iter().any(|c| c.label == "by:"));
+    assert!(methods.iter().any(|c| c.label == "cmp:"));
+    assert!(methods.iter().all(|c| c.label != "self:"));
+}
+
+#[test]
 fn completion_survives_unfinished_calls_and_brackets() {
     let head =
         "struct P(x: Int, y: Int)\nfn g(a: Int, b: Int) -> Int:\n    a + b\nfn f(p: P) -> Int:\n";

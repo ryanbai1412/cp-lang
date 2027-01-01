@@ -50,32 +50,22 @@ pub fn help(
 /// What `call` shows of a callee `shown` is, with the parameter its cursor is at, and whether
 /// the callee can take the argument there.
 fn signature(call: &crate::call::CallAt, shown: &host::Shown) -> Option<(Signature, bool)> {
-    let crate::call::CallHead {
-        label,
-        params: all,
-        listed,
-    } = crate::call::call_signature(&shown.title)?;
-    let skip = usize::from(call.method && all.first().is_some_and(|p| p.is_self));
-    let all = &all[skip..];
+    let head = crate::call::call_signature(&shown.title)?;
+    let all = head.written(call.method);
     let params: Vec<Span> = all.iter().map(|p| p.span).collect();
-    let named = |s: &Span| {
-        let p = label.get(s.start as usize..s.end as usize).unwrap_or("");
-        let name = p.split(':').next().unwrap_or("").split_whitespace().last();
-        name.map(str::to_string)
-    };
     let positional: Vec<usize> = (0..all.len()).filter(|&i| !all[i].named_only).collect();
     let active = match &call.label {
-        Some(l) => params.iter().position(|s| named(s).as_ref() == Some(l)),
+        Some(l) => all.iter().position(|p| head.name(p) == Some(l.as_str())),
         None => (positional.len().checked_sub(1)).map(|last| positional[call.arg.min(last)]),
     };
     // With no label yet, the argument may still take a label-only parameter's.
-    let takes = !listed
+    let takes = !head.listed
         || match &call.label {
             Some(_) => active.is_some(),
             None => call.arg < positional.len() || all.iter().any(|p| p.rest || p.named_only),
         };
     let signature = Signature {
-        label,
+        label: head.label,
         params,
         docs: shown.docs.as_deref().map(crate::plain::hover),
         active_param: active.map(|a| a as u32),

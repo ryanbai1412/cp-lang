@@ -362,7 +362,13 @@ await page.keyboard.press("ArrowUp");
 await page.keyboard.press("ArrowUp");
 await page.keyboard.press("End");
 await quiet("bare indentation brought back the outer signature");
-await page.keyboard.type("lift: ");
+await page.keyboard.type("li");
+await menu.locator('[aria-selected="true"] .cm-completionLabel')
+  .filter({ hasText: /^lift:$/ }).waitFor({ timeout: 10000 });
+await page.waitForTimeout(100); // CodeMirror ignores Enter for 75 ms as a menu opens.
+await page.keyboard.press("Enter");
+if (!(await editor.innerText()).includes("    lift: \n    finish: (s, u) => s"))
+  fail("unexpected label edit " + JSON.stringify(await editor.innerText()));
 await sig.locator("b").filter({ hasText: /^lift: \(T, V, V\) -> U/ }).waitFor({ timeout: 5000 });
 const liftLine = editor.locator(".cm-line").filter({ hasText: "lift:" });
 const belowLift = await until(async () => {

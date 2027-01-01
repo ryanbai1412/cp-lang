@@ -21,6 +21,14 @@ pub struct CallAt {
 /// its `)`, or, when it has no `)`, after the `(` on its last line, or on a blank line after it
 /// when it ends in `(` or `,`, which want an argument after them.
 pub fn call_at(tree: &crate::cursor::Tree, text: &str, at: u32) -> Option<CallAt> {
+    enclosing_call(tree, text, at).map(|(call, _)| call)
+}
+
+fn enclosing_call(
+    tree: &crate::cursor::Tree,
+    text: &str,
+    at: u32,
+) -> Option<(CallAt, ast::ArgList)> {
     let root = &tree.0;
     let holds = |c: &ast::CallExpr| {
         let Some(args) = c.args() else {
@@ -73,12 +81,94 @@ pub fn call_at(tree: &crate::cursor::Tree, text: &str, at: u32) -> Option<CallAt
     let label = (args.args().nth(arg))
         .and_then(|a| a.label())
         .map(|t| t.text().to_string());
-    Some(CallAt {
-        callee,
-        method,
-        arg,
-        label,
-    })
+    Some((
+        CallAt {
+            callee,
+            method,
+            arg,
+            label,
+        },
+        args,
+    ))
+}
+
+/// Only the start of an argument can take a label. Look at the call's own
+/// delimiters so a comma inside a tuple or lambda never opens the outer list.
+pub(crate) fn argument_labels(
+    tree: &crate::Tree,
+    text: &str,
+    names: &[cpl_driver::host::Indexed],
+    range: Span,
+) -> Vec<(String, String)> {
+    let mut labels = Vec::new();
+    // A suffix or an existing colon would leave a broken label after insertion.
+    if text.get(range.end as usize..).is_none_or(|rest| {
+        rest.starts_with(|c: char| c.is_alphanumeric() || c == '_')
+            || rest.trim_start().starts_with(':')
+    }) {
+        return labels;
+    }
+    let Some((call, args)) = enclosing_call(tree, text, range.end) else {
+        return labels;
+    };
+    let delimiter = args
+        .syntax()
+        .children_with_tokens()
+        .filter_map(token)
+        .filter(|t| {
+            matches!(t.kind(), TokenKind::Comma | TokenKind::LParen) && t.span().end <= range.start
+        })
+        .last();
+    let Some(start) = delimiter.map(|t| t.span().end) else {
+        return labels;
+    };
+    if !text
+        .get(start as usize..range.start as usize)
+        .is_some_and(|s| s.trim().is_empty())
+    {
+        return labels;
+    }
+    let Some(callee) = names.iter().find(|n| n.at == call.callee) else {
+        return labels;
+    };
+    let used: std::collections::BTreeSet<_> = args
+        .args()
+        .filter_map(|a| a.label())
+        .map(|t| t.text().to_owned())
+        .collect();
+    let positional = args
+        .args()
+        .take(call.arg)
+        .filter(|a| a.label().is_none())
+        .count();
+    let others = callee.overloads.iter().flat_map(|o| o.iter());
+    let mut seen = std::collections::BTreeSet::new();
+    for shown in callee.shown.iter().chain(others) {
+        let Some(head) = call_signature(&shown.title) else {
+            continue;
+        };
+        let params = head.written(call.method);
+        if !used
+            .iter()
+            .all(|u| params.iter().any(|p| head.name(p) == Some(u.as_str())))
+        {
+            continue;
+        }
+        for p in params.iter().skip(positional) {
+            let Some(name) = head.name(p) else { continue };
+            if p.rest
+                || p.is_self
+                || name == "_"
+                || used.contains(name)
+                || !seen.insert(name.to_owned())
+            {
+                continue;
+            }
+            let detail = &head.label[p.span.start as usize..p.span.end as usize];
+            labels.push((format!("{name}:"), detail.to_owned()));
+        }
+    }
+    labels
 }
 
 fn in_lambda_body(lambda: &ast::LambdaExpr, text: &str, at: u32) -> bool {
@@ -120,6 +210,8 @@ fn callee_name(e: ast::Expr) -> Option<(cpl_syntax::SyntaxToken, bool)> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParamAt {
     pub span: Span,
+    /// The spelling a caller uses, including an explicit outer label.
+    pub label: Option<Span>,
     pub is_self: bool,
     /// After the `;`: passed by label only (R06.1.4).
     pub named_only: bool,
@@ -128,9 +220,10 @@ pub struct ParamAt {
 }
 
 impl ParamAt {
-    fn field(span: Span) -> ParamAt {
+    fn field(span: Span, name: Option<cpl_syntax::SyntaxToken>) -> ParamAt {
         ParamAt {
             span,
+            label: name.map(|t| t.span()),
             is_self: false,
             named_only: false,
             rest: false,
@@ -146,6 +239,18 @@ pub struct CallHead {
     /// The label writes the parameters the call takes. A struct declared as a block, or a type
     /// a call converts a value to (R07.8.1), writes none, so says nothing of what its call takes.
     pub listed: bool,
+}
+
+impl CallHead {
+    pub(crate) fn written(&self, method: bool) -> &[ParamAt] {
+        let skip = usize::from(method && self.params.first().is_some_and(|p| p.is_self));
+        &self.params[skip..]
+    }
+
+    pub(crate) fn name(&self, param: &ParamAt) -> Option<&str> {
+        let s = param.label?;
+        self.label.get(s.start as usize..s.end as usize)
+    }
 }
 
 /// What a call shows of its callee from the callee's head written on one line, as hover shows it:
@@ -168,6 +273,7 @@ pub fn call_signature(head: &str) -> Option<CallHead> {
         let params = f.params();
         let spans = (params.iter().flat_map(|p| p.params())).map(|p| ParamAt {
             span: p.syntax().span(),
+            label: p.label().or_else(|| p.name()).map(|t| t.span()),
             is_self: p.is_self(),
             named_only: p.is_named_only(),
             rest: p.is_variadic(),
@@ -183,7 +289,7 @@ pub fn call_signature(head: &str) -> Option<CallHead> {
     }
     if let Some(s) = root.descendants().find_map(ast::StructDecl::cast) {
         let fields: Vec<ParamAt> = (s.fields().into_iter())
-            .map(|f| ParamAt::field(f.syntax().span()))
+            .map(|f| ParamAt::field(f.syntax().span(), f.name()))
             .filter(|p| p.span.end as usize <= label.len())
             .collect();
         return Some(CallHead {
@@ -202,7 +308,7 @@ pub fn call_signature(head: &str) -> Option<CallHead> {
     }
     let call = root.descendants().find_map(ast::CallExpr::cast)?;
     let fields = (call.args()?.args())
-        .map(|a| ParamAt::field(a.syntax().span()))
+        .map(|a| ParamAt::field(a.syntax().span(), a.label()))
         .collect();
     Some(CallHead {
         label: label.to_string(),
