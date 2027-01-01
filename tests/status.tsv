@@ -446,6 +446,11 @@ core-01/if-let-chain-repeats-let-for-a-tuple.cp	run	canonical	pass
 core-01/if-let-chain-repeats-let-for-a-tuple.cp	run	cpp	pass	
 core-01/if-let-chain-repeats-let-for-a-tuple.cp	run	engine	pass	
 core-01/if-let-chain-repeats-let-for-a-tuple.cp	run	interp	pass	
+core-01/if-let-chain-returns-a-value.cp	check	next	pass	
+core-01/if-let-chain-returns-a-value.cp	run	canonical	pass	
+core-01/if-let-chain-returns-a-value.cp	run	cpp	pass	
+core-01/if-let-chain-returns-a-value.cp	run	engine	pass	
+core-01/if-let-chain-returns-a-value.cp	run	interp	pass	
 core-01/if-let-else-on-failed-condition.cp	check	next	pass	
 core-01/if-let-else-on-failed-condition.cp	run	canonical	pass	
 core-01/if-let-else-on-failed-condition.cp	run	cpp	pass	
@@ -757,6 +762,11 @@ core-01/or-pattern-binds-a-name.cp	run	canonical	pass
 core-01/or-pattern-binds-a-name.cp	run	cpp	pass	
 core-01/or-pattern-binds-a-name.cp	run	engine	pass	
 core-01/or-pattern-binds-a-name.cp	run	interp	pass	
+core-01/or-pattern-in-the-last-arm.cp	check	next	pass	
+core-01/or-pattern-in-the-last-arm.cp	run	canonical	pass	
+core-01/or-pattern-in-the-last-arm.cp	run	cpp	pass	
+core-01/or-pattern-in-the-last-arm.cp	run	engine	pass	
+core-01/or-pattern-in-the-last-arm.cp	run	interp	pass	
 core-01/param-label-may-be-a-keyword.cp	check	next	pass	
 core-01/param-label-may-be-a-keyword.cp	run	canonical	pass	
 core-01/param-label-may-be-a-keyword.cp	run	cpp	pass	

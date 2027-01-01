@@ -573,6 +573,16 @@ impl Infer<'_> {
         }
         test
     }
+    fn pattern_names(&self, b: &[TStmt]) -> Vec<(String, VarRef)> {
+        let mut ns: Vec<_> = (b.iter())
+            .filter_map(|s| match s {
+                TStmt::Let(l, _) => Some((self.var_name(*l).to_string(), *l)),
+                _ => None,
+            })
+            .collect();
+        ns.sort_by(|a, b| a.0.cmp(&b.0));
+        ns
+    }
     /// `p | q`: the first alternative that matches binds the names, which each one binds alike.
     /// The alternatives are bound last to first, so the names in scope are the first's.
     fn alternatives(
@@ -590,17 +600,7 @@ impl Infer<'_> {
             each.push((t, b.lets));
         }
         each.reverse();
-        let names = |cx: &Self, b: &[TStmt]| -> Vec<(String, VarRef)> {
-            let mut ns: Vec<_> = (b.iter())
-                .filter_map(|s| match s {
-                    TStmt::Let(l, _) => Some((cx.var_name(*l).to_string(), *l)),
-                    _ => None,
-                })
-                .collect();
-            ns.sort_by(|a, b| a.0.cmp(&b.0));
-            ns
-        };
-        let first = names(self, &each[0].1);
+        let first = self.pattern_names(&each[0].1);
         if first.is_empty() && each.iter().all(|(_, b)| b.is_empty()) {
             return (each.into_iter().map(|(t, _)| t)).try_fold(
                 None,
@@ -631,9 +631,10 @@ impl Infer<'_> {
             ty: Ty::Bool,
             span,
         };
+        binds.binds_in_test = true;
         let mut chain = lit(false);
         for (t, b) in each.into_iter().rev() {
-            let these = names(self, &b);
+            let these = self.pattern_names(&b);
             if these.iter().map(|n| &n.0).ne(first.iter().map(|n| &n.0)) {
                 let code = cpl_diag::codes::TYPE_MISMATCH;
                 let msg = "each alternative of a `|` pattern binds the same names";

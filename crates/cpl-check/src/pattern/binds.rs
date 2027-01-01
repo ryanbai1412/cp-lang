@@ -7,6 +7,9 @@ use super::*;
 #[derive(Default)]
 pub(crate) struct Binds {
     pub(crate) lets: Vec<TStmt>,
+    /// An alternative can bind names in the test itself. Even the final
+    /// exhaustive match arm must then run it to select the right payload.
+    pub(crate) binds_in_test: bool,
     pub(crate) flaw: Option<Cause>,
 }
 impl Binds {

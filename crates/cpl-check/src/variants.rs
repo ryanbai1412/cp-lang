@@ -490,7 +490,7 @@ impl Infer<'_> {
                             rows.push(vec![space]);
                             (
                                 test,
-                                false,
+                                binds.binds_in_test,
                                 mk(TK::Block(binds.lets, Some(Box::new(body))), bt),
                             )
                         }
@@ -513,7 +513,7 @@ impl Infer<'_> {
                 self.err(span, Msg::verdict(code, format!("`match` misses {w}")));
                 mk(TK::Error, ty.clone())
             }
-            // Every value is met, so the last arm needs no test when it has no guard.
+            // Every value is met, so omit the last test unless it binds or guards.
             None => match built.pop() {
                 Some((_, false, body)) => body,
                 Some((test, true, body)) => {

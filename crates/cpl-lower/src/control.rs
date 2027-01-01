@@ -14,38 +14,40 @@ impl Lw<'_> {
         let ty = e.ty.clone();
         let mk = |kind| at(e, site, kind);
         if matches!(b.kind, TK::Unit) {
-            self.branch(c, a, &[], out);
+            self.branch(c, a, None, &[], out);
             return mk(EK::Unit);
         }
-        let cv = self.expr(c, out);
-        let cv = self.spill(cv, out);
-        let (mut sa, mut sb) = (Vec::new(), Vec::new());
-        // A bound test's branches: each lambda in one records which it is in.
-        let g = if let TK::HasBound(t, r) = &c.kind {
-            Some((t.clone(), r.tr, r.args.clone(), true))
+        let result = (ty != Ty::Unit).then(|| self.temp(ty));
+        let mut no = Vec::new();
+        if super::cond::binds(c) {
+            self.scoped(|lw| lw.arm(b, result, &mut no));
+            self.branch(c, a, result, &no, out);
         } else {
-            None
-        };
-        let no = g.clone().map(|(t, tr, args, _)| (t, tr, args, false));
-        let va = self.guarded(g, |lw| lw.expr(a, &mut sa));
-        let vb = self.guarded(no, |lw| lw.expr(b, &mut sb));
-        if ty == Ty::Unit {
-            self.effect(va, &mut sa);
-            self.effect(vb, &mut sb);
-            out.push(Stmt::If(cv, sa, sb));
-            mk(EK::Unit)
+            let cv = self.expr(c, out);
+            let cv = self.spill(cv, out);
+            // A lambda in either arm records the bound that guards it.
+            let guard = if let TK::HasBound(t, r) = &c.kind {
+                Some((t.clone(), r.tr, r.args.clone(), true))
+            } else {
+                None
+            };
+            let other = guard.clone().map(|(t, tr, args, _)| (t, tr, args, false));
+            let mut yes = Vec::new();
+            self.guarded(guard, |lw| lw.arm(a, result, &mut yes));
+            self.guarded(other, |lw| lw.arm(b, result, &mut no));
+            out.push(Stmt::If(cv, yes, no));
+        }
+        mk(result.map_or(EK::Unit, |l| EK::Copy(Place::Local(l))))
+    }
+    /// A returning or trapping branch has no value to assign.
+    pub(super) fn arm(&mut self, e: &TExpr, result: Option<usize>, out: &mut Vec<Stmt<Ty>>) {
+        let v = self.expr(e, out);
+        if let Some(l) = result {
+            if e.ty != Ty::Unit && !ends(out) {
+                out.push(Stmt::Assign(Place::Local(l), v));
+            }
         } else {
-            let t = self.temp(ty.clone());
-            // A branch of no value in an `if` of one leaves, as does one whose statements
-            // end, so it has nothing to store.
-            if a.ty != Ty::Unit && !ends(&sa) {
-                sa.push(Stmt::Assign(Place::Local(t), va));
-            }
-            if b.ty != Ty::Unit && !ends(&sb) {
-                sb.push(Stmt::Assign(Place::Local(t), vb));
-            }
-            out.push(Stmt::If(cv, sa, sb));
-            mk(EK::Copy(Place::Local(t)))
+            self.effect(v, out);
         }
     }
     pub(super) fn block(
@@ -72,7 +74,7 @@ impl Lw<'_> {
     }
     pub(super) fn while_(&mut self, c: &TExpr, b: &TExpr, out: &mut Vec<Stmt<Ty>>) {
         let mut body = Vec::new();
-        self.branch(c, b, &[Stmt::Break], &mut body);
+        self.branch(c, b, None, &[Stmt::Break], &mut body);
         let at = self.site(b.span);
         out.push(Stmt::Loop(body, vec![], at));
     }
