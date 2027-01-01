@@ -581,10 +581,15 @@ pub fn affected(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
         if f == crate::suites::SUITES {
             hit.insert("xtask".to_string());
         }
-        // The transcripts pin the API's wire responses, including IDE answers.
+        // The broken-source transcript also pins completion cards for
+        // bit_width, cmp, take_while and starts_with, including their docs.
         if f.starts_with("tests/transcripts/")
             || f.starts_with("crates/cpl-api/src/")
             || f.starts_with("crates/cpl-ide/src/")
+            || matches!(
+                f.as_str(),
+                "std/math.cp" | "std/ops.cp" | "std/seq.cp" | "std/strings.cp"
+            )
         {
             hit.insert("cpl-lsp".to_string());
         }
@@ -660,6 +665,10 @@ mod tests {
             "crates/cpl-ide/src/complete.rs",
             "tests/transcripts/run/run.out",
             "tests/transcripts/language/hover.jsonl",
+            "std/math.cp",
+            "std/ops.cp",
+            "std/seq.cp",
+            "std/strings.cp",
         ] {
             let files = BTreeSet::from([file.to_string()]);
             assert!(super::affected(root, &files).contains("cpl-lsp"), "{file}");
