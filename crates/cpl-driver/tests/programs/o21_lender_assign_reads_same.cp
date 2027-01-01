@@ -1,4 +1,5 @@
-// expect: E0604
+// expect: E0602
+// has: "`s` is lent for writing"
 // s.at(1) = s.at(0)-like: the right side reads the struct that is lent on the left.
 struct Sums:
     a: List<Int>

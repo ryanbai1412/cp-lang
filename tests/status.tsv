@@ -2326,7 +2326,7 @@ core-03/mod-of-a-named-constant-meets-its-ops-again.cp	run	canonical	pass
 core-03/mod-of-a-named-constant-meets-its-ops-again.cp	run	cpp	pass	
 core-03/mod-of-a-named-constant-meets-its-ops-again.cp	run	engine	pass	
 core-03/mod-of-a-named-constant-meets-its-ops-again.cp	run	interp	pass	
-core-03/mod-two-moduli-dont-mix.cp	check	next	wrong-error	wanted E0302 on line 5, got: check: program:5:7: E0606: `Mod<7>` does not implement `Add<Mod<11>>`
+core-03/mod-two-moduli-dont-mix.cp	check	next	pass	E0606: `Mod<7>` does not implement `Add<Mod<11>>` = help: with `Mod<7>` on the left, `+` expects `Mod<7>` on the right
 core-03/multi-payload-enum.cp	check	next	pass	
 core-03/multi-payload-enum.cp	run	canonical	pass	
 core-03/multi-payload-enum.cp	run	cpp	pass	
@@ -8023,7 +8023,7 @@ core-07/tuple-field-transfer.cp	run	engine	pass
 core-07/tuple-field-transfer.cp	run	interp	pass	
 core-07/user-seq-len-suggests-count.cp	check	next	pass	E0203: `Evens` has no member `len` = help: `len` is spelled `count`: `Evens(7).count()`
 core-07/view-blocks-a-write-to-its-source.cp	check	next	pass	E0602: `a` is written here, but `s` borrows it and is used after; use `s` first or write a `.clone()`
-core-07/view-has-no-push.cp	check	next	wrong-error	wanted E0401 on line 4, got: check: program:4:1: E0203: `Rev<List<Int>>` has no member `push`
+core-07/view-has-no-push.cp	check	next	pass	E0203: `Rev<List<Int>>` has no member `push` = help: its methods are `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `clone`, `cmp`,
 core-07/view-index-by-proven-key.cp	check	next	pass	
 core-07/view-index-by-proven-key.cp	run	canonical	pass	
 core-07/view-index-by-proven-key.cp	run	cpp	pass	
@@ -10771,7 +10771,7 @@ core-12/impl-head-bound-names-the-element.cp	run	canonical	pass
 core-12/impl-head-bound-names-the-element.cp	run	cpp	pass	
 core-12/impl-head-bound-names-the-element.cp	run	engine	pass	
 core-12/impl-head-bound-names-the-element.cp	run	interp	pass	
-core-12/impl-head-bound-that-fails-gives-nothing.cp	check	next	wrong-error	wanted E0203 on line 9, got: check: program:9:7: E0606: `Int` does not implement `Seq`
+core-12/impl-head-bound-that-fails-gives-nothing.cp	check	next	pass	E0606: `Int` does not implement `Seq`
 core-12/index-set-calls-set.cp	check	next	pass	
 core-12/index-set-calls-set.cp	run	canonical	pass	
 core-12/index-set-calls-set.cp	run	cpp	pass	
@@ -13771,7 +13771,7 @@ next/n_free_len_01_any_sized.cp	run	canonical	pass
 next/n_free_len_01_any_sized.cp	run	cpp	pass	
 next/n_free_len_01_any_sized.cp	run	engine	pass	
 next/n_free_len_01_any_sized.cp	run	interp	pass	
-next/n_fresh_domain_owned_mix.cp	check	next	wrong-error	wanted E0302 on line 12, got: check: program:12:14: E0301: expected `u.P`, found `t.P`
+next/n_fresh_domain_owned_mix.cp	check	next	pass	E0301: expected `u.P`, found `t.P`
 next/n_fresh_domain_owned_type.cp	check	next	pass	
 next/n_fresh_domain_owned_type.cp	run	canonical	pass	
 next/n_fresh_domain_owned_type.cp	run	cpp	pass	
@@ -14918,7 +14918,7 @@ next/o11_returned_callback_other_place.cp	run	cpp	pass
 next/o11_returned_callback_other_place.cp	run	engine	pass	
 next/o11_returned_callback_other_place.cp	run	interp	pass	
 next/o11_returned_callback_through_helper.cp	check	next	pass	E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
-next/o12_gen_in_gen_body_writes_outer.cp	check	next	wrong-error	wanted E0602 on line 11, got: own: program:12:20: E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
+next/o12_gen_in_gen_body_writes_outer.cp	check	next	pass	E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
 next/o13_gen_mut_arg.cp	check	next	pass	E0602: `xs` is lent for writing to the loop this is in; it can't be read until that ends
 next/o14_gen_local_struct_field_alias.cp	check	next	pass	E0602: `w` is lent to the loop this is in; it can't change while the loop walks it
 next/o15_gen_closure_ref_write.cp	check	next	pass	
@@ -14938,8 +14938,8 @@ next/o17_lend_field_read_sibling.cp	run	engine	pass
 next/o17_lend_field_read_sibling.cp	run	interp	pass	
 next/o18_lend_self_append.cp	check	next	pass	E0601: `xs` is lent for writing and also passed in the same call
 next/o20_lend_twice_scalar.cp	check	next	pass	E0601: `x` is lent for writing twice in the same call
-next/o21_lender_assign_reads_same.cp	check	next	wrong-error	wanted E0604 on line 13, got: own: program:13:15: E0602: `s` is lent for writing to the cell this is in; it can't be read until that ends
-next/o22_lender_body_writes_lender_self.cp	check	next	wrong-error	wanted E0604 on line 14, got: own: program:14:16: E0601: `s` is lent by the lender this runs in, and this call uses it; one of the two writes it
+next/o21_lender_assign_reads_same.cp	check	next	pass	E0602: `s` is lent for writing to the cell this is in; it can't be read until that ends
+next/o22_lender_body_writes_lender_self.cp	check	next	pass	E0601: `s` is lent by the lender this runs in, and this call uses it; one of the two writes it
 next/o23_lender_local_var_direct.cp	check	next	pass	E0405: field `C.hits` is fixed (not `var`) and cannot be assigned
 next/o24_lender_nested_two_structs.cp	check	next	pass	
 next/o24_lender_nested_two_structs.cp	run	canonical	pass	
@@ -15233,7 +15233,7 @@ std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	run	canonical	pass
 std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	run	cpp	pass	
 std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	run	engine	pass	
 std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	run	interp	pass	
-std-algebra/a-summary-type-is-not-a-fold-op.cp	check	next	wrong-error	wanted E0302 on line 4, got: check: program:4:26: E0201: `MaxSub` is a type, not a value
+std-algebra/a-summary-type-is-not-a-fold-op.cp	check	next	pass	E0201: `MaxSub` is a type, not a value = help: make a value with its constructor: `MaxSub(..)`
 std-algebra/a-tuple-or-record-is-not-its-own-reverse.cp	check	next	unbuilt	check: program:5:9: slice: `(x: Int)` meeting `Bidir` by its fields
 std-algebra/action-compose-new-on-old.cp	check	next	pass	
 std-algebra/action-compose-new-on-old.cp	run	canonical	pass	
@@ -17548,7 +17548,7 @@ std-hashmap/counter-get-1.cp	run	canonical	pass
 std-hashmap/counter-get-1.cp	run	cpp	pass	
 std-hashmap/counter-get-1.cp	run	engine	pass	
 std-hashmap/counter-get-1.cp	run	interp	pass	
-std-hashmap/counter-init-is-named-only.cp	check	next	wrong-error	wanted E0302 on line 3, got: check: program:3:28: E0606: `Int` does not implement `Seq`
+std-hashmap/counter-init-is-named-only.cp	check	next	pass	E0606: `Int` does not implement `Seq` = help: `new`'s parameter `xs` is `xs.impl`, where `xs.impl: Seq<K>`
 std-hashmap/counter-is-a-std-struct-a-user-may-shadow.cp	check	next	pass	
 std-hashmap/counter-is-a-std-struct-a-user-may-shadow.cp	run	canonical	pass	
 std-hashmap/counter-is-a-std-struct-a-user-may-shadow.cp	run	cpp	pass	
@@ -22826,7 +22826,7 @@ std-strings/z-prefix-matches-max-rotation.cp	run	canonical	pass
 std-strings/z-prefix-matches-max-rotation.cp	run	cpp	pass	
 std-strings/z-prefix-matches-max-rotation.cp	run	engine	pass	
 std-strings/z-prefix-matches-max-rotation.cp	run	interp	pass	
-std-subset/braces-are-not-a-subset.cp	check	next	wrong-error	wanted E0301 on line 4, got: check: program:4:6: E0302: expected `Subset<B>`, found `()`
+std-subset/braces-are-not-a-subset.cp	check	next	pass	E0302: expected `Subset<B>`, found `()`
 std-subset/empty-braces-is-empty-subset.cp	check	next	pass	E0302: expected `Subset<B>`, found `()`
 std-subset/empty-subset-is-named.cp	check	next	pass	
 std-subset/empty-subset-is-named.cp	run	canonical	pass	

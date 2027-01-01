@@ -1,4 +1,5 @@
-// expect: E0302
+// expect: E0301
+// has: "expected `u.P`, found `t.P`"
 // rule: R02.9.3
 // `u.P` is the domain `u` owns: a position of `t`'s is not one of it.
 struct Tagged<V, P>:

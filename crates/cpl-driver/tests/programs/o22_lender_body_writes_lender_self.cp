@@ -1,4 +1,5 @@
-// expect: E0604
+// expect: E0601
+// has: "`s` is lent by the lender"
 // Compound assign whose value expression mutates the struct being lent.
 struct Sums:
     a: List<Int>

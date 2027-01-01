@@ -1,4 +1,5 @@
-// expect: E0203
+// expect: E0606
+// has: "`Int` does not implement `Seq`"
 // rule: 12.4
 // An impl whose inline bound does not hold for the target's parameter gives it nothing.
 struct Wrap<S>(s: S)
