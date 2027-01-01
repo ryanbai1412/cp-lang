@@ -98,21 +98,42 @@ impl<T: Eq> Lawful<List<T>> for (T, T) -> T:
 /// example: `let f = (a: Int, b: Int) => a - b; not laws_hold(f, [0, 1])`
 pub fn laws_hold<X: Lawful<S>, S>(x: X, samples: S) -> Bool:
     for l in x.laws:
-        let sizes = l.sizes(samples)
-        var picks: List<Int> = []
-        var more = true
-        for n in sizes:
-            picks.push(0)
-            if n == 0: more = false
-        while more:
-            if not l.holds(samples, picks): return false
-            more = false
-            var k = 0
-            while k < sizes.len and not more:
-                picks[k] += 1
-                if picks[k] < sizes[k]:
-                    more = true
-                else:
-                    picks[k] = 0
-                    k += 1
+        if not law_holds(l, samples): return false
     true
+
+/// Whether law `l` holds at every choice of its arguments from `samples`.
+fn law_holds<S>(
+    l: (name: Str, sizes: S -> List<Int>, holds: (S, List<Int>) -> Bool),
+    samples: S,
+) -> Bool:
+    let sizes = l.sizes(samples)
+    var picks: List<Int> = []
+    var more = true
+    for n in sizes:
+        picks.push(0)
+        if n == 0: more = false
+    while more:
+        if not l.holds(samples, picks): return false
+        more = false
+        var k = 0
+        while k < sizes.len and not more:
+            picks[k] += 1
+            if picks[k] < sizes[k]:
+                more = true
+            else:
+                picks[k] = 0
+                k += 1
+    true
+
+/// The check a stress run gives each value it makes of a type with laws: every law holds at
+/// each choice of its arguments from their type's `samples()`, else it fails naming the law
+/// (R08.3.3).
+///
+/// cost: up to one check per combination of the samples for each law
+/// example: `let f = (a: Int, b: Int) => a + b; sample_laws(f)(1, 2) == 3`
+@role(law_sample)
+pub fn sample_laws<X: Lawful<List<T>>, T: Sample>(x: X) -> X:
+    let samples = T.samples()
+    for l in x.laws:
+        assert law_holds(l, samples), "law {l.name} does not hold"
+    x

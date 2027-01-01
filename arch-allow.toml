@@ -27,7 +27,7 @@
 [file-lines]
 "crates/cpl-check/src/call.rs" = 1225
 "crates/cpl-check/src/domain.rs" = 850
-"crates/cpl-check/src/expr.rs" = 1775
+"crates/cpl-check/src/expr.rs" = 1725
 "crates/cpl-check/src/lib.rs" = 1700
 "crates/cpl-check/src/member.rs" = 1300
 "crates/cpl-check/src/pattern.rs" = 1100

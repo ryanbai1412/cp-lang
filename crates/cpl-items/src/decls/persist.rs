@@ -482,6 +482,7 @@ persist!(Roles {
     debug,
     debug_all,
     alphabet,
+    law_sample,
     fail,
     key_prefix,
     key_suffix,

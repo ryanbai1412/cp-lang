@@ -123,8 +123,12 @@ pub(super) fn compare(
     mut seed: u64,
     cases: u64,
     saved: &[(String, String)],
+    laws: bool,
 ) -> Answer<Result<StressResult, Vec<Diagnostic>>> {
     let mut entries = vec![Entry::Program];
+    if laws {
+        entries.push(Entry::Laws);
+    }
     for root in file_roots(text) {
         entries.push(match root {
             Root::Alt(name) => Entry::Alt(name),
@@ -143,6 +147,7 @@ pub(super) fn compare(
     let mut generator = None;
     let mut alternatives = Vec::new();
     let mut checkers = Vec::new();
+    let mut sampled = None;
     for entry in entries {
         let program = match snapshot.build(id, &Build::of(entry.clone()))? {
             Ok(program) => program,
@@ -167,6 +172,7 @@ pub(super) fn compare(
                 alternatives.push((name, program));
             }
             Entry::Cold => alternatives.push(("caches cold".into(), program)),
+            Entry::Laws => sampled = Some(program),
             Entry::Checker(_) => checkers.push(program),
             _ => unreachable!(),
         }
@@ -175,6 +181,10 @@ pub(super) fn compare(
         return Ok(Ok(StressResult::Unsupported(
             "stress needs an @alt or @check".into(),
         )));
+    }
+    // Laws first: a broken law explains a disagreement it causes (R08.3.3).
+    if let Some(laws) = sampled {
+        alternatives.insert(0, ("laws".into(), laws));
     }
     let ranges = if generator.is_none() {
         let key = snapshot.key(id, &Build::default());

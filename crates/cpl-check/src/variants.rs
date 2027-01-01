@@ -256,7 +256,8 @@ impl Infer<'_> {
                 span,
             }
         };
-        block(pre, made)
+        let made = block(pre, made);
+        self.sampled(made)
     }
 
     /// `e with f: v` and `(..e, f: v)`: a copy of `e` with those fields replaced (R02.5.3). `e`

@@ -335,6 +335,7 @@ impl Decls {
             debug: f(&|r| r.debug),
             debug_all: f(&|r| r.debug_all),
             alphabet: f(&|r| r.alphabet),
+            law_sample: f(&|r| r.law_sample),
             fail: f(&|r| r.fail),
             key_prefix: f(&|r| r.key_prefix),
             key_suffix: f(&|r| r.key_suffix),

@@ -114,7 +114,7 @@ impl Rooted {
     /// What a build for `entry` roots: nothing for a whole program's run.
     pub fn of(entry: Entry) -> Option<Rooted> {
         match entry {
-            Entry::Program | Entry::Swapped { .. } | Entry::Cold => None,
+            Entry::Program | Entry::Swapped { .. } | Entry::Cold | Entry::Laws => None,
             Entry::Generator(name) => Some(Rooted::new(Decorator::Gen, name)),
             Entry::Alt(name) => Some(Rooted::new(Decorator::Alt, name)),
             Entry::Checker(name) => Some(Rooted::new(Decorator::Check, name)),
@@ -174,4 +174,40 @@ pub(super) struct Built {
     pub(super) swap: Option<(FnId, FnId)>,
     /// A stress build with caches cold: no call lends its receiver for `@cache` writes alone.
     pub(super) cold: bool,
+    /// A stress build sampling laws: each value a constructor makes of a type with laws goes
+    /// through the `@role(law_sample)` fn.
+    pub(super) laws: bool,
+}
+
+impl Infer<'_> {
+    /// In a build sampling laws, a made value of a type with laws, passed through the
+    /// `@role(law_sample)` fn: that traps naming the first law its samples break (R08.3.3).
+    pub(super) fn sampled(&mut self, made: TExpr) -> TExpr {
+        let lawful = self
+            .rows
+            .role_trait(Role::Lawful)
+            .filter(|_| self.program.laws);
+        let Some(tr) = lawful else { return made };
+        // The type its laws draw samples of: a law's samples are one `List` of it.
+        let list = self.role_structs.role_struct(Role::List);
+        let impls = self.impls();
+        let sample = (impls.impls_fitting(tr, &made.ty))
+            .filter(|im| !im.blanket())
+            .find_map(|im| {
+                let targs = impls.fits_impl(im, &made.ty)?;
+                let s = Subst {
+                    tys: &targs,
+                    sets: &[],
+                }
+                .ty(im.trait_.args.first()?);
+                let Ty::Struct(l, a, _) = self.shallow(&s) else {
+                    return None;
+                };
+                (Some(l) == list).then(|| a.first().cloned()).flatten()
+            });
+        let Some(t) = sample else { return made };
+        let (ty, span) = (made.ty.clone(), made.span);
+        let f = self.rows.role_fn(Role::LawSample);
+        self.marked_call_with(f, vec![ty, t], "law_sample", vec![made], span)
+    }
 }

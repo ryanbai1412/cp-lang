@@ -1201,3 +1201,20 @@ fn stress_reruns_with_caches_cold() {
         "{out}"
     );
 }
+
+#[test]
+fn stress_samples_the_laws_of_built_values_unless_laws_are_off() {
+    let d = dir("stress-laws");
+    let src = file(
+        &d,
+        "sub.cp",
+        b"struct Sub(z: Int)\nimpl Op<Int> for Sub:\n    fn op(self, a: Int, b: Int) -> Int = a - b\nimpl Commutative<Int> for Sub\nfn total(n: Int) -> Int = Sub(0).op(n, 1)\n@alt(total)\nfn total_slow(n: Int) -> Int = n - 1\nlet n: 1..=8 = read()\nprint(total(n))\n",
+    );
+    // The alternate agrees; only the broken law fails, by name.
+    let r = cpl(&["stress", "--seed", "1", &src], "");
+    let out = String::from_utf8_lossy(r.text()).into_owned();
+    assert_eq!(r.exit(), Exit::Errors, "{out}");
+    assert!(out.contains("law comm does not hold"), "{out}");
+    let r = cpl(&["stress", "--seed", "2", "--laws=off", &src], "");
+    assert_eq!(r.exit(), Exit::Ok, "{r:?}");
+}

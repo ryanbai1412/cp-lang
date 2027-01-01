@@ -9,7 +9,7 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
         (Exit::Errors, crate::report::unread(path, e))
     } else {
         let file = snapshot.file(&FileId::new(path)).expect("read source");
-        match crate::now(file.stress(args.seed, args.cases, &args.saved)) {
+        match crate::now(file.stress(args.seed, args.cases, &args.saved, args.laws)) {
             Err(ds) => (
                 crate::report::compile_exit(&ds),
                 cpl_api::render_diagnostics(&ds, path, file.text()),

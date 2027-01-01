@@ -60,6 +60,9 @@ pub enum Role {
     /// The check a `Str of "01"` value goes through: each character is in the alphabet
     /// (R02.3.2).
     Alphabet,
+    /// The check a stress run gives each value it builds whose type promises laws: it samples
+    /// them (R08.3.3).
+    LawSample,
     /// The trap of an `assert` whose message has holes: R0401 with its message (R09.3.7).
     Fail,
     KeyPrefix,
@@ -128,6 +131,7 @@ cpl_persist::persist!(
         Clone,
         Finite,
         Alphabet,
+        LawSample,
         Fail,
         KeyPrefix,
         KeySuffix,
@@ -147,7 +151,7 @@ cpl_persist::persist!(
 );
 
 impl Role {
-    pub const ALL: [Role; 64] = [
+    pub const ALL: [Role; 65] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -197,6 +201,7 @@ impl Role {
         Role::Clone,
         Role::Finite,
         Role::Alphabet,
+        Role::LawSample,
         Role::Fail,
         Role::KeyPrefix,
         Role::KeySuffix,
@@ -267,6 +272,7 @@ impl Role {
             Role::Clone => "clone",
             Role::Finite => "finite",
             Role::Alphabet => "alphabet",
+            Role::LawSample => "law_sample",
             Role::Fail => "fail",
             Role::KeyPrefix => "key_prefix",
             Role::KeySuffix => "key_suffix",

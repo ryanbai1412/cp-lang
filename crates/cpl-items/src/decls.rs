@@ -596,6 +596,8 @@ pub struct Roles {
     pub debug_all: Option<FnId>,
     /// The `@role(alphabet)` fn: the check of a `Str of ".."` value (R02.3.2).
     pub alphabet: Option<FnId>,
+    /// The `@role(law_sample)` fn: the check of the laws a built value promises (R08.3.3).
+    pub law_sample: Option<FnId>,
     /// The `@role(fail)` fn: the trap of an `assert` whose message has holes (R09.3.7).
     pub fail: Option<FnId>,
     pub key_prefix: Option<FnId>,

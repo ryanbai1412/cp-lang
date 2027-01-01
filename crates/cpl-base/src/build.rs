@@ -188,4 +188,7 @@ pub enum Entry {
     /// The whole program with its caches cold: a method's writes to `@cache` fields never
     /// reach its receiver (R09.3.8).
     Cold,
+    /// The whole program sampling laws: each value a constructor makes of a type with laws is
+    /// checked against them (R08.3.3).
+    Laws,
 }

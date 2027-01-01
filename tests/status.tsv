@@ -9890,7 +9890,7 @@ core-09/std-precondition-checks-are-asserts.cp	run	engine	pass
 core-09/std-precondition-checks-are-asserts.cp	run	interp	pass	
 core-09/stress-cache-cold-agrees.cp	check	next	pass
 core-09/stress-cache-cold-disagrees.cp	check	next	pass
-core-09/stress-finds-broken-law.cp	check	next	wrong-output	missing ["comm"]
+core-09/stress-finds-broken-law.cp	check	next	pass
 core-09/stress-samples-lawful-op.cp	check	next	pass
 core-09/trap-trace-source-names.cp	check	next	pass	
 core-09/trap-trace-source-names.cp	run	canonical	pass	

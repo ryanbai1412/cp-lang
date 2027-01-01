@@ -501,8 +501,9 @@ impl<'a> FileApi<'a> {
         seed: u64,
         cases: u64,
         saved: &[(String, String)],
+        laws: bool,
     ) -> Answer<Result<crate::StressResult, Vec<Diagnostic>>> {
-        crate::stress::compare(self.snapshot, self.id, self.text, seed, cases, saved)
+        crate::stress::compare(self.snapshot, self.id, self.text, seed, cases, saved, laws)
     }
 
     /// Run the file's checker once per test. A trap rejects the candidate.

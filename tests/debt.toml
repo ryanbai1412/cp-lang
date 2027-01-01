@@ -120,10 +120,3 @@ reason = "cpl stress now runs @gen, so these report the checker's false rejectio
 opened = "2027-01-01"
 expires = "2027-01-15"
 renewals = 0
-
-[[debt]]
-items = "status: core-09/stress-finds-broken-law.cp check next"
-reason = "cpl stress now substitutes inner @alt(f) fns, so this case runs and fails on the alt rather than naming the broken commutativity until stress samples laws (R09.3.9)"
-opened = "2027-01-01"
-expires = "2027-01-15"
-renewals = 0

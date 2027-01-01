@@ -75,6 +75,8 @@ pub struct Args {
     pub cases: u64,
     /// The saved `stress-<seed>.in` cases of `stress`, path and text, in seed order.
     pub saved: Vec<(String, String)>,
+    /// Whether `stress` samples the laws of the values a run builds: `--laws=off` skips them.
+    pub laws: bool,
     pub candidate: Box<[u8]>,
 }
 
@@ -98,6 +100,7 @@ impl Args {
             seed: 1,
             cases: 100,
             saved: Vec::new(),
+            laws: true,
             candidate: Box::default(),
         }
     }
@@ -200,6 +203,7 @@ impl Args {
                     args.output = Some(output.clone());
                 }
                 (Fmt | Migrate, "--check") => args.check = true,
+                (Stress, "--laws=off") => args.laws = false,
                 (Stress, option @ ("--seed" | "--cases")) => {
                     let n = it.next().and_then(|n| n.parse().ok()).ok_or_else(|| {
                         usage(format!("{option} needs a whole number"), Some(name))

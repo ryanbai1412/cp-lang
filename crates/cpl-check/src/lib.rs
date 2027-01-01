@@ -52,6 +52,7 @@ mod shapes;
 mod show;
 pub use domains::{DomInfo, Domains, Shown};
 mod entry;
+mod marked;
 use entry::Built;
 mod expr;
 mod fields;
@@ -848,6 +849,7 @@ impl<'a> Checker<'a> {
                 module: program,
                 swap: None,
                 cold: false,
+                laws: false,
             },
             sink: sink::Sink::default(),
             peaks: Vec::new(),
@@ -869,6 +871,7 @@ impl<'a> Checker<'a> {
             cx.program.swap = named(of).zip(named(alt));
         }
         cx.program.cold = matches!(entry, Entry::Cold);
+        cx.program.laws = matches!(entry, Entry::Laws);
         Checker {
             cx,
             values: Vec::new(),
