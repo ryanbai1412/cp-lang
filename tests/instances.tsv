@@ -1088,6 +1088,7 @@ core-06/list-hashes-by-its-elements.cp	157	6	157
 core-06/memo-array-jagged.cp	46	2	46
 core-06/memo-array-keys-a-domain-and-an-enum.cp	77	2	77
 core-06/memo-array-runtime-axes.cp	52	4	52
+core-06/memo-array-subset.cp	89	3	89
 core-06/memo-fn-called-from-a-fn.cp	73	3	73
 core-06/memo-map.cp	62	3	62
 core-06/multitest-above-a-const.cp	53	1	53

@@ -123,8 +123,8 @@ impl Domain for _..=_
 impl Ordered for _..=_
 
 /// A type with finitely many values, so a dense table over it has an end (R06.4.1): a declared
-/// domain, a fieldless enum, `Char`, a range, a cut of one, or a tuple of them. `Int` is not
-/// one.
+/// domain, a fieldless enum, `Char`, a range, cuts or subsets of a finite domain, or a tuple
+/// of finite keys. `Int` is unbounded.
 @on_unimplemented(code: E0311, "a dense table needs finitely many keys, and `{T}` has no end")
 @role(finite)
 pub trait Finite

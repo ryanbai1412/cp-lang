@@ -201,7 +201,9 @@ which is the same stale-state bug site as the callback flag above.
 
 **Chosen.** `@memo(array)` or `@memo(map)`: the contestant says which
 storage, and `array` needs every parameter bounded (a domain, a range, a
-`Bool`, an enum), so the table size is known. A bound may mention earlier
+`Bool`, an enum, a subset of a finite domain), so the table size is known.
+For a subset key the table has one slot per mask, up to 25 bits.
+A bound may mention earlier
 parameters (`k: 0..=n`), which makes the table jagged. `@get` marks an
 \(O(1)\) member read without parentheses (decision 140, "parentheses mean
 work").

@@ -5847,6 +5847,11 @@ core-06/memo-array-runtime-axes.cp	run	canonical	pass
 core-06/memo-array-runtime-axes.cp	run	cpp	pass	
 core-06/memo-array-runtime-axes.cp	run	engine	pass	
 core-06/memo-array-runtime-axes.cp	run	interp	pass	
+core-06/memo-array-subset.cp	check	next	pass	
+core-06/memo-array-subset.cp	run	canonical	pass	
+core-06/memo-array-subset.cp	run	cpp	pass	
+core-06/memo-array-subset.cp	run	engine	pass	
+core-06/memo-array-subset.cp	run	interp	pass	
 core-06/memo-array-unbounded.cp	check	next	pass	E0311: `Int` does not implement `Finite` = help: a dense table needs finitely many keys, and `Int` has no end
 core-06/memo-fn-called-from-a-fn.cp	check	next	pass	
 core-06/memo-fn-called-from-a-fn.cp	run	canonical	pass	

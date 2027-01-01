@@ -172,8 +172,10 @@ library or by this spec:
 
 - `@memo(array)` / `@memo(map)`: cache a function. The storage is
   spelled, never picked (round 3): `array` needs every parameter typed
-  by a bounded type (domain, cut, range, `Bool`, enum) and allocates the
-  dense table on the first call, `map` uses an open-addressing hash map.
+  by a bounded type (domain, cut, range, `Bool`, enum, subset of a finite
+  domain) and allocates the dense table on the first call. A `Subset<B>`
+  key uses `2^B.count` slots and the same 25-member limit as `Subset<B>.count`.
+  `map` uses an open-addressing hash map.
   A parameter bound may mention earlier parameters (`j: 0..=i`); the
   table is then jagged. The cache lives as long as the declaring block
   (per test case at top level below `@!multitest`). A memo function may

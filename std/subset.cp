@@ -217,6 +217,9 @@ impl BitXor for Subset<B>:
 impl Sub for Subset<B>:
     fn sub(a, b) = Subset(a.bits & (b.bits ^ (U64(0) - U64(1))))
 
+/// A dense memo table has one slot per subset, subject to the same limit as `count`.
+impl<B: Domain + Finite> Finite for Subset<B>
+
 /// A subset's position among the `2^n` subsets of `B`, for at most 25 values.
 ///
 /// trap: `domain B = 0..26; Subset<B>.count`
