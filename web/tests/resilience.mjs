@@ -1,8 +1,9 @@
 // handbook/guidelines/site-checklist.md site/R17: when a service the site
 // calls fails, the page degrades and says so instead of breaking.
-import { base, done, open, until } from './browser.mjs';
+import { base, done, open } from './browser.mjs';
 
 const { page, errors } = await open();
+const run = page.getByRole('button', { name: 'Run', exact: true });
 const fail = (m) => {
   console.error(`resilience: ${m}`);
   done(1);
@@ -55,21 +56,20 @@ await loading.waitFor({ state: 'detached' });
 if (await page.getByRole('button', { name: 'Load an example' }).isDisabled())
   fail('examples stay disabled after a failed share');
 await page.getByText('This share link could not be loaded.').waitFor({ timeout: 10000 }).catch(() => fail('an unreadable short link shows no notice'));
-await page.getByRole('button', { name: 'Run' }).click();
+await run.click();
 await page.getByRole('status').filter({ hasText: '115' }).waitFor({ timeout: 30000 }).catch(() => fail('the playground does not run after an unreadable short link'));
 console.log('short link unreadable: the playground says so and runs');
 
 // cpl.wasm can't be fetched: Run says why, and runs once it can.
 await page.route('**/*.wasm', (r) => r.abort());
 await page.goto(base + '/play');
-await page.getByRole('button', { name: 'Run' }).click();
+await run.click();
 const status = page.getByRole('status').first();
-let said = '';
-await until(async () => /load|network|fetch/i.test((said = (await status.innerText().catch(() => '')).trim())), 8000);
-console.log(`wasm down: Run shows ${JSON.stringify(said.slice(0, 200))}`);
-if (!/load|network|fetch/i.test(said)) fail('Run with no cpl.wasm does not say the compiler failed to load');
+await status.filter({ hasText: "can't load the compiler" }).waitFor({ timeout: 8000 })
+  .catch(() => fail('Run with no cpl.wasm does not say the compiler failed to load'));
+console.log(`wasm down: Run shows ${JSON.stringify(await status.innerText())}`);
 await page.unroute('**/*.wasm');
-await page.getByRole('button', { name: 'Run' }).click();
+await run.click();
 await status.filter({ hasText: '115' }).waitFor({ timeout: 30000 }).catch(() => fail('Run does not recover once cpl.wasm loads'));
 console.log('wasm down: Run says so, and the next Run after it loads works');
 
@@ -80,7 +80,7 @@ await page.goto(base + '/play');
 await page.locator('.cm-content').first().click();
 await page.keyboard.press('Control+A');
 await page.keyboard.insertText('use std.sparse.{SparseTable}\nprint(SparseTable(min, [3, 1, 4]).fold(0..3))\n');
-await page.getByRole('button', { name: 'Run' }).click();
+await run.click();
 await page.getByRole('status').filter({ hasText: /^\s*1\s*$/ }).waitFor({ timeout: 30000 })
   .catch(() => fail('Run cannot import the bundled std module'));
 if (requested) fail('Run still depends on separate std files');
