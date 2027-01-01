@@ -2591,6 +2591,7 @@ next/n_nested_03_hoisted_call.cp	41	3	41
 next/n_nested_04_lambda_binds_inside_nested_fn.cp	59	3	59
 next/n_nested_05_lambda_names_its_nested_fn.cp	70	3	70
 next/n_nested_fn_captures_borrowed_per_call.cp	43	2	43
+next/n_op_01_operator_traits.cp	35	2	35
 next/n_op_02_bit_operator_traits_and_one.cp	56	7	56
 next/n_operator_trait.cp	50	2	50
 next/n_opt_01_entry_globals_become_locals.cp	53	1	53

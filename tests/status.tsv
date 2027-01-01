@@ -13882,7 +13882,11 @@ next/n_nested_fn_captures_borrowed_per_call.cp	run	canonical	pass
 next/n_nested_fn_captures_borrowed_per_call.cp	run	cpp	pass	
 next/n_nested_fn_captures_borrowed_per_call.cp	run	engine	pass	
 next/n_nested_fn_captures_borrowed_per_call.cp	run	interp	pass	
-next/n_op_01_operator_traits.cp	check	next	wrong-reject	check: program:5:1: E0702: `` is already a fn; one name is one fn
+next/n_op_01_operator_traits.cp	check	next	pass
+next/n_op_01_operator_traits.cp	run	canonical	pass
+next/n_op_01_operator_traits.cp	run	cpp	pass
+next/n_op_01_operator_traits.cp	run	engine	pass
+next/n_op_01_operator_traits.cp	run	interp	pass
 next/n_op_02_bit_operator_traits_and_one.cp	check	next	pass	
 next/n_op_02_bit_operator_traits_and_one.cp	run	canonical	pass	
 next/n_op_02_bit_operator_traits_and_one.cp	run	cpp	pass	
