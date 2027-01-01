@@ -3991,7 +3991,16 @@ pub fn radix_sort<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, by: T -> Int =
         swap_payload(mut order, mut out)
         shift += 8
         span >>= 8
-    apply_order(mut self, order)
+    // order[i] is the source for i. Visit each cycle once. Prove the
+    // positions distinct before lending either cell, even for generic keys.
+    for s in 0..order.len:
+        var cur = s
+        while order[cur] >= 0:
+            let next = order[cur]
+            order[cur] = -1
+            if next == s: break
+            if cur != next: swap_payload(mut self.nth_mut(cur), mut self.nth_mut(next))
+            cur = next
 
 // A radix pass always moves whole payloads, even when T is a view.
 // Keep this parallel assignment alone so ownership can transfer storage.
@@ -4001,19 +4010,9 @@ fn swap_payload<T>(mut a: T, mut b: T):
 fn radix_digit(x: Int, lo: Int, shift: Int) -> Int =
     Int(((U64(x) - U64(lo)) >> shift) & U64(255))
 
-// order[i] is the source position of the element destined for i.
-// Mark each cycle as we go so the payload only moves by swaps.
-fn apply_order<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, var order: List<Int>):
-    let ks = self.keys
-    for s in 0..order.len:
-        var cur = s
-        while order[cur] >= 0:
-            let next = order[cur]
-            order[cur] = -1
-            if next == s: break
-            let (a, b) = (ks.nth(cur), ks.nth(next))
-            swap_payload(mut self[a], mut self[b])
-            cur = next
+fn nth_mut<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, i: Int) -> lends mut T uses checks:
+    let key = self.keys.nth(i)
+    lend mut self[key]
 
 /// Sorts in place by `by(x)`, a position of the domain `K`, keeping equal keys in
 /// their order: one count per position of `K`, then each element goes to its slot.
