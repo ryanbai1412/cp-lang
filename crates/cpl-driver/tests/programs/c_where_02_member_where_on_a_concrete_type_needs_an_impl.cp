@@ -11,4 +11,4 @@ struct B:
 impl Thing for B:
     fn id(self) -> Int = x
 fn h<T: Thing>(t: T) -> Int = t.id()
-print(B(1).twice())
+print(B(1).twice()) // <- here

@@ -3,5 +3,5 @@
 fn grow(mut xs: List<Int>):
     xs.push(1)
 var xs = [1, 2]
-grow(xs:)
+grow(xs:) // <- here
 print(xs)

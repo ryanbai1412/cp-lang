@@ -4,4 +4,4 @@
 fn half(x: 0..=100) -> Int = x / 2
 if true:
     let n = 200
-    print(half(n))
+    print(half(n)) // <- here

@@ -189,6 +189,7 @@ core-01/var-in-pattern.cp	34	2	34
 core-01/while-let-tuple-pattern.cp	35	2	35
 core-01/while-test-checks-each-round.cp	45	2	45
 core-01/while-true-break-in-the-middle.cp	36	2	36
+core-02/a-table-type-argument-keeps-its-range-element.cp	51	1	51
 core-02/a-top-let-in-range-in-a-fn.cp	30	1	30
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	42	4	42
 core-02/a-while-let-name-moved-each-round-is-bound-each-round.cp	60	4	60
@@ -2267,9 +2268,15 @@ next/d_index_01_two_key_cell_method.cp	49	3	49
 next/d_range_01_anonymous_key_reads_as_int.cp	65	2	65
 next/d_range_02_anonymous_key_into_int_cell.cp	76	3	76
 next/d_range_03_constant_ends_fold_power_and_shift.cp	31	2	31
+next/d_range_04_constant_end_overflow_traps.cp	25	1	25
 next/d_range_05_value_param_end_reads_as_int.cp	36	3	36
+next/d_range_06_value_param_end_store_checked.cp	27	1	27
 next/d_range_07_global_let_ends_signature_types.cp	43	4	43
+next/d_range_08_global_let_end_narrowing_traps.cp	26	1	26
 next/d_range_10_global_let_end_fn_declared_first.cp	30	1	30
+next/d_range_15_body_end_proved_then_checked.cp	32	2	32
+next/d_range_16_fn_local_known_value_traps.cp	27	1	27
+next/d_range_17_top_block_local_known_value_traps.cp	26	1	26
 next/d_synth_01_derived_show_prints.cp	33	2	33
 next/d_synth_02_derived_clone_and_ord.cp	31	1	31
 next/d_synth_03_derived_eq.cp	30	1	30

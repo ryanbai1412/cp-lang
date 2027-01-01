@@ -5,5 +5,5 @@
 fn half(x: 0..=100) -> Int = x / 2
 fn g() -> Int:
     let n = 200
-    half(n)
+    half(n) // <- here
 print(g())

@@ -1050,7 +1050,11 @@ core-01/while-true-break-in-the-middle.cp	run	cpp	pass
 core-01/while-true-break-in-the-middle.cp	run	engine	pass	
 core-01/while-true-break-in-the-middle.cp	run	interp	pass	
 core-02/a-2d-shape-without-new-rejected.cp	check	next	wrong-error	wanted E0203 on line 8, got: check: program:9:7: E0203: `Box<[R, C]Int>` has no member `n`
-core-02/a-table-type-argument-keeps-its-range-element.cp	check	next	bad-header	line 7 ends with `// <- here`, but `// expect: ok, output "14"` names no diagnostic to point at
+core-02/a-table-type-argument-keeps-its-range-element.cp	check	next	pass	
+core-02/a-table-type-argument-keeps-its-range-element.cp	run	canonical	pass	
+core-02/a-table-type-argument-keeps-its-range-element.cp	run	cpp	pass	
+core-02/a-table-type-argument-keeps-its-range-element.cp	run	engine	pass	
+core-02/a-table-type-argument-keeps-its-range-element.cp	run	interp	pass	
 core-02/a-top-let-in-range-in-a-fn.cp	check	next	pass	
 core-02/a-top-let-in-range-in-a-fn.cp	run	canonical	pass	
 core-02/a-top-let-in-range-in-a-fn.cp	run	cpp	pass	
@@ -9945,7 +9949,7 @@ core-12/field-trait-get.cp	run	engine	pass
 core-12/field-trait-get.cp	run	interp	pass	
 core-12/filter-not-indexed.cp	check	next	pass	E0305: `Filtered<List<Int>, Int>` is not indexed: it has no `Indexed` impl
 core-12/filter-not-sized.cp	check	next	wrong-error	wanted E0606 on line 3, got: check: program:3:7: E0203: `Filtered<List<Int>, Int>` has no member `len`
-core-12/from-int-needs-its-bound.cp	check	next	bad-header	`// expect: E0606` needs the line it points at to end with `// <- here`
+core-12/from-int-needs-its-bound.cp	check	next	pass	E0606: `T.from_int` needs a bound on `T` that gives `from_int`, and `T` has none (R08.2.2) = help: write `T: FromInt`
 core-12/generator-not-bidir.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Bidir`
 core-12/generator-not-keyed.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Keyed`
 core-12/generic-indexed-walks-with-nth.cp	check	next	wrong-reject	check: program:5:7: E0806: nothing here says what `T` is in this call of `second`
@@ -12054,7 +12058,7 @@ next/c_arg_01_a_punned_label_passes_its_variable.cp	run	canonical	pass
 next/c_arg_01_a_punned_label_passes_its_variable.cp	run	cpp	pass	
 next/c_arg_01_a_punned_label_passes_its_variable.cp	run	engine	pass	
 next/c_arg_01_a_punned_label_passes_its_variable.cp	run	interp	pass	
-next/c_arg_02_a_punned_label_to_a_mut_parameter_needs_mut.cp	check	next	bad-header	`// expect: E0402` needs the line it points at to end with `// <- here`
+next/c_arg_02_a_punned_label_to_a_mut_parameter_needs_mut.cp	check	next	pass	E0402: a `mut` parameter is marked `mut` at the call
 next/c_assign_01_tuple_parts_take_their_places_types.cp	check	next	pass	
 next/c_assign_01_tuple_parts_take_their_places_types.cp	run	canonical	pass	
 next/c_assign_01_tuple_parts_take_their_places_types.cp	run	cpp	pass	
@@ -12130,14 +12134,14 @@ next/c_row_01_a_row_bound_reads_its_records_fields.cp	run	canonical	pass
 next/c_row_01_a_row_bound_reads_its_records_fields.cp	run	cpp	pass	
 next/c_row_01_a_row_bound_reads_its_records_fields.cp	run	engine	pass	
 next/c_row_01_a_row_bound_reads_its_records_fields.cp	run	interp	pass	
-next/c_static_01_a_bounds_static_member_names_the_bound.cp	check	next	bad-header	`// expect: E0606` needs the line it points at to end with `// <- here`
+next/c_static_01_a_bounds_static_member_names_the_bound.cp	check	next	pass	E0606: `T.from_int` needs a bound on `T` that gives `from_int`, and `T` has no bound that does (R08.2.2) = help: write `T: FromInt`
 next/c_static_01_a_trait_getter_through_a_type_name.cp	check	next	pass	
 next/c_static_01_a_trait_getter_through_a_type_name.cp	run	canonical	pass	
 next/c_static_01_a_trait_getter_through_a_type_name.cp	run	cpp	pass	
 next/c_static_01_a_trait_getter_through_a_type_name.cp	run	engine	pass	
 next/c_static_01_a_trait_getter_through_a_type_name.cp	run	interp	pass	
-next/c_where_01_member_where_through_a_bound_needs_the_bound.cp	check	next	bad-header	`// expect: E0606` needs the line it points at to end with `// <- here`
-next/c_where_02_member_where_on_a_concrete_type_needs_an_impl.cp	check	next	bad-header	`// expect: E0606` needs the line it points at to end with `// <- here`
+next/c_where_01_member_where_through_a_bound_needs_the_bound.cp	check	next	pass	E0606: `T` does not implement `Big`
+next/c_where_02_member_where_on_a_concrete_type_needs_an_impl.cp	check	next	pass	E0606: `B` does not implement `Big`
 next/c_where_03_member_where_met_by_the_callers_bound.cp	check	next	pass	
 next/c_where_03_member_where_met_by_the_callers_bound.cp	run	canonical	pass	
 next/c_where_03_member_where_met_by_the_callers_bound.cp	run	cpp	pass	
@@ -12214,32 +12218,56 @@ next/d_range_03_constant_ends_fold_power_and_shift.cp	run	canonical	pass
 next/d_range_03_constant_ends_fold_power_and_shift.cp	run	cpp	pass	
 next/d_range_03_constant_ends_fold_power_and_shift.cp	run	engine	pass	
 next/d_range_03_constant_ends_fold_power_and_shift.cp	run	interp	pass	
-next/d_range_04_constant_end_overflow_traps.cp	check	next	bad-header	`// expect: R0202` needs the line it points at to end with `// <- here`
+next/d_range_04_constant_end_overflow_traps.cp	check	next	pass	
+next/d_range_04_constant_end_overflow_traps.cp	run	canonical	pass	
+next/d_range_04_constant_end_overflow_traps.cp	run	cpp	pass	
+next/d_range_04_constant_end_overflow_traps.cp	run	engine	pass	
+next/d_range_04_constant_end_overflow_traps.cp	run	interp	pass	
 next/d_range_05_value_param_end_reads_as_int.cp	check	next	pass	
 next/d_range_05_value_param_end_reads_as_int.cp	run	canonical	pass	
 next/d_range_05_value_param_end_reads_as_int.cp	run	cpp	pass	
 next/d_range_05_value_param_end_reads_as_int.cp	run	engine	pass	
 next/d_range_05_value_param_end_reads_as_int.cp	run	interp	pass	
-next/d_range_06_value_param_end_store_checked.cp	check	next	bad-header	`// expect: R0201` needs the line it points at to end with `// <- here`
+next/d_range_06_value_param_end_store_checked.cp	check	next	pass	
+next/d_range_06_value_param_end_store_checked.cp	run	canonical	pass	
+next/d_range_06_value_param_end_store_checked.cp	run	cpp	pass	
+next/d_range_06_value_param_end_store_checked.cp	run	engine	pass	
+next/d_range_06_value_param_end_store_checked.cp	run	interp	pass	
 next/d_range_07_global_let_ends_signature_types.cp	check	next	pass	
 next/d_range_07_global_let_ends_signature_types.cp	run	canonical	pass	
 next/d_range_07_global_let_ends_signature_types.cp	run	cpp	pass	
 next/d_range_07_global_let_ends_signature_types.cp	run	engine	pass	
 next/d_range_07_global_let_ends_signature_types.cp	run	interp	pass	
-next/d_range_08_global_let_end_narrowing_traps.cp	check	next	bad-header	`// expect: R0201` needs the line it points at to end with `// <- here`
+next/d_range_08_global_let_end_narrowing_traps.cp	check	next	pass	
+next/d_range_08_global_let_end_narrowing_traps.cp	run	canonical	pass	
+next/d_range_08_global_let_end_narrowing_traps.cp	run	cpp	pass	
+next/d_range_08_global_let_end_narrowing_traps.cp	run	engine	pass	
+next/d_range_08_global_let_end_narrowing_traps.cp	run	interp	pass	
 next/d_range_09_global_var_end_rejected.cp	check	next	pass	E0326: a type can't end at `m`, a `var` that may change while the type is in use; declare `m` with `let`
 next/d_range_10_global_let_end_fn_declared_first.cp	check	next	pass	
 next/d_range_10_global_let_end_fn_declared_first.cp	run	canonical	pass	
 next/d_range_10_global_let_end_fn_declared_first.cp	run	cpp	pass	
 next/d_range_10_global_let_end_fn_declared_first.cp	run	engine	pass	
 next/d_range_10_global_let_end_fn_declared_first.cp	run	interp	pass	
-next/d_range_11_global_let_end_const_below_rejected.cp	check	next	bad-header	`// expect: E0902` needs the line it points at to end with `// <- here`
-next/d_range_12_global_let_end_const_above_rejected.cp	check	next	bad-header	`// expect: E0902` needs the line it points at to end with `// <- here`
-next/d_range_13_body_end_const_above_rejected.cp	check	next	bad-header	`// expect: E0902` needs the line it points at to end with `// <- here`
-next/d_range_14_body_end_const_below_rejected.cp	check	next	bad-header	`// expect: E0902` needs the line it points at to end with `// <- here`
-next/d_range_15_body_end_proved_then_checked.cp	check	next	bad-header	`// expect: R0201` needs the line it points at to end with `// <- here`
-next/d_range_16_fn_local_known_value_traps.cp	check	next	bad-header	`// expect: R0201` needs the line it points at to end with `// <- here`
-next/d_range_17_top_block_local_known_value_traps.cp	check	next	bad-header	`// expect: R0201` needs the line it points at to end with `// <- here`
+next/d_range_11_global_let_end_const_below_rejected.cp	check	next	pass	E0902: 0 is out of range for `1..=m`
+next/d_range_12_global_let_end_const_above_rejected.cp	check	next	pass	E0902: 10000 is out of range for `0..m`
+next/d_range_13_body_end_const_above_rejected.cp	check	next	pass	E0902: 9 is out of range for `0..m`
+next/d_range_14_body_end_const_below_rejected.cp	check	next	pass	E0902: 0 is out of range for `m..10`
+next/d_range_15_body_end_proved_then_checked.cp	check	next	pass	
+next/d_range_15_body_end_proved_then_checked.cp	run	canonical	pass	
+next/d_range_15_body_end_proved_then_checked.cp	run	cpp	pass	
+next/d_range_15_body_end_proved_then_checked.cp	run	engine	pass	
+next/d_range_15_body_end_proved_then_checked.cp	run	interp	pass	
+next/d_range_16_fn_local_known_value_traps.cp	check	next	pass	
+next/d_range_16_fn_local_known_value_traps.cp	run	canonical	pass	
+next/d_range_16_fn_local_known_value_traps.cp	run	cpp	pass	
+next/d_range_16_fn_local_known_value_traps.cp	run	engine	pass	
+next/d_range_16_fn_local_known_value_traps.cp	run	interp	pass	
+next/d_range_17_top_block_local_known_value_traps.cp	check	next	pass	
+next/d_range_17_top_block_local_known_value_traps.cp	run	canonical	pass	
+next/d_range_17_top_block_local_known_value_traps.cp	run	cpp	pass	
+next/d_range_17_top_block_local_known_value_traps.cp	run	engine	pass	
+next/d_range_17_top_block_local_known_value_traps.cp	run	interp	pass	
 next/d_synth_01_derived_show_prints.cp	check	next	pass	
 next/d_synth_01_derived_show_prints.cp	run	canonical	pass	
 next/d_synth_01_derived_show_prints.cp	run	cpp	pass	
