@@ -149,6 +149,7 @@ fn item(i: &DocItem) -> Value {
         ("links", links(&i.links)),
         ("public", i.public.into()),
         ("prelude", i.prelude.into()),
+        ("free_form", i.free_form.into()),
     ])
 }
 

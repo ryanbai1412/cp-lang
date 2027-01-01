@@ -271,6 +271,26 @@ fn doc_std_lists_every_module_with_the_spec_keys_rcli_doc() {
         ["doc", "examples", "items", "links", "name", "path", "prose", "start"]
     );
     assert_eq!(text(seq, "path"), "std/seq.cp");
+    let methods = list(seq, "items")
+        .iter()
+        .find(|i| text(i, "name") == "Seq")
+        .unwrap();
+    // sum is named directly, mean is in scope through the Seq trait.
+    for name in ["sum", "mean"] {
+        let method = list(methods, "members")
+            .iter()
+            .find(|m| text(m, "name") == name)
+            .unwrap();
+        assert_eq!(method.get("free_form"), Some(&Value::Bool(true)), "{name}");
+        assert_eq!(method.get("prelude"), Some(&Value::Bool(true)), "{name}");
+    }
+    let show = ms.iter().find(|m| text(m, "name") == "show").unwrap();
+    let print = list(show, "items")
+        .iter()
+        .find(|i| text(i, "name") == "print")
+        .unwrap();
+    assert_eq!(print.get("prelude"), Some(&Value::Bool(true)));
+    assert_eq!(print.get("free_form"), Some(&Value::Bool(false)));
     for m in ms {
         let prose = text(m, "prose");
         assert!(!prose.contains("example:"), "{}: {prose}", text(m, "name"));
@@ -288,6 +308,7 @@ fn doc_std_lists_every_module_with_the_spec_keys_rcli_doc() {
         "doc",
         "examples",
         "facts",
+        "free_form",
         "getter",
         "gives",
         "indexed",

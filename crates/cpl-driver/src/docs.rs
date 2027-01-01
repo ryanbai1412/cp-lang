@@ -49,6 +49,8 @@ pub struct DocItem {
     pub signature: String,
     /// An `@get` function is read without call parentheses.
     pub getter: bool,
+    /// A trait method that can also be called by its bare name.
+    pub free_form: bool,
     pub arguments: Vec<DocArgument>,
     /// Written function constraints, grouped by subject in declaration order.
     pub bounds: Vec<(String, Vec<String>)>,
@@ -166,7 +168,20 @@ impl Query for StdDocs {
     fn compute(db: &Computing<Self>, name: &String) -> Result<Arc<DocModule>, DbError> {
         let parsed = db.get::<StdParsed>(name)?;
         let index = db.get::<StdIndexed>(&())?;
-        let prelude = |n: &str| index.prelude.get(n).is_some_and(|from| from == name);
+        // A program also sees the core's public re-exports (R11.6).
+        // Keep this out of the program's imports: libraries see the core too.
+        let mut reexports = std::collections::BTreeSet::new();
+        if let Some(i) = index.core {
+            let core = db.get::<StdParsed>(&index.names[i])?;
+            for (from, u, _) in cpl_items::modules::uses(core.items()) {
+                if u.is_pub() && &from == name {
+                    for n in u.names().iter().flat_map(ast::UseNames::names) {
+                        reexports.insert(n.text().to_owned());
+                    }
+                }
+            }
+        }
+        let prelude = |n: &str| reexports.contains(n) || index.prelude.get(n) == Some(name);
         let text = parsed.text();
         let start = |i: &cpl_items::modules::Item| text.span(&i.id.at(Span::new(0, 0))).start;
         let items = parsed.items().iter().map(|i| (start(i), &i.item));
@@ -374,6 +389,11 @@ fn item(
     out.prelude = out.public && prelude(&out.name);
     out.aliases = aliases(&it.decorators(), |s| slice(text, at(s)));
     out.members = members(lines, base, &decl);
+    // Importing a trait also brings its free-form methods into scope
+    // (R01.10.1), even if the prelude doesn't list the methods separately.
+    for m in &mut out.members {
+        m.prelude = m.free_form && (out.prelude || prelude(&m.name));
+    }
     Some(out)
 }
 
@@ -424,6 +444,13 @@ fn members(lines: &LineIndex, base: u32, decl: &ast::Decl) -> Vec<DocItem> {
         if let Some(mut m) = one("fn", f.name(), f.signature_span(), f.syntax().span()) {
             m.describe_fn(&f);
             m.public = public || f.is_pub();
+            // Only free-form trait methods can be imported by their bare
+            // name. Other members may share a prelude function's spelling.
+            m.free_form = matches!(decl, D::Trait(_))
+                && f.decorators().any(|d| {
+                    d.name()
+                        .is_some_and(|n| n.text() == Decorator::FreeForm.name())
+                });
             out.push(m);
         }
     }
@@ -469,6 +496,7 @@ fn entry(text: &str, kind: &'static str, name: String, signature: String, at: us
         name,
         signature,
         getter: false,
+        free_form: false,
         arguments: Vec::new(),
         bounds: Vec::new(),
         gives: None,

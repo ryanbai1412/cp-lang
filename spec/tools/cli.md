@@ -192,7 +192,7 @@ per choice it explains.
 its `start:` and `example:` lines, `start` the entry points its `start:`
 line names, in order, and a std module's `path` is `std/<module>.cp`. An item is `{"kind", "name",
 "signature", "getter", "arguments", "bounds", "gives", "doc", "summary", "prose", "facts", "short", "params", "see", "card", "line", "definition", "examples", "members", "aliases", "links",
-"public", "prelude", "indexed"}`: `kind` one of `builtin`, `domain`, `type`, `struct`, `enum`, `trait`, `impl`, `const`,
+"public", "prelude", "free_form", "indexed"}`: `kind` one of `builtin`, `domain`, `type`, `struct`, `enum`, `trait`, `impl`, `const`,
 `let`, `fn`, `field`, `variant`; `signature` its declaration's first line as written, decorators left out and spaces squeezed, the same head hover shows;
 `getter` is true for an `@get` function (read without parentheses, as in `self.len` or `Mod.zero`), false otherwise.
 `line` the one-based source line for readers; `definition` the declared name's start as
@@ -210,7 +210,10 @@ Non-functions have `bounds: []`. `gives` is the written return including `lends`
 or a field's written type, otherwise `null`. `facts` `{"cost", "traps",
 "empty", "ties", "order"}`, each a string or `null`; `short` its `short:` line or `null`; `params` `[{"name", "text"}]`, its `param name:` lines in order; `see` `[{"name", "why"}]`, its `see:` entries, `why` a string or `null`; `card` what a hover card shows of it, the `Card` of `crates/cpl-api/schema.json`, or `null` for an item with no doc and no parameters; `members` its fields, variants and methods as
 items; `aliases` the names `spec/lib/inventory.md` gives it elsewhere (empty outside std); `prelude`
-whether `std/prelude.cp` brings it into every file; `summary` its doc's first sentence; `indexed`
+whether programs have the name without a `use` (builtins, core exports,
+prelude imports and the free-form methods of traits in scope);
+`free_form` whether a trait method has `@free_form` and can be called by name;
+`summary` its doc's first sentence; `indexed`
 whether std's index lists it (a `builtin`, `struct`, `enum`, `trait` or `fn`). An example's `setup`,
 `expr` and `value` split its code `setup; expr == value`, `value` `null` when it has no `==`. An example is `{"code", "text", "line", "block",
 "stdin", "expect", "setup", "expr", "value"}` and a link `{"text", "path", "module", "anchor"}`. The module `builtin` lists the
