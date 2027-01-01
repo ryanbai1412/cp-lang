@@ -16,7 +16,6 @@
 use std.algebra.{Monoid, FromOp, Folds}
 use std.hash.{Hash, HashMap, HashSet}
 use std.math.{abs, popcount, bit}
-use std.mem as mem
 use std.prefix.{FillPrefix, Prefix}
 use std.range.{Len, RingRange, ends, first_true, last_true}
 use std.raw.{check_key, check_range, fields}
@@ -3989,10 +3988,15 @@ pub fn radix_sort<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, by: T -> Int =
             let d = radix_digit(key[i], lo, shift)
             out[count[d]] = i
             count[d] += 1
-        mem.swap(mut order, mut out)
+        swap_payload(mut order, mut out)
         shift += 8
         span >>= 8
     apply_order(mut self, order)
+
+// A radix pass always moves whole payloads, even when T is a view.
+// Keep this parallel assignment alone so ownership can transfer storage.
+fn swap_payload<T>(mut a: T, mut b: T):
+    (a, b) = (b, a)
 
 fn radix_digit(x: Int, lo: Int, shift: Int) -> Int =
     Int(((U64(x) - U64(lo)) >> shift) & U64(255))
@@ -4008,7 +4012,7 @@ fn apply_order<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, var order: List<I
             order[cur] = -1
             if next == s: break
             let (a, b) = (ks.nth(cur), ks.nth(next))
-            mem.swap(mut self[a], mut self[b])
+            swap_payload(mut self[a], mut self[b])
             cur = next
 
 /// Sorts in place by `by(x)`, a position of the domain `K`, keeping equal keys in
