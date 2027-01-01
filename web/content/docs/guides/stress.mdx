@@ -116,10 +116,7 @@ let k = rng.pick(1..=5)!
 domain K = 0..k
 type Mask = K.subsets
 let n = rng.int(1, 8)
-let pairs = [n] _ => (
-    Mask.nth(rng.pick(0..Mask.count)!),
-    Mask.nth(rng.pick(0..Mask.count)!),
-)
+let pairs = [n] _ => (Mask.nth(rng.pick(0..Mask.count)!), Mask.nth(rng.pick(0..Mask.count)!))
 print(seed, n, k)
 for (x, y) in pairs: print(x, y)
 ```
