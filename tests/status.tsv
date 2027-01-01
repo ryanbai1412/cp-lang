@@ -104,7 +104,7 @@ core-01/block-if-is-an-expression.cp	run	canonical	pass
 core-01/block-if-is-an-expression.cp	run	cpp	pass	
 core-01/block-if-is-an-expression.cp	run	engine	pass	
 core-01/block-if-is-an-expression.cp	run	interp	pass	
-core-01/block-not-indented.cp	check	next	wrong-error	wanted E0104 on line 4, got: syntax: program:3:9: E0103: expected a statement after `:`, found the end of the line
+core-01/block-not-indented.cp	check	next	pass	E0104: expected an indented block after `:`
 core-01/bool-caret-names-ne.cp	check	next	pass	E0309: `^` can't combine a Bool and a Bool = help: two Bools differ by `!=`
 core-01/bool-ne-is-xor.cp	check	next	pass	
 core-01/bool-ne-is-xor.cp	run	canonical	pass	
@@ -242,7 +242,7 @@ core-01/continuation-leading-or.cp	run	canonical	pass
 core-01/continuation-leading-or.cp	run	cpp	pass	
 core-01/continuation-leading-or.cp	run	engine	pass	
 core-01/continuation-leading-or.cp	run	interp	pass	
-core-01/continuation-needs-operator.cp	check	next	wrong-error	wanted E0006 on line 4, got: syntax: program:4:5: E0107: expected the end of the item, found an indented block
+core-01/continuation-needs-operator.cp	check	next	pass	E0006: this line is indented, but no block starts above it = help: remove the extra indentation, or end the line above with `:`
 core-01/continuation-skips-blank-and-comment-lines.cp	check	next	pass	
 core-01/continuation-skips-blank-and-comment-lines.cp	run	canonical	pass	
 core-01/continuation-skips-blank-and-comment-lines.cp	run	cpp	pass	
@@ -306,7 +306,7 @@ core-01/elif-let-takes-coalesce.cp	run	canonical	pass
 core-01/elif-let-takes-coalesce.cp	run	cpp	pass	
 core-01/elif-let-takes-coalesce.cp	run	engine	pass	
 core-01/elif-let-takes-coalesce.cp	run	interp	pass	
-core-01/else-if-names-elif.cp	check	next	wrong-error	wanted E0503 on line 7, got: syntax: program:7:6: E0103: expected `:` and a block, found `if`
+core-01/else-if-names-elif.cp	check	next	pass	E0503: use `elif`, not `else if`
 core-01/fill-runtime-sized-array.cp	check	next	pass	
 core-01/fill-runtime-sized-array.cp	run	canonical	pass	
 core-01/fill-runtime-sized-array.cp	run	cpp	pass	
@@ -486,7 +486,7 @@ core-01/if-value-else-block-that-returns.cp	run	canonical	pass
 core-01/if-value-else-block-that-returns.cp	run	cpp	pass	
 core-01/if-value-else-block-that-returns.cp	run	engine	pass	
 core-01/if-value-else-block-that-returns.cp	run	interp	pass	
-core-01/indent-after-one-line-body.cp	check	next	wrong-error	wanted E0006 on line 4, got: syntax: program:4:5: E0107: expected the end of the item, found an indented block
+core-01/indent-after-one-line-body.cp	check	next	pass	E0006: this line is indented, but no block starts above it = help: remove the extra indentation, or end the line above with `:`
 core-01/inline-if-binds-loosest.cp	check	next	pass	
 core-01/inline-if-binds-loosest.cp	run	canonical	pass	
 core-01/inline-if-binds-loosest.cp	run	cpp	pass	
@@ -950,7 +950,7 @@ core-01/str-literal-lengths.cp	run	canonical	pass
 core-01/str-literal-lengths.cp	run	cpp	pass	
 core-01/str-literal-lengths.cp	run	engine	pass	
 core-01/str-literal-lengths.cp	run	interp	pass	
-core-01/stray-closer.cp	check	next	wrong-error	wanted E0109 on line 3, got: syntax: program:3:14: E0107: expected the end of the line, found `)`
+core-01/stray-closer.cp	check	next	pass	E0109: this `)` has no matching opener
 core-01/tab-indent.cp	check	next	pass	E0001: this line is indented with a tab; cp indents with spaces only = help: replace each tab with 4 spaces
 core-01/table-of-arrays-indexes-in-one-bracket.cp	check	next	unbuilt	check: program:7:31: E0806: nothing here says what `None` is an optional of; write the type
 core-01/table.cp	check	next	pass	
@@ -1022,7 +1022,7 @@ core-01/unchecked-block-runs.cp	run	engine	pass
 core-01/unchecked-block-runs.cp	run	interp	pass	
 core-01/unchecked-not-expression.cp	check	next	pass	E0102: expected an expression, found `unchecked`
 core-01/unclosed-paren.cp	check	next	pass	E0101: this `(` is never closed = help: add `)` at the end of the expression
-core-01/unindented-nested-header-one-error.cp	check	next	wrong-error	wanted E0104 on line 7, got: syntax: program:6:12: E0103: expected a statement after `:`, found the end of the line
+core-01/unindented-nested-header-one-error.cp	check	next	pass	E0104: expected an indented block after `:`
 core-01/unterminated-string.cp	check	next	pass	E0003: this string is never closed = help: add `"` at the end of the string
 core-01/unwrap-none-traps.cp	check	next	pass	
 core-01/unwrap-none-traps.cp	run	canonical	pass	

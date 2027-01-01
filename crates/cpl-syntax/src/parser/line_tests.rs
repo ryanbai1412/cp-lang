@@ -36,3 +36,26 @@ fn an_assignment_with_no_place_has_no_target() {
     assert!(a.target().is_none(), "{:?}", a.target());
     assert_eq!(a.value().unwrap().syntax().text().to_string().trim(), "a");
 }
+
+#[test]
+fn a_run_of_unindented_headers_keeps_its_body_and_reports_once() {
+    let src = "for x in a:\nif x > 10:\nprint(x)\nprint(0)\n";
+    let (nodes, errors) = stmts(src);
+    assert_eq!(errors, 1);
+    assert_eq!(nodes.len(), 2);
+    assert!(nodes[0].contains("IfStmt"));
+    assert!(nodes[0].contains("ExprStmt"));
+}
+
+#[test]
+fn else_if_fix_replaces_both_words_and_keeps_the_condition() {
+    let src = "if a: f()\nelse  if b: g()\nelse: h()\n";
+    let file = crate::parse(src);
+    assert_eq!(file.root.text(), src);
+    assert_eq!(file.diagnostics.len(), 1);
+    let (span, text) = &file.diagnostics[0].fixes[0].edits[0];
+    let mut fixed = src.to_owned();
+    fixed.replace_range(span.start as usize..span.end as usize, text);
+    assert_eq!(fixed, "if a: f()\nelif b: g()\nelse: h()\n");
+    assert!(crate::parse(&fixed).diagnostics.is_empty());
+}

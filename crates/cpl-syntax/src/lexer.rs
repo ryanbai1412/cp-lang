@@ -873,13 +873,21 @@ impl<'a> Lexer<'a> {
             _ => LBrace,
         };
         // `(a]`: if an enclosing opener matches, the inner ones are unclosed.
-        // If none does, the closer is stray and the parser reports it.
+        // Only the lexer knows whether a closer has a matching opener.
         if let Some(at) = self.openers.iter().rposition(|o| o.kind == opener_kind) {
             self.close_layout_blocks(at + 1, start);
             if at + 1 < self.openers.len() {
                 self.close_unclosed(at + 1, start, start);
             }
             self.openers.pop();
+        } else {
+            self.pos += 1;
+            let span = Span::new(start as u32, self.pos as u32);
+            self.out
+                .diagnostics
+                .push(cpl_diag::msgs::stmt::NO_OPENER.error(span, &[&kind.describe()]));
+            self.push(Error, start);
+            return;
         }
         self.pos += 1;
         self.push(kind, start);

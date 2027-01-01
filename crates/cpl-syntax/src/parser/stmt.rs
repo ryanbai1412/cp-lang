@@ -311,6 +311,14 @@ impl Parser<'_> {
             self.bump();
             self.stmts_until(T::Dedent);
             self.want(T::Dedent, "the end of the block");
+        } else if colon
+            && self.at(T::Newline)
+            && !matches!(
+                self.nth(1),
+                T::Eof | T::Dedent | T::Newline | T::Else | T::Elif
+            )
+        {
+            self.recover_body();
         } else if colon && !matches!(self.peek(), T::Newline | T::Eof | T::Dedent) {
             self.inline_stmt();
             while self.eat(T::Semi) {
@@ -374,7 +382,7 @@ impl Parser<'_> {
                 self.bump();
             }
             indented |= next == 2;
-            let elif = self.at(T::Elif);
+            let elif = self.at(T::Elif) || self.recover_else_if();
             self.start(if elif {
                 NodeKind::ElifClause
             } else {

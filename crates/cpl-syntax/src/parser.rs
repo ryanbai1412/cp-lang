@@ -87,6 +87,10 @@ pub(crate) fn parse_item(src: &str, tokens: &[Token]) -> (GreenNode, Vec<Diagnos
     p.b.start_node(NodeKind::Item);
     p.item();
     while p.eat(T::Newline) {}
+    while p.at(T::Indent) {
+        p.stmt();
+        while p.eat(T::Newline) {}
+    }
     if !p.at(T::Eof) {
         p.error_here(codes::UNEXPECTED_TOKEN, "the end of the item");
         p.start(NodeKind::Error);
@@ -140,6 +144,8 @@ pub(crate) struct Parser<'t> {
     /// A `>>` closed an inner type-argument list; the enclosing one closes
     /// on the same token.
     half_gt: bool,
+    /// An unindented line is being read as the preceding header's body.
+    recovering_body: bool,
     /// Inside type arguments, where `>` closes the list.
     no_gt: bool,
     /// Inside a `let` condition's value, where `and` ends it (it is `,`).
@@ -166,6 +172,7 @@ impl<'t> Parser<'t> {
             pos: 0,
             emitted: 0,
             half_gt: false,
+            recovering_body: false,
             no_gt: false,
             no_and: false,
             nest: 0,
@@ -330,6 +337,35 @@ impl<'t> Parser<'t> {
 
     fn finish(&mut self) {
         self.b.finish_node();
+    }
+
+    /// split_items keeps the next statement with an unindented header.
+    /// Keep its bindings in scope and diagnose a run of such headers once.
+    fn recover_body(&mut self) {
+        self.bump();
+        let nested = std::mem::replace(&mut self.recovering_body, true);
+        if !nested {
+            self.diagnostics
+                .push(msgs::stmt::EXPECTED_BLOCK_AFTER.error(self.span(), &[&"`:`"]));
+        }
+        self.nested(Nest::Expr, Self::stmt);
+        self.recovering_body = nested;
+    }
+
+    /// Consume the extra word so the condition still parses as an elif clause.
+    fn recover_else_if(&mut self) -> bool {
+        if !self.at(T::Else) || self.nth(1) != T::If {
+            return false;
+        }
+        let at = Span::new(self.span().start, self.nth_span(1).end);
+        self.diagnostics
+            .push(msgs::syntax::ELSE_IF.error(at, &[]).with_fix(
+                cpl_diag::habits::REPLACE_WITH.say(&[&"elif"]),
+                at,
+                "elif",
+            ));
+        self.bump();
+        true
     }
 
     fn error_here(&mut self, code: Code, wanted: &str) {
