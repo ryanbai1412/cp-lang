@@ -644,13 +644,15 @@ impl<T: Show> Show for List<T>:
 impl<D: Domain, T: Show> Show for Array<D, T>:
     fn write_to(self, mut out: Str, sep: ?Str) = self.write_fmt(mut out, sep, Fmt(None, 0, None))
     fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt):
-        for i in 0..self.len:
-            let x = self.nth(i)
+        // Formatting needs the ordinal for row breaks, never the domain key.
+        var i = 0
+        for x in self:
             if i > 0:
                 if let s = sep: out.append(s)
                 elif D.row_starts(i): out.push('\n')
                 else: x.gap(mut out)
             x.write_fmt(mut out, None, fmt)
+            i += 1
     fn gap(self, mut out: Str):
         out.push('\n')
 
