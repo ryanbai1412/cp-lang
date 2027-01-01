@@ -3391,6 +3391,14 @@ print(yes((b or not b) and (c or not c)))
 """
 out = "YES"
 
+[case."Random/Subset/gen"]
+code = """
+domain B = 0..5
+let s = gen<Subset<B>>()
+print(yes((s & Subset<B>.full) == s))
+"""
+out = "YES"
+
 [case."Random/Perm/gen"]
 code = """
 domain V = 0..5

@@ -4602,6 +4602,7 @@ traits/Pow/Mat--pow.cp	90	4	90
 traits/Pow/Mod--pow.cp	48	3	48
 traits/Random/Bool--gen.cp	32	1	32
 traits/Random/Perm--gen.cp	102	3	102
+traits/Random/Subset--gen.cp	37	1	37
 traits/RangeApply/SegTree--apply.cp	135	3	135
 traits/RangeEnds/Range--end.cp	35	1	35
 traits/RangeEnds/Range--start.cp	35	1	35

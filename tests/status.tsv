@@ -24170,6 +24170,11 @@ traits/Random/Perm--gen.cp	run	cpp	pass
 traits/Random/Perm--gen.cp	run	engine	pass	
 traits/Random/Perm--gen.cp	run	interp	pass	
 traits/Random/Rooted--gen.cp	check	next	wrong-reject	check: program:4:13: E0303: `Rooted` takes 3 type arguments, found 1
+traits/Random/Subset--gen.cp	check	next	pass	
+traits/Random/Subset--gen.cp	run	canonical	pass	
+traits/Random/Subset--gen.cp	run	cpp	pass	
+traits/Random/Subset--gen.cp	run	engine	pass	
+traits/Random/Subset--gen.cp	run	interp	pass	
 traits/RangeApply/SegTree--apply.cp	check	next	pass	
 traits/RangeApply/SegTree--apply.cp	run	canonical	pass	
 traits/RangeApply/SegTree--apply.cp	run	cpp	pass	
