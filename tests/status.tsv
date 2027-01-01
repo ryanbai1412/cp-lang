@@ -9833,8 +9833,8 @@ core-11/enum-sees-later-domain.cp	run	canonical	pass
 core-11/enum-sees-later-domain.cp	run	cpp	pass	
 core-11/enum-sees-later-domain.cp	run	engine	pass	
 core-11/enum-sees-later-domain.cp	run	interp	pass	
-core-11/fmt-sorted-use-lines-unchanged.cp	check	next	unbuilt	`cpl fmt --check`: a subcommand with no row in migration.md's stage 5 table
-core-11/fmt-sorts-use-lines.cp	check	next	unbuilt	`cpl fmt --check`: a subcommand with no row in migration.md's stage 5 table
+core-11/fmt-sorted-use-lines-unchanged.cp	check	next	pass	
+core-11/fmt-sorts-use-lines.cp	check	next	pass	
 core-11/for-walks-a-bound-through-the-iteration-role.cp	check	next	pass	
 core-11/for-walks-a-bound-through-the-iteration-role.cp	run	canonical	pass	
 core-11/for-walks-a-bound-through-the-iteration-role.cp	run	cpp	pass	
@@ -22612,8 +22612,8 @@ tools-cli/exit-3-trap.cp	run	canonical	pass
 tools-cli/exit-3-trap.cp	run	cpp	pass	
 tools-cli/exit-3-trap.cp	run	engine	pass	
 tools-cli/exit-3-trap.cp	run	interp	pass	
-tools-fmt-lint/fmt-check-formatted.cp	check	next	unbuilt	`cpl fmt --check`: a subcommand with no row in migration.md's stage 5 table
-tools-fmt-lint/fmt-check-reformats.cp	check	next	unbuilt	`cpl fmt --check`: a subcommand with no row in migration.md's stage 5 table
+tools-fmt-lint/fmt-check-formatted.cp	check	next	pass	
+tools-fmt-lint/fmt-check-reformats.cp	check	next	pass	
 tools-fmt-lint/lint-allow-in-code.cp	check	next	unbuilt	`cpl lint`: Unbuilt facade query, row 7 of migration.md's stage 5 table
 tools-fmt-lint/lint-never-blocks-run.cp	check	next	pass	
 tools-fmt-lint/lint-never-blocks-run.cp	run	canonical	pass	

@@ -638,6 +638,12 @@ fn touching(names: &[host::Indexed], at: u32) -> Option<&host::Indexed> {
 #[cfg(test)]
 mod tests;
 
+/// Format a disk file without loading a workspace or compiling the standard library.
+/// The project style is discovered as for a file opened in a disk workspace.
+pub fn format_file(path: &std::path::Path, text: &str) -> Result<String, FormatError> {
+    cpl_fmt::format_with(text, &style_of(path))
+}
+
 /// The style for a source file: the `[fmt]` table of the nearest `cp.toml` at or above its
 /// directory, or the defaults; bad lines are skipped.
 fn style_of(source: &std::path::Path) -> Style {

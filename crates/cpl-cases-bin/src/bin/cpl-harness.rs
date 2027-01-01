@@ -78,8 +78,27 @@ fn main() {
     cli::on_run_stack(cli::limits(&args), || one(&args))
 }
 
+/// Exercise the formatter on the file as written, without type checking or writing it.
+fn fmt_check(path: &str) {
+    let source = std::fs::read_to_string(path).expect("read formatter case");
+    match cpl_api::format_file(Path::new(path), &source) {
+        Ok(out) if out == source => return,
+        Ok(_) => eprint!("{}", cpl_api::would_reformat(path)),
+        Err(cpl_api::FormatError::Lex(diags)) => {
+            eprint!("{}", cpl_api::render_diagnostics(&diags, path, &source));
+        }
+        Err(e) => panic!("formatter failed: {e}"),
+    }
+    std::process::exit(1);
+}
+
 /// FILE run on the reference interpreter.
 fn one(args: &[String]) {
+    if let [path, flag, ..] = args {
+        if flag == "--fmt-check" {
+            return fmt_check(path);
+        }
+    }
     let at = args.iter().position(|a| a == "--steps");
     if let Some(given) = at.map(|i| args.get(i + 1).and_then(|n| n.parse().ok())) {
         let Some(steps) = given else {

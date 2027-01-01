@@ -34,7 +34,7 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
                 if path == "-" {
                     stdout.extend_from_slice(out.as_bytes());
                 } else if changed && args.check {
-                    panel.push_str(&format!("{path}: would be reformatted\n"));
+                    panel.push_str(&cpl_api::would_reformat(path));
                     exit = Exit::Errors;
                 } else if changed {
                     panel.push_str(&format!("{path}: formatted\n"));

@@ -21,7 +21,7 @@ pub fn inventory_rows() -> Vec<cpl_driver::host::InventoryRow> {
 }
 pub use cpl_diag::{codes, Code, Diagnostic, FileId, LineIndex, Severity, Span};
 /// Diagnostics as `cpl check` prints them.
-pub use render::render_all as render_diagnostics;
+pub use render::{render_all as render_diagnostics, would_reformat};
 
 /// `diags` on `text` as `cpl check --json` writes them, one object each (Rcli.2).
 pub fn diagnostics_json(diags: &[Diagnostic], text: &str) -> Vec<cpl_json::Value> {
@@ -46,6 +46,6 @@ pub use run::{
 };
 pub use wire::{Wire, WireError, SCHEMA};
 pub use workspace::{
-    Change, Config, DeclRef, Depth, Edit, FileApi, Hover, RenameError, Revision, Snapshot,
-    StdSource, Use, UseKind, Workspace,
+    format_file, Change, Config, DeclRef, Depth, Edit, FileApi, Hover, RenameError, Revision,
+    Snapshot, StdSource, Use, UseKind, Workspace,
 };

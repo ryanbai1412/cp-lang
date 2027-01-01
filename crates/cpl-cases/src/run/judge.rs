@@ -12,14 +12,15 @@ pub fn limit_of(text: &str) -> Duration {
         .fold(LIMIT, Duration::max)
 }
 
-/// What a case asks cpl-driver for: a run, or only the checks.
+/// The query a case asks the harness to run.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Ask {
     Run,
     Check,
+    FormatCheck,
 }
 
-/// `// tool: run` and `check`, each on the case, are the pipeline's own queries; every other
+/// `run`, `check` and `fmt --check` have harness queries. Every other
 /// tool or flag needs a facade query cpl-driver has not got (`build` is `emit_cpp(profile)`,
 /// whose judge banner and size check are not the bare C++ `--cpp` prints).
 pub fn ask(tool: Option<&str>) -> Result<Ask, String> {
@@ -33,6 +34,7 @@ pub fn ask(tool: Option<&str>) -> Result<Ask, String> {
         // Every form runs as `run`'s do, then the engine again within N steps (`held_to`).
         ["run", "--steps", n] if n.parse::<u64>().is_ok() => Ok(Ask::Run),
         ["check"] => Ok(Ask::Check),
+        ["fmt", "--check"] => Ok(Ask::FormatCheck),
         _ => Err(match facade_row(&words) {
             Some(row) => format!(
                 "`cpl {args}`: Unbuilt facade query, row {row} of migration.md's stage 5 table"
@@ -426,9 +428,13 @@ pub fn judged(
     let forms = (ask == Ask::Run).then(|| Forms::new(path, &input, limit));
     let raw = match &forms {
         Some(forms) => forms.raw(),
+        None if ask == Ask::FormatCheck => next(path, &["--fmt-check"], &input, limit),
         None => next(path, &["--check", "--json"], &input, limit),
     };
-    let (raw, diags) = diagnosed(raw);
+    let (raw, diags) = match ask {
+        Ask::FormatCheck => (raw, Vec::new()),
+        Ask::Run | Ask::Check => diagnosed(raw),
+    };
     // Past the reference interpreter's depth cap (exit 5) no oracle run exists: the engine stands
     // in for it, compared against the C++ alone, and the case is `too-deep`, never a pass.
     let deep = raw.status == Some(5);

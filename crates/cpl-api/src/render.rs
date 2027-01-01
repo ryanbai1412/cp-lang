@@ -3,6 +3,11 @@
 use cpl_diag::{Diagnostic, LineIndex, Span};
 use std::fmt::Write;
 
+/// The report of a changed file under `fmt --check`.
+pub fn would_reformat(path: &str) -> String {
+    format!("{path}: would be reformatted\n")
+}
+
 /// Renders one diagnostic the way `cpl check` prints it:
 ///
 /// ```text
