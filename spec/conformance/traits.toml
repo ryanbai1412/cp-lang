@@ -2546,6 +2546,36 @@ walk([3, 1, 4].rev)
 """
 out = "4\n1\n3"
 
+[case."Keyed/Comprehension/items"]
+code = """
+use std.seq.{Comprehension}
+fn pairs() -> yields (Int, Int):
+    for i in 3..5: yield (i, i * i)
+let squares = Comprehension(pairs())
+for (k, x) in squares.items: print(k, x)
+"""
+out = "3 9\n4 16"
+
+[case."Seq/Comprehension/hits"]
+code = """
+use std.seq.{Comprehension}
+fn pairs() -> yields (Int, Int):
+    for i in 3..5: yield (i, i * i)
+let squares = Comprehension(pairs())
+for (x, h) in squares.hits(): print(x, h.key, h.val)
+"""
+out = "9 3 9\n16 4 16"
+
+[case."Seq/Comprehension/iter"]
+code = """
+use std.seq.{Comprehension}
+fn pairs() -> yields (Int, Int):
+    for i in 3..5: yield (i, i * i)
+let squares = Comprehension(pairs())
+for x in squares: print(x)
+"""
+out = "9\n16"
+
 [case."Seq/Gen/iter"]
 code = """
 fn evens(n: Int) -> yields Int:

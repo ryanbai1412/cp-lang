@@ -4583,6 +4583,7 @@ traits/Into/Tuple3--into.cp	36	2	36
 traits/Into/Tuple4--into.cp	34	1	34
 traits/Keyed/Array--items.cp	42	2	42
 traits/Keyed/Col--items.cp	68	3	68
+traits/Keyed/Comprehension--items.cp	30	2	30
 traits/Keyed/Deque--items.cp	46	2	46
 traits/Keyed/Filtered--items.cp	42	2	42
 traits/Keyed/GridRows--items.cp	62	3	62
@@ -4747,6 +4748,8 @@ traits/Seq/Bitset--iter.cp	52	2	52
 traits/Seq/BucketCount--iter.cp	63	2	63
 traits/Seq/Col--hits.cp	63	2	63
 traits/Seq/Col--iter.cp	63	3	63
+traits/Seq/Comprehension--hits.cp	32	3	32
+traits/Seq/Comprehension--iter.cp	29	1	29
 traits/Seq/Deque--hits.cp	40	2	40
 traits/Seq/Deque--iter.cp	44	2	44
 traits/Seq/Domain--iter.cp	29	1	29
