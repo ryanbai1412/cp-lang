@@ -198,6 +198,26 @@ impl Infer<'_> {
             }
         }
     }
+    fn unsupported_action(&self, first: FnId, given: &[&str]) -> Option<Msg> {
+        let decls::Owner::Struct(id) = self.items.f(first).owner? else {
+            return None;
+        };
+        let owner = self.items.s(id);
+        if owner.ctor != Some(first) {
+            return None;
+        }
+        let accepted = std::iter::once(first)
+            .chain(self.facts.overloads(first).iter().copied())
+            .flat_map(|id| self.items.f(id).params.iter().map(|p| p.label.as_str()));
+        let help = cpl_diag::habits::unsupported_action(given, accepted)?;
+        let mut msg = Msg::verdict(
+            cpl_diag::codes::LAW_UNSUPPORTED_SPECIALIZATION,
+            format!("`{}` takes no `act:`", owner.name),
+        );
+        msg.help = Some(help.into());
+        Some(msg)
+    }
+
     /// Why no fn of `first`'s name takes a call giving the labels `given` (R06.1.6): E0310 names
     /// the labels; a call with none gives a count or leaves out a label, so E0303 shows the forms.
     pub(super) fn no_form_takes(
@@ -228,6 +248,9 @@ impl Infer<'_> {
             let text = format!("no `fn {n}` takes {k} argument{s} without labels");
             let mut msg = Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, text);
             msg.help = Some(format!("write {}", forms.join(" or ")));
+            return msg;
+        }
+        if let Some(msg) = self.unsupported_action(first, given) {
             return msg;
         }
         let labels: Vec<String> = given.iter().map(|l| format!("`{l}:`")).collect();

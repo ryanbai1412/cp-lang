@@ -1233,3 +1233,13 @@ pub fn excluded_scans(receiver: &str, op: &str, domain: Option<&str>) -> Option<
     let end = if domain.is_some() { "" } else { ")" };
     Some((scans, format!("{walk}{combine}{end}")))
 }
+
+/// An unknown action label has its own diagnostic only when no constructor
+/// accepts it. A different label or positional count can also rule out a form.
+pub fn unsupported_action<'a>(
+    given: &[&str],
+    mut accepted: impl Iterator<Item = &'a str>,
+) -> Option<&'static str> {
+    (given.contains(&"act") && !accepted.any(|label| label == "act"))
+        .then_some("drop `act:`, or use `SegTree(op, a, act: ...)` for range updates")
+}

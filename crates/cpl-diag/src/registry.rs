@@ -24,7 +24,7 @@ pub struct CodeInfo {
 
 /// The codes that say the compiler does not build a form yet, which says nothing about the
 /// program: `cpl run` exits 4 on them alone (spec/tools/cli.md Rcli.1).
-const UNBUILT: [Code; 2] = [Code("E0501"), Code("E0705")];
+const UNBUILT: [Code; 1] = [Code("E0501")];
 
 /// Whether `code` refuses a form the compiler does not build yet.
 pub fn unbuilt(code: Code) -> bool {

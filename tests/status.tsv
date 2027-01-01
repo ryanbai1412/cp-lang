@@ -5895,6 +5895,7 @@ core-06/a-walk-in-a-test-case-binds-the-cases-own-local.cp	run	canonical	pass
 core-06/a-walk-in-a-test-case-binds-the-cases-own-local.cp	run	cpp	pass	
 core-06/a-walk-in-a-test-case-binds-the-cases-own-local.cp	run	engine	pass	
 core-06/a-walk-in-a-test-case-binds-the-cases-own-local.cp	run	interp	pass	
+core-06/action-label-on-ordinary-function.cp	check	next	pass	E0310: no `fn twice` takes `act:`
 core-06/alt-and-check-fns-leave-the-program-unchanged.cp	check	next	pass	
 core-06/alt-and-check-fns-leave-the-program-unchanged.cp	run	canonical	pass	
 core-06/alt-and-check-fns-leave-the-program-unchanged.cp	run	cpp	pass	
@@ -10753,13 +10754,13 @@ diagnostics/unmet-bound-names-its-parameter.cp	check	next	pass	E0606: `Int` does
 diagnostics/upper-case-value-becomes-const.cp	check	next	pass	E0208: a value's name starts lowercase, not `N` = help: make it a `const`
 lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	check	next	unbuilt	check: program:6:25: slice: `!` on a `Int`
 lib-ops-ranges/bare-op-tuple.cp	check	next	wrong-error	wanted E0703 on line 3, got: check: program:3:10: E0606: `(a function, a function)` does not implement `FromOp`
-lib-ops-ranges/fenwick-no-act.cp	check	next	wrong-error	wanted E0705 on line 3, got: check: program:3:9: E0310: no `fn new` takes `act:`
+lib-ops-ranges/fenwick-no-act.cp	check	next	pass	E0705: `Fenwick` takes no `act:` = help: drop `act:`, or use `SegTree(op, a, act: ...)` for range updates
 lib-ops-ranges/fenwick-range-is-fold.cp	check	next	pass	
 lib-ops-ranges/fenwick-range-is-fold.cp	run	canonical	pass	
 lib-ops-ranges/fenwick-range-is-fold.cp	run	cpp	pass	
 lib-ops-ranges/fenwick-range-is-fold.cp	run	engine	pass	
 lib-ops-ranges/fenwick-range-is-fold.cp	run	interp	pass	
-lib-ops-ranges/range-fenwick-no-act.cp	check	next	wrong-error	wanted E0705 on line 5, got: check: program:5:9: E0310: no `fn new` takes `act:`
+lib-ops-ranges/range-fenwick-no-act.cp	check	next	pass	E0705: `RangeFenwick` takes no `act:` = help: drop `act:`, or use `SegTree(op, a, act: ...)` for range updates
 lints/by-twin.cp	check	next	pass	E0201: no `min_by` in scope = help: write `min(by: ..)`
 lints/copy-sort-writeback.cp	check	next	unbuilt	a lint
 lints/dimension-suffixed-prefix.cp	check	next	pass	E0201: no `prefix_n` in scope = help: did you mean `prefix`?
