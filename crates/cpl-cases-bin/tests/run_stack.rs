@@ -257,8 +257,8 @@ fn a_host_stack_cut_short_overflows_by_name_never_at_another_call() {
         said(&o)
     );
     // A form the compiler refuses exits with its own code, never the overflow's.
-    let refused = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../spec/conformance/core-02/product-union-domains.cp");
+    // A generic enum names a type, not a constructor (see the driver's one_error tests).
+    let refused = case_of("refused", "enum P<T> = One(a: T) | Empty\nlet v = P<Int>\n");
     let r = run(next, &[refused.to_str().unwrap(), "--cpp"], "", None);
     assert!(
         r.status.code() == Some(EXIT_REFUSED)
