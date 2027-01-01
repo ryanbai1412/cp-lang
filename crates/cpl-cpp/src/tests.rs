@@ -656,6 +656,36 @@ int main() {
     assert_eq!(out.stdout, b"37");
 }
 
+/// A record can reach its own type through a buffer. Both operations
+/// must find the record visitor and the buffer overload at instantiation.
+#[test]
+#[allow(clippy::disallowed_methods)]
+fn recursive_owners_clone_and_release_each_level() {
+    let mut cpp = runtime(&Limits::default());
+    cpp.push_str(
+        r#"
+struct Node { int key; cpl_raw<Node> children; };
+template <> struct cpl_plain<Node> : std::false_type {};
+template <class F> static void cpl_fields(Node& n, F visit) { visit(n.children); }
+int main() {
+    Node root{1, cpl_raw<Node>(1)};
+    root.children[0] = Node{2, cpl_raw<Node>(1)};
+    root.children[0].children[0].key = 3;
+    Node copy = cpl_clone(root);
+    if (root.children.p == copy.children.p ||
+        root.children[0].children.p == copy.children[0].children.p) return 1;
+    cpl_drop(root);
+    if (root.children.p || copy.children[0].children[0].key != 3) return 2;
+    cpl_drop(copy);
+    return copy.children.p != nullptr;
+}
+"#,
+    );
+    let flags = ["-std=c++17", "-O2", "-x", "c++"];
+    let (bin, _) = cxx::build(cpp.as_bytes(), &flags).unwrap();
+    assert!(std::process::Command::new(bin).status().unwrap().success());
+}
+
 /// The scope guard borrows each slot, including slots reassigned after
 /// entry. The release order is the IR's, even on an early return.
 #[test]

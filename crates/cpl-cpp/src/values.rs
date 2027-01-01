@@ -205,100 +205,67 @@ pub(crate) fn type_defs(e: &mut Emit) -> Vec<C> {
     types
 }
 
-/// Copy and release of each type holding storage, all declared first: types reach each other
-/// through storage.
+/// Clone and release visit the same owning fields in the same order. The runtime
+/// templates find this overload by argument-dependent lookup at instantiation,
+/// after all types (including cycles through storage) have been defined.
 pub(crate) fn glue(e: &mut Emit, types: &mut Vec<C>) {
-    let glued: Vec<CTy> = (e.order.iter())
-        .filter(|t| matches!(t, CTy::Struct(..) | CTy::Clo(_) | CTy::Fn(..)) && e.stores(t))
-        .cloned()
-        .collect();
-    for t in &glued {
-        let n = &e.names[t];
-        let mut s = C::default();
-        stmt!(
-            s,
-            "template <> struct cpl_plain<{}> : std::false_type {{}}; static {} cpl_clone(const {}& x); static void cpl_drop({}& x);",
-            n, n, n, n
-        );
-        types.push(s);
-    }
-    for t in &glued {
+    for t in &e.order {
+        if !matches!(t, CTy::Struct(..) | CTy::Clo(_) | CTy::Fn(..)) || !e.stores(t) {
+            continue;
+        }
         let n = &e.names[t];
         let l = e.lays.of(e.p, t) as usize;
-        let each = |k: usize, f: &dyn Fn(usize) -> C| {
-            let mut c = C::default();
-            (0..k).for_each(|i| c.push(f(i)));
-            c
-        };
-        let (clone, drop) = match &e.lays.shape[l] {
-            Shape::Union(_) if e.uniform.contains(t) => {
-                (c!("c.v0 = cpl_clone(x.v0);"), c!("cpl_drop(x.v0);"))
-            }
+        let fields = match &e.lays.shape[l] {
+            Shape::Union(_) if e.uniform.contains(t) => c!("visit(x.v0);"),
             Shape::Union(ms) => {
-                let arm = |f: &dyn Fn(usize) -> C| {
-                    let arms = each(ms.len(), &|i| c!("case {}: {} break;", text(i), f(i)));
-                    c!("switch (x.tag) {{ {} }}", arms)
-                };
-                (
-                    arm(&|i| text(format!("c.v{i} = cpl_clone(x.v{i});"))),
-                    arm(&|i| text(format!("cpl_drop(x.v{i});"))),
-                )
+                let mut arms = C::default();
+                for i in 0..ms.len() {
+                    stmt!(
+                        arms,
+                        "case {}: visit(x.{}); break;",
+                        text(i),
+                        text(format!("v{i}"))
+                    );
+                }
+                c!("switch (x.tag) {{ {} }}", arms)
             }
-            Shape::Struct(fs) => record_glue(
+            Shape::Struct(fs) => record_fields(
                 fs.iter()
                     .map(|&(_, field)| e.stores(&e.lays.ty[field as usize])),
             ),
-            Shape::Zero | Shape::Word | Shape::Handle => (C::default(), C::default()),
+            Shape::Zero | Shape::Word | Shape::Handle => C::default(),
         };
         let mut s = C::default();
         stmt!(
             s,
-            "static {} cpl_clone(const {}& x) {{ {} c = x; {} return c; }}",
-            n,
-            n,
-            n,
-            clone
+            "template <> struct cpl_plain<{}> : std::false_type {{}};",
+            n
         );
-        stmt!(s, "static void cpl_drop({}& x) {{ {} }}", n, drop);
+        stmt!(
+            s,
+            "template <class F> static void cpl_fields({}& x, F visit) {{ {} }}",
+            n,
+            fields
+        );
         types.push(s);
     }
 }
 
-/// The shallow copy `c = x` already copied every field. Only owners
-/// need a deep copy and a corresponding release, in declaration order.
-fn record_glue(owners: impl Iterator<Item = bool>) -> (C, C) {
-    let mut clone = C::default();
-    let mut drop = C::default();
+fn record_fields(owners: impl Iterator<Item = bool>) -> C {
+    let mut fields = C::default();
     for (i, owns) in owners.enumerate() {
         if owns {
-            let field = Name::Field(i);
-            clone.push(c!("c.{} = cpl_clone(x.{});", field, field));
-            drop.push(c!("cpl_drop(x.{});", field));
+            fields.push(c!("visit(x.{});", Name::Field(i)));
         }
     }
-    (clone, drop)
+    fields
 }
 
 #[test]
 fn record_helpers_keep_the_original_indices_of_owned_fields() {
-    let (clone, drop) = record_glue([false, true, false, true].into_iter());
     assert_eq!(
-        clone,
-        c!(
-            "c.{} = cpl_clone(x.{}); c.{} = cpl_clone(x.{});",
-            Name::Field(1),
-            Name::Field(1),
-            Name::Field(3),
-            Name::Field(3)
-        )
-    );
-    assert_eq!(
-        drop,
-        c!(
-            "cpl_drop(x.{}); cpl_drop(x.{});",
-            Name::Field(1),
-            Name::Field(3)
-        )
+        record_fields([false, true, false, true].into_iter()),
+        c!("visit(x.{}); visit(x.{});", Name::Field(1), Name::Field(3))
     );
 }
 

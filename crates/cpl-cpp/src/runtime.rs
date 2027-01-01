@@ -32,19 +32,24 @@ type Rows = &'static [(&'static [&'static str], &'static str)];
 /// releases nothing; storage (`cpl_raw`) copies and releases cell by cell.
 const RAW: Rows = &[
     (
+        &["cpl_plain"],
+        r##"// Whether a cell copies as its bytes: every type the emitter gives no copy of its own.
+template <class T> struct cpl_plain : std::is_trivially_copyable<T> {};
+"##,
+    ),
+    (
         &["cpl_clone"],
-        r##"template <class T> static T cpl_clone(const T& x) { return x; }
+        r##"template <class T> static T cpl_clone(T x) {
+    if constexpr (!cpl_plain<T>::value) cpl_fields(x, [](auto& field) { field = cpl_clone(field); });
+    return x;
+}
 "##,
     ),
     (
         &["cpl_drop"],
-        r##"template <class T> static void cpl_drop(T&) {}
-"##,
-    ),
-    (
-        &["cpl_plain"],
-        r##"// Whether a cell copies as its bytes: every type the emitter gives no copy of its own.
-template <class T> struct cpl_plain : std::is_trivially_copyable<T> {};
+        r##"template <class T> static void cpl_drop(T& x) {
+    if constexpr (!cpl_plain<T>::value) cpl_fields(x, [](auto& field) { cpl_drop(field); });
+}
 "##,
     ),
     (
