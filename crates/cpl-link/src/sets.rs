@@ -73,6 +73,9 @@ pub fn grow(v: Inputs, at: &Pend) -> Grown {
     }
     l.take_doms(&at.tys());
     let was = l.v.bodies.grown(at);
+    // A failed cycle must stay failed while its other members settle. Still read
+    // its dependencies on the last round so an edit can invalidate the answer.
+    let failed = was.holds_itself;
     l.cache.taken.reads_job |= was.reads_job;
     let was = was.sets;
     let now = match at {
@@ -88,7 +91,10 @@ pub fn grow(v: Inputs, at: &Pend) -> Grown {
         }
         Pend::Global(g, k) => vec![l.global_once(*g, *k)],
     };
-    let holds_itself = depth(&now) > DEEPEST || (l.making.held && holds(&now, &was));
+    let holds_itself = failed
+        || l.making.self_holding
+        || depth(&now) > DEEPEST
+        || (l.making.held && holds(&now, &was));
     let sets = if holds_itself { was } else { now };
     let reads_job = l.cache.taken.reads_job;
     Grown {
@@ -97,9 +103,6 @@ pub fn grow(v: Inputs, at: &Pend) -> Grown {
         reads_job,
     }
 }
-
-const SELF_HOLDING: &str =
-    "link grew a closure set that holds itself; the checker rejects a value that holds itself";
 
 impl Linker<'_> {
     /// Set `s` under `env`: what it holds, a global's set by name.
@@ -323,7 +326,18 @@ impl Linker<'_> {
         self.cache.taken.reads_job |= g.reads_job;
         if g.holds_itself && !self.making.self_holding {
             self.making.self_holding = true;
-            self.errors.push(Msg::internal(SELF_HOLDING.to_string()));
+            if self.making.growing.is_none() {
+                // The original function may share this slot. Point at the wrapper
+                // with the deepest environment, where the nesting grows.
+                let at = g
+                    .sets
+                    .iter()
+                    .flatten()
+                    .filter(|k| matches!(k.func, FuncKey::Lambda(_)))
+                    .max_by_key(|k| depth(&k.sets))
+                    .and_then(|k| self.body(&k.func)?.sites.get(1).cloned());
+                self.growth.push(cpl_ir::prog::Growth::Capture { at });
+            }
         }
         g.sets
     }

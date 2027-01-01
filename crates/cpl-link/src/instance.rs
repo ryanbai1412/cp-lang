@@ -17,6 +17,7 @@ use std::collections::BTreeMap;
 pub struct Made {
     pub(crate) inst: Option<Instance>,
     pub(crate) errors: Vec<Msg>,
+    growth: Vec<cpl_ir::prog::Growth>,
     pub(crate) domains: BTreeMap<DomId, Dom>,
     pub(crate) reached: Vec<FuncKey>,
     /// Whether making it read a body its home lacks: then it is the job's to make.
@@ -48,6 +49,7 @@ pub fn instance(v: Inputs, key: &InstKey) -> Made {
     Made {
         inst,
         errors: l.errors,
+        growth: l.growth,
         reads_job: l.cache.taken.reads_job,
         domains: l.cache.taken.domains,
         reached: l.cache.taken.reached,
@@ -59,6 +61,11 @@ impl Linker<'_> {
     /// reached bodies, the consts its body reads and the shapes of the types it holds.
     pub(crate) fn take_made(&mut self, key: &InstKey, m: &Made) {
         let func = &key.func;
+        for g in &m.growth {
+            if !self.growth.contains(g) {
+                self.growth.push(g.clone());
+            }
+        }
         for e in &m.errors {
             if !self.errors.contains(e) {
                 self.errors.push(e.clone());

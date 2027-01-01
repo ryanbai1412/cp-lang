@@ -413,3 +413,21 @@ fn an_instances_sizes_are_threaded_alone_from_its_callees_needs() {
         }
     }
 }
+
+#[test]
+fn removing_a_recursive_capture_clears_the_link_error() {
+    let recursive = include_str!("../../tests/programs/t24_dual_reassign.cp");
+    let finite = recursive.replace("m.op(b, a)", "b * 10 + a");
+    let (db, root) = alone(recursive, &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    let compile = || crate::compile(&db, &root, false, &build, None);
+    for _ in 0..2 {
+        let errors = compile().err().unwrap();
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].code(), Some(cpl_diag::codes::RECURSIVE_FIELD.0));
+        assert_eq!(errors[0].at.as_ref().unwrap().line, 8);
+        program(&db, &finite, &Roots::std());
+        compile().unwrap();
+        program(&db, recursive, &Roots::std());
+    }
+}

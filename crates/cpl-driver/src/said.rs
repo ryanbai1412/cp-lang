@@ -46,7 +46,7 @@ pub(crate) fn said_alone(
     Ok(said)
 }
 
-/// What is said of instance growth link found: E0319 at the fn that grows.
+/// Report unbounded instance growth or a recursive capture at its source.
 pub(crate) fn growth_msg(
     items: &dyn cpl_items::views::Items,
     g: &cpl_ir::prog::Growth,
@@ -55,6 +55,12 @@ pub(crate) fn growth_msg(
     use cpl_ir::prog::Growth;
     let code = cpl_diag::codes::GROWING_INSTANTIATION;
     match g {
+        Growth::Capture { at } => {
+            let text = cpl_diag::msgs::ir::RECURSIVE_CAPTURE.say(&[]);
+            let mut msg = Msg::verdict(cpl_diag::codes::RECURSIVE_FIELD, text);
+            msg.at = at.clone();
+            msg
+        }
         Growth::Dispatch { name, at } => {
             let text = cpl_diag::msgs::ir::GROWING_INSTANTIATION_THROUGH_A_TRAIT.say(&[name]);
             let m = Msg::verdict(code, text);

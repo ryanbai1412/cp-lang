@@ -1,6 +1,7 @@
 //! Messages lowering to IR emits.
 
 super::msgs! {
+    RECURSIVE_CAPTURE = RECURSIVE_FIELD, "this closure captures a function value that can contain the closure itself, so it has no fixed size. Bind the result to a new name or keep the steps in a list";
     INTERNAL_LOWERED_TO_NOTHING = INTERNAL, "internal error in cpl: this lowered to no value, and no error says why";
     TYPE_MISMATCH_REKEY_TAKES_A_RANGE = TYPE_MISMATCH, "`rekey` takes a range of keys, one per element, not a `{}`";
     BAD_OPERANDS_A_HAS_NO_ORDER = BAD_OPERANDS, "a `{}` has no order to count by";

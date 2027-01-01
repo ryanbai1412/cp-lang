@@ -14174,7 +14174,7 @@ next/t02_fnfield.cp	run	cpp	pass
 next/t02_fnfield.cp	run	engine	pass	
 next/t02_fnfield.cp	run	interp	pass	
 next/t03_list_of_fns.cp	check	next	wrong-reject	own: program:7:1: E0602: `hs` is lent to this call, and a closure it runs uses it too; one of the two writes it
-next/t04_selfcapture.cp	check	next	bad-header	`// expect: E0000` needs the line it points at to end with `// <- here`
+next/t04_selfcapture.cp	check	next	pass	E0322: this closure captures a function value that can contain the closure itself, so it has no fixed size. Bind the result to a new name or keep the steps in a
 next/t05_recursive_closure.cp	check	next	pass	E0319: `solve` passes itself a closure that holds its own function argument: every call needs a new copy of `solve`, and so on without end = help: a generic fn 
 next/t06_overflow.cp	check	next	pass	
 next/t06_overflow.cp	run	canonical	pass	
@@ -14250,7 +14250,7 @@ next/t23_dual.cp	run	canonical	pass
 next/t23_dual.cp	run	cpp	pass	
 next/t23_dual.cp	run	engine	pass	
 next/t23_dual.cp	run	interp	pass	
-next/t24_dual_reassign.cp	check	next	bad-header	`// expect: E0000` needs the line it points at to end with `// <- here`
+next/t24_dual_reassign.cp	check	next	pass	E0322: this closure captures a function value that can contain the closure itself, so it has no fixed size. Bind the result to a new name or keep the steps in a
 next/t25_tuples.cp	check	next	pass	
 next/t25_tuples.cp	run	canonical	pass	
 next/t25_tuples.cp	run	cpp	pass	

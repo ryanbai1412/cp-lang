@@ -201,6 +201,8 @@ pub struct Program {
 /// Instances that grow without end, as link found them.
 #[derive(Clone, PartialEq, Debug)]
 pub enum Growth {
+    /// A closure would store its own environment by value.
+    Capture { at: Option<crate::ids::SourceId> },
     /// Fn `name` made past link's limit through a trait's fn, declared at `at`.
     Dispatch { name: String, at: Option<FnId> },
 }

@@ -1,11 +1,10 @@
 //! A value must have a finite size. A closure that captures a function value whose set
 //! contains that closure does not.
-use cpl_base::msg::Msg;
-use cpl_ir::prog::{CTy, Program};
+use cpl_ir::prog::{CTy, Growth, Program};
 
 /// Reports, once, a value type that holds itself through function values.
 pub(crate) fn check_finite(p: &mut Program) {
-    let mut bad = false;
+    let mut bad = None;
     for f in &p.insts {
         for t in &f.locals {
             visit(p, t, &mut Vec::new(), &mut bad);
@@ -14,13 +13,13 @@ pub(crate) fn check_finite(p: &mut Program) {
     for t in &p.globals {
         visit(p, t, &mut Vec::new(), &mut bad);
     }
-    if bad {
-        p.errors.push(Msg::internal("a function value captures a function value that can hold itself, so it has no fixed size; keep the steps in a list and apply them in a loop"));
+    if let Some(growth) = bad {
+        p.growth.push(growth);
     }
 }
 
-fn visit(p: &Program, t: &CTy, stack: &mut Vec<CTy>, bad: &mut bool) {
-    if *bad {
+fn visit(p: &Program, t: &CTy, stack: &mut Vec<CTy>, bad: &mut Option<Growth>) {
+    if bad.is_some() {
         return;
     }
     let inner: Vec<CTy> = match t {
@@ -42,7 +41,11 @@ fn visit(p: &Program, t: &CTy, stack: &mut Vec<CTy>, bad: &mut bool) {
         CTy::Range(..) | CTy::RangeTo(..) | CTy::Const(..) => Vec::new(),
     };
     if stack.contains(t) {
-        *bad = true;
+        let at = stack.iter().rev().find_map(|t| {
+            let CTy::Clo(k) = t else { return None };
+            p.insts[p.index[k.as_ref()]].sites.get(1).cloned()
+        });
+        *bad = Some(Growth::Capture { at });
         return;
     }
     stack.push(t.clone());
