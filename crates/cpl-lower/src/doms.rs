@@ -29,28 +29,29 @@ fn dom_impls(
     .collect()
 }
 
-/// The domains `ds` declares, lowered, by id.
-pub fn lowered_doms(
-    d: &dyn Signatures,
-    ds: &Domains,
-) -> std::collections::BTreeMap<DomId, cpl_ir::whole::Dom> {
-    ds.iter()
-        .map(|(i, x)| (i.clone(), lowered_dom(d, i, x)))
-        .collect()
-}
-
 /// Domain `i` as link and the backends read it: its size and first position, and the traits
 /// it meets through its rows (S11).
 pub fn lowered_dom(
     d: &dyn Signatures,
     i: &cpl_ty::ty::DomId,
     x: &cpl_check::DomInfo,
+    low: Option<&Lowered>,
 ) -> cpl_ir::whole::Dom {
+    let slots = low.and_then(|l| {
+        let &(frame, len) = l.lambda_locals.get(&x.len)?;
+        let &(start, lo) = l.lambda_locals.get(&x.lo)?;
+        (start == frame).then_some((
+            Some(FuncKey::Lambda(frame)),
+            VarRef::Local(len),
+            VarRef::Local(lo),
+        ))
+    });
+    let (owner, len, lo) = slots.unwrap_or((x.owner.map(FuncKey::Decl), x.len, x.lo));
     cpl_ir::whole::Dom {
         name: x.name.clone(),
-        len: x.len,
-        lo: x.lo,
-        owner: x.owner,
+        len,
+        lo,
+        owner,
         counted: x.counted,
         impls: dom_impls(d, d, i),
     }

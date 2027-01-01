@@ -38,7 +38,7 @@ use cpl_items::diag::Msg;
 use cpl_items::views::Signatures;
 use cpl_ty::intr::*;
 use cpl_ty::ty::*;
-pub use doms::{lowered_dom, lowered_doms};
+pub use doms::lowered_dom;
 use expr::at;
 use frame::{fresh_sites, global_decls, lw, Body, Frame, Head, Lw, Named};
 pub use konst::lower_const;
@@ -110,6 +110,7 @@ pub fn lower(d: &dyn LowerInputs, top: &BodyAnswer, keeps: Keeps, values: &dyn C
     let reaches = lw.asked;
     Lowered {
         reaches,
+        lambda_locals: lw.out.lambda_locals,
         ..verified(d, values, funcs, lw.out.errors, globals)
     }
 }
@@ -140,6 +141,7 @@ fn verified(
         funcs,
         errors,
         globals,
+        lambda_locals: BTreeMap::new(),
         reaches: Checks::NONE,
     }
 }
@@ -180,6 +182,9 @@ pub struct ItemIn<'a> {
 /// the case fn and what they make, in IR order, with the globals.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Lowered {
+    /// Bindings that moved to a lifted frame, by the checker's slot.
+    /// Domain rows are read later, only when link reaches this body.
+    lambda_locals: BTreeMap<VarRef, (LambdaId, usize)>,
     pub funcs: Vec<Func<Ty>>,
     pub errors: Vec<Msg>,
     /// The top level's globals, by `GlobalId`: each one's type and its binding's facts. None
@@ -248,6 +253,7 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
     funcs.append(&mut lw.out.lambdas);
     Lowered {
         funcs,
+        lambda_locals: lw.out.lambda_locals,
         errors: said,
         globals: Vec::new(),
         reaches: lw.asked,

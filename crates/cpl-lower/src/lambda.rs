@@ -83,6 +83,14 @@ impl Lw<'_> {
         };
         self.lift.selves.push((group, itself));
         let (stmts, done) = self.lambda_body(inner, &info.ret, body);
+        // free_vars includes bindings inside nested lambdas. The innermost
+        // frame finishes first and owns the binding. Captures never own it.
+        for var in &bound {
+            self.out
+                .lambda_locals
+                .entry(*var)
+                .or_insert_with(|| (id, done.local_of(var)));
+        }
         let head = Head {
             key: FuncKey::Lambda(id),
             name: self.lambda_name(id),

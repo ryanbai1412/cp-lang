@@ -85,6 +85,7 @@ pub(super) struct Lift {
 /// What lowering gives beside the body's own fn.
 #[derive(Default)]
 pub(super) struct Out {
+    pub(super) lambda_locals: BTreeMap<VarRef, (LambdaId, usize)>,
     /// The `@intrinsic` fns used as values: each is made a fn whose body is its operation.
     pub(super) intrinsic_values: Vec<FnId>,
     pub(super) lambdas: Vec<Func<Ty>>,

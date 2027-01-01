@@ -556,7 +556,7 @@ impl<'a> Reached<'a> {
     ) -> Arc<inst::Reached> {
         let domains = ds
             .iter()
-            .map(|(i, x)| (i.clone(), lower::lowered_dom(self.items, i, x)));
+            .map(|(i, x)| (i.clone(), lower::lowered_dom(self.items, i, x, low)));
         Arc::new(inst::Reached {
             funcs: low.map_or_else(Vec::new, |l| self.marked_in(&l.funcs)),
             domains: domains.collect(),

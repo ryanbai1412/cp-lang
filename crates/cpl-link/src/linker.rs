@@ -150,18 +150,13 @@ impl<'a> Linker<'a> {
         let named = crate::doms::key_tys(&key.targs, &key.sets);
         self.take_doms(&named);
         named.iter().for_each(|t| self.shape(t, key.checks));
-        let owner = match &key.func {
-            FuncKey::Lambda(_) => f.maker.as_ref().and_then(FuncKey::decl),
-            k => k.decl(),
-        };
         let mut doms = Vec::new();
         key.targs
             .iter()
             .for_each(|t| crate::doms::doms_of(t, &mut doms));
         let domains = &self.cache.taken.domains;
-        let own = |d: &&cpl_ty::ty::DomId| {
-            owner.is_some() && domains.get(*d).is_some_and(|x| x.owner == owner)
-        };
+        let own =
+            |d: &&cpl_ty::ty::DomId| domains.get(*d).is_some_and(|x| x.declared_in(&key.func));
         if let Some(d) = doms.iter().find(own) {
             self.errors.push(
                 Unbuilt::DomainTypeArg {

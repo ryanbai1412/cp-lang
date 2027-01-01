@@ -2817,6 +2817,16 @@ core-04/domain-drop-first.cp	run	canonical	pass
 core-04/domain-drop-first.cp	run	cpp	pass	
 core-04/domain-drop-first.cp	run	engine	pass	
 core-04/domain-drop-first.cp	run	interp	pass	
+core-04/domain-in-local-function.cp	check	next	pass	
+core-04/domain-in-local-function.cp	run	canonical	pass	
+core-04/domain-in-local-function.cp	run	cpp	pass	
+core-04/domain-in-local-function.cp	run	engine	pass	
+core-04/domain-in-local-function.cp	run	interp	pass	
+core-04/domain-in-local-top.cp	check	next	pass	
+core-04/domain-in-local-top.cp	run	canonical	pass	
+core-04/domain-in-local-top.cp	run	cpp	pass	
+core-04/domain-in-local-top.cp	run	engine	pass	
+core-04/domain-in-local-top.cp	run	interp	pass	
 core-04/domain-is-a-seq.cp	check	next	pass	
 core-04/domain-is-a-seq.cp	run	canonical	pass	
 core-04/domain-is-a-seq.cp	run	cpp	pass	

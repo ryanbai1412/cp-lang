@@ -516,6 +516,8 @@ core-04/dom-range.cp	54	2	54
 core-04/dom-walk-rev.cp	33	1	33
 core-04/dom-wrap.cp	32	1	32
 core-04/domain-drop-first.cp	41	2	41
+core-04/domain-in-local-function.cp	41	2	41
+core-04/domain-in-local-top.cp	40	2	40
 core-04/domain-is-a-seq.cp	69	4	69
 core-04/domain-is-its-range.cp	42	2	42
 core-04/domain-mask.cp	50	4	50

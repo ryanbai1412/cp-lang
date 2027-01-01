@@ -318,9 +318,7 @@ fn own_place(
             (whole || rows.get(g).is_some_and(|x| x.top)).then_some(Place::Global(g))
         }
         VarRef::Global(_) | VarRef::Named(_) => None,
-        VarRef::Local(l) => {
-            matches!(key, FuncKey::Decl(k) if Some(*k) == dom.owner).then_some(Place::Local(l))
-        }
+        VarRef::Local(l) => dom.declared_in(key).then_some(Place::Local(l)),
     }
 }
 

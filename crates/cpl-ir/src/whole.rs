@@ -25,10 +25,21 @@ pub struct Dom {
     pub name: String,
     pub len: VarRef,
     pub lo: VarRef,
-    /// The fn it is declared in; `None` at top level.
-    pub owner: Option<FnId>,
+    /// The frame declaring these locals, including a lifted lambda. Globals have no owner.
+    pub owner: Option<crate::ir::FuncKey>,
     /// It is declared by a count alone, so `io.base` shifts it (R10.2.2).
     pub counted: bool,
     /// The traits its impl rows are of, `Domain` and `Ordered` (S11): what link reads for it.
     pub impls: Vec<TraitId>,
+}
+
+impl Dom {
+    /// A context or lending copy retains its declaration's local numbering.
+    pub fn declared_in(&self, key: &crate::ir::FuncKey) -> bool {
+        match &self.owner {
+            Some(crate::ir::FuncKey::Decl(g)) => key.decl() == Some(*g),
+            Some(owner) => owner == key,
+            None => false,
+        }
+    }
 }

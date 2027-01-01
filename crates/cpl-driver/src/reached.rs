@@ -97,7 +97,7 @@ impl LinkTop {
             db.intern(c.copy().1, c.clone());
         }
         let domains = (top.domains.iter())
-            .map(|(i, x)| (i.clone(), lower::lowered_dom(d, i, x)))
+            .map(|(i, x)| (i.clone(), lower::lowered_dom(d, i, x, Some(low))))
             .collect();
         LinkTop {
             top: Arc::new(inst::Reached {
