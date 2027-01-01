@@ -5,11 +5,11 @@
 // fn's loop; a loop that reads more inside reads the whole array first, so input stays in order.
 domain V = 0..5
 domain W = 0..3
-fn take<S: Seq<Int>>(xs: S) -> Int:
+fn walk_once<S: Seq<Int>>(xs: S) -> Int:
     var s = 0
     for x in xs: s += x
     s
-print(take(x * 2 for x in read<[V]0..=9>()))
+print(walk_once(read<[V]0..=9>().map(x => x * 2)))
 for x in read<[W]0..=9>():
     let y = read<0..=9>()
     print(x * 10 + y)

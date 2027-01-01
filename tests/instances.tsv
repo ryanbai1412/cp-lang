@@ -408,6 +408,7 @@ core-03/filled-from-constant-widens.cp	45	4	45
 core-03/floor-div-zero.cp	29	1	29
 core-03/fn-fields-over-two-domains-share-a-layout.cp	35	3	35
 core-03/fold-over-a-byte-field-is-int.cp	74	3	74
+core-03/generic-fn-reads-a-narrow-array-at-its-width.cp	72	3	72
 core-03/i128-holds-past-int.cp	29	1	29
 core-03/if-int-branch-takes-mod.cp	86	3	86
 core-03/int-max-minus-one-ok.cp	30	1	30
@@ -945,6 +946,7 @@ core-05/generator-value-lends-its-argument.cp	34	2	34
 core-05/generic-method-return-hint.cp	49	2	49
 core-05/generic-result-at-plain-type-lends-nothing.cp	36	2	36
 core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	43	2	43
+core-05/get-of-a-stored-field-lends-it.cp	46	3	46
 core-05/global-copied-by-a-fn-a-closure-calls-twice.cp	39	2	39
 core-05/global-copied-by-a-fn-called-in-a-loop.cp	41	2	41
 core-05/global-copied-by-a-recursive-fn.cp	38	2	38
@@ -1786,6 +1788,7 @@ core-09/user-context-lexical-without-uses.cp	33	2	33
 core-09/uses-not-inferred-top-level.cp	33	2	33
 core-09/uses-through-a-bound.cp	46	3	46
 core-10/a-last-token-the-input-ends-in-reads-whole.cp	48	1	48
+core-10/a-read-array-walked-once-reads-in-order.cp	59	3	59
 core-10/a-read-that-waits-hands-over-the-query-first.cp	55	2	55
 core-10/array-read-short-input.cp	69	2	69
 core-10/array-short-input.cp	64	2	64
