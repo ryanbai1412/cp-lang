@@ -39,7 +39,11 @@ fn the_stack_runs_out_at_the_runs_limit() {
 #[test]
 fn the_sanitized_cpp_runs_out_of_stack_with_r0601() {
     let src = "fn f(k: Int) -> Int = if k == 0: 0 else: 1 + f(k - 1)\nprint(f(100_000_000))\n";
-    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    let mut c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    // Half a million calls still go well past a normal host stack. Using the
+    // default 256 MiB here took over 1.5 GiB of resident memory in this test.
+    // The deep-recursion test below also exercises the full default limit.
+    c.limits.stack = 32 << 20;
     assert_eq!(c.run("").trap.as_ref().map(|t| t.code()), Some("R0601"));
     let flags = [
         "-std=c++17",
