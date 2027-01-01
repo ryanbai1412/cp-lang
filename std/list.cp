@@ -99,10 +99,14 @@ pub struct List<T>:
     pub fn insert(mut self, i: Int, var x: T):
         assert 0 <= i and i <= hi, "insert: a position past the end"
         self.push(x)
+        if i == hi - 1: return
+        // Move each element once into the gap left by the previous take.
         var k = hi - 1
+        let added = raw_take(mut buf, k)
         while k > i:
-            self.swap(k - 1, k)
+            raw_set(mut buf, k, raw_take(mut buf, k - 1))
             k -= 1
+        raw_set(mut buf, i, added)
 
     /// The element at `i`, the ones after it one earlier.
     ///
@@ -111,9 +115,10 @@ pub struct List<T>:
     @aka(pop, args: 1)
     pub fn remove(mut self, i: Int) -> T uses checks:
         check_key(0 <= i and i < hi)
-        for k in i..hi - 1: self.swap(k, k + 1)
+        let x = raw_take(mut buf, i)
+        for k in i + 1..hi: raw_set(mut buf, k - 1, raw_take(mut buf, k))
         hi -= 1
-        raw_take(mut buf, hi)
+        x
 
     /// The element at `i`, moved out, with `x` left in its place.
     ///

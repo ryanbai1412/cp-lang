@@ -48,6 +48,13 @@ fn work(bin: &Path, input: &str, expected: &str) -> (usize, usize) {
 }
 
 #[test]
+fn inserting_and_removing_rows_move_their_buffers() {
+    let bin = build("spec/conformance/std-seq/insert-remove-front-middle-end.cp");
+    let (_, copied) = work(&bin, "", "0 9 1 2 3 4 5 7\n1 2 3 4 5\n9 0 7 3 1 2 4");
+    assert_eq!(copied, 0);
+}
+
+#[test]
 fn reading_two_fields_of_a_lent_node_never_clones_its_list() {
     let bin = build("spec/conformance/core-05/read-through-a-lend-copies-no-node.cp");
     let (_, copied) = work(&bin, "", "2 3");

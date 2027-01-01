@@ -3712,7 +3712,7 @@ std-models/laws.cp	173	9	173
 std-models/lines.cp	246	13	246
 std-models/link-cut.cp	207	6	207
 std-models/linked-list.cp	123	3	123
-std-models/list-str-array-cut.cp	103	3	103
+std-models/list-str-array-cut.cp	101	3	101
 std-models/logical.cp	79	2	79
 std-models/map.cp	176	4	176
 std-models/marks.cp	243	10	243
@@ -4048,10 +4048,10 @@ std-seq/flatten-and-fold-methods.cp	73	4	73
 std-seq/get-on-domain-array-takes-position.cp	42	3	42
 std-seq/group-by-euclidean-keys-ascending.cp	75	3	75
 std-seq/halve-subsequences-reserve-track.cp	254	16	254
-std-seq/insert-at-len-appends.cp	38	2	38
-std-seq/insert-into-empty.cp	38	2	38
-std-seq/insert-past-len-traps.cp	38	2	38
-std-seq/insert-remove-front-middle-end.cp	69	8	69
+std-seq/insert-at-len-appends.cp	33	2	33
+std-seq/insert-into-empty.cp	33	2	33
+std-seq/insert-past-len-traps.cp	33	2	33
+std-seq/insert-remove-front-middle-end.cp	63	8	63
 std-seq/inverse-as-a-constructor-argument.cp	71	3	71
 std-seq/inverse-empty.cp	75	4	75
 std-seq/inverse-not-bijection-traps.cp	75	4	75
@@ -4217,7 +4217,7 @@ std-seq/seq-u54-merge-sorted.cp	65	3	65
 std-seq/seq-u55-sorted-set-ops-methods.cp	55	3	55
 std-seq/seq-u56-map-filter.cp	52	2	52
 std-seq/seq-u57-unzip.cp	100	5	100
-std-seq/seq-u58-edit-in-place.cp	61	2	61
+std-seq/seq-u58-edit-in-place.cp	57	2	57
 std-seq/seq-u59-generators.cp	42	2	42
 std-seq/seq-u61-deque-ends.cp	40	3	40
 std-seq/seq-u63-two-folds-one-pass.cp	50	2	50
