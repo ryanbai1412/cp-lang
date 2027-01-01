@@ -48,9 +48,10 @@ impl Lw<'_> {
         // earlier operand reads, so that operand stays a read of its place and is
         // not copied. A call can, so the operand is saved.
         if !tail.iter().all(writes_nothing) {
-            let open =
-                (s.done.iter_mut().zip(&s.fixed)).filter_map(|(d, f)| d.as_mut().filter(|_| !f));
-            for d in open {
+            for (operand, fixed) in s.done.iter_mut().zip(&mut s.fixed) {
+                let Some(d) = operand.as_mut().filter(|_| !*fixed) else {
+                    continue;
+                };
                 // A place that may be viewed stays passed: ownership takes the saved
                 // copy only where the call also writes the place.
                 if let EK::Pass(_, true, _) = d.kind {
@@ -68,6 +69,8 @@ impl Lw<'_> {
                         },
                     );
                     out.push(Stmt::Let(t, old));
+                    // Later operands cannot name this private snapshot.
+                    *fixed = true;
                 }
             }
         }
