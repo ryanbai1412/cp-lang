@@ -306,7 +306,13 @@ impl Infer<'_> {
         hole.offered = match hole.base {
             resolved::MemberBase::Primitive => self.static_fns(&hole.recv, Vec::new()),
             resolved::MemberBase::Struct(d) => {
-                let mut offers = self.members_of(&hole.recv);
+                // Type.f() looks up a static fn even when the type also names
+                // a constructor. Only a domain can be walked through its name.
+                let mut offers = if matches!(hole.recv, Ty::Fn(..) | Ty::Clo(_)) {
+                    Vec::new()
+                } else {
+                    self.members_of(&hole.recv)
+                };
                 offers.extend(self.probe(|c| c.statics_of(d)));
                 offers
             }

@@ -836,9 +836,16 @@ mod tests {
             assert!(checks(path).iter().any(|id| id == "cases.trait-bounds"));
         }
         assert_eq!(checks("tests/debt.toml"), ["cases.registry-debt"]);
-        assert!(checks("crates/cpl-items/src/decls/build.rs")
-            .iter()
-            .any(|id| id == "cases.cursor"));
+        for source in [
+            "crates/cpl-check/src/targs.rs",
+            "crates/cpl-check/src/members.rs",
+            "crates/cpl-items/src/decls/build.rs",
+        ] {
+            assert!(
+                checks(source).iter().any(|id| id == "cases.cursor"),
+                "{source}"
+            );
+        }
         assert_eq!(checks("crates/cpl-ide/src/complete.rs"), ["cases.cursor"]);
         assert_eq!(
             checks("std/tree.cp"),
