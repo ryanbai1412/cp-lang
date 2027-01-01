@@ -464,7 +464,7 @@ pub fn record(r: &Record) -> Result<(), String> {
         return Ok(());
     }
     Err(format!(
-        "{} rows of {} cases got worse than {STATUS} or {} say, or have no row (CPL_BLESS=1 records them):\n{}",
+        "{} rows of {} cases got worse than {STATUS} or {} say, or have no row (`cargo xtask cases --bless`, or CPL_BLESS=1 under the test suites, records them):\n{}",
         off.len(),
         cases.len(),
         crate::counts::INSTANCES,

@@ -6,8 +6,9 @@
 //! Verdicts are ordered `pass` > `error-typed` > `unbuilt` and `not-run` > the `wrong-*` kinds
 //! and other findings > `crash` and `timeout`. A timeout leaves correctness unknown, so a
 //! newly observed wrong result still fails. A run writes a better verdict back, and fails on
-//! a worse or different one unless `CPL_BLESS=1` records it, so a regression is always a
-//! visible edit to this file.
+//! a worse or different one unless it is blessed (`cargo xtask cases --bless`, or
+//! `CPL_BLESS=1` under the test suites), so a regression is always a visible edit to this
+//! file.
 //!
 //! A ledger whose runs count their errors (`tests/corpus.tsv`) adds a sixth column, `diags`: how
 //! many errors the file gave and their distinct codes, sorted (`4 E0302 E0501`). Of two rows
