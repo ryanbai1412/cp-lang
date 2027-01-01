@@ -207,9 +207,21 @@ impl Lw<'_> {
         f.ret = ret;
         self.funcs.insert(k.clone(), f);
     }
-    fn block(&mut self, fr: &mut Fr, b: &mut [Stmt<Ty>]) {
-        for s in b {
-            self.stmt(fr, s);
+    fn block(&mut self, fr: &mut Fr, b: &mut Vec<Stmt<Ty>>) {
+        if !fr.revisit {
+            for s in b {
+                self.stmt(fr, s);
+            }
+            return;
+        }
+        // A later write has constrained an earlier initializer. An owned
+        // result may now need a backing local in this same scope.
+        for mut s in std::mem::take(b) {
+            self.stmt(fr, &mut s);
+            if let Some(owner) = self.keep_result(fr, &mut s) {
+                b.push(owner);
+            }
+            b.push(s);
         }
     }
     fn stmt(&mut self, fr: &mut Fr, s: &mut Stmt<Ty>) {

@@ -577,6 +577,16 @@ impl<'a> Keep<'a> {
             // A parameter slot of a returned struct holds what the parameter holds.
             // A heap read of a parameter the caller lends is a lend of it: no silent copy (R05.3.5).
             EK::Copy(p) if self.lent_root(p) => self.view(p),
+            // Lending an owned field creates a loan of the record itself.
+            // A field already lent relays the record's existing loans.
+            EK::Lent(Place::Field(base, _)) if matches!(e.ty, Ty::Lent(_)) => {
+                if let Place::Local(l) = **base {
+                    if self.param(l).is_none() && !crate::lend::has_marks(&self.f.locals[l]) {
+                        return BTreeSet::from([Src::Local(l)]);
+                    }
+                }
+                self.held(base)
+            }
             EK::Copy(p) | EK::Move(p) | EK::Lent(p) => self.held(p),
             // What `p op= e` or `(a, b) = (b, a)` reads is copied before any place is written
             // (R01.6.4): owned, unless a read lend's no-silent-copy rule applies (R05.3.5).
@@ -737,6 +747,7 @@ impl<'a> Keep<'a> {
     }
     fn src_name(&self, s: Src) -> String {
         match s {
+            Src::Local(l) if self.temp(l) => "a local temporary".to_string(),
             Src::Caller(l) | Src::Local(l) => self.name(Var::Local(l)),
             Src::Global(g) => self.name(Var::Global(g)),
             Src::Temp => "a temporary".to_string(),

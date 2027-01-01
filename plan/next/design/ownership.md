@@ -186,6 +186,10 @@ lent shape of each such param, as it keys a generic by its type arguments:
   the result owned. Ownership and link both bind type arguments against the
   parameter layout of the shaped copy. A borrow already on that parameter stays
   there, so a cloned field is released with its new owner.
+  When later writes require a borrowed field in the same binding, keep the
+  owned call result in a separate local at the binding site. Construct the
+  record from that local's fields. Escape checking sees the loan and normal
+  overwrite and frame releases cover the owner, including on loop reentry.
 - **Concrete fields.** A field written as `Slice<List<Int>>` can hold a window even when
   the record has no type parameters. When substitution alone misses a mark, ownership
   appends the field layouts in declaration order after the declared arguments. A shaped

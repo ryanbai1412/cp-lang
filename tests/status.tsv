@@ -5291,6 +5291,12 @@ core-05/saved-window-named-source.cp	run	canonical	pass
 core-05/saved-window-named-source.cp	run	cpp	pass	
 core-05/saved-window-named-source.cp	run	engine	pass	
 core-05/saved-window-named-source.cp	run	interp	pass	
+core-05/saved-window-owned-escape.cp	check	next	pass	E0603: `keep` would return a value that borrows a local temporary, which is gone when it returns; return a `.clone()`
+core-05/saved-window-owned-source.cp	check	next	pass	
+core-05/saved-window-owned-source.cp	run	canonical	pass	
+core-05/saved-window-owned-source.cp	run	cpp	pass	
+core-05/saved-window-owned-source.cp	run	engine	pass	
+core-05/saved-window-owned-source.cp	run	interp	pass	
 core-05/saved-window-records.cp	check	next	pass	
 core-05/saved-window-records.cp	run	canonical	pass	
 core-05/saved-window-records.cp	run	cpp	pass	
