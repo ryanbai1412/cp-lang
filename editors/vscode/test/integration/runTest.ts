@@ -10,11 +10,11 @@ import { runTests } from '@vscode/test-electron';
 
 async function main(): Promise<void> {
     const extensionRoot = path.resolve(__dirname, '..', '..', '..');
-    const repoRoot = path.resolve(extensionRoot, '..', '..');
+    const { compiler } = require(path.join(extensionRoot, 'scripts', 'language-data.js'));
     const windows = process.platform === 'win32';
     const exe = windows ? 'cpl.exe' : 'cpl';
-    const cpl = process.env.CPL ?? [path.join(repoRoot, 'target', 'debug', exe)].find(fs.existsSync);
-    if (!cpl) {
+    const cpl = await compiler();
+    if (!fs.existsSync(cpl)) {
         throw new Error('no cpl binary: run `cargo build -p cpl-cli` or set CPL');
     }
     // The tests edit files, so they get a copy of the fixture workspace.

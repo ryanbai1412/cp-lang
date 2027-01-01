@@ -1,8 +1,6 @@
-// CP Lang 0.2.2 language tables for fallback completion and grammar checks.
-// `test/unit/languageData.test.ts` checks them against the compiler's prelude
-// (`crates/cpl-check/src/prelude.rs`), `std/*.cp` and `std/prelude.cp`.
+// CP Lang keywords and decorators. The name tables come from `cpl doc`.
 
-/** 29 contestant keywords (including 2 literals) in CP Lang 0.2.2. */
+/** 29 contestant keywords (including 2 literals). */
 export const CONTESTANT_KEYWORDS: readonly string[] = [
     'let', 'var', 'const', 'fn', 'struct', 'enum', 'domain', 'type', 'use', 'pub',
     'if', 'elif', 'else', 'for', 'while', 'in', 'match', 'return', 'break', 'continue',
@@ -10,12 +8,12 @@ export const CONTESTANT_KEYWORDS: readonly string[] = [
     'true', 'false',
 ];
 
-/** 4 library-author keywords in CP Lang 0.2.2. */
+/** 4 library-author keywords. */
 export const LIBRARY_KEYWORDS: readonly string[] = [
     'trait', 'impl', 'lends', 'yield',
 ];
 
-/** All 33 reserved keywords in CP Lang 0.2.2. */
+/** All 33 reserved keywords. */
 export const KEYWORDS: readonly string[] = [...CONTESTANT_KEYWORDS, ...LIBRARY_KEYWORDS];
 
 /**
@@ -44,7 +42,7 @@ export interface DecoratorInfo {
     detail: string;
 }
 
-/** File-level directives (`@!...`) in CP Lang 0.2.2; apply from that line down. */
+/** File-level directives (`@!...`) apply from that line down. */
 export const FILE_DIRECTIVES: readonly DecoratorInfo[] = [
     {
         name: 'multitest',
@@ -58,7 +56,7 @@ export const FILE_DIRECTIVES: readonly DecoratorInfo[] = [
     },
 ];
 
-/** Item attributes (`@...`): 8 contestant + 3 library-author decorators in CP Lang 0.2.2. */
+/** Item attributes (`@...`) for contestants and library authors. */
 export const DECORATORS: readonly DecoratorInfo[] = [
     { name: 'memo', insert: 'memo', detail: 'memoize a function (auto-dispatches flat vs salted hash table)' },
     { name: 'multitest', insert: 'multitest', detail: 'legacy item-attribute spelling of `@!multitest`' },

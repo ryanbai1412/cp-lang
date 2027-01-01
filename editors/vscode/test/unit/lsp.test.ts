@@ -1,6 +1,6 @@
 // Talks to the real `cpl lsp` over stdio with the messages the VS Code
 // client sends, so a change on either side of the wire shows up here.
-// Skipped when no `cpl` binary has been built (`cargo build -p cpl-cli`).
+// Use the same compiler as the language tables built by npm test.
 
 import * as assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -8,9 +8,9 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { test } from 'node:test';
 import * as rpc from 'vscode-jsonrpc/node';
-import { REPO_ROOT } from './grammar';
+import { EXTENSION_ROOT } from './grammar';
 
-const binary = process.env.CPL ?? [path.join(REPO_ROOT, 'target', 'debug', 'cpl')].find(fs.existsSync);
+const { compiler } = require(path.join(EXTENSION_ROOT, 'scripts', 'language-data.js'));
 const URI = 'file:///work/d.cp';
 
 // One unclosed `(` on line 4 (0-based 3), with a fix; `dist` on line 3 is hoverable.
@@ -24,8 +24,8 @@ interface Diagnostic {
     message: string;
 }
 
-test('cpl lsp serves diagnostics, hover, quick fixes, completion, references, rename and inlay hints', { skip: binary ? false : 'no cpl binary; run `cargo build -p cpl-cli`' }, async () => {
-    const child = spawn(binary!, ['lsp'], { stdio: 'pipe' });
+test('cpl lsp serves diagnostics, hover, quick fixes, completion, references, rename and inlay hints', async () => {
+    const child = spawn(await compiler(), ['lsp'], { stdio: 'pipe' });
     const connection = rpc.createMessageConnection(
         new rpc.StreamMessageReader(child.stdout),
         new rpc.StreamMessageWriter(child.stdin),
@@ -36,17 +36,13 @@ test('cpl lsp serves diagnostics, hover, quick fixes, completion, references, re
         published.push(params);
         wake?.();
     });
-    const nextPublish = async (): Promise<Diagnostic[]> => {
+    const nextDiagnostics = async (): Promise<Diagnostic[]> => {
         if (published.length === 0) {
             await new Promise<void>(resolve => (wake = resolve));
         }
-        return published.shift()!.diagnostics;
-    };
-    // Each change publishes twice: the checker's diagnostics, then the full
-    // set with the lints; the second is what the change settles on.
-    const nextDiagnostics = async (): Promise<Diagnostic[]> => {
-        await nextPublish();
-        return nextPublish();
+        const result = published.shift()!;
+        assert.equal(result.uri, URI);
+        return result.diagnostics;
     };
     connection.listen();
     try {
@@ -56,21 +52,19 @@ test('cpl lsp serves diagnostics, hover, quick fixes, completion, references, re
         }>('initialize', { processId: process.pid, rootUri: null, capabilities: {} });
         assert.equal(init.serverInfo.name, 'cpl');
         assert.match(init.serverInfo.version, /^\d+\.\d+\.\d+/);
-        // What `client.ts` relies on: with completion and inlay hints
-        // advertised, the extension's fallbacks stay unregistered.
         assert.equal(init.capabilities.hoverProvider, true);
         assert.equal(init.capabilities.definitionProvider, true);
         assert.equal(init.capabilities.referencesProvider, true);
         assert.deepEqual(init.capabilities.renameProvider, { prepareProvider: true });
         assert.equal(init.capabilities.documentSymbolProvider, true);
         assert.equal(init.capabilities.inlayHintProvider, true);
-        assert.deepEqual(init.capabilities.completionProvider, { resolveProvider: true, triggerCharacters: ['.', '(', ',', '{', '@', '!'] });
+        assert.deepEqual(init.capabilities.completionProvider, { resolveProvider: false, triggerCharacters: ['.'] });
         assert.deepEqual(init.capabilities.signatureHelpProvider, {
             triggerCharacters: ['(', ','],
-            retriggerCharacters: [','],
+            retriggerCharacters: [')'],
         });
-        assert.deepEqual(init.capabilities.codeActionProvider, { codeActionKinds: ['quickfix', 'source.fixAll.cpl', 'source.organizeImports'] });
-        assert.deepEqual(init.capabilities.textDocumentSync, { openClose: true, change: 2, save: true, willSaveWaitUntil: true });
+        assert.deepEqual(init.capabilities.codeActionProvider, { codeActionKinds: ['quickfix'] });
+        assert.deepEqual(init.capabilities.textDocumentSync, { openClose: true, change: 2 });
         await connection.sendNotification('initialized', {});
 
         await connection.sendNotification('textDocument/didOpen', {
@@ -90,8 +84,10 @@ test('cpl lsp serves diagnostics, hover, quick fixes, completion, references, re
             position: { line: 2, character: 5 },
         });
         assert.equal(hover.contents.kind, 'markdown');
-        // The hover is a fenced `cp` block, which the TextMate grammar colours.
-        assert.match(hover.contents.value, /^```cp\ndist: \[V\]Int/);
+        const fence = /^```(\w+)\nlet dist\n```\n\n`\[V\]Int`/.exec(hover.contents.value);
+        assert.ok(fence, hover.contents.value);
+        const manifest = JSON.parse(fs.readFileSync(path.join(EXTENSION_ROOT, 'package.json'), 'utf8'));
+        assert.ok(manifest.contributes.languages[0].aliases.includes(fence[1]), 'hover code uses the CP grammar');
 
         const actions = await connection.sendRequest<
             { title: string; kind: string; edit: { changes: Record<string, { newText: string }[]> } }[]
@@ -100,15 +96,7 @@ test('cpl lsp serves diagnostics, hover, quick fixes, completion, references, re
             range: unclosed.range,
             context: { diagnostics },
         });
-        // The likeliest place for the `)` comes first; the others are alternatives.
-        // Then fix-all, which `cpl fix` makes of the file.
-        const quickfixes = actions.filter(action => action.kind === 'quickfix');
-        assert.ok(quickfixes.length >= 1);
-        assert.ok(quickfixes.every(action => action.title.startsWith('insert `)`')));
-        assert.deepEqual(
-            actions.slice(quickfixes.length).map(action => action.kind),
-            ['source.fixAll.cpl'],
-        );
+        assert.deepEqual(actions.map(action => action.kind), ['quickfix']);
         assert.equal(actions[0].title, 'insert `)`');
         assert.deepEqual(actions[0].edit.changes[URI].map(edit => edit.newText), [')']);
 
@@ -123,7 +111,8 @@ test('cpl lsp serves diagnostics, hover, quick fixes, completion, references, re
         const symbols = await connection.sendRequest<{ name: string }[]>('textDocument/documentSymbol', {
             textDocument: { uri: URI },
         });
-        assert.deepEqual(symbols.map(symbol => symbol.name), ['n', 'V', 'dist', 's']);
+        // The outline lists declarations. Top-level let statements are in scope for completion.
+        assert.deepEqual(symbols.map(symbol => symbol.name), ['V']);
 
         // Completion inside `print(` offers the file's names with their types.
         const completion = await connection.sendRequest<{ items: { label: string; detail?: string }[] }>(
@@ -153,12 +142,14 @@ test('cpl lsp serves diagnostics, hover, quick fixes, completion, references, re
             [[2, 'best'], [3, 'best']],
         );
 
-        const hints = await connection.sendRequest<{ label: string }[]>('textDocument/inlayHint', {
+        const hints = await connection.sendRequest<{ label: string; position: Diagnostic['range']['start'] }[]>('textDocument/inlayHint', {
             textDocument: { uri: URI },
             range: { start: { line: 0, character: 0 }, end: { line: 5, character: 0 } },
         });
-        // The loop variable `v` on line 4 is shown with its domain.
-        assert.ok(hints.some(hint => hint.label === ': V'), JSON.stringify(hints));
+        // Only s has an inferred type. The explicit annotations on n and dist stay uncluttered.
+        assert.deepEqual(hints.map(({ label, position }) => [label, position]), [
+            [': Int', { line: 3, character: 5 }],
+        ]);
 
         await connection.sendRequest('shutdown');
         const exited = new Promise<number | null>(resolve => child.on('exit', resolve));

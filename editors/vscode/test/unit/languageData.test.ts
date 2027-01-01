@@ -21,7 +21,7 @@ import {
     STDLIB_TYPES,
     STDLIB_VALUES,
 } from '../../src/languageData';
-import { REPO_ROOT, scopesOf, tokenize } from './grammar';
+import { EXTENSION_ROOT, REPO_ROOT, scopesOf, tokenize } from './grammar';
 
 function sorted(names: Iterable<string>): string[] {
     return [...names].sort();
@@ -45,7 +45,7 @@ const REMOVED_V02_NAMES = ['LazySegTree', 'DualSegTree', 'bsearch_first', 'bsear
 
 const STALE_V1_DECORATORS = ['local', 'derive', 'once', 'wire', 'invariant', 'sample'];
 
-test('keyword budget matches CP Lang 0.2.2 (29 contestant + 4 library = 33)', () => {
+test('keyword budget matches CP Lang (29 contestant + 4 library = 33)', () => {
     assert.equal(CONTESTANT_KEYWORDS.length, 29);
     assert.equal(LIBRARY_KEYWORDS.length, 4);
     assert.equal(KEYWORDS.length, 33);
@@ -61,125 +61,80 @@ test('contextual keywords are disjoint from reserved keywords', () => {
     assert.deepEqual(CONTEXTUAL_KEYWORDS.filter(word => reserved.has(word)), []);
 });
 
-/** The string literals from `from` to the next `end` in the compiler's prelude. */
-function rustStrings(source: string, from: RegExp, end: string): string[] {
-    const start = source.search(from);
-    assert.ok(start >= 0, `no ${from} in crates/cpl-check/src/prelude.rs`);
-    const body = source.slice(start, source.indexOf(end, start));
-    return [...body.matchAll(/"([A-Za-z_][A-Za-z0-9_]*)"/g)].map(m => m[1]);
+interface DocItem {
+    name: string;
+    kind: string;
+    public: boolean;
+    getter: boolean;
+    free_form: boolean;
+    members: DocItem[];
 }
 
-/** What edition 0.3 ships, read from the compiler and `std`. */
-// A Windows checkout has CRLF line ends.
-const readText = (file: string) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
-
-function shipped() {
-    const prelude = readText(path.join(REPO_ROOT, 'crates', 'cpl-check', 'src', 'prelude.rs'));
-    const typeNames = rustStrings(prelude, /const TYPE_NAMES: &\[&str\] = &\[/, '];');
-    const builtinValues = new Set([
-        ...rustStrings(prelude, /pub fn value\(/, '\n}\n'),
-        ...rustStrings(prelude, /pub const VALUE_NAMES: &\[&str\] = &\[/, '];'),
-        ...typeNames,
-    ]);
-    const builtinTypes = new Set([...rustStrings(prelude, /pub fn ty\(/, '\n}\n'), ...typeNames]);
-    const stdlib = path.join(REPO_ROOT, 'std');
-    const imported = new Set<string>();
-    for (const use of readText(path.join(stdlib, 'prelude.cp')).matchAll(/^use std\.\w+\.\{([^}]*)\}/gm)) {
-        for (const name of use[1].split(',').map(name => name.trim()).filter(Boolean)) {
-            imported.add(name);
-        }
-    }
-    // A `@get` fn is read as a field (`'a'.upper`, `r.l`), so it is a name of its own only when
-    // the prelude imports it.
-    const declared = new Map<string, string>();
-    for (const file of fs.readdirSync(stdlib).filter(name => name.endsWith('.cp'))) {
-        let freeForm = false;
-        for (const line of readText(path.join(stdlib, file)).split('\n')) {
-            // A trait's `@free_form` member is called as a free fn (`prod(xs)`), so it is a fn name too.
-            const member = freeForm && /^\s+fn ([A-Za-z_][A-Za-z0-9_]*)/.exec(line);
-            freeForm = /^\s+@free_form\s*$/.test(line) || (freeForm && /^\s+@/.test(line));
-            if (member && !member[1].startsWith('_') && !declared.has(member[1])) declared.set(member[1], 'fn');
-            const decl = /^(?:@get )?pub (?:@get )?(?:@\w+ )*(fn|struct|enum|trait|type|const|domain|context) ([A-Za-z_][A-Za-z0-9_]*)/.exec(line);
-            const getter = /^(?:@get )?pub @get |^@get pub /.test(line);
-            // `<fn>_of_pairs`/`<fn>_of_triples` are what `T.fn(list)` resolves to, not names to type.
-            // A `_` name is the stdlib's own helper, not one a contestant types.
-            if (decl && !decl[2].startsWith('_') && (!getter || imported.has(decl[2])) && !/_of_(pairs|triples)$/.test(decl[2])) {
-                declared.set(decl[2], decl[1]);
+// Check the tables against the actual use lists, independently of the compiler's prelude flag.
+function importedNames() {
+    // As in StdIndexed, later imports of a bare name win (grid.step and seq.step).
+    const names = new Map<string, string>();
+    for (const file of ['prelude', 'core']) {
+        const source = fs.readFileSync(path.join(REPO_ROOT, 'std', file + '.cp'), 'utf8');
+        for (const [, pub, module, group] of source.matchAll(/^(pub )?use std\.(\w+)\.\{([^}]*)\}/gm)) {
+            if (file === 'core' && !pub) continue;
+            for (const name of group.split(',').map(s => s.trim()).filter(Boolean)) {
+                names.set(name, module + '.' + name);
             }
         }
     }
-    const kinds = (...wanted: string[]) =>
-        [...declared].filter(([, kind]) => wanted.includes(kind)).map(([name]) => name);
-    return {
-        builtinValues,
-        builtinTypes,
-        imported,
-        stdlibFns: kinds('fn'),
-        stdlibTypes: kinds('struct', 'enum', 'trait', 'type', 'domain'),
-        stdlibConsts: kinds('const', 'context'),
-    };
+    return new Set(names.values());
 }
 
-/** Names the compiler's prelude knows that the tables leave out on purpose. */
-const UNLISTED_BUILTINS: Record<string, string> = {
-    INF: 'no INF sentinel; use ?Int / none',
-    Opt: 'spelled ?T',
-    argmax: 'checked, but cpl run has no lowering yet',
-    argmin: 'checked, but cpl run has no lowering yet',
-    columns: 'checked, but cpl run has no lowering yet',
-    last: 'checked, but cpl run has no lowering yet',
-    take: 'checked as a builtin, but cpl run has no lowering yet (std.seq.take needs a use)',
-};
-
-test('every table entry is a name edition 0.3 ships: no phantom symbols', () => {
-    const real = shipped();
-    const phantoms = (names: readonly string[], known: (name: string) => boolean) => names.filter(name => !known(name));
-    const fromPrelude = (name: string) => real.imported.has(name);
-    assert.deepEqual(phantoms(PRELUDE_TYPES, name => real.builtinTypes.has(name)), [], 'PRELUDE_TYPES not in prelude.rs');
-    assert.deepEqual(phantoms(STDLIB_TYPES, name => real.stdlibTypes.includes(name)), [], 'STDLIB_TYPES not declared in std/');
-    assert.deepEqual(
-        phantoms(BUILTIN_VALUES, name => real.builtinValues.has(name)),
-        [],
-        'BUILTIN_VALUES not in prelude.rs',
-    );
-    assert.deepEqual(
-        phantoms(PRELUDE_VALUES, name => real.builtinValues.has(name) || (fromPrelude(name) && real.stdlibFns.includes(name))),
-        [],
-        'PRELUDE_VALUES neither built in nor imported by std/prelude.cp',
-    );
-    assert.deepEqual(
-        phantoms(STDLIB_VALUES, name => real.stdlibFns.includes(name) && !fromPrelude(name)),
-        [],
-        'STDLIB_VALUES not a stdlib fn that needs a `use`',
-    );
-    assert.deepEqual(
-        phantoms(PRELUDE_CONSTANTS, name => real.stdlibConsts.includes(name) && fromPrelude(name)),
-        [],
-        'PRELUDE_CONSTANTS not a stdlib const imported by std/prelude.cp',
-    );
-    assert.deepEqual(
-        phantoms(STDLIB_CONSTANTS, name => real.stdlibConsts.includes(name) && !fromPrelude(name)),
-        [],
-        'STDLIB_CONSTANTS not a stdlib const that needs a `use`',
-    );
-    for (const name of [...PRELUDE_TYPES, ...PRELUDE_VALUES]) {
-        assert.ok(!(name in UNLISTED_BUILTINS), `${name} is listed, but ${UNLISTED_BUILTINS[name]}`);
+test('every prelude import and core export is in scope, including free-form methods', async () => {
+    const { stdDoc } = require(path.join(EXTENSION_ROOT, 'scripts', 'language-data.js'));
+    const { modules }: { modules: { name: string; items: DocItem[] }[] } = await stdDoc();
+    const imports = importedNames();
+    const types = new Set<string>();
+    const preludeTypes = new Set<string>();
+    const values = new Set<string>();
+    const preludeValues = new Set<string>();
+    const constants = new Set<string>();
+    const preludeConstants = new Set<string>();
+    const missing = new Set(imports);
+    for (const module of modules) {
+        for (const item of module.items.filter(i => i.public)) {
+            for (const entry of [item, ...item.members.filter(m => m.free_form)]) {
+                const { kind, name } = entry;
+                const key = module.name + '.' + name;
+                const imported = imports.has(key) ||
+                    (entry.free_form && imports.has(module.name + '.' + item.name));
+                missing.delete(key);
+                if (name.startsWith('_') || /_of_(pairs|triples)$/.test(name)) continue;
+                if (kind === 'builtin') {
+                    preludeTypes.add(name);
+                } else if (kind === 'fn') {
+                    if (imported) preludeValues.add(name);
+                    else if (!entry.getter) values.add(name);
+                } else if (kind === 'const' || kind === 'context') {
+                    (imported ? preludeConstants : constants).add(name);
+                } else {
+                    types.add(name);
+                    if (imported) preludeTypes.add(name);
+                }
+            }
+        }
     }
+    assert.deepEqual(sorted(missing), [], 'missing from cpl doc');
+    assert.deepEqual(PRELUDE_TYPES, sorted(preludeTypes));
+    assert.deepEqual(STDLIB_TYPES, sorted(types));
+    assert.deepEqual(BUILTIN_VALUES, []);
+    assert.deepEqual(PRELUDE_VALUES, sorted(preludeValues));
+    assert.deepEqual(STDLIB_VALUES, sorted(values));
+    assert.deepEqual(PRELUDE_CONSTANTS, sorted(preludeConstants));
+    assert.deepEqual(STDLIB_CONSTANTS, sorted(constants));
+    assert.ok(PRELUDE_TYPES.includes('Int') && PRELUDE_TYPES.includes('List'));
+    assert.ok(PRELUDE_VALUES.includes('sum') && PRELUDE_VALUES.includes('print'));
+    assert.ok(PRELUDE_VALUES.includes('mean') && !STDLIB_VALUES.includes('mean'));
+    assert.ok(STDLIB_VALUES.includes('odd_cycle') && !PRELUDE_VALUES.includes('odd_cycle'));
 });
 
-test('every name edition 0.3 ships is in a table: no missing symbols', () => {
-    const real = shipped();
-    const listed = new Set([...PRELUDE_TYPES, ...STDLIB_TYPES, ...PRELUDE_VALUES, ...STDLIB_VALUES, ...PRELUDE_CONSTANTS, ...STDLIB_CONSTANTS]);
-    const builtins = [...real.builtinTypes, ...real.builtinValues].filter(name => !(name in UNLISTED_BUILTINS));
-    assert.deepEqual(builtins.filter(name => !listed.has(name)), [], 'prelude.rs names missing from the tables');
-    const stdlib = [...real.stdlibFns, ...real.stdlibTypes, ...real.stdlibConsts, ...real.imported];
-    assert.deepEqual(stdlib.filter(name => !listed.has(name)), [], 'std/ names missing from the tables');
-    for (const name of Object.keys(UNLISTED_BUILTINS)) {
-        assert.ok(real.builtinValues.has(name) || real.builtinTypes.has(name), `UNLISTED_BUILTINS has ${name}, which prelude.rs no longer knows`);
-    }
-});
-
-test('stale v1 and removed v2.1 names stay out of the tables; decorators match 0.2.2', () => {
+test('removed names stay out of the tables and decorators match the grammar', () => {
     for (const stale of STALE_V1_TYPES) {
         assert.ok(!PRELUDE_TYPES.includes(stale), `stale v1 type in PRELUDE_TYPES: ${stale}`);
         assert.ok(!STDLIB_TYPES.includes(stale), `stale v1 type in STDLIB_TYPES: ${stale}`);

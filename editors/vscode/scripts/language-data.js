@@ -15,15 +15,16 @@ const extension = path.resolve(__dirname, '..');
 const repo = path.resolve(extension, '..', '..');
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 
-/** Names the prelude has that the tables leave out on purpose (`Opt` is spelled `?T`). */
-const UNLISTED = new Set(['INF', 'Opt', 'Counter', 'argmax', 'argmin', 'columns', 'last', 'take']);
 const TYPE_KINDS = new Set(['struct', 'enum', 'trait', 'type', 'domain']);
 const CONST_KINDS = new Set(['const', 'context']);
 
-/** `cpl doc --format json std`: `{modules: [{name, path, items: [{kind, name, public, prelude, builtin, ...}]}]}`. */
-async function stdDoc() {
+async function compiler() {
     const { cplBin } = await import(pathToFileURL(path.join(repo, 'web', 'scripts', 'cpl-bin.mjs')).href);
-    const out = execFileSync(cplBin(), ['doc', '--format', 'json', 'std'], { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 28 });
+    return cplBin();
+}
+
+async function stdDoc() {
+    const out = execFileSync(await compiler(), ['doc', '--format', 'json', 'std'], { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 28 });
     return JSON.parse(out);
 }
 
@@ -31,23 +32,19 @@ async function stdDoc() {
 function tables(doc) {
     // `_` names are the stdlib's helpers and `_of_pairs`/`_of_triples` what `T.fn(list)` resolves to.
     const named = item => item.public && !item.name.startsWith('_') && !/_of_(pairs|triples)$/.test(item.name);
-    const items = doc.modules.flatMap(m => m.items).filter(named);
-    const pick = (kinds, keep) => items.filter(i => kinds(i.kind) && keep(i)).map(i => i.name);
-    const isType = kind => TYPE_KINDS.has(kind);
-    const isConst = kind => CONST_KINDS.has(kind);
-    const isFn = kind => kind === 'fn';
-    const types = new Set(pick(isType, () => true));
-    const listed = list => [...new Set(list)].filter(name => !UNLISTED.has(name)).sort();
-    const names = list => [...new Set(list)].sort();
-    const values = list => names(list.filter(name => !types.has(name) && !UNLISTED.has(name)));
+    const top = doc.modules.flatMap(m => m.items).filter(named);
+    const free = top.flatMap(i => i.members.filter(m => m.free_form && named(m)));
+    const functions = [...top, ...free].filter(i => i.kind === 'fn' && (!i.getter || i.prelude));
+    const constants = top.filter(i => CONST_KINDS.has(i.kind));
+    const names = items => [...new Set(items.map(i => i.name))].sort();
     return {
-        PRELUDE_TYPES: listed(pick(isType, i => i.builtin || i.prelude)),
-        STDLIB_TYPES: names(pick(isType, i => !i.builtin)),
-        BUILTIN_VALUES: values(pick(k => !isType(k), i => i.builtin)),
-        PRELUDE_VALUES: values(pick(k => isFn(k) || (!isType(k) && !isConst(k)), i => i.builtin || i.prelude)),
-        STDLIB_VALUES: names(pick(isFn, i => !i.builtin && !i.prelude)),
-        PRELUDE_CONSTANTS: names(pick(isConst, i => !i.builtin && i.prelude)),
-        STDLIB_CONSTANTS: names(pick(isConst, i => !i.builtin && !i.prelude)),
+        PRELUDE_TYPES: names(top.filter(i => i.kind === 'builtin' || (TYPE_KINDS.has(i.kind) && i.prelude))),
+        STDLIB_TYPES: names(top.filter(i => TYPE_KINDS.has(i.kind))),
+        BUILTIN_VALUES: [],
+        PRELUDE_VALUES: names(functions.filter(i => i.prelude)),
+        STDLIB_VALUES: names(functions.filter(i => !i.prelude)),
+        PRELUDE_CONSTANTS: names(constants.filter(i => i.prelude)),
+        STDLIB_CONSTANTS: names(constants.filter(i => !i.prelude)),
     };
 }
 
@@ -68,9 +65,9 @@ function tsArray(names) {
 }
 
 const TABLE_DOCS = {
-    PRELUDE_TYPES: "/**\n * Types a program names without a `use`: the built-in ones and the ones `std/prelude.cp` imports.\n * `Opt` (spelled `?T`) and `Counter` (what `counts` returns) are left out: neither is written by name.\n */",
+    PRELUDE_TYPES: "/** Types a program names without a `use`, including primitives and core exports. */",
     STDLIB_TYPES: "/** Every public type and trait declared in `std/*.cp`, whether `std/prelude.cp` imports it or not. */",
-    BUILTIN_VALUES: "/** Functions the compiler itself knows (`builtin` in `cpl doc`), scoped built in. */",
+    BUILTIN_VALUES: "/** Retained for callers of the old tables. Functions are declared in std. */",
     PRELUDE_VALUES: "/**\n * Functions a program can call without a `use`: the compiler's own and the\n * ones `std/prelude.cp` imports.\n */",
     STDLIB_VALUES: "/** Public `std/*.cp` functions that need a `use` (`use std.strings.{z_function}`). */",
     PRELUDE_CONSTANTS: "/** Public `std/*.cp` constants the prelude imports (no INF sentinel; use ?Int / None). */",
@@ -126,4 +123,4 @@ if (require.main === module) {
         process.exitCode = 1;
     });
 }
-module.exports = { tables };
+module.exports = { compiler, stdDoc, tables };
