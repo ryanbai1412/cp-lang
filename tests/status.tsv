@@ -6436,6 +6436,11 @@ core-07/domain-rev-walks-backwards.cp	run	engine	pass
 core-07/domain-rev-walks-backwards.cp	run	interp	pass	
 core-07/domain-slice-past-its-keys-traps.cp	check	next	wrong-reject	check: program:7:15: E0302: expected `V`, found `Int`
 core-07/domain-slice-raw-int.cp	check	next	pass	E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+core-07/drain-row-transfer.cp	check	next	pass	
+core-07/drain-row-transfer.cp	run	canonical	pass	
+core-07/drain-row-transfer.cp	run	cpp	pass	
+core-07/drain-row-transfer.cp	run	engine	pass	
+core-07/drain-row-transfer.cp	run	interp	pass	
 core-07/drop-while.cp	check	next	pass	
 core-07/drop-while.cp	run	canonical	pass	
 core-07/drop-while.cp	run	cpp	pass	

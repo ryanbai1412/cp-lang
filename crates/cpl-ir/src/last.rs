@@ -102,10 +102,9 @@ fn live_stmt<T: IrStage + Clone>(
             }
             head(&Stmt::Expr(c.clone()), live)
         }
-        Stmt::Loop(body, step, _) => cycle(body, step, i, &after, lets, lasts),
-        // A region runs its body once for each value the callee hands it.
-        Stmt::Region { body, .. } => {
-            let top = cycle(body, &[], i, &after, lets, lasts);
+        Stmt::Loop(body, step, _) => cycle(body, step, None, i, &after, lets, lasts),
+        Stmt::Region { body, var, .. } => {
+            let top = cycle(body, &[], Some(*var), i, &after, lets, lasts);
             let mut h = s.clone();
             if let Stmt::Region { body, .. } = &mut h {
                 body.clear();
@@ -139,10 +138,12 @@ fn live_stmt<T: IrStage + Clone>(
 /// The locals live at the top of a loop (statement `i`) that runs `body` then `step` until a
 /// `break`, which goes to what is live `after` it. A local bound only inside the loop is a new
 /// binding each round (R05.7.1), so none of it is live at the top: a way that skips its `let`
-/// never reads it. A local no `let` binds (a param) is the same one every round.
+/// never reads it. A region also binds its item anew on each entry, including after
+/// a `continue`. An inner loop still sees the same outer item on every iteration.
 fn cycle<T: IrStage + Clone>(
     body: &[Stmt<T>],
     step: &[Stmt<T>],
+    item: Option<usize>,
     i: usize,
     after: &BTreeSet<usize>,
     lets: &Lets,
@@ -165,7 +166,7 @@ fn cycle<T: IrStage + Clone>(
         );
         let exits = (after.clone(), at_step.clone());
         let mut again = live_block(body, i + 1, at_step, Some(&exits), lets, lasts);
-        again.retain(|l| !round(l));
+        again.retain(|l| Some(*l) != item && !round(l));
         again.extend(top.iter().copied());
         if again == top {
             return top;

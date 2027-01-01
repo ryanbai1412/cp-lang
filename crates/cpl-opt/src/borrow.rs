@@ -99,7 +99,7 @@ fn next<'a>(
 ) -> Option<Binding<'a>> {
     let mut lets = vec![0usize; f.locals.len()];
     let mut found = Vec::new();
-    collect(b, &mut lets, &mut found);
+    collect(b, None, &mut lets, &mut found);
     let params: Vec<usize> = f.params.iter().map(|(l, _)| *l).collect();
     let pick = found.into_iter().find(|(l, p, _)| {
         !tried[*l]
@@ -189,22 +189,36 @@ fn parts(p: &Place<CTy>) -> bool {
     }
 }
 
-fn collect<'a>(b: &'a [Stmt<CTy>], lets: &mut [usize], found: &mut Vec<Binding<'a>>) {
+fn collect<'a>(
+    b: &'a [Stmt<CTy>],
+    item: Option<usize>,
+    lets: &mut [usize],
+    found: &mut Vec<Binding<'a>>,
+) {
     for (i, s) in b.iter().enumerate() {
         match s {
             Stmt::Walk { gen, .. } => match *gen {},
             Stmt::Let(l, e) => {
                 lets[*l] += 1;
-                if let EK::Copy(p) = &e.kind {
-                    found.push((*l, p.clone(), &b[i + 1..]));
+                // A callback owns its item until the turn ends. A read-only
+                // unpack can use that owner directly even after last-use
+                // marking turned the temporary's initializer into a move.
+                let (EK::Copy(source) | EK::Move(source)) = &e.kind else {
+                    continue;
+                };
+                if matches!(e.kind, EK::Move(_))
+                    && !matches!(source, Place::Local(src) if Some(*src) == item)
+                {
+                    continue;
                 }
+                found.push((*l, source.clone(), &b[i + 1..]));
             }
             Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
-                collect(x, lets, found);
-                collect(y, lets, found);
+                collect(x, item, lets, found);
+                collect(y, item, lets, found);
             }
-            Stmt::Switch(_, arms) => arms.iter().for_each(|a| collect(a, lets, found)),
-            Stmt::Region { body, .. } => collect(body, lets, found),
+            Stmt::Switch(_, arms) => arms.iter().for_each(|a| collect(a, item, lets, found)),
+            Stmt::Region { var, body, .. } => collect(body, Some(*var), lets, found),
             Stmt::Assign(..)
             | Stmt::Expr(_)
             | Stmt::Break

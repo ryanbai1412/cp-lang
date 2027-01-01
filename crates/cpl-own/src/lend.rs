@@ -299,7 +299,11 @@ impl Lw<'_> {
                 if let Target::Fn(f) = target {
                     self.region_item(fr, f, args, *var, *lend);
                 }
+                // The item is a callback parameter. Only after linking do we
+                // know whether it is owned and can move on its last read.
+                fr.params.push(*var);
                 self.block(fr, body);
+                fr.params.pop();
             }
             Stmt::Break | Stmt::Continue | Stmt::LendOut(_) | Stmt::Drop(_) => {}
         }
