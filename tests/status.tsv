@@ -14690,6 +14690,16 @@ std-dp/interval-ranges-empty-traps.cp	run	canonical	pass
 std-dp/interval-ranges-empty-traps.cp	run	cpp	pass	
 std-dp/interval-ranges-empty-traps.cp	run	engine	pass	
 std-dp/interval-ranges-empty-traps.cp	run	interp	pass	
+std-dp/interval-ranges-gap-traps.cp	check	next	pass	
+std-dp/interval-ranges-gap-traps.cp	run	canonical	pass	
+std-dp/interval-ranges-gap-traps.cp	run	cpp	pass	
+std-dp/interval-ranges-gap-traps.cp	run	engine	pass	
+std-dp/interval-ranges-gap-traps.cp	run	interp	pass	
+std-dp/interval-ranges-stride.cp	check	next	pass	
+std-dp/interval-ranges-stride.cp	run	canonical	pass	
+std-dp/interval-ranges-stride.cp	run	cpp	pass	
+std-dp/interval-ranges-stride.cp	run	engine	pass	
+std-dp/interval-ranges-stride.cp	run	interp	pass	
 std-dp/knuth-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..=2147483647`
 std-dp/knuth-three-cuts.cp	check	next	pass	
 std-dp/knuth-three-cuts.cp	run	canonical	pass	

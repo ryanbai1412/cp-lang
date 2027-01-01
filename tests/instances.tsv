@@ -2737,8 +2737,10 @@ std-dp/backtrack-prune-list-state.cp	58	4	58
 std-dp/backtrack-prune-root.cp	43	3	43
 std-dp/dnc-layer-empty-and-unreachable.cp	61	3	61
 std-dp/dp-bodies.cp	185	9	185
-std-dp/interval-ranges-deque-game.cp	170	5	170
-std-dp/interval-ranges-empty-traps.cp	49	2	49
+std-dp/interval-ranges-deque-game.cp	164	5	164
+std-dp/interval-ranges-empty-traps.cp	48	2	48
+std-dp/interval-ranges-gap-traps.cp	48	2	48
+std-dp/interval-ranges-stride.cp	55	4	55
 std-dp/knuth-three-cuts.cp	64	4	64
 std-dp/knuth-zero-and-one.cp	74	4	74
 std-dp/lichao-matches-brute.cp	110	5	110
@@ -2751,10 +2753,10 @@ std-dp/monotone-hull-wide-lines-do-not-overflow.cp	71	3	71
 std-dp/monotone-minima-empty-shapes.cp	57	3	57
 std-dp/monotone-minima-ties-take-leftmost.cp	50	3	50
 std-dp/ranges-inner-piece-by-drop.cp	51	4	51
-std-dp/ranges-key-first-everywhere.cp	98	3	98
-std-dp/ranges-key-first-is-not-optional.cp	43	2	43
-std-dp/ranges-splits-count.cp	58	2	58
-std-dp/ranges-table-and-literal-key.cp	77	4	77
+std-dp/ranges-key-first-everywhere.cp	93	3	93
+std-dp/ranges-key-first-is-not-optional.cp	42	2	42
+std-dp/ranges-splits-count.cp	57	2	57
+std-dp/ranges-table-and-literal-key.cp	73	4	73
 std-dsu/dsu-cache-find.cp	78	5	78
 std-dsu/dsu-components-of-a-temporary.cp	49	2	49
 std-dsu/dsu-empty-domain-no-roots.cp	54	3	54

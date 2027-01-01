@@ -32,7 +32,8 @@ pub struct Piece<D: Domain>(lo: Int, hi: Int):
     pub fn drop_last(self, k: Int = 1) -> Range<D> = self.range.drop_last(k)
     /// Every cut strictly inside it, as the two non-empty pieces on either side: `len - 1` pairs.
     @get pub fn splits(self) -> yields (Range<D>, Range<D>):
-        for c in lo + 1..hi: yield (range_of(lo, c, 1), range_of(c, hi, 1))
+        // Both halves are non-empty. Range stores inclusive endpoints.
+        for c in lo + 1..hi: yield (Range(lo, c - 1, 1), Range(c, hi - 1, 1))
 
 /// Walked by length, then left end: the pieces of length `t + 1` come after the
 /// `t * (2n + 1 - t) / 2` shorter ones.
@@ -55,6 +56,7 @@ impl<D: Domain> Domain for Piece<D>:
 fn piece_of_range<D: Domain>(r: Range<D>) -> Piece<D>:
     check_range(not r.is_empty)
     let (a, b) = (r.first!.ord, r.last!.ord)
-    let (lo, hi) = if a <= b: (a, b + 1) else: (b, a + 1)
-    check_range(r.len == hi - lo)
-    Piece(lo, hi)
+    // A singleton is dense at any stride. Longer walks must visit every
+    // position between the endpoints, in either direction.
+    check_range(r.contiguous or r.rev.contiguous)
+    if a <= b: Piece(a, b + 1) else: Piece(b, a + 1)
