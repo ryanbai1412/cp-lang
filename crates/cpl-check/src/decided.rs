@@ -85,20 +85,23 @@ impl Infer<'_> {
     /// A named local whose final type holds an error that no diagnostic of its body explains
     /// is a checker bug, said at its `let` rather than as a link error far away (fuzz seed 76:
     /// `List(List(xs))` left its items an error).
-    pub(super) fn unexplained_errors(&mut self, locals: &[Local]) {
+    pub(super) fn unexplained_errors<'a>(
+        &mut self,
+        locals: impl Iterator<Item = &'a Local>,
+        checked: impl Fn(&ItemId) -> bool,
+    ) {
         if self.sink.body_said() {
             return;
         }
-        let bad = locals.iter().filter(|l| !l.synthetic && !l.temp);
+        let mut bad = locals.filter(|l| !l.synthetic && !l.temp);
         // An error the parser caused, or another item or layer said or left open, is that
         // item's to explain; one this body said and then dropped, or never said, is a checker bug.
         let unexplained = |c: Cause| match c {
-            Cause::Said(d) => d.layer == Layer::Body && d.item == self.b.item,
-            Cause::Unobserved(at) => at.item == self.b.item,
+            Cause::Said(d) => d.layer == Layer::Body && checked(&d.item),
+            Cause::Unobserved(at) => checked(&at.item),
             Cause::Parse(_) => false,
         };
-        let Some(l) = (bad.into_iter()).find(|l| self.error_cause(&l.ty).is_some_and(unexplained))
-        else {
+        let Some(l) = bad.find(|l| self.error_cause(&l.ty).is_some_and(unexplained)) else {
             return;
         };
         // A local's type nothing fixed asks for it (check.md 4.2), as `let x = read()` does.
@@ -143,8 +146,10 @@ impl Infer<'_> {
             .filter(|((item, ..), _)| ran(item))
             .filter_map(|(_, &g)| globals.get(g));
         let inner = globals.iter().filter(|l| !l.top);
-        let kept: Vec<Local> = lets.chain(inner).cloned().collect();
-        self.unexplained_errors(&kept);
+        // Zonking leaves b.item at the last statement. An earlier initializer
+        // belongs to this check too, even when the last statement is unrelated.
+        let kept: Vec<_> = lets.chain(inner).collect();
+        self.unexplained_errors(kept.into_iter(), ran);
     }
     /// The expression that solved `v` to a type, past the variables it was solved to.
     fn decider(&self, mut v: usize) -> String {

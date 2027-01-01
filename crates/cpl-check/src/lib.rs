@@ -1606,7 +1606,7 @@ impl<'a> Infer<'a> {
         // Typed once checked: no later body changes this one's types (`SetTy::AddedAt`, `SetTy::Global`).
         self.zonk_fn(&mut out);
         self.settle_records();
-        self.unexplained_errors(&out.locals);
+        self.unexplained_errors(out.locals.iter(), |item| *item == f.item);
         out.calls = self.b.close.calls.split_off(calls0);
         for text in self.foreign_text(&format!("`{}`", f.name)) {
             self.sink
