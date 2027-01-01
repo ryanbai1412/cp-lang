@@ -80,9 +80,10 @@ where it happens.
 A word holding `{case}` or `{dir}` takes the copy's path or the scratch
 directory there, and the copy is not passed first:
 `// tool: setup neovim --dir {dir}/nvim`. `// tool: lsp <feature>` opens the
-copy in `cpl lsp --stdio` and prints what the server sends, one JSON
-message per line, with the document's URI as `<case>`: `diagnostics` (the
-published diagnostics), `formatting`, and `hover`, `completion` or
+copy in `cpl lsp --stdio` and checks the requested JSON response, with
+the document's URI as `<case>`. Use `diagnostics` for published diagnostics,
+`inlay` for the document's hints, `formatting` for the source after applying
+the edits (excluding the header), and `hover`, `completion` or
 `definition` at a needle's `|`, as in `// tool: lsp completion h.|` (the
 first non-comment line holding `h.`). `// tool: dap <step>...` launches the
 copy in `cpl dap` and prints every response and event, one JSON message per

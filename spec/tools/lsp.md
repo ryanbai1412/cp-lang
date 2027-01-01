@@ -30,7 +30,10 @@ Status: draft for 0.3.0. Sources: `plan/60-editor.md`, decisions 29,
   not offered because the checker rejects it (decision 513). (Rlsp.2)
 - **Navigation and refactoring**: definition, references, rename,
   extract nested fn, inline, add dimension to a DP table, convert array
-  to map. Go to definition reaches stdlib sources too. (Rlsp.3)
+  to map. Go to definition reaches stdlib sources too. A native client
+  with the matching sources can set `initializationOptions.stdSourceRoot`
+  to the parent directory of `std/` as a local `file:///` URI ending in
+  `/`. Without it the native server has only the embedded text. (Rlsp.3)
 - **Editors**: a VS Code extension (highlighting, run/test/stress
   buttons, debugger, trace panel, judge in the status bar); any LSP
   client works for the rest. Each editor's settings are exactly the ones

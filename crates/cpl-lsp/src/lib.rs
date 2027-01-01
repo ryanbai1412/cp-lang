@@ -122,8 +122,8 @@ pub struct Server {
     /// (`cpl/skip`, web.md 4).
     skipped: BTreeSet<(String, i32)>,
     /// The URI std's module files are under: `file:///` in the browser, so `std.graph` is
-    /// `file:///std/graph.cp` (lsp.md 3). None natively, where std is embedded and no file on
-    /// disk, so a definition in std answers nothing.
+    /// `file:///std/graph.cp` (lsp.md 3). Native clients with a matching source tree can supply its
+    /// parent URI through initializationOptions.stdSourceRoot.
     std_root: Option<String>,
     exit: Option<i32>,
 }
@@ -235,6 +235,14 @@ impl Server {
     }
 
     fn initialize(&mut self, params: &Value) -> Value {
+        if let Some(root) = params
+            .at(&["initializationOptions", "stdSourceRoot"])
+            .as_str()
+        {
+            if root.starts_with("file:///") && root.ends_with('/') {
+                self.std_root = Some(root.to_string());
+            }
+        }
         let offered = params.at(&["capabilities", "general", "positionEncodings"]);
         let utf8 =
             (offered.as_array().unwrap_or_default().iter()).any(|e| e.as_str() == Some("utf-8"));

@@ -23288,18 +23288,18 @@ tools-judge/size-warns-above-half-a-small-source-limit.cp	check	next	pass
 tools-judge/unknown-isa-judge-has-no-target-pragma.cp	check	next	pass
 tools-judge/unknown-judge-lists-the-built-ins.cp	check	next	pass
 tools-judge/x86-64-judge-targets-popcnt.cp	check	next	pass
-tools-lsp/completion-lacks-what-the-checker-rejects.cp	check	next	unbuilt	`cpl lsp completion g.|`: Unbuilt facade query, row 7 of migration.md's stage 5 table
-tools-lsp/completion-members.cp	check	next	unbuilt	`cpl lsp completion h.|`: Unbuilt facade query, row 7 of migration.md's stage 5 table
-tools-lsp/completion-offers-a-generic-in-its-own-signature.cp	check	next	unbuilt	`cpl lsp completion over: R|`: Unbuilt facade query, row 7 of migration.md's stage 5 table
-tools-lsp/completion-offers-a-structs-fields-bare-in-its-methods.cp	check	next	unbuilt	`cpl lsp completion (val: l|`: Unbuilt facade query, row 7 of migration.md's stage 5 table
-tools-lsp/definition-ambiguous-extension.cp	check	next	unbuilt	`cpl lsp definition (0..5).bs|earch`: Unbuilt facade query, row 7 of migration.md's stage 5 table
-tools-lsp/definition-into-std.cp	check	next	unbuilt	`cpl lsp definition MinMax|Heap<Int>`: Unbuilt facade query, row 7 of migration.md's stage 5 table
-tools-lsp/diagnostics-on-open.cp	check	next	unbuilt	`cpl lsp diagnostics`: Unbuilt facade query, row 7 of migration.md's stage 5 table
-tools-lsp/diagnostics-one-per-root-cause.cp	check	next	unbuilt	`cpl lsp diagnostics`: Unbuilt facade query, row 7 of migration.md's stage 5 table
-tools-lsp/formatting-matches-fmt.cp	check	next	unbuilt	`cpl lsp formatting`: Unbuilt facade query, row 7 of migration.md's stage 5 table
-tools-lsp/hover-shows-storage-size.cp	check	next	unbuilt	`cpl lsp hover x|s`: Unbuilt facade query, row 7 of migration.md's stage 5 table
-tools-lsp/hover-shows-type-and-proven-range.cp	check	next	unbuilt	`cpl lsp hover x|s`: Unbuilt facade query, row 7 of migration.md's stage 5 table
-tools-lsp/inlay-hints-show-unwritten-types.cp	check	next	unbuilt	`cpl lsp inlay`: Unbuilt facade query, row 7 of migration.md's stage 5 table
+tools-lsp/completion-lacks-what-the-checker-rejects.cp	check	next	pass
+tools-lsp/completion-members.cp	check	next	pass
+tools-lsp/completion-offers-a-generic-in-its-own-signature.cp	check	next	pass
+tools-lsp/completion-offers-a-structs-fields-bare-in-its-methods.cp	check	next	pass
+tools-lsp/definition-ambiguous-extension.cp	check	next	pass
+tools-lsp/definition-into-std.cp	check	next	pass
+tools-lsp/diagnostics-on-open.cp	check	next	pass
+tools-lsp/diagnostics-one-per-root-cause.cp	check	next	pass
+tools-lsp/formatting-matches-fmt.cp	check	next	pass
+tools-lsp/hover-shows-storage-size.cp	check	next	pass
+tools-lsp/hover-shows-type-and-proven-range.cp	check	next	pass
+tools-lsp/inlay-hints-show-unwritten-types.cp	check	next	pass
 tools-lsp/setup-neovim.cp	check	next	unbuilt	`cpl setup neovim --dir {dir}/nvim`: a subcommand with no row in migration.md's stage 5 table
 tools-lsp/vscode-submit-reads-the-judge.cp	check	next	unbuilt	`cpl submit --json`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 tools-stress/stress-agreeing-alt-passes.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table

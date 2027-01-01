@@ -36,6 +36,9 @@ pub fn ask(tool: Option<&str>) -> Result<Ask<'_>, String> {
         ["run", "--steps", n] if n.parse::<u64>().is_ok() => Ok(Ask::Run),
         ["check"] => Ok(Ask::Check),
         ["lint"] => Ok(Ask::Cli("lint")),
+        ["lsp", "diagnostics" | "formatting" | "inlay" | "completion" | "definition" | "hover", ..] => {
+            Ok(Ask::Cli(args))
+        }
         ["check", flag] if flag.starts_with("--") => Ok(Ask::Cli(args)),
         ["fix"] | ["fmt", "--check"] | ["build", "-o", "-"] | ["build", "--json"] => {
             Ok(Ask::Cli(args))
@@ -555,6 +558,9 @@ pub fn judged(
     // The CLI's JSON report is public output. Keep both streams intact for
     // text assertions and compare the process status, including usage errors.
     if let Ask::Cli(args) = ask {
+        if let Some(query) = args.strip_prefix("lsp ") {
+            return lsp::query(query, text, limit);
+        }
         if args == "fix"
             && !header_values(text, "rewritten:").is_empty()
             && missing_edit(path, &input, limit)

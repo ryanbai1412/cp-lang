@@ -233,9 +233,51 @@ impl<'a> Shows<'a> {
         Arc::new(Shown {
             title,
             ty,
-            docs: None,
+            docs: self.array_storage(&local.ty),
             members: self.value_fields(&local.ty, within, Members::Fields),
         })
+    }
+
+    /// Only report fixed arrays whose cell layout and extent are known before linking.
+    fn array_storage(&self, t: &Ty) -> Option<String> {
+        let Ty::Struct(id, args, _) = t else {
+            return None;
+        };
+        if Some(*id) != self.d.sugar.array {
+            return None;
+        }
+        let [Ty::Range(start, end), cell] = args.as_slice() else {
+            return None;
+        };
+        let bytes = match cell {
+            Ty::Range(lo, hi) => ty::IntCell::for_bounds(*lo, *hi).map_or(8, |c| c.bytes()),
+            Ty::Bool | Ty::Char => 1,
+            Ty::Int | Ty::U64 | Ty::F64 => 8,
+            Ty::I128 => 16,
+            Ty::RangeOf(_)
+            | Ty::AnyRange(_)
+            | Ty::RangeTo(..)
+            | Ty::RangeEnds { .. }
+            | Ty::Const(_)
+            | Ty::Unit
+            | Ty::Raw(_)
+            | Ty::Ref(_)
+            | Ty::Lent(_)
+            | Ty::Struct(..)
+            | Ty::Fn(..)
+            | Ty::Mut(_)
+            | Ty::Lends(_)
+            | Ty::Clo(_)
+            | Ty::Param(_)
+            | Ty::Walked(..)
+            | Ty::Dom(_)
+            | Ty::Var(_)
+            | Ty::Error(_)
+            | Ty::Hole => return None,
+        };
+        let count = (i128::from(*end) - i128::from(*start) + 1).max(0);
+        let total = count * i128::from(bytes);
+        Some(format!("{bytes} B per element, {total} B max"))
     }
 
     pub(super) fn struct_(&self, s: ty::StructId) -> Option<Arc<Shown>> {
