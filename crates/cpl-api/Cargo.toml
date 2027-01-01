@@ -17,3 +17,6 @@ cpl-db.workspace = true
 cpl-driver.workspace = true
 cpl-ide.workspace = true
 cpl-judge.workspace = true
+
+[dev-dependencies]
+cpl-cases.workspace = true

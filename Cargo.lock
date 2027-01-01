@@ -18,6 +18,7 @@ version = "0.3.0"
 dependencies = [
  "cpl-base",
  "cpl-build-id",
+ "cpl-cases",
  "cpl-config",
  "cpl-db",
  "cpl-diag",

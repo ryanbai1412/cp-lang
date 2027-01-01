@@ -95,15 +95,16 @@ fn policy(root: &Path) -> bool {
         && crate::run(root, "python3", &["scripts/skill-gen.py", "--drift"])
 }
 
-// The fast nextest profile excludes the corpus harness. Run its focused
-// checks only where the test map recommends them.
-fn harness_checks(root: &Path, files: &BTreeSet<String>) -> impl Iterator<Item = (String, String)> {
+// Focused checks outside the affected packages, including the corpus
+// harness excluded by the fast nextest profile.
+fn focused_checks(root: &Path, files: &BTreeSet<String>) -> impl Iterator<Item = (String, String)> {
     crate::suites::reached(root, files)
         .into_iter()
         .filter(|(id, _)| {
             matches!(
                 id.as_str(),
-                "cases.cursor"
+                "api.judge"
+                    | "cases.cursor"
                     | "cases.editor"
                     | "cases.markers"
                     | "cases.unbuilt"
@@ -119,7 +120,10 @@ fn cases(
     files: &BTreeSet<String>,
     crates: &BTreeSet<String>,
 ) -> bool {
-    for (id, cmd) in harness_checks(root, files) {
+    for (id, cmd) in focused_checks(root, files) {
+        if id == "api.judge" && crates.contains("cpl-api") {
+            continue; // Already covered by the shared API unit tests.
+        }
         let Some(args) = cmd.strip_prefix("cargo ") else {
             eprintln!("{id}: expected a cargo command, got {cmd}");
             return false;
@@ -693,12 +697,12 @@ mod tests {
     }
 
     #[test]
-    fn edits_reach_the_fast_harness_checks() {
+    fn edits_reach_the_focused_checks() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .parent()
             .unwrap();
         let checks = |file: &str| {
-            super::harness_checks(root, &BTreeSet::from([file.to_string()]))
+            super::focused_checks(root, &BTreeSet::from([file.to_string()]))
                 .map(|(id, _)| id)
                 .collect::<Vec<_>>()
         };
@@ -728,7 +732,7 @@ mod tests {
             checks("crates/cpl-cases-bin/tests/check/scenarios/s01-unclosed-push.cp"),
             ["cases.markers"]
         );
-        assert!(checks("crates/cpl-cpp/src/lib.rs").is_empty());
+        assert_eq!(checks("crates/cpl-cpp/src/lib.rs"), ["api.judge"]);
     }
 
     #[test]

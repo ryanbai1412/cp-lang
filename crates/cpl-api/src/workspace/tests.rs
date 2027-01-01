@@ -2250,6 +2250,20 @@ fn a_judge_build_drops_debug_lines() {
         "a checked build writes the debug line"
     );
     assert!(!judge.contains(label), "a judge build writes no debug line");
+
+    // Check both streams too. A label alone cannot tell us if the trace runs,
+    // or if removing it changes the value of the expression.
+    for (mode, cpp, trace) in [
+        ("checked", checked, "[line 2] x = 3\n"),
+        ("judge", judge, ""),
+    ] {
+        let flags = ["-std=c++17", "-w", "-pthread"];
+        let (bin, _) = cpl_cases::run::cxx::build(cpp.as_bytes(), &flags).expect("g++ builds it");
+        let ran = std::process::Command::new(bin).output().expect("runs");
+        assert!(ran.status.success(), "{mode}: {ran:?}");
+        assert_eq!(String::from_utf8(ran.stdout).unwrap(), "4\n", "{mode}");
+        assert_eq!(String::from_utf8(ran.stderr).unwrap(), trace, "{mode}");
+    }
 }
 
 #[test]

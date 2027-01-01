@@ -52,6 +52,16 @@ cmd = "cargo xtask check"
 files = ["xtask/src/check.rs", "scripts/test_map.py", "tests/cxx-smoke.txt"]
 
 [[suite]]
+id = "api.judge"
+component = "api"
+tier = "F"
+budget_s = 10
+reqs = []
+cmd = "cargo nextest run -p cpl-api --lib a_judge_build"
+files = ["crates/cpl-api/src/workspace/tests.rs"]
+reach = ["crates/cpl-cpp/src/**"]
+
+[[suite]]
 id = "cases.cursor"
 component = "cases"
 tier = "F"
