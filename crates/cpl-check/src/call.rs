@@ -344,6 +344,24 @@ impl Infer<'_> {
             mk(TK::Block(pre, Some(Box::new(v))), ty)
         }
     }
+
+    /// Preserve receiver-before-arguments evaluation when argument setup
+    /// is hoisted out of the call.
+    fn hold_receiver(&mut self, recv: Option<TArg>, pre: &mut Vec<TStmt>) -> Option<TArg> {
+        match recv {
+            Some(TArg::Value(r)) if !pre.is_empty() && !pure(&r) => {
+                let tmp = self.temp("$recv", r.ty.clone());
+                let read = TExpr {
+                    kind: TK::Var(tmp),
+                    ty: r.ty.clone(),
+                    span: r.span,
+                };
+                pre.insert(0, TStmt::Let(tmp, r));
+                Some(TArg::Value(read))
+            }
+            r => r,
+        }
+    }
     /// `@same_keys`: arrays over two different domains are not paired by position (R04b.1.3).
     fn same_keys(&mut self, args: &[TArg], span: Span) {
         let mut first: Option<crate::DomId> = None;
@@ -471,20 +489,16 @@ impl Infer<'_> {
         if fd.same_keys {
             self.same_keys(&args, span);
         }
-        let recv = match recv {
-            Some(TArg::Value(r)) if !pre.is_empty() && !pure(&r) => {
-                let tmp = self.temp("$recv", r.ty.clone());
-                let read = TExpr {
-                    kind: TK::Var(tmp),
-                    ty: r.ty.clone(),
-                    span: r.span,
-                };
-                pre.insert(0, TStmt::Let(tmp, r));
-                Some(TArg::Value(read))
-            }
-            r => r,
-        };
+        let recv = self.hold_receiver(recv, &mut pre);
         pre.splice(0..0, doms);
+        if args.is_empty() {
+            if let Some(to) = self.collection_target(f.decl, want) {
+                if let Some(TArg::Value(source)) = recv {
+                    let converted = self.convert_value(to, source, span, Origin::Construct);
+                    return block(pre, converted);
+                }
+            }
+        }
         let call = TExpr {
             kind: TK::Call {
                 f,

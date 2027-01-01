@@ -3355,17 +3355,18 @@ impl<K: Domain> Contains<K> for StepKeys:
         0 <= o < n - from and o % k == 0
 
 /// The end of a lazy chain, materialized into the type the context expects, else a `List`.
-/// \(O(n)\), allocates.
+/// \(O(n)\), or \(O(n \log n)\) for an ordered set or map. Allocates.
 ///
 /// The context may want a `List`, `Set`, `Map`, `Str` or `[D]T`: `a.filter(p).map(f).collect()`.
 /// The same operation as `List(s)`; the postfix form is for chains.
 ///
 /// short: store the results for reuse
-/// cost: \(O(n)\), allocates
+/// cost: \(O(n)\), or \(O(n \log n)\) for an ordered set or map, allocates
 /// empty: `let a: List<Int> = []; a.collect() == []`
 /// order: input order; the container the context expects, else a `List`
 /// traps: never
 /// example: `(1..4).map(x => x * x).collect() == [1, 4, 9]`
+@role(materialize)
 pub fn collect<S: Seq<T>, T: Clone>(self: S) -> List<T>:
     let out: List<T> = [x.clone() for x in self]
     out

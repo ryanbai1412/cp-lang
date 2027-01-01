@@ -1295,6 +1295,8 @@ core-07/bsearch-on-list-is-int.cp	56	2	56
 core-07/chain-fn.cp	38	2	38
 core-07/chain-sorted-materializes.cp	58	2	58
 core-07/chain-takes-any-number.cp	37	2	37
+core-07/collect-expected-container.cp	109	9	109
+core-07/collect-generic-and-local.cp	32	2	32
 core-07/collect-keeps-keys.cp	50	3	50
 core-07/collect-old-key-traps.cp	45	2	45
 core-07/combine-by-walk-order.cp	51	2	51
@@ -1492,6 +1494,7 @@ core-07/split-keeps-empty-pieces.cp	82	4	82
 core-07/step-on-list.cp	49	2	49
 core-07/step.cp	33	1	33
 core-07/str-count-takes-predicate.cp	33	1	33
+core-07/str-from-char-seq.cp	51	2	51
 core-07/str-of-a-char-is-its-word.cp	49	5	49
 core-07/suffix-and-all-but-one-folds-are-scans.cp	102	4	102
 core-07/sum-prod-identity.cp	46	3	46

@@ -562,6 +562,8 @@ pub struct Roles {
     pub variant_tag: Option<FnId>,
     /// The token reader whose array read is a scalar read per key (R03.1.8).
     pub token_input: Option<FnId>,
+    /// Materialize a sequence into the collection its context requests (R07.8.1).
+    pub collect: Option<FnId>,
     /// The `@role(todo)` fn: the expression `todo`, of any type, is a trap through it (R01.6.7).
     pub todo: Option<FnId>,
     /// The `@role(debug_line)` fn: `debug(x)` calls it with its source text and line (Rtrace.4).

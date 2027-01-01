@@ -452,6 +452,16 @@ impl<K: Ord + Clone, V> IndexSet<K, V> for Map<K, V>:
     fn set(mut self, k: K, var v: V):
         t.put(k.clone(), v)
 
+/// Materialize key-value pairs in walk order, replacing earlier values at
+/// equal keys. \(O(n \log n)\).
+///
+/// example: `let m: Map<Int, Int> = [(1, 2), (1, 5)].collect(); m[1] == 5`
+impl<S: Seq<(K, V)>, K: Ord + Clone, V: Clone> Into<Map<K, V>> for S:
+    fn into(self) -> Map<K, V>:
+        var out = Map<K, V>()
+        for (k, v) in self: out[k] = v.clone()
+        out
+
 impl<K, V> Seq<(K, V)> for Map<K, V>:
     fn iter(self) -> yields lends(self) (K, V):
         for i in t.nodes(): yield (t.keys[i], t.vals[i]!)

@@ -340,7 +340,7 @@ A view of consecutive positions on a ring, wrapping at the end of its domain.
 - `fn step<S: Indexed<K, T>, K, T>(self: S, k: 1..) -> lends Stepped<S, T>` — \(O(1)\) to make, \(O(1)\) per step; \(O(1)\).; traps: when `k < 1`
 - `@get fn even<S: Indexed<K, T>, K, T>(self: S) -> lends Stepped<S, T>` — \(O(1)\) to make, \(O(1)\) per step; \(O(1)\).
 - `@get fn odd<S: Indexed<K, T>, K, T>(self: S) -> lends Stepped<S, T>` — \(O(1)\) to make, \(O(1)\) per step; \(O(1)\).
-- `fn collect<S: Seq<T>, T: Clone>(self: S) -> List<T>` — \(O(n)\), allocates; The end of a lazy chain, materialized into the type the context expects, else a `List`.
+- `fn collect<S: Seq<T>, T: Clone>(self: S) -> List<T>` — \(O(n)\), or \(O(n \log n)\) for an ordered set or map, allocates; The end of a lazy chain, materialized into the type the context expects, else a `List`.
 - `fn keyed<S: Seq<T>, T, K, I: Positional<K>>(self: S, keys: I = 0..) -> lends(self, keys) Keys<S, I, T, K>` — \(O(1)\) to make, \(O(1)\) per step; `self` with keys attached, so it is `Keyed`: walking it still gives values, `.items` gives `(key, x)`, and `argmax`/`find` answer with keys.; traps: when `keys` runs out first
 - `fn keyed<S: Seq<T>, T, K>(self: S; by: T -> K) -> lends(self, by) KeyedBy<S, T, K>` — \(O(1)\) to make, what `by` costs per step; `self` keyed by a fn of each element: `.items` gives `(by(x), x)`, so `dfs(s).keyed(by: v => v)` answers `find` with vertices.
 - `fn take_while<S: Seq<T>, T>(self: S, keep: T -> Bool) -> yields T` — \(O(1)\) per step

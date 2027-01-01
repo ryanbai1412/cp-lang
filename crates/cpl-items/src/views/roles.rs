@@ -42,6 +42,7 @@ pub(crate) fn role_struct_of(roles: &Roles, sugar: &Sugar, r: Role) -> Option<St
         | Role::VariantCheck
         | Role::VariantTag
         | Role::TokenInput
+        | Role::Materialize
         | Role::MemoTable
         | Role::FromInt
         | Role::Random
@@ -151,6 +152,7 @@ pub(crate) fn fn_role(r: Role) -> bool {
             | Role::VariantCheck
             | Role::VariantTag
             | Role::TokenInput
+            | Role::Materialize
             | Role::StrLiteral
             | Role::RangeLiteral
             | Role::BoundsLiteral
@@ -179,6 +181,7 @@ pub(crate) fn fn_slot<'a>(
         Role::VariantCheck => &mut roles.variant_check,
         Role::VariantTag => &mut roles.variant_tag,
         Role::TokenInput => &mut roles.token_input,
+        Role::Materialize => &mut roles.collect,
         Role::StrLiteral => &mut sugar.str_literal,
         Role::RangeLiteral => &mut sugar.range_literal,
         Role::BoundsLiteral => &mut sugar.bounds_literal,

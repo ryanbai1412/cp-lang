@@ -6870,6 +6870,16 @@ core-07/chain-takes-any-number.cp	run	cpp	pass
 core-07/chain-takes-any-number.cp	run	engine	pass	
 core-07/chain-takes-any-number.cp	run	interp	pass	
 core-07/chain-walked-twice-lint.cp	check	next	pass
+core-07/collect-expected-container.cp	check	next	pass
+core-07/collect-expected-container.cp	run	canonical	pass
+core-07/collect-expected-container.cp	run	cpp	pass
+core-07/collect-expected-container.cp	run	engine	pass
+core-07/collect-expected-container.cp	run	interp	pass
+core-07/collect-generic-and-local.cp	check	next	pass
+core-07/collect-generic-and-local.cp	run	canonical	pass
+core-07/collect-generic-and-local.cp	run	cpp	pass
+core-07/collect-generic-and-local.cp	run	engine	pass
+core-07/collect-generic-and-local.cp	run	interp	pass
 core-07/collect-keeps-keys.cp	check	next	pass	
 core-07/collect-keeps-keys.cp	run	canonical	pass	
 core-07/collect-keeps-keys.cp	run	cpp	pass	
@@ -7905,7 +7915,11 @@ core-07/str-count-takes-predicate.cp	run	canonical	pass
 core-07/str-count-takes-predicate.cp	run	cpp	pass	
 core-07/str-count-takes-predicate.cp	run	engine	pass	
 core-07/str-count-takes-predicate.cp	run	interp	pass	
-core-07/str-from-char-seq.cp	check	next	wrong-reject	check: program:6:14: E0302: expected `Str`, found `List<Char>`
+core-07/str-from-char-seq.cp	check	next	pass
+core-07/str-from-char-seq.cp	run	canonical	pass
+core-07/str-from-char-seq.cp	run	cpp	pass
+core-07/str-from-char-seq.cp	run	engine	pass
+core-07/str-from-char-seq.cp	run	interp	pass
 core-07/str-of-a-char-is-its-word.cp	check	next	pass	
 core-07/str-of-a-char-is-its-word.cp	run	canonical	pass	
 core-07/str-of-a-char-is-its-word.cp	run	cpp	pass	

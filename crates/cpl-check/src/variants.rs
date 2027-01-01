@@ -10,6 +10,24 @@ use cpl_items::syntax_ref::{ast_at, ast_of};
 use cpl_syntax::SyntaxToken;
 
 impl Infer<'_> {
+    /// R07.8.1: the postfix materializer uses the same conversion as the
+    /// constructor. Lists and fixed arrays use the normal list result and
+    /// its checked array coercion.
+    pub(super) fn collection_target(&self, f: FnId, want: Option<&Ty>) -> Option<Ty> {
+        let to = self.shallow_ref(want?);
+        let Ty::Struct(dest, ..) = to else {
+            return None;
+        };
+        if Some(*dest) == self.role_structs.role_struct(Role::List)
+            || Some(*dest) == self.array_id()
+            || Some(f) != self.rows.role_fn(Role::Materialize)
+            || self.optional_of(to).is_some()
+        {
+            return None;
+        }
+        Some(to.clone())
+    }
+
     /// `Int` `v` as struct `to`, by the `from_int` fn `f` of its `@role(from_int)` trait `tr`.
     pub(super) fn int_as_struct(
         &mut self,

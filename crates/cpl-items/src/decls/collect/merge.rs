@@ -322,6 +322,7 @@ impl Decls {
             variant_check: f(&|r| r.variant_check),
             variant_tag: f(&|r| r.variant_tag),
             token_input: f(&|r| r.token_input),
+            collect: f(&|r| r.collect),
             todo: f(&|r| r.todo),
             debug: f(&|r| r.debug),
             alphabet: f(&|r| r.alphabet),
