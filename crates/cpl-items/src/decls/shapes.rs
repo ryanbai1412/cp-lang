@@ -45,6 +45,7 @@ pub(super) fn unspelled(t: &TyForm) -> TyForm {
         | TyForm::SelfTy
         | TyForm::SelfAssoc(_)
         | TyForm::Named(..)
+        | TyForm::Tuple(_)
         | TyForm::Record(_)
         | TyForm::Default(_)
         | TyForm::Unread(_) => t.clone(),
@@ -60,6 +61,7 @@ pub(super) fn param_ty(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty {
         | TyForm::SelfTy
         | TyForm::SelfAssoc(_)
         | TyForm::Named(..)
+        | TyForm::Tuple(_)
         | TyForm::Record(_)
         | TyForm::Default(_)
         | TyForm::Unread(_) => None,

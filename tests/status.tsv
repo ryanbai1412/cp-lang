@@ -8560,6 +8560,16 @@ core-08/field-bound-not-stated-by-a-generic-caller-is-e0606.cp	check	next	pass	E
 core-08/field-bound-of-another-fn-is-e0204.cp	check	next	pass	E0204: `nope(..)` in a where bound is not the `fields` walk
 core-08/field-bound-on-an-unknown-name-is-e0204.cp	check	next	pass	E0204: `fields(U)` walks `U`, which is no type parameter here
 core-08/field-bound-unmet-at-a-call-is-e0606.cp	check	next	pass	E0606: field `f` of `P` is a `(Int) -> Int`, which does not implement `Eq` = help: `fields(..): Eq` asks it of every field
+core-08/field-trait-default-requires-shape.cp	check	next	pass
+core-08/field-trait-default-requires-shape.cp	run	canonical	pass
+core-08/field-trait-default-requires-shape.cp	run	cpp	pass
+core-08/field-trait-default-requires-shape.cp	run	engine	pass
+core-08/field-trait-default-requires-shape.cp	run	interp	pass
+core-08/field-trait-default-tuple.cp	check	next	pass
+core-08/field-trait-default-tuple.cp	run	canonical	pass
+core-08/field-trait-default-tuple.cp	run	cpp	pass
+core-08/field-trait-default-tuple.cp	run	engine	pass
+core-08/field-trait-default-tuple.cp	run	interp	pass
 core-08/field-trait-struct-opt-in.cp	check	next	pass	E0606: `Road` does not implement `HasW` = help: `weight`'s parameter `x` is `T`, where `T: HasW`
 core-08/field-trait.cp	check	next	pass	
 core-08/field-trait.cp	run	canonical	pass	
@@ -8635,7 +8645,7 @@ core-08/fn-called-as-a-method-of-its-own-type.cp	run	canonical	pass
 core-08/fn-called-as-a-method-of-its-own-type.cp	run	cpp	pass
 core-08/fn-called-as-a-method-of-its-own-type.cp	run	engine	pass
 core-08/fn-called-as-a-method-of-its-own-type.cp	run	interp	pass
-core-08/fn-given-its-own-domain-is-refused.cp	check	next	unbuilt	link: slice: `f` is called with its own domain `D` as a type argument, so each call would need a new copy of it; declare the domain outside, or pass its values 
+core-08/fn-given-its-own-domain-is-refused.cp	check	next	unbuilt	link: slice: `f` is called with its own domain `D` as a type argument, so each call would need a new copy of it; declare the domain outside, or pass its values
 core-08/fn-item-type-takes-its-own-impl.cp	check	next	pass	
 core-08/fn-item-type-takes-its-own-impl.cp	run	canonical	pass	
 core-08/fn-item-type-takes-its-own-impl.cp	run	cpp	pass	
@@ -9015,7 +9025,7 @@ core-08/partial-struct-args-infer-the-rest.cp	run	canonical	pass
 core-08/partial-struct-args-infer-the-rest.cp	run	cpp	pass	
 core-08/partial-struct-args-infer-the-rest.cp	run	engine	pass	
 core-08/partial-struct-args-infer-the-rest.cp	run	interp	pass	
-core-08/polymorphic-recursion-is-an-error.cp	check	next	pass	E0319: `wrap` calls itself at a type that grows on every call: `wrap<T>` needs `wrap<List<T>>`, and so on without end = help: a generic fn is compiled once per 
+core-08/polymorphic-recursion-is-an-error.cp	check	next	pass	E0319: `wrap` calls itself at a type that grows on every call: `wrap<T>` needs `wrap<List<T>>`, and so on without end = help: a generic fn is compiled once per
 core-08/pow-is-an-operator-trait.cp	check	next	pass	
 core-08/pow-is-an-operator-trait.cp	run	canonical	pass	
 core-08/pow-is-an-operator-trait.cp	run	cpp	pass	
@@ -9304,7 +9314,11 @@ core-08/trait-typed-param-reads-its-assoc-type-bound.cp	run	canonical	pass
 core-08/trait-typed-param-reads-its-assoc-type-bound.cp	run	cpp	pass	
 core-08/trait-typed-param-reads-its-assoc-type-bound.cp	run	engine	pass	
 core-08/trait-typed-param-reads-its-assoc-type-bound.cp	run	interp	pass	
-core-08/tuple-and-record-take-a-shape-met-traits-defaults.cp	check	next	wrong-reject	check: program:13:9: E0203: `(Int, Int)` has no member `twice`
+core-08/tuple-and-record-take-a-shape-met-traits-defaults.cp	check	next	pass
+core-08/tuple-and-record-take-a-shape-met-traits-defaults.cp	run	canonical	pass
+core-08/tuple-and-record-take-a-shape-met-traits-defaults.cp	run	cpp	pass
+core-08/tuple-and-record-take-a-shape-met-traits-defaults.cp	run	engine	pass
+core-08/tuple-and-record-take-a-shape-met-traits-defaults.cp	run	interp	pass
 core-08/tuple-pattern-infers-nested-fields.cp	check	next	pass
 core-08/tuple-pattern-infers-nested-fields.cp	run	canonical	pass
 core-08/tuple-pattern-infers-nested-fields.cp	run	cpp	pass
@@ -26994,7 +27008,11 @@ traits/Show/SparseTable--show.cp	run	canonical	pass
 traits/Show/SparseTable--show.cp	run	cpp	pass	
 traits/Show/SparseTable--show.cp	run	engine	pass	
 traits/Show/SparseTable--show.cp	run	interp	pass	
-traits/Show/SparseTable2D--show.cp	check	next	unbuilt	check: program:4:27: slice: type Value
+traits/Show/SparseTable2D--show.cp	check	next	pass
+traits/Show/SparseTable2D--show.cp	run	canonical	pass
+traits/Show/SparseTable2D--show.cp	run	cpp	pass
+traits/Show/SparseTable2D--show.cp	run	engine	pass
+traits/Show/SparseTable2D--show.cp	run	interp	pass
 traits/Show/StepKeys--show.cp	check	next	pass	
 traits/Show/StepKeys--show.cp	run	canonical	pass	
 traits/Show/StepKeys--show.cp	run	cpp	pass	

@@ -766,6 +766,7 @@ impl TyForm {
             | TyForm::SelfTy
             | TyForm::SelfAssoc(_)
             | TyForm::Named(..)
+            | TyForm::Tuple(_)
             | TyForm::Record(_)
             | TyForm::Default(_)
             | TyForm::Unread(_) => None,

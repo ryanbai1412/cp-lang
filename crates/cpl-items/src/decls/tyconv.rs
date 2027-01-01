@@ -347,6 +347,12 @@ pub(super) fn conv_form(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty 
             named(cx, *n, a, errors)
         }
         TyForm::Unread(at) => Ty::Error(said::items_unread(&cx.item, *at)),
+        TyForm::Tuple(n) => {
+            let Some(id) = cx.env.tuple(*n) else {
+                return unbuilt(&cx.item, "Tuple", errors);
+            };
+            Ty::Struct(id, (0..*n).map(|i| param(cx, i)).collect(), Vec::new())
+        }
         TyForm::Record(fs) => {
             let names: Vec<Sym> = fs.iter().map(|(n, _)| *n).collect();
             let Some(d) = cx.env.record(&names) else {

@@ -515,10 +515,12 @@ fn layer(
         // A module this group neither builds nor reads has no view here to name its traits in.
         if ours || (!new_shapes.is_empty() && derives.keeps(ModId(mi))) {
             let shapes = if ours { &shapes } else { &new_shapes };
-            made.extend(impl_of(
-                crate::synth::field_trait_impls(fs, shapes, &mut d.syms),
-                false,
-            ));
+            let fields = crate::synth::field_trait_impls(fs, shapes, &mut d.syms);
+            made.extend(
+                fields
+                    .into_iter()
+                    .map(|(item, name, imp)| (item, name, Form::Impl(imp), Asks::Written)),
+            );
         }
         if let Some(c) = convert.filter(|_| ours) {
             let made_c = crate::synth::enum_conversions(fs, c, positions.as_ref(), &mut d.syms);
@@ -718,23 +720,16 @@ fn layer(
     }
     // What each made impl asks of its struct's parameters, by the impl it is.
     let mut asking: HashMap<*const Form, Asks> = HashMap::new();
+    let tuples =
+        crate::synth::tuple_trait_impls(&forms_of, building, &d.claims.tuples, &mut d.syms);
+    for (mid, item, form, id) in &tuples {
+        asking.insert(form, Asks::Written);
+        pending.push((*mid, item.clone(), form, Some(Named::Struct(*id))));
+    }
     for (mi, made) in derived.iter().enumerate() {
         for (item, name, s, asks) in made {
             asking.insert(s, *asks);
-            // A record is core's struct wherever its impl is written.
-            let record = |n: &Named| matches!(n, Named::Struct(s) if d.structs[s].record);
-            let found = own[mi]
-                .get(name)
-                .or_else(|| core.and_then(|c| own[c.0].get(name)).filter(|n| record(n)));
-            let n = match s {
-                Form::Impl(imp) => match &imp.self_ty {
-                    TyForm::Named(_, args) => args.len(),
-                    _ => 0,
-                },
-                _ => 0,
-            };
-            if let Some(Named::Struct(id)) = found.copied() {
-                let id = super::tyconv::by_arity(&d.struct_arity, id, n);
+            if let Some(id) = rules::derived_target(&d, &own, mi, name, s) {
                 pending.push((ModId(mi), item.clone(), s, Some(Named::Struct(id))));
             }
         }

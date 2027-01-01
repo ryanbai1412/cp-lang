@@ -14,8 +14,10 @@ use std::collections::HashMap;
 
 mod body;
 mod compared;
+mod fields;
 mod memo;
 pub use body::SynthBody;
+pub(crate) use fields::{field_trait_impls, tuple_trait_impls};
 pub(crate) use memo::{attr_word, memo_tables};
 pub use memo::{memo_clear_name, memo_key};
 
@@ -538,118 +540,6 @@ pub(crate) fn field_requirement(
     }
 }
 
-/// Per record shape with a field for each member of a trait made only of bodiless `@get` members,
-/// a bodiless impl of it, written with the trait: `impl<V, A> Target<V> for (to: V, w: A)`, its
-/// members then met by the fields (R12.11.3). A written impl replaces it.
-pub(crate) fn field_trait_impls(
-    items: &[(ItemId, Form)],
-    shapes: &[Vec<String>],
-    syms: &mut crate::sym::Syms,
-) -> Vec<(ItemId, String, ImplForm)> {
-    let mut out = Vec::new();
-    for (item, form) in items {
-        let Form::Trait(t) = form else {
-            continue;
-        };
-        if t.alias || !t.supers.is_empty() || t.methods.is_empty() {
-            continue;
-        }
-        let getter = |f: &FnForm| f.attrs.iter().any(|a| a.attr == Decorator::Get);
-        // A `= self` default is no default to a record, which is never its member's type.
-        let bodiless = |f: &FnForm| matches!(f.body, BodyForm::None) || is_self_value(&f.body);
-        let member = |f: &FnForm| match &f.ret {
-            Some(TyForm::Written(ty))
-                if bodiless(f) && f.params.len() <= 1 && getter(f) && writable(ty) =>
-            {
-                Some((f.name, ty.clone()))
-            }
-            _ => None,
-        };
-        let Some(members) = t.methods.iter().map(member).collect::<Option<Vec<_>>>() else {
-            continue;
-        };
-        let mut taken: Vec<String> = t
-            .generics
-            .iter()
-            .map(|g| syms.text(*g).to_string())
-            .collect();
-        for (_, ty) in &members {
-            let names = ty.syntax().descendants().filter_map(next::PathType::cast);
-            taken.extend(names.map(|p| crate::cycles::path_text(&p)));
-        }
-        let fresh: Vec<String> = (b'A'..=b'Z')
-            .map(|c| (c as char).to_string())
-            .filter(|c| !taken.contains(c))
-            .collect();
-        let own = t.generics.len();
-        for fs in shapes {
-            let names: Vec<Sym> = fs.iter().map(|f| syms.intern(f)).collect();
-            if !members.iter().all(|(m, _)| names.contains(m)) {
-                continue;
-            }
-            let mut generics = t.generics.clone();
-            let mut extra = fresh.iter();
-            let mut fields = Vec::new();
-            for f in &names {
-                match members.iter().find(|(m, _)| m == f) {
-                    Some((_, ty)) => fields.push((*f, TyForm::Written(ty.clone()))),
-                    None => {
-                        let Some(g) = extra.next() else { break };
-                        generics.push(syms.intern(g));
-                        fields.push((*f, TyForm::Param(generics.len() - 1)));
-                    }
-                }
-            }
-            if fields.len() != fs.len() {
-                continue;
-            }
-            let imp = ImplForm {
-                attrs: Vec::new(),
-                generics,
-                bounds: Vec::new(),
-                field_bounds: Vec::new(),
-                trait_: Some(TyForm::Named(t.name, (0..own).map(TyForm::Param).collect())),
-                self_ty: TyForm::Record(fields),
-                assoc: Vec::new(),
-                methods: Vec::new(),
-                lets: Vec::new(),
-                derived: false,
-                trait_home: None,
-                span: t.span,
-            };
-            out.push((item.clone(), crate::records::name(fs), imp));
-        }
-    }
-    out
-}
-
-/// A field type an impl can write as it is: no `Self`, no associated type.
-/// Whether a member's type can be a field's as written: no `Self` and no path through a module.
-fn writable(t: &next::Type) -> bool {
-    use cpl_syntax::TokenKind;
-    let types = |args: Vec<next::GenericArg>| {
-        args.into_iter().all(|a| match a {
-            next::GenericArg::Type(t) => writable(&t),
-            next::GenericArg::Param(_) => false,
-        })
-    };
-    match t {
-        next::Type::Path(p) => {
-            let segs: Vec<_> = p.segments().collect();
-            segs.len() == 1
-                && segs[0].kind() != TokenKind::SelfKw
-                && types(p.generic_args().map_or(Vec::new(), |a| a.args().collect()))
-        }
-        next::Type::Optional(o) => o.inner().is_some_and(|t| writable(&t)),
-        next::Type::Tuple(ts) => ts.elems().iter().all(|(_, t)| writable(t)),
-        next::Type::Array(a) => {
-            types(a.dims().map_or(Vec::new(), |d| d.args().collect()))
-                && a.elem().is_some_and(|t| writable(&t))
-        }
-        _ => false,
-    }
-}
-
 /// The `@role(convert)` trait with its one method, and the `@role(variant_check)` fn: what a
 /// payload-free enum's conversions are written with.
 pub(crate) fn convert_marked(forms: &[&Form]) -> Option<(Sym, Sym, Sym)> {
@@ -931,4 +821,31 @@ pub(crate) fn is_self_value(b: &BodyForm) -> bool {
     use cpl_syntax::TokenKind;
     matches!(b, BodyForm::Written(Some(FnBody::Expr(Expr::Name(n))))
         if n.ident().is_some_and(|t| t.kind() == TokenKind::SelfKw))
+}
+
+/// A field type an impl can write as it is: no `Self`, no associated type.
+/// Whether a member's type can be a field's as written: no `Self` and no path through a module.
+pub(super) fn writable(t: &next::Type) -> bool {
+    use cpl_syntax::TokenKind;
+    let types = |args: Vec<next::GenericArg>| {
+        args.into_iter().all(|a| match a {
+            next::GenericArg::Type(t) => writable(&t),
+            next::GenericArg::Param(_) => false,
+        })
+    };
+    match t {
+        next::Type::Path(p) => {
+            let segs: Vec<_> = p.segments().collect();
+            segs.len() == 1
+                && segs[0].kind() != TokenKind::SelfKw
+                && types(p.generic_args().map_or(Vec::new(), |a| a.args().collect()))
+        }
+        next::Type::Optional(o) => o.inner().is_some_and(|t| writable(&t)),
+        next::Type::Tuple(ts) => ts.elems().iter().all(|(_, t)| writable(t)),
+        next::Type::Array(a) => {
+            types(a.dims().map_or(Vec::new(), |d| d.args().collect()))
+                && a.elem().is_some_and(|t| writable(&t))
+        }
+        _ => false,
+    }
 }

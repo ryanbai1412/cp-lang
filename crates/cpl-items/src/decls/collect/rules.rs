@@ -56,3 +56,32 @@ fn rule_form(f: &Form) -> bool {
         | Form::Other(_) => false,
     }
 }
+
+/// Records belong to core even when the structural impl comes from another module.
+pub(super) fn derived_target(
+    d: &super::Decls,
+    own: &super::OwnNames,
+    mi: usize,
+    name: &str,
+    form: &Form,
+) -> Option<super::StructId> {
+    use super::{Named, TyForm};
+    let found = own[mi].get(name).or_else(|| {
+        own[d.core?.0]
+            .get(name)
+            .filter(|n| matches!(n, Named::Struct(s) if d.structs[s].record))
+    });
+    let Named::Struct(id) = found.copied()? else {
+        return None;
+    };
+    let arity = if let Form::Impl(super::ImplForm {
+        self_ty: TyForm::Named(_, args),
+        ..
+    }) = form
+    {
+        args.len()
+    } else {
+        0
+    };
+    Some(super::super::tyconv::by_arity(&d.struct_arity, id, arity))
+}

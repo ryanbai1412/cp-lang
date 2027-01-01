@@ -27,6 +27,8 @@ pub enum TyForm {
     SelfAssoc(Sym),
     /// A resolved name with its arguments: `Bool`, `Eq<T>`, a record shape's struct.
     Named(Sym, Vec<TyForm>),
+    /// A tuple over independent parameters, for structural trait impls (R08.1.7).
+    Tuple(usize),
     /// `(lo: A, hi: B)` by its field names.
     Record(Vec<(Sym, TyForm)>),
     /// What the parser cut off unwritten, like the result of `fn f(a: Int, b: List<`.
