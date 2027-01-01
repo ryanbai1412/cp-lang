@@ -48,6 +48,13 @@ fn work(bin: &Path, input: &str, expected: &str) -> (usize, usize) {
 }
 
 #[test]
+fn reading_two_fields_of_a_lent_node_never_clones_its_list() {
+    let bin = build("spec/conformance/core-05/read-through-a-lend-copies-no-node.cp");
+    let (_, copied) = work(&bin, "", "2 3");
+    assert_eq!(copied, 0);
+}
+
+#[test]
 fn a_completed_sort_does_not_force_a_snapshot_at_every_walk() {
     let bin = build("spec/conformance/core-05/stable-walk-source.cp");
     for n in [16, 128, 1024] {

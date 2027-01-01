@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 mod copies;
 mod fields;
 mod headers;
+mod indexed;
 mod invariant;
 mod leaves;
 mod operands;

@@ -1,11 +1,13 @@
 // expect: ok
 // rule: 05.6.3
-// tool: build -o -
-// has: "const N& n = Arena_"
-// has: "a._xs[ll(i.raw)].l"
-// lacks: "N n ="
-// lacks: "-> N {"
-// A field read through `at` reads the slot, and a `let` of `get` that nothing changes while it lives is a reference to the slot: neither copies the node.
+// cpp: readable
+// has: "l0.f0.f0[l7].f0"
+// has: "l0.f0.f0[l7].f1"
+// has: "l19.f0.f0[l22].f0"
+// has: "l19.f0.f0[l23].f0"
+// lacks: "cpl_lent<S1>"
+// lacks: "cpl_clone(l3.v)"
+// Both direct reads and the two fields of n come from the arena slot.
 use std.marks.{Arena, Id}
 struct N:
     var l: Int

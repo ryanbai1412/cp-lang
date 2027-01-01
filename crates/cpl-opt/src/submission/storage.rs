@@ -7,6 +7,7 @@ use super::*;
 pub(super) struct Analysis {
     headers: BTreeMap<usize, headers::Header>,
     readers: Vec<bool>,
+    indexed: BTreeMap<usize, indexed::Access>,
     builders: Vec<bool>,
     stable: Vec<bool>,
 }
@@ -15,6 +16,7 @@ impl Analysis {
     pub(super) fn new(fs: &mut [Func<CTy>], p: &Program, stack: &Stack) -> Self {
         let order = cpl_ir::run::CallOrder::new(p, fs).postorder;
         Self {
+            indexed: indexed::accessors(fs, &order, stack, p),
             stable: walks::stable(fs, p),
             headers: headers::constructors(fs, p, stack),
             readers: readers::analyze(fs, p, &order),
@@ -30,6 +32,7 @@ impl Analysis {
         simplify(f);
         snapshots::simplify(f, &self.readers, p);
         invariant::reuse(f, &self.builders, p);
+        indexed::project(f, &self.indexed, &self.readers);
     }
 }
 
