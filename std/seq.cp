@@ -115,6 +115,7 @@ pub enum Ties = First | Last
 /// with `a`'s own `i`. `p` runs as the view is walked, once per element per walk.
 /// Bidirectional when `self` is.
 ///
+/// short: keep matches, retesting on each walk
 /// cost: \(O(1)\) to make; \(O(n)\) calls of `p` per walk
 /// empty: `let a: List<Int> = []; a.filter(x => x > 0).collect() == []`
 /// order: source order
@@ -129,6 +130,7 @@ pub fn filter<S: Seq<T>, T>(
 /// \(O(1)\) to make. A view giving `f(x)` for each element. Indexed when `self` is, with the same
 /// keys: `a.map(f)[i]` is `f(a[i])`, calling `f` on every read (`collect()` once to cache).
 ///
+/// short: calls `f` on every read
 /// cost: \(O(1)\) to make; one call of `f` per element read
 /// empty: `let a: List<Int> = []; a.map(x => x * x).collect() == []`
 /// order: source order, source keys
@@ -3148,6 +3150,7 @@ impl<K: Domain> Contains<K> for StepKeys:
 /// The context may want a `List`, `Set`, `Map`, `Str` or `[D]T`: `a.filter(p).map(f).collect()`.
 /// The same operation as `List(s)`; the postfix form is for chains.
 ///
+/// short: store the results for reuse
 /// cost: \(O(n)\), allocates
 /// empty: `let a: List<Int> = []; a.collect() == []`
 /// order: input order; the container the context expects, else a `List`

@@ -1443,6 +1443,7 @@ impl<K: Ord + Clone> Contains<K> for SortedSet<K>:
 /// Entries are ordered by key; keys are distinct, so no lookup has a tie to break. Every
 /// entry-returning method gives `(key, val)`.
 ///
+/// short: ordered map with `rank` and `nth`
 /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(2, "b"); m.set(1, "a"); m.get(1) == Some("a")`
 pub struct SortedMap<K: Ord + Clone, V>:
     var ks: SortedBag<K>

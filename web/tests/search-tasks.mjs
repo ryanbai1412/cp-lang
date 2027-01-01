@@ -115,7 +115,7 @@ await checkEntry('Paths.dist', '/graph#pathsdist', 'field · O(1)', 'self.dist',
 await checkEntry('Paths.path', '/graph#pathspath', 'self.path(t)', '?List<V>', 'O(path length)');
 await page.setViewportSize({ width: 390, height: 844 });
 await page.emulateMedia({ colorScheme: 'dark' });
-await checkEntry('map', '/seq#map', 'map');
+await checkEntry('map', '/seq#map', 'calls f on every read', 'self.map(f)');
 const top = await page.locator('[role=option][data-url]').evaluateAll(rows => rows.slice(0, 3).map(row => row.dataset.url));
 assert.deepEqual(top, ['/docs/ref/std/seq#map', '/docs/ref/std/map#map', '/docs/ref/std/bag#sortedmap']);
 if (process.env.SEARCH_SHOTS) await page.screenshot({ path: `${process.env.SEARCH_SHOTS}/map-phone.png` });
