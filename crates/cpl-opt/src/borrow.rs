@@ -34,6 +34,23 @@ pub(crate) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
     }
 }
 
+/// Exclude candidates whose address or loan can outlive a direct read.
+pub(crate) fn unaddressed(f: &Func<CTy>, candidates: impl Iterator<Item = usize>) -> Vec<bool> {
+    let mut available = vec![false; f.locals.len()];
+    for l in candidates {
+        available[l] = true;
+    }
+    any_expr(&f.body, &mut |e| {
+        if let EK::AddrOf(p) | EK::Lent(p) = &e.kind {
+            if let Some(l) = p.local() {
+                available[l] = false;
+            }
+        }
+        false
+    });
+    available
+}
+
 /// Lowering saves an earlier operand across a call in a later operand,
 /// e.g. the container in `a[key(i)]`. A single view returning a plain
 /// result ends the borrow. Writes after that call (including a loop's
@@ -46,7 +63,9 @@ pub(crate) fn read_before_write(
     plain: &dyn Fn(&CTy) -> bool,
 ) -> bool {
     for stmt in tail {
-        let Stmt::Let(_, value) = stmt else {
+        // A folded guard can leave a scalar operand assigned into a
+        // local (e.g. the remainder used as an index).
+        let (Stmt::Let(_, value) | Stmt::Assign(Place::Local(_), value)) = stmt else {
             return false;
         };
         if written(std::slice::from_ref(stmt), root, place) {

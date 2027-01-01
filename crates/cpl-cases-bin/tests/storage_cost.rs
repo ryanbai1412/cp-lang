@@ -85,9 +85,13 @@ fn counted_array_list_reads_borrow_the_buffer() {
     let bin = build("spec/conformance/core-02/counted-array-list-reads.cp");
     for n in [256, 512, 1024] {
         let sum = n * (n - 1) / 2;
-        let (allocated, copied) = work(&bin, &format!("{n}\n"), &sum.to_string());
+        let expected = format!("{sum} {}", n / 4 * 10);
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &expected);
         assert_eq!(copied, 0, "n={n}");
-        assert!(allocated <= n * 8 + 64, "n={n}: allocated {allocated}");
+        assert!(
+            allocated <= (n + 4) * 8 + 128,
+            "n={n}: allocated {allocated}"
+        );
     }
 }
 

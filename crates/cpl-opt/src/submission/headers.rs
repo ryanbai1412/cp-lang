@@ -92,6 +92,34 @@ impl Header<'_> {
     }
 }
 
+/// A later argument can make lowering save the first operand into
+/// another slot. Follow only an immediate handoff, optionally preceded
+/// by cleanup of the receiving slot. Both slots must be single-use.
+struct SavedOperand<'a> {
+    slot: usize,
+    value: &'a mut Expr<CTy>,
+    rest: &'a [Stmt<CTy>],
+}
+
+fn saved_operand(temp: usize, tail: &mut [Stmt<CTy>]) -> Option<SavedOperand<'_>> {
+    let (drop, rest) = if let [Stmt::Drop(Place::Local(l)), rest @ ..] = tail {
+        (Some(*l), rest)
+    } else {
+        (None, tail)
+    };
+    let [Stmt::Let(saved, value), rest @ ..] = rest else {
+        return None;
+    };
+    if drop.is_some_and(|l| l != *saved) || value.kind != EK::Move(Place::Local(temp)) {
+        return None;
+    }
+    Some(SavedOperand {
+        slot: *saved,
+        value,
+        rest,
+    })
+}
+
 pub(super) fn borrow(
     f: &mut Func<CTy>,
     headers: &BTreeMap<usize, Header>,
@@ -114,7 +142,15 @@ pub(super) fn borrow(
         }
         false
     });
-    let owned = last::private_storage(f);
+    // A viewed parameter stays stable throughout the call (R4).
+    // local_uses excludes parameters as destinations.
+    let views = f
+        .params
+        .iter()
+        .zip(&f.views)
+        .filter_map(|(&(l, _), &view)| view.then_some(l));
+    let available = borrow::unaddressed(f, f.drops.iter().copied().chain(views));
+    let single_use = |l: usize| available[l] && uses[l] == 2;
     let mut lent = BTreeSet::new();
     borrow::rewrite_blocks(&mut f.body, &mut |block| {
         let mut tail = block.as_mut_slice();
@@ -130,22 +166,28 @@ pub(super) fn borrow(
             let [Arg::View(place @ Place::Local(source))] = &args[..] else {
                 continue;
             };
-            let Some(next) = tail.first_chunk::<1>() else {
+            if !single_use(*l) || !available[*source] {
+                continue;
+            }
+            let Some(fields) = header.at(args, value.site) else {
                 continue;
             };
-            // The definition and the immediately following read must be
-            // the only mentions. Both slots must be private to this frame.
-            if uses[*l] == 2
-                && owned[*l]
-                && owned[*source]
-                && borrow::read_before_write(next, *l, *source, place, plain)
-            {
-                let Some(fields) = header.at(args, value.site) else {
+            let read = |slot, rest: &[Stmt<CTy>]| {
+                borrow::read_before_write(rest, slot, *source, place, plain)
+            };
+            if let Some(saved) = saved_operand(*l, tail) {
+                if !single_use(saved.slot) || !read(saved.slot, saved.rest) {
                     continue;
-                };
-                value.kind = fields;
-                lent.insert(*l);
+                }
+                // Both locals now borrow the same fields. Never move out
+                // of a borrowed slot, even when the old owner was dead.
+                saved.value.kind = EK::Copy(Place::Local(*l));
+                lent.insert(saved.slot);
+            } else if !read(*l, tail) {
+                continue;
             }
+            value.kind = fields;
+            lent.insert(*l);
         }
     });
     if !lent.is_empty() {
@@ -192,7 +234,7 @@ mod tests {
         let source = Place::Local(1);
         let temp = Place::Local(2);
         let view = Arg::View(temp.clone());
-        let run = |args, result: CTy, after: Vec<Stmt<CTy>>| {
+        let caller = |args, result: CTy| {
             let make = typed(EK::Call(
                 Target::Inst(0),
                 vec![Arg::View(source.clone())],
@@ -209,8 +251,12 @@ mod tests {
                     },
                 ),
             ]);
-            f.locals = vec![CTy::Int, record.clone(), record.clone(), result];
+            f.locals = vec![CTy::Bool, record.clone(), record.clone(), result];
             f.drops = vec![1, 2];
+            f
+        };
+        let run = |args, result, after: Vec<Stmt<CTy>>| {
+            let mut f = caller(args, result);
             f.body.extend(after);
             let before = f.clone();
             borrow(&mut f, &headers, &|t| *t == CTy::Bool);
@@ -220,6 +266,26 @@ mod tests {
         assert_eq!(f.drops, [1]);
         assert!(f.is_lent(2));
         assert_eq!(f.body.len(), 2);
+        // The call now reaches its argument through a saved operand.
+        // An intervening write in the index calculation needs a snapshot.
+        let mut saved = caller(vec![Arg::View(Place::Local(4))], CTy::Bool);
+        saved.locals.push(record.clone());
+        saved.drops.push(4);
+        let write = e(EK::Call(
+            Target::Inst(2),
+            vec![Arg::Lend(source.clone())],
+            0,
+        ));
+        saved.body.splice(
+            2..2,
+            [
+                Stmt::Let(4, typed(EK::Move(temp.clone()))),
+                Stmt::Assign(Place::Local(0), write),
+            ],
+        );
+        let mut candidate = saved.clone();
+        borrow(&mut candidate, &headers, &|t| *t == CTy::Bool);
+        assert_eq!(candidate, saved);
         let again = Stmt::Return(Some(typed(EK::Move(temp.clone()))));
         let alias = Stmt::Expr(Expr {
             ty: CTy::Ref(Box::new(record.clone())),

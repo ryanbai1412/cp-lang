@@ -1,7 +1,7 @@
 //! Transfer a whole buffer at its last read (ownership-v2, p1.7.6 rule 2).
 //! Localization can expose new moves after ownership has run: a private
 //! top-level slot is now owned by the entry frame.
-use crate::borrow::{any_expr, rewrite_blocks};
+use crate::borrow::{rewrite_blocks, unaddressed};
 use cpl_ir::ir::*;
 use cpl_ir::prog::CTy;
 use cpl_ir::verify::Callee;
@@ -11,28 +11,10 @@ pub(crate) fn last(f: &mut Func<CTy>, callees: &[Callee], uses: &[usize]) {
     if f.drops.is_empty() {
         return;
     }
-    let owned = private_storage(f);
+    let owned = unaddressed(f, f.drops.iter().copied());
     rewrite_blocks(&mut f.body, &mut |b| {
         transfer_block(b, callees, uses, &owned)
     });
-}
-
-/// Frame-owned locals without an outstanding address.
-pub(crate) fn private_storage(f: &Func<CTy>) -> Vec<bool> {
-    let mut owned = vec![false; f.locals.len()];
-    for &l in &f.drops {
-        owned[l] = true;
-    }
-    // An outstanding address can outlive the final direct read.
-    any_expr(&f.body, &mut |e| {
-        if let EK::AddrOf(p) | EK::Lent(p) = &e.kind {
-            if let Some(l) = p.local() {
-                owned[l] = false;
-            }
-        }
-        false
-    });
-    owned
 }
 
 /// Count from an unconditional initialization in this block, so each
