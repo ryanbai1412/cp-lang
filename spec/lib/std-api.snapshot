@@ -1870,7 +1870,7 @@ std/seq.cp: perm_rank<V>(self: [V]V) -> Int
 std/seq.cp: perm_sign<V>(self: [V]V) -> Int
 std/seq.cp: perm_unrank<V>(rank: Int) -> [V]V
 std/seq.cp: permutations<S: Indexed<D, T>, D: Domain, T>(self: S, k: ?Int = None) -> yields List<T>
-std/seq.cp: pieces<D: Ord, S: Seq<Cut<D>>>(self: Range<D>, cuts: S) -> (domain P, [P]Range<D>)
+std/seq.cp: pieces<D: Domain + Ord, S: Seq<C>, C: PieceCut<D>>(self: Range<D>, cuts: S) -> (domain P, [P]Range<D>)
 std/seq.cp: pop_if<T>(mut self: List<T>, ok: T -> Bool) -> ?T
 std/seq.cp: pop_while<T>(mut self: List<T>, ok: T -> Bool) -> List<T>
 std/seq.cp: present<S: Seq<?U>, U>(self: S) -> yields U

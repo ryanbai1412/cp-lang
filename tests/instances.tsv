@@ -646,7 +646,7 @@ core-04/palindromes-longest-at-key.cp	62	2	62
 core-04/piece-after-is-a-range.cp	49	1	49
 core-04/piece-into-fold.cp	86	2	86
 core-04/piece-literal.cp	60	2	60
-core-04/pieces-of-a-domain-take-its-cuts.cp	105	4	105
+core-04/pieces-of-a-domain-take-its-cuts.cp	98	4	98
 core-04/pos-arith-is-int.cp	29	1	29
 core-04/pos-int-is-written-value.cp	65	3	65
 core-04/pos-prev-next.cp	36	2	36
@@ -3787,12 +3787,15 @@ std-seq/chunks-uneven-and-empty.cp	57	2	57
 std-seq/chunks-view-lends-its-source.cp	47	2	47
 std-seq/collect-1.cp	46	2	46
 std-seq/compose-empty.cp	51	2	51
+std-seq/compress-and-pieces.cp	172	6	172
 std-seq/compressed-slice-empty.cp	82	3	82
 std-seq/compressed-try-index-of-missing.cp	100	3	100
 std-seq/contains-walks-any-seq-of-an-eq-element.cp	71	6	71
 std-seq/count-1.cp	38	2	38
 std-seq/count-in-wrong-way-traps-checked.cp	142	10	142
 std-seq/count-on-bools-counts-every-element.cp	54	3	54
+std-seq/covering-end-not-a-cut-traps.cp	115	4	115
+std-seq/covering-matches-brute.cp	121	4	121
 std-seq/cycle-on-list-literal.cp	50	2	50
 std-seq/dedup-first-some-tally-group.cp	155	6	155
 std-seq/deduped-edges.cp	50	3	50
@@ -3880,6 +3883,8 @@ std-seq/perm-pow-zero-is-identity.cp	85	4	85
 std-seq/perm-rank-partition-and-inverse.cp	225	12	225
 std-seq/perm-read-repeat-traps.cp	87	2	87
 std-seq/permutations-lcs-radix-outermost.cp	196	8	196
+std-seq/pieces-cut-outside-traps.cp	92	4	92
+std-seq/pieces-no-cuts.cp	100	4	100
 std-seq/pop-merge-partition-majority-bodies.cp	184	6	184
 std-seq/pop-while-all.cp	45	2	45
 std-seq/positional-rev-and-domain-zip.cp	89	4	89

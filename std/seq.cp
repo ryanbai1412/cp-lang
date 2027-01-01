@@ -1309,6 +1309,14 @@ pub fn compress<S: Seq<T>, T: Ord>(self: S) -> (domain C, Compressed<C, T>) wher
     let vals = [C] i => uniq[i.ord].clone()
     (C, Compressed(vals))
 
+// Integer ranges take integer coordinates. A named domain keeps its own cuts.
+trait PieceCut<D: Domain>:
+    fn as_cut(self) -> Cut<D>
+impl PieceCut<Int> for Int:
+    fn as_cut(self) -> Cut<Int> = Cut(self)
+impl<D: Domain> PieceCut<D> for Cut<D>:
+    fn as_cut(self) -> Cut<D> = self
+
 /// Split a range at cuts: `let (domain P, piece) = D.pieces(cuts: cs)` binds a fresh domain of the
 /// non-empty pieces between consecutive cuts, with `piece[p]` the `Range<D>` that piece covers.
 ///
@@ -1320,16 +1328,22 @@ pub fn compress<S: Seq<T>, T: Ord>(self: S) -> (domain C, Compressed<C, T>) wher
 /// empty: `let (domain P, piece) = (0..0).pieces(cuts: [0]); P.count == 0`
 /// order: pieces left to right; `piece` is keyed by the fresh domain `P`
 /// traps: when a cut lies outside the range
-/// example: `let (domain P, piece) = (0..10).pieces(cuts: [Cut<Int>(3), Cut<Int>(7)]); [piece[p].len for p in P] == [3, 4, 3]`
-pub fn pieces<D: Ord, S: Seq<Cut<D>>>(self: Range<D>, cuts: S) -> (domain P, [P]Range<D>):
+/// example: `let (domain P, piece) = (0..10).pieces(cuts: [3, 7]); [piece[p].len for p in P] == [3, 4, 3]`
+pub fn pieces<D: Domain + Ord, S: Seq<C>, C: PieceCut<D>>(
+    self: Range<D>,
+    cuts: S,
+) -> (domain P, [P]Range<D>):
     let a = self.l
     let b = self.r
     if self.is_empty:
-        for c in cuts: assert a <= c <= b, "pieces: cut outside range"
+        for x in cuts:
+            let c: Cut<D> = x.as_cut()
+            assert a <= c <= b, "pieces: cut outside range"
         domain P = 0..0
         return (P, [P] _ => span(a, a))
     var pts: List<Cut<D>> = [a, b]
-    for c in cuts:
+    for x in cuts:
+        let c: Cut<D> = x.as_cut()
         assert a <= c <= b, "pieces: cut outside range"
         pts.push(c)
     pts.sort()

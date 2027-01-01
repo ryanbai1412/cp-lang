@@ -3504,6 +3504,7 @@ core-04/pieces-of-a-domain-take-its-cuts.cp	run	canonical	pass
 core-04/pieces-of-a-domain-take-its-cuts.cp	run	cpp	pass	
 core-04/pieces-of-a-domain-take-its-cuts.cp	run	engine	pass	
 core-04/pieces-of-a-domain-take-its-cuts.cp	run	interp	pass	
+core-04/pieces-reject-foreign-cuts.cp	check	next	pass	E0606: `Cut<Road>` does not implement `PieceCut`
 core-04/pos-arith-is-int.cp	check	next	pass	
 core-04/pos-arith-is-int.cp	run	canonical	pass	
 core-04/pos-arith-is-int.cp	run	cpp	pass	
@@ -19995,7 +19996,11 @@ std-seq/compose-empty.cp	run	canonical	pass
 std-seq/compose-empty.cp	run	cpp	pass	
 std-seq/compose-empty.cp	run	engine	pass	
 std-seq/compose-empty.cp	run	interp	pass	
-std-seq/compress-and-pieces.cp	check	next	wrong-reject	check: program:6:25: E0606: `List<Int>` does not implement `Seq`
+std-seq/compress-and-pieces.cp	check	next	pass	
+std-seq/compress-and-pieces.cp	run	canonical	pass	
+std-seq/compress-and-pieces.cp	run	cpp	pass	
+std-seq/compress-and-pieces.cp	run	engine	pass	
+std-seq/compress-and-pieces.cp	run	interp	pass	
 std-seq/compressed-slice-empty.cp	check	next	pass	
 std-seq/compressed-slice-empty.cp	run	canonical	pass	
 std-seq/compressed-slice-empty.cp	run	cpp	pass	
@@ -20026,8 +20031,16 @@ std-seq/count-on-bools-counts-every-element.cp	run	canonical	pass
 std-seq/count-on-bools-counts-every-element.cp	run	cpp	pass	
 std-seq/count-on-bools-counts-every-element.cp	run	engine	pass	
 std-seq/count-on-bools-counts-every-element.cp	run	interp	pass	
-std-seq/covering-end-not-a-cut-traps.cp	check	next	wrong-reject	check: program:3:25: E0606: `List<Int>` does not implement `Seq`
-std-seq/covering-matches-brute.cp	check	next	wrong-reject	check: program:6:29: E0606: `List<Int>` does not implement `Seq`
+std-seq/covering-end-not-a-cut-traps.cp	check	next	pass	
+std-seq/covering-end-not-a-cut-traps.cp	run	canonical	pass	
+std-seq/covering-end-not-a-cut-traps.cp	run	cpp	pass	
+std-seq/covering-end-not-a-cut-traps.cp	run	engine	pass	
+std-seq/covering-end-not-a-cut-traps.cp	run	interp	pass	
+std-seq/covering-matches-brute.cp	check	next	pass	
+std-seq/covering-matches-brute.cp	run	canonical	pass	
+std-seq/covering-matches-brute.cp	run	cpp	pass	
+std-seq/covering-matches-brute.cp	run	engine	pass	
+std-seq/covering-matches-brute.cp	run	interp	pass	
 std-seq/cycle-on-list-literal.cp	check	next	pass	
 std-seq/cycle-on-list-literal.cp	run	canonical	pass	
 std-seq/cycle-on-list-literal.cp	run	cpp	pass	
@@ -20467,8 +20480,16 @@ std-seq/permutations-lcs-radix-outermost.cp	run	canonical	pass
 std-seq/permutations-lcs-radix-outermost.cp	run	cpp	pass	
 std-seq/permutations-lcs-radix-outermost.cp	run	engine	pass	
 std-seq/permutations-lcs-radix-outermost.cp	run	interp	pass	
-std-seq/pieces-cut-outside-traps.cp	check	next	wrong-reject	check: program:3:25: E0606: `List<Int>` does not implement `Seq`
-std-seq/pieces-no-cuts.cp	check	next	wrong-reject	check: program:4:25: E0606: `List<Int>` does not implement `Seq`
+std-seq/pieces-cut-outside-traps.cp	check	next	pass	
+std-seq/pieces-cut-outside-traps.cp	run	canonical	pass	
+std-seq/pieces-cut-outside-traps.cp	run	cpp	pass	
+std-seq/pieces-cut-outside-traps.cp	run	engine	pass	
+std-seq/pieces-cut-outside-traps.cp	run	interp	pass	
+std-seq/pieces-no-cuts.cp	check	next	pass	
+std-seq/pieces-no-cuts.cp	run	canonical	pass	
+std-seq/pieces-no-cuts.cp	run	cpp	pass	
+std-seq/pieces-no-cuts.cp	run	engine	pass	
+std-seq/pieces-no-cuts.cp	run	interp	pass	
 std-seq/pop-merge-partition-majority-bodies.cp	check	next	pass	
 std-seq/pop-merge-partition-majority-bodies.cp	run	canonical	pass	
 std-seq/pop-merge-partition-majority-bodies.cp	run	cpp	pass	
