@@ -147,6 +147,54 @@ impl Infer<'_> {
             .then_some(Lend::Paired(base))
     }
 
+    pub(super) fn assigned_lender(&mut self, target: &next::Expr) -> Result<TExpr, Cause> {
+        let mode = Mode {
+            projected_write: Some(self.at(target)),
+            ..self.b.mode
+        };
+        self.with_mode(mode, |cx| cx.lender_root(target))
+    }
+
+    /// A second lending method needs the first loan to stay open until
+    /// both methods finish. Keep both calls for through_lender.
+    pub(super) fn nested_lender(
+        &self,
+        recv: &TExpr,
+        name: super::resolved::Called<'_>,
+        args: Option<&[super::call::CallArg]>,
+        span: Span,
+    ) -> bool {
+        if !self.paired_read(recv) {
+            return false;
+        }
+        let Some(decls::Member::Method(m, ..)) =
+            self.member_called(&self.recv_ty(&recv.ty), name.sym, args, span)
+        else {
+            return false;
+        };
+        matches!(self.items.f(self.form_of(m, span)).region, Some((true, _)))
+    }
+
+    pub(super) fn lender_receiver(&mut self, base: &next::Expr, trial: Trial, span: Span) -> TExpr {
+        // Discard restores the mode of the receiver trial, where only
+        // the receiver was read. The enclosing call still lends a place.
+        self.discard(trial);
+        self.b.mode.allow_region = true;
+        let source = if self.b.mode.projected_write == Some(span) {
+            self.assigned_lender(base)
+        } else {
+            self.lender_root(base)
+        };
+        let mut root = match source {
+            Ok(root) => root,
+            Err(said) => return Self::error_said(span, said),
+        };
+        if let Some(elem) = self.lent_type(&root) {
+            root.ty = elem;
+        }
+        root
+    }
+
     fn paired_read(&self, call: &TExpr) -> bool {
         let TK::Call { f, recv, .. } = &call.kind else {
             return false;
@@ -236,23 +284,24 @@ impl Infer<'_> {
         let text = "this call does not lend a place, so it cannot be assigned or lent `mut`";
         Err(self.fail(span, Msg::verdict(code, text)))
     }
+    fn lent_type(&self, call: &TExpr) -> Option<Ty> {
+        let TK::Call { f, .. } = &call.kind else {
+            return None;
+        };
+        let (_, elem) = self.items.f(f.decl).region.as_ref()?;
+        Some(
+            Subst {
+                tys: &f.targs,
+                sets: &f.sets,
+            }
+            .ty(elem),
+        )
+    }
     /// Lender call `call` used as a value, after `pre`: the place it lends, read while it is
     /// lent into a temporary (decision 757: without `mut`, `c.at(i)` is read).
     pub(super) fn read_lent(&mut self, mut pre: Vec<TStmt>, call: TExpr) -> TExpr {
         let span = call.span;
-        let lender = |f: &FnRef| {
-            let sub = Subst {
-                tys: &f.targs,
-                sets: &f.sets,
-            };
-            (self.items.f(f.decl).region.as_ref()).map(|(_, elem)| sub.ty(elem))
-        };
-        let elem = if let TK::Call { f, .. } = &call.kind {
-            lender(f)
-        } else {
-            None
-        };
-        let Some(elem) = elem else {
+        let Some(elem) = self.lent_type(&call) else {
             return Self::error_said(span, self.unsaid(span));
         };
         // A place that holds storage is read as a lend held through the binding's last use
@@ -298,17 +347,35 @@ impl Infer<'_> {
         inner: InCell<'_, Self>,
     ) {
         let at = call.span;
+        let Some(elem) = self.lent_type(&call) else {
+            return inner(self, call, out);
+        };
         let TK::Call { f, recv, args } = call.kind else {
             return inner(self, call, out);
         };
-        let Some((true, elem)) = self.items.f(f.decl).region.clone() else {
-            return;
+        // Open the outer loan first and use its cell as the next receiver.
+        let recv = if let Some(receiver) = recv {
+            match *receiver {
+                TArg::Mut(root) if self.is_lender(&root) => {
+                    return self.through_lender(
+                        root,
+                        span,
+                        out,
+                        Box::new(move |cx, cell, out| {
+                            let recv = Some(Box::new(TArg::Mut(cell)));
+                            let nested = TExpr {
+                                kind: TK::Call { f, recv, args },
+                                ..call
+                            };
+                            cx.through_lender(nested, span, out, inner);
+                        }),
+                    )
+                }
+                TArg::Value(_) | TArg::Mut(_) => Some(receiver),
+            }
+        } else {
+            None
         };
-        let elem = Subst {
-            tys: &f.targs,
-            sets: &f.sets,
-        }
-        .ty(&elem);
         self.b.env.scopes.push(Default::default());
         let var = self.temp("$lent", elem.clone());
         let lent = TExpr {

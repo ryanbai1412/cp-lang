@@ -1016,6 +1016,10 @@ impl<'a> Infer<'a> {
         });
         self.b.mode.allow_region = walk;
         self.habit_call(base, name, call, &recv, span);
+        if self.b.mode.allow_region && self.nested_lender(&recv, name, call, span) {
+            let root = self.lender_receiver(base, trial, span);
+            return self.member_on(root, name, call, span, want, written_targs);
+        }
         let taker = self.receiver_method(&recv.ty, name);
         let (mut pre, at) = (Vec::new(), self.at(base));
         let Some(lent) = self.lent_recv(base, &recv, taker, trial, &mut pre, call.map(|_| name))

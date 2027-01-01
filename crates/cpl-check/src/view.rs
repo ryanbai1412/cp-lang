@@ -75,6 +75,9 @@ impl Infer<'_> {
     }
     /// How a method takes its receiver: a `mut self` (or a cache it fills) needs a place.
     pub(super) fn recv_arg(&mut self, m: FnId, recv: TExpr, span: Span) -> TArg {
+        if self.is_lender(&recv) && matches!(self.items.f(m).region, Some((true, _))) {
+            return TArg::Mut(recv);
+        }
         let place = super::cell::named_place(&recv);
         if self.items.f(m).self_mode == SelfMode::Mut {
             if !place && self.view_source(&recv).is_none() && !self.is_error(&recv.ty) {
