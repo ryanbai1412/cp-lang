@@ -720,7 +720,7 @@ std/graph.cp: Graph.directed<S: Indexed<E, R>, E, R: (u: V, v: V, ..)
 std/graph.cp: Graph.edges<E>(self) -> yields Edge<V, E> where A: Edged<E>
 std/graph.cp: Graph.hops(self) -> [V, V]Int
 std/graph.cp: Graph.lists(self) -> [V]List<V>
-std/graph.cp: Graph.matrix<W: Ord>(self) -> [V, V]?W where A: Weighted<W>
+std/graph.cp: Graph.matrix<W: MatrixWeight>(self) -> [V, V]?W.Cost where A: Weighted<W>, W.Cost: Ord
 std/graph.cp: Graph.next(self, u: V) -> yields V
 std/graph.cp: Graph.of(arcs: Seq<(from: V, arc: A)>) -> Graph<V, A>
 std/graph.cp: Graph.only(self, keep: V -> Bool = v => true, from: V -> Bool = v => true) -> lends(self, keep, from) Only<V, Self>
@@ -1090,6 +1090,7 @@ std/list.cp: List.is_empty(self) -> Bool
 std/list.cp: List.len(self) -> Int
 std/list.cp: List.new() -> List<T>
 std/list.cp: List.pop(mut self) -> ?T
+std/list.cp: List.push_id(mut self, var x: T) -> Int
 std/list.cp: List.remove(mut self, i: Int) -> T uses checks
 std/list.cp: List.replace(mut self, i: Int, var x: T) -> T uses checks
 std/list.cp: List.reserve(mut self, k: Int)
@@ -1694,8 +1695,8 @@ std/segtree.cp: SegTree.new<A: Acts<T, F>>(; a: ?[D]T = None, fill: ?T = None, a
 std/segtree.cp: SegTree.new<A: Acts<T, F>>(; over: Range<Int>, fill: ?T = None, act: A) -> SegTree<D, T, F>
 std/segtree.cp: SegTree.new<M: FromOp<T>, A: Acts<T, F>>(op: M, a: ?[D]T = None, fill: ?T = None; act: A) -> SegTree<D, T, F>
 std/segtree.cp: SegTree.new<M: FromOp<T>, A: Acts<T, F>>(op: M; over: Range<Int>, fill: ?T = None, act: A ) -> SegTree<D, T, F>
-std/segtree.cp: SegTree.new<M: FromOp<T>>(op: M, a: ?[D]T = None, fill: ?T = None) -> SegTree<D, T, F>
 std/segtree.cp: SegTree.new<M: FromOp<T>>(op: M; over: Range<Int>, fill: ?T = None) -> SegTree<D, T, F>
+std/segtree.cp: SegTree.new<M: TreeFold<T>>(op: M, a: ?[D]T = None, fill: ?T = None) -> SegTree<D, M.Cell, F> where M.Cell: Clone
 std/segtree.cp: SegTree.of<M: FromOp<T>>(op: M, f: D -> T) -> SegTree<D, T, F>
 std/segtree.cp: SegTree.refresh(mut self, i: D)
 std/segtree.cp: SegTree.right_while(self, from: Cut<D>, ok: T -> Bool) -> Cut<D>
@@ -1717,6 +1718,8 @@ std/segtree.cp: WaveletMatrix.next_val(self, r: Range<D>, x: Int) -> ?Int
 std/segtree.cp: WaveletMatrix.prev_val(self, r: Range<D>, x: Int) -> ?Int
 std/segtree.cp: WaveletMatrix.quantile_sum(self, r: Range<D>, k: Int) -> Int
 std/segtree.cp: WaveletMatrix.rank(self, r: Range<D>, x: Int) -> Int
+std/seq.cp: Comprehension.max<U: Ord>(self; by: T -> lends U = x => x, ties: Ties = Ties.First) -> lends ?Entry<K, T>
+std/seq.cp: Comprehension.min<U: Ord>(self; by: T -> lends U = x => x, ties: Ties = Ties.First) -> lends ?Entry<K, T>
 std/seq.cp: Compressed.contains(self, val: T) -> Bool where T: Ord
 std/seq.cp: Compressed.first_ge(self, val: T) -> ?D where T: Ord
 std/seq.cp: Compressed.first_gt(self, val: T) -> ?D where T: Ord
