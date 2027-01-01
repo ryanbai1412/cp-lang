@@ -79,18 +79,18 @@ for i in R:
     var k = runs[i.ord].len
     let next = if esc == s: switch_to[i] elif adopt[i]: Some(s) else: None
     if let e = next:
-        out += [esc.ord, e.ord, 0]
+        out.extend([esc.ord, e.ord, 0])
         esc = e
     if esc == s:
         while k > 0:
             let take = min(k, n)
             k -= take
-            out += [esc.ord, esc.ord, take - 1]
+            out.extend([esc.ord, esc.ord, take - 1])
     else:
         while k > 3:
             let take = min(k, n + 2)
             k -= take
-            out += [esc.ord, s.ord, take - 3]
+            out.extend([esc.ord, s.ord, take - 3])
         for _ in 0..k: out.push(s.ord)
 print(out.len)
 print(out)
