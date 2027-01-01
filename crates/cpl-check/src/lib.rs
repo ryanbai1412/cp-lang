@@ -440,6 +440,14 @@ enum Table {
     Added,
 }
 
+/// The program a check builds.
+#[derive(Clone, Copy)]
+struct Built {
+    module: ModId,
+    /// A stress build's inner alternate: calls of the first fn call the second (Rstress.1).
+    swap: Option<(FnId, FnId)>,
+}
+
 struct Infer<'a> {
     /// The program's views, each read by key (incremental.md): `d` and `src` go once every
     /// read is on them.
@@ -458,8 +466,7 @@ struct Infer<'a> {
     doms: &'a dyn views::DomFacts,
     tables: &'a dyn TypeTables,
     syms: &'a dyn SymLookup,
-    /// The program's module.
-    program: ModId,
+    program: Built,
     /// What a constant expression's value is, worked out by the driver's evaluator.
     values: &'a dyn Consts,
     /// The results `-> _` fns' bodies fix, each answered alone: the `ret` query.
@@ -844,7 +851,10 @@ impl<'a> Checker<'a> {
             doms,
             tables,
             syms,
-            program,
+            program: Built {
+                module: program,
+                swap: None,
+            },
             sink: sink::Sink::default(),
             peaks: Vec::new(),
             b: Body::new(program),
@@ -859,6 +869,11 @@ impl<'a> Checker<'a> {
         }
         // The top level is the outermost body: what it says is all said from here.
         cx.sink.enter_body();
+        if let Entry::Swapped { alt, of } = &entry {
+            let named =
+                |n: &String| (cx.syms.get(n)).and_then(|s| cx.names.fn_named(cx.program.module, s));
+            cx.program.swap = named(of).zip(named(alt));
+        }
         Checker {
             cx,
             values: Vec::new(),
@@ -906,18 +921,18 @@ impl<'a> Checker<'a> {
         // An ordinary build may call a generator for its return value. Only
         // an independent stress build requires it to print the input.
         if matches!(tool, Decorator::Gen | Decorator::Alt)
-            && !self
-                .root
-                .as_ref()
-                .is_some_and(|r| r.tool == tool && r.name == f.name && f.module == cx.program)
+            && !self.root.as_ref().is_some_and(|r| {
+                r.tool == tool && r.name == f.name && f.module == cx.program.module
+            })
         {
             return;
         }
         let wrong = entry::misshapen(tool, f, &at, solution, |t| cx.show(t));
         cx.sink.say_all(wrong);
         if let Some(r @ entry::Rooted { found: None, .. }) = &mut self.root {
-            let named = (cx.syms.get(&r.name)).and_then(|s| cx.names.fn_named(cx.program, s));
-            if r.tool == tool && f.module == cx.program && named == Some(id) {
+            let named =
+                (cx.syms.get(&r.name)).and_then(|s| cx.names.fn_named(cx.program.module, s));
+            if r.tool == tool && f.module == cx.program.module && named == Some(id) {
                 r.found = Some((id, at));
             }
         }
@@ -1624,7 +1639,7 @@ impl<'a> Infer<'a> {
         // The editor's offers come after: their probes' variables go with the body's store.
         (out.resolved, out.scopes) = self.names_since(names0);
         self.b.decl = None;
-        self.b.module = self.program;
+        self.b.module = self.program.module;
         self.sink.leave_body(outer_said);
         out
     }

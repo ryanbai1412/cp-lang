@@ -164,7 +164,7 @@ impl<'a> Infer<'a> {
             }
         }
         // A field of `self` is nearer than a top-level binding, and only the program sees its own.
-        if self.self_field(name).is_some() || self.b.module != self.program {
+        if self.self_field(name).is_some() || self.b.module != self.program.module {
             return None;
         }
         // A body names a top-level value by key; only link gives it its global (structure.md 1b).

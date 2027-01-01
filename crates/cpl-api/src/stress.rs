@@ -84,7 +84,7 @@ impl Programs {
             for i in 0..values.len() {
                 let (lo, cur) = (i128::from(ranges[i].0), values[i]);
                 for next in [lo, lo + (cur - lo) / 2, cur - 1] {
-                    if next >= cur {
+                    if next >= cur || next < lo {
                         continue;
                     }
                     let mut tried = values.clone();
@@ -133,6 +133,9 @@ pub(super) fn compare(
             _ => continue,
         });
     }
+    for (alt, of) in host::inner_alts(text) {
+        entries.push(Entry::Swapped { alt, of });
+    }
     let mut solution = None;
     let mut generator = None;
     let mut alternatives = Vec::new();
@@ -157,14 +160,16 @@ pub(super) fn compare(
                     )]));
                 }
             }
-            Entry::Alt(name) => alternatives.push((name, program)),
+            Entry::Alt(name) | Entry::Swapped { alt: name, .. } => {
+                alternatives.push((name, program));
+            }
             Entry::Checker(_) => checkers.push(program),
             _ => unreachable!(),
         }
     }
     if alternatives.is_empty() && checkers.is_empty() {
         return Ok(Ok(StressResult::Unsupported(
-            "stress needs an @alt(program) or @check".into(),
+            "stress needs an @alt or @check".into(),
         )));
     }
     let ranges = if generator.is_none() {

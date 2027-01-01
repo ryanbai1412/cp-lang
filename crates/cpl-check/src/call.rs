@@ -1122,7 +1122,7 @@ impl Infer<'_> {
         decls::Doms {
             own: &self.b.env.doms,
             // Only the program's top level declares domains; a std body never sees them.
-            top: (self.b.module == self.program).then_some(self.doms),
+            top: (self.b.module == self.program.module).then_some(self.doms),
         }
     }
     /// The declarations' view of this body's names, for a type a body writes.

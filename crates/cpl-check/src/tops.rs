@@ -104,7 +104,7 @@ impl Infer<'_> {
     /// Loads each top-level value the current item's text names (an `Ident` anywhere in it, a
     /// `{x}` in a string too), for a body that reads them by key (`Keyed::by_key`).
     pub(super) fn load_tops(&mut self, module: ModId) {
-        if !self.keyed.by_key() || module != self.program {
+        if !self.keyed.by_key() || module != self.program.module {
             return;
         }
         let Some(item) = self.bodies.item(&self.b.item) else {

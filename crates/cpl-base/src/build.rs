@@ -179,4 +179,10 @@ pub enum Entry {
     /// Whole-program stress roots, each in its own fresh run.
     Generator(String),
     Alt(String),
+    /// The whole program with each call of `of` calling its `@alt(of)` fn `alt` instead
+    /// (Rstress.1).
+    Swapped {
+        alt: String,
+        of: String,
+    },
 }

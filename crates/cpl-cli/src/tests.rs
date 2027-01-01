@@ -1144,3 +1144,31 @@ fn stress_saves_a_shrunk_failure_and_replays_it_first() {
     assert!(text(&r).starts_with("FAIL on the saved case"), "{r:?}");
     assert!(r.writes().is_empty());
 }
+
+#[test]
+fn stress_substitutes_an_inner_alt_at_its_calls() {
+    let d = dir("stress-inner");
+    let text = |r: &Report| String::from_utf8_lossy(r.text()).into_owned();
+    let program = |slow: &str| {
+        format!("fn twice(n: Int) -> Int = 2 * n\n@alt(twice)\nfn twice_slow(n: Int) -> Int = {slow}\nlet n: 1..=8 = read()\nprint(twice(n) + 1)\n")
+    };
+    let src = file(&d, "agree.cp", program("n + n").as_bytes());
+    let r = cpl(&["stress", "--seed", "1", &src], "");
+    assert_eq!((r.exit(), text(&r)), (Exit::Ok, "100 cases agree\n".into()));
+    let src = file(
+        &d,
+        "differ.cp",
+        program("if n == 5: 11 else: n + n").as_bytes(),
+    );
+    let r = cpl(&["stress", "--seed", "1", &src], "");
+    assert_eq!(r.exit(), Exit::Errors, "{r:?}");
+    let out = text(&r);
+    assert!(
+        out.contains("twice_slow:\n12\n") && out.contains("input:\n5\n"),
+        "{out}"
+    );
+    // Every input differs, so shrinking stops at the read's lower bound, never below it.
+    let src = file(&d, "always.cp", program("n + n + 1").as_bytes());
+    let out = text(&cpl(&["stress", "--seed", "1", &src], ""));
+    assert!(out.contains("input:\n1\n"), "{out}");
+}

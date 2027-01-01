@@ -114,7 +114,7 @@ impl Rooted {
     /// What a build for `entry` roots: nothing for a whole program's run.
     pub fn of(entry: Entry) -> Option<Rooted> {
         match entry {
-            Entry::Program => None,
+            Entry::Program | Entry::Swapped { .. } => None,
             Entry::Generator(name) => Some(Rooted::new(Decorator::Gen, name)),
             Entry::Alt(name) => Some(Rooted::new(Decorator::Alt, name)),
             Entry::Checker(name) => Some(Rooted::new(Decorator::Check, name)),

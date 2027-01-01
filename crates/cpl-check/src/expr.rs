@@ -218,6 +218,9 @@ impl<'a> Infer<'a> {
         given_sets: Vec<SetTy>,
         span: Span,
     ) -> FnRef {
+        let decl = (self.program.swap)
+            .filter(|&(of, alt)| decl == of && self.b.decl != Some(alt))
+            .map_or(decl, |(_, alt)| alt);
         self.reach(decl);
         let ctx = self.ctx_copy(decl);
         let f = self.items.f(decl);

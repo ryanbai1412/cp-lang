@@ -389,6 +389,25 @@ pub fn file_roots(text: &str) -> Vec<Root> {
         .collect()
 }
 
+/// Each inner `@alt(f)` fn of `text` with the fn it stands in for, `(alt, f)` (Rstress.1).
+pub fn inner_alts(text: &str) -> Vec<(String, String)> {
+    use cpl_syntax::{ast, ast::AstNode, grammar::Decorator};
+    (cpl_syntax::parse(text).items())
+        .filter_map(ast::Item::cast)
+        .filter(|item| matches!(item.decl(), Some(ast::Decl::Fn(_))))
+        .filter_map(|item| {
+            let alt = item.name()?.text().to_string();
+            let d = (item.decorators().into_iter())
+                .find(|d| d.name().and_then(|n| Decorator::of(n.text())) == Some(Decorator::Alt))?;
+            let Some(ast::Expr::Name(of)) = d.args()?.args().next()?.value() else {
+                return None;
+            };
+            let of = of.ident()?.text().to_string();
+            (of != "program").then_some((alt, of))
+        })
+        .collect()
+}
+
 /// The name of `text`'s own `@interactor` fn, the judge's side of its runs (R06.4.3).
 pub fn interactor(text: &str) -> Option<String> {
     file_roots(text).into_iter().find_map(|r| {
