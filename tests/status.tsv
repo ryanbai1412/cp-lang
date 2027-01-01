@@ -19055,9 +19055,9 @@ std-models/geometry-3d.cp	run	cpp	pass
 std-models/geometry-3d.cp	run	engine	pass	
 std-models/geometry-3d.cp	run	interp	pass	
 std-models/geometry-area.cp	check	next	pass	
-std-models/geometry-area.cp	run	canonical	pass	
+std-models/geometry-area.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
 std-models/geometry-area.cp	run	cpp	pass	
-std-models/geometry-area.cp	run	engine	pass	
+std-models/geometry-area.cp	run	engine	pass	engine: events uncompared: traced past budget
 std-models/geometry-area.cp	run	interp	pass	
 std-models/geometry-float.cp	check	next	pass	
 std-models/geometry-float.cp	run	canonical	pass	

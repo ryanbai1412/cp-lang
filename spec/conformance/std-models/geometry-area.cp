@@ -26,11 +26,14 @@ fn shoe(poly: List<Vec>) -> F64:
     var s = 0.0
     for i in 0..poly.len: s += cr(poly[i], poly[(i + 1) % poly.len])
     s / 2.0
-// The slice integral of `len(x)` over `[-w, w]`.
-fn integral(len: F64 -> F64, w: F64 = B) -> F64:
-    let h = 2.0 * w / F64(M)
+// Every disk has integral x bounds in [-8, 8]. The 800 midpoints split
+// evenly into 50 per unit, so slices outside [lo, hi] contribute exactly zero.
+fn integral(lo: F64, hi: F64, len: F64 -> F64) -> F64:
+    let h = 16.0 / F64(M)
+    let first = (lo + 8.0).floor * (M / 16)
+    let end = (hi + 8.0).floor * (M / 16)
     var s = 0.0
-    for i in 0..M: s += len(-w + (F64(i) + 0.5) * h) * h
+    for i in first..end: s += len(-8.0 + (F64(i) + 0.5) * h) * h
     s
 // The interval of the line `x` inside every closed half-plane `(p, dir)` and the box.
 fn hp_iv(cons: List<(Vec, Vec)>, x: F64) -> (F64, F64):
@@ -66,7 +69,9 @@ fn hp_area(cons: List<(Vec, Vec)>) -> F64:
 fn edges(poly: List<Vec>) -> List<(Vec, Vec)> = [(poly[i], poly[(i + 1) % poly.len] - poly[i]) for i in 0..poly.len]
 fn chord(c: Circle, x: F64) -> (F64, F64):
     let w = c.r * c.r - (x - c.c.x) * (x - c.c.x)
-    if w <= 0.0: (0.0, 0.0) else: (c.c.y - sqrt(w), c.c.y + sqrt(w))
+    if w <= 0.0: return (0.0, 0.0)
+    let dy = sqrt(w)
+    (c.c.y - dy, c.c.y + dy)
 fn poly_ivs(poly: List<Vec>, x: F64) -> List<(F64, F64)>:
     var ys: List<F64> = []
     for i in 0..poly.len:
@@ -140,8 +145,14 @@ for k in 0..n:
         elif not near(shoe(half_plane_intersect([HalfPlane(p, d) for (p, d) in edges(pa)])), shoe(pa), 1e-6): bad = "op {k}: half_plane_intersect of a polygon's edges"
     elif op == 2:
         let cs = [Circle(Vec(F64(rng.int(-4, 4)), F64(rng.int(-4, 4))), F64(rng.int(0, 4))) for _ in 0..rng.int(0, 4)]
-        let wu = integral(x =>
-            var ivs = [chord(c, x) for c in cs]
+        var (lo, hi) = (8.0, -8.0)
+        for c in cs:
+            lo = min(lo, c.c.x - c.r)
+            hi = max(hi, c.c.x + c.r)
+        let wu = integral(lo, hi, x =>
+            var ivs = [chord(c, x) for c in cs if abs(x - c.c.x) < c.r]
+            if ivs.len == 0: return 0.0
+            if ivs.len == 1: return ivs[0].1 - ivs[0].0
             ivs.sort()
             var (tot, end) = (0.0, -B)
             for (lo, hi) in ivs:
@@ -149,20 +160,24 @@ for k in 0..n:
                     tot += hi - max(lo, end)
                     end = hi
             tot
-        , w: 8.0)
+        )
         if not near(circles_union_area(cs), wu, 5e-2): bad = "op {k}: circles_union_area({cs}) = {circles_union_area(cs)} want {wu}"
         elif cs.len >= 2:
-            let wi = integral(x => over(chord(cs[0], x), chord(cs[1], x)), w: 8.0)
+            let (a, b) = (cs[0], cs[1])
+            let start = max(a.c.x - a.r, b.c.x - b.r)
+            let end = min(a.c.x + a.r, b.c.x + b.r)
+            let wi = integral(start, end, x => over(chord(a, x), chord(b, x)))
             if not near(circle_circle_area(cs[0], cs[1]), wi, 5e-2): bad = "op {k}: circle_circle_area"
         if bad != "" or cs.len == 0: continue
         var p = star(mut rng)
         let sg = if rng.int(0, 1) == 0: 1.0 else: -1.0
         if sg < 0.0: p.reverse()
-        let wp = integral(x =>
+        let wp = integral(cs[0].c.x - cs[0].r, cs[0].c.x + cs[0].r, x =>
+            let disk = chord(cs[0], x)
             var s = 0.0
-            for iv in poly_ivs(p, x): s += over(iv, chord(cs[0], x))
+            for iv in poly_ivs(p, x): s += over(iv, disk)
             s
-        , w: 8.0)
+        )
         if not near(circle_polygon_area(cs[0], p), sg * wp, 5e-2): bad = "op {k}: circle_polygon_area({cs[0]}, {p}) want {sg * wp}"
     else:
         let pts = [Vec(F64(rng.int(-5, 5)), F64(rng.int(-5, 5))) for _ in 0..rng.int(0, 7)]

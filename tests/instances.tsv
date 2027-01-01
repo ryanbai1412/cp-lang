@@ -3615,7 +3615,7 @@ std-models/forest.cp	167	6	167
 std-models/from-op.cp	133	5	133
 std-models/gen-fields.cp	47	2	47
 std-models/geometry-3d.cp	333	12	333
-std-models/geometry-area.cp	331	10	331
+std-models/geometry-area.cp	327	10	327
 std-models/geometry-float.cp	225	7	225
 std-models/geometry-hull.cp	603	15	603
 std-models/geometry-lattice.cp	515	18	515
