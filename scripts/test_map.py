@@ -57,7 +57,7 @@ def selectors(registry):
     explicit = [f"({v})" for k, v in groups.items() if k != "ignored"]
     remaining = "not (" + " or ".join(explicit) + ")"
     scopes = {
-        "cases": ["-p", "cpl-cases-bin", "--test", "programs"],
+        **{name: ["-p", "cpl-cases-bin", "--test", "programs"] for name in ("cases", "smoke")},
         "editor": ["-p", "cpl-cases-bin", "--test", "diag_spans"],
         "ports": ["-p", "cpl-cases-bin", "--test", "corpus_ports"],
         "catalogue": ["-p", "cpl-cases-bin", "--test", "catalogue", "--test", "editor_sweep"],
@@ -412,7 +412,7 @@ def run_group(groups, group, part, archive=None):
 def matrix(groups, parts, archive="all"):
     jobs = []
     for group in groups:
-        if group in ("nightly", "ignored", "cases", "editor"):
+        if group in ("nightly", "ignored", "cases", "editor", "smoke"):
             continue
         owner = archive_for(groups[group])
         if archive != "all" and owner != archive:

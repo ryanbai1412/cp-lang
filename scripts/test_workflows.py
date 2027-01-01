@@ -52,6 +52,13 @@ def fake_curl(body):
             f"if [ -n \"$out\" ]; then printf '%s\\n' '{body}' >\"$out\"; printf 200; else printf '%s\\n' '{body}'; fi")
 
 class WorkflowTest(unittest.TestCase):
+    def test_cpp_smoke_runs_once_on_the_cpp_runner(self):
+        with open(os.path.join(ROOT, ".github/workflows/ci.yml"), encoding="utf-8") as f:
+            workflow = f.read()
+        command = "python3 scripts/test_map.py --ci main --group smoke --archive-file broad.tar.zst"
+        self.assertEqual(workflow.count(command), 1)
+        self.assertIn(command, job_block(workflow, "cxx"))
+
     def test_skipped_promotions_cannot_replace_a_waiting_run(self):
         for workflow, job, group in (
             ("publish", "publish", "publish-edge"),

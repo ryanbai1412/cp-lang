@@ -289,6 +289,8 @@ jobs:
           CPL_NEXT_CASES: tests/cxx-smoke.txt
           CPL_NEXT_CXX: "1"
       - if: ${{ !cancelled() }}
+        run: python3 scripts/test_map.py --ci main --group smoke --archive-file broad.tar.zst
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: cxx-smoke

@@ -118,7 +118,7 @@ fn a_bound_on_a_struct_left_open_checks_in_time() {
     setup();
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let limit = Duration::from_secs(10);
-    for case in [
+    let cases = [
         "traits/Show/LiChao--show.cp",
         "core-01/comprehension-if-let-binds-later-clauses.cp",
         "core-01/static-expression-type-argument.cp",
@@ -139,11 +139,12 @@ fn a_bound_on_a_struct_left_open_checks_in_time() {
         "traits/Show/RangeKth--show.cp",
         "traits/Show/RingSlice--show.cp",
         "traits/Show/SparseTable--show.cp",
-    ] {
+    ];
+    parallel::parallel(&cases, |&case| {
         let path = here.join("../../spec/conformance").join(case);
         let ran = next(&path, &["--check"], &[], limit);
         assert_eq!(killed("check", &ran, limit), None, "{case}");
-    }
+    });
 }
 
 /// A case past the reference interpreter's depth cap has no oracle run: it is `too-deep`, compared

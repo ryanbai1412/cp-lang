@@ -29,6 +29,8 @@ recovery = 'binary_id(=cpl-cases-bin::recovery_mutants)'
 catalogue = 'binary_id(=cpl-cases-bin::catalogue) or binary_id(=cpl-cases-bin::editor_sweep)'
 ports = 'binary_id(=cpl-cases-bin::corpus_ports)'
 editor = 'binary_id(=cpl-cases-bin::diag_spans)'
+# Runs alongside the representative C++ cases on the cxx runner.
+smoke = 'binary_id(=cpl-cases-bin::programs) and test(=the_smoke_sample_gives_cpp_gxx_accepts)'
 cases = 'binary_id(=cpl-cases-bin::programs) and test(=every_case_has_its_recorded_status)'
 nightly = 'binary_id(=cpl-cases-bin::parallel_agree) or binary_id(=cpl-cases-bin::hostile_growth)'
 ignored = 'binary_id(=cpl-persist::fuzz)'

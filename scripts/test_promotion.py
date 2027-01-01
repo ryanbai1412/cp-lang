@@ -60,7 +60,7 @@ class Coverage(unittest.TestCase):
         registry = tomllib.loads(Path("tests/suites.toml").read_text())
         groups = selectors(registry)
         jobs = matrix(groups, registry["partitions"])["include"]
-        self.assertEqual({j["group"] for j in jobs}, groups.keys() - {"cases", "editor", "nightly", "ignored"})
+        self.assertEqual({j["group"] for j in jobs}, groups.keys() - {"cases", "editor", "smoke", "nightly", "ignored"})
         self.assertEqual({job["archive"] for job in jobs}, ARCHIVES.keys())
         for archive in ARCHIVES:
             selected = matrix(groups, registry["partitions"], archive)["include"]
