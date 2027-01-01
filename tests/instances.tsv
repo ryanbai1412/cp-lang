@@ -605,12 +605,13 @@ core-04/global-2d-str-array-col-past-end-traps.cp	41	2	41
 core-04/global-2d-str-array-column-0-store.cp	37	2	37
 core-04/grid-cell-parameter-over-offset-axes.cp	54	3	54
 core-04/grid-col-view-keys-are-rows.cp	72	3	72
-core-04/grid-cols-of-one-row.cp	75	4	75
+core-04/grid-cols-of-one-row.cp	69	3	69
 core-04/grid-keys-are-cells.cp	54	2	54
+core-04/grid-retained-rows-cols.cp	124	4	124
 core-04/grid-row-binding-is-a-view.cp	61	3	61
 core-04/grid-row-view-keys-are-columns.cp	61	2	61
 core-04/grid-row-written-writes-the-grid.cp	113	5	113
-core-04/grid-rows-cols-views.cp	86	3	86
+core-04/grid-rows-cols-views.cp	82	3	82
 core-04/grid-slice-position.cp	74	4	74
 core-04/h-drop-take-keys.cp	57	2	57
 core-04/h-keyed-counts-from-zero.cp	47	2	47
@@ -1433,7 +1434,7 @@ core-07/run-nth-is-positional.cp	57	3	57
 core-07/runs-linked-keep-keys.cp	60	2	60
 core-07/runs-of-slice-keep-keys.cp	64	3	64
 core-07/runs.cp	52	2	52
-core-07/saved-pieces.cp	73	3	73
+core-07/saved-pieces.cp	69	3	69
 core-07/sequence-names-are-std-types.cp	60	3	60
 core-07/set-of-a-sequence-holds-its-distinct-elements.cp	93	4	93
 core-07/set-orders-keys-by-their-ord.cp	150	8	150
@@ -4466,8 +4467,8 @@ traits/Bidir/Deque--hits_rev.cp	44	2	44
 traits/Bidir/Deque--iter_rev.cp	49	2	49
 traits/Bidir/Filtered--hits_rev.cp	42	2	42
 traits/Bidir/Filtered--iter_rev.cp	48	2	48
-traits/Bidir/GridRows--hits_rev.cp	52	2	52
-traits/Bidir/GridRows--iter_rev.cp	66	3	66
+traits/Bidir/GridRows--hits_rev.cp	45	2	45
+traits/Bidir/GridRows--iter_rev.cp	58	3	58
 traits/Bidir/Items--hits_rev.cp	44	2	44
 traits/Bidir/Items--iter_rev.cp	48	2	48
 traits/Bidir/LinkedList--iter_rev.cp	53	2	53
@@ -4718,7 +4719,7 @@ traits/Keyed/Col--items.cp	68	3	68
 traits/Keyed/Comprehension--items.cp	30	2	30
 traits/Keyed/Deque--items.cp	46	2	46
 traits/Keyed/Filtered--items.cp	42	2	42
-traits/Keyed/GridRows--items.cp	62	3	62
+traits/Keyed/GridRows--items.cp	54	3	54
 traits/Keyed/Items--items.cp	42	2	42
 traits/Keyed/KeyedBy--items.cp	40	2	40
 traits/Keyed/Keys--items.cp	43	2	43
@@ -4890,8 +4891,8 @@ traits/Seq/ErasableHeap--iter.cp	61	2	61
 traits/Seq/Filtered--hits.cp	42	2	42
 traits/Seq/Filtered--iter.cp	39	2	39
 traits/Seq/Gen--iter.cp	33	1	33
-traits/Seq/GridRows--hits.cp	50	2	50
-traits/Seq/GridRows--iter.cp	60	3	60
+traits/Seq/GridRows--hits.cp	43	2	43
+traits/Seq/GridRows--iter.cp	52	3	52
 traits/Seq/HashMap--iter.cp	58	3	58
 traits/Seq/HashSet--iter.cp	65	4	65
 traits/Seq/Heap--hits.cp	56	2	56
@@ -5003,7 +5004,7 @@ traits/Show/FlowGraph--show.cp	127	5	127
 traits/Show/ForestSeq--show.cp	58	3	58
 traits/Show/Gen--show.cp	49	3	49
 traits/Show/GraphicMatroid--show.cp	79	5	79
-traits/Show/GridCols--show.cp	80	4	80
+traits/Show/GridCols--show.cp	66	3	66
 traits/Show/GridRows--show.cp	70	3	70
 traits/Show/HalfPlane--show.cp	70	3	70
 traits/Show/Hash2D--show.cp	58	3	58

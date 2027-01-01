@@ -390,7 +390,7 @@ pub struct GridCols<R, C, T>(g: [R, C]T):
     /// traps: never
     /// example: `domain R = 0..2; domain C = 0..3; let g: [R, C]Int = 1; g.cols.each().count() == 3`
     pub fn each(self) -> yields lends Slice<Col<R, C, T>>:
-        for c in C: yield g[.., c]
+        for c in C: yield self[c]
 
 impl<R: Domain, C: Domain, T> Seq<Row<R, C, T>> for GridRows<R, C, T>:
     type Hit = Entry<R, Row<R, C, T>>
@@ -438,16 +438,16 @@ impl<R: Domain, C: Domain, T> Indexed<R, Row<R, C, T>> for GridRows<R, C, T>:
 impl<R: Domain, C: Domain, T> Seq<Slice<Col<R, C, T>>> for GridCols<R, C, T>:
     type Hit = Entry<C, Slice<Col<R, C, T>>>
     fn hits(self) -> yields lends(self) (Slice<Col<R, C, T>>, Entry<C, Slice<Col<R, C, T>>>):
-        for c in C: yield (self.g[.., c], Entry(key: c, val: self.g[.., c]))
+        for c in C: yield (self[c], Entry(key: c, val: self[c]))
     fn iter(self) -> yields lends Slice<Col<R, C, T>>:
-        for c in C: yield self.g[.., c]
+        for c in C: yield self[c]
 
 impl<R: Domain, C: Domain, T> Bidir<Slice<Col<R, C, T>>> for GridCols<R, C, T>:
     type Hit = Entry<C, Slice<Col<R, C, T>>>
     fn iter_rev(self) -> yields lends Slice<Col<R, C, T>>:
-        for c in self.keys.rev: yield self.g[.., c]
+        for c in self.keys.rev: yield self[c]
     fn hits_rev(self) -> yields lends(self) (Slice<Col<R, C, T>>, Entry<C, Slice<Col<R, C, T>>>):
-        for c in self.keys.rev: yield (self.g[.., c], Entry(key: c, val: self.g[.., c]))
+        for c in self.keys.rev: yield (self[c], Entry(key: c, val: self[c]))
 
 impl<R: Domain, C: Domain, T> Sized for GridCols<R, C, T>:
     /// \(O(1)\). How many columns: `C.count`.
@@ -459,12 +459,12 @@ impl<R: Domain, C: Domain, T> Sized for GridCols<R, C, T>:
 
 impl<R: Domain, C: Domain, T> Keyed<C, Slice<Col<R, C, T>>> for GridCols<R, C, T>:
     fn items(self) -> yields lends(self) (C, Slice<Col<R, C, T>>):
-        for c in C: yield (c, self.g[.., c])
+        for c in C: yield (c, self[c])
 
 impl<R: Domain, C: Domain, T> Positional<Slice<Col<R, C, T>>> for GridCols<R, C, T>:
     fn nth(self, i: Int) -> lends Slice<Col<R, C, T>>:
         let c = C.nth((0..C.count)[i])
-        self.g[.., c]
+        self[c]
 
 impl<R: Domain, C: Domain, T> IndexGet<C, Slice<Col<R, C, T>>> for GridCols<R, C, T>:
     /// \(O(1)\). Column `c`, the same view as `g[.., c]`.
@@ -473,7 +473,7 @@ impl<R: Domain, C: Domain, T> IndexGet<C, Slice<Col<R, C, T>>> for GridCols<R, C
     /// traps: never
     /// example: `domain R = 0..2; domain C = 0..3; let g: [R, C]Int = 1; g.cols[C(1)].sum() == 2`
     /// order: row order
-    fn at(self, c: C) -> lends Slice<Col<R, C, T>> = self.g[.., c]
+    fn at(self, c: C) -> lends Slice<Col<R, C, T>> = Slice(Col<R, C, T>(self.g, c), 0, R.count)
 
 impl<R: Domain, C: Domain, T> Indexed<C, Slice<Col<R, C, T>>> for GridCols<R, C, T>:
     @get fn keys(self) -> Range<C> = C

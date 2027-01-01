@@ -3261,6 +3261,11 @@ core-04/grid-keys-are-cells.cp	run	canonical	pass
 core-04/grid-keys-are-cells.cp	run	cpp	pass	
 core-04/grid-keys-are-cells.cp	run	engine	pass	
 core-04/grid-keys-are-cells.cp	run	interp	pass	
+core-04/grid-retained-rows-cols.cp	check	next	pass
+core-04/grid-retained-rows-cols.cp	run	canonical	pass
+core-04/grid-retained-rows-cols.cp	run	cpp	pass
+core-04/grid-retained-rows-cols.cp	run	engine	pass
+core-04/grid-retained-rows-cols.cp	run	interp	pass
 core-04/grid-row-binding-is-a-view.cp	check	next	pass	
 core-04/grid-row-binding-is-a-view.cp	run	canonical	pass	
 core-04/grid-row-binding-is-a-view.cp	run	cpp	pass	

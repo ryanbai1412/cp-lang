@@ -162,26 +162,55 @@ impl Linker<'_> {
     /// therefore borrow the whole record even when some fields were borrowed
     /// separately inside that frame. Express that read in IR so every backend
     /// sees the declared item, without changing how the producer releases it.
-    fn handoff(&self, value: Expr<CTy>) -> Expr<CTy> {
+    fn handoff(&self, mut value: Expr<CTy>) -> Expr<CTy> {
         let Some(item) = &self.making.lent_item else {
             return value;
         };
-        if item != &value.ty {
-            if let EK::Copy(p) = &value.kind {
-                if let Some(read) =
-                    self.cache
-                        .shapes
-                        .borrowed(p.clone(), &value.ty, item, value.site)
-                {
-                    return read;
-                }
-            }
-        }
+        self.cache.shapes.borrowed_value(&mut value, item);
         value
     }
 }
 
 impl Shapes {
+    /// A yield can construct a tuple or record directly, with no local
+    /// holding the whole value. Adapt its fields at the same boundary.
+    fn borrowed_value(&self, value: &mut Expr<CTy>, item: &CTy) {
+        if &value.ty == item {
+            return;
+        }
+        if let EK::Copy(p) = &value.kind {
+            if let Some(read) = self.borrowed(p.clone(), &value.ty, item, value.site) {
+                *value = read;
+            }
+            return;
+        }
+        let EK::MakeStruct(fields) = &mut value.kind else {
+            return;
+        };
+        let Some(types) = self.record_fields(&value.ty, item) else {
+            return;
+        };
+        if fields.len() != types.len() {
+            return;
+        }
+        for (field, ty) in fields.iter_mut().zip(types) {
+            self.borrowed_value(field, ty);
+        }
+        if fields.iter().map(|e| &e.ty).eq(types) {
+            value.ty = item.clone();
+        }
+    }
+
+    fn record_fields<'a>(&'a self, from: &CTy, to: &CTy) -> Option<&'a [CTy]> {
+        let (CTy::Struct(a, _, sa), CTy::Struct(b, _, sb)) = (from, to) else {
+            return None;
+        };
+        if a != b || sa != sb || self.sums.contains_key(from) {
+            return None;
+        }
+        Some(self.structs.get(to)?)
+    }
+
     /// Only erase lent slots along fields of the same record. Any other
     /// mismatch stays visible to the verifier, including an owned yield.
     fn borrowed(&self, place: Place, from: &CTy, to: &CTy, site: Site) -> Option<Expr<CTy>> {
@@ -190,13 +219,11 @@ impl Shapes {
         } else if let CTy::Lent(inner) = from {
             return self.borrowed(Place::Through(Box::new(place)), inner, to, site);
         } else {
-            let (CTy::Struct(a, _, sa), CTy::Struct(b, _, sb)) = (from, to) else {
-                return None;
-            };
-            if a != b || sa != sb || self.sums.contains_key(from) {
-                return None;
-            }
-            let fields = self.structs.get(from)?.iter().zip(self.structs.get(to)?);
+            let fields = self
+                .structs
+                .get(from)?
+                .iter()
+                .zip(self.record_fields(from, to)?);
             let values = fields
                 .enumerate()
                 .map(|(i, (src, dst))| {
