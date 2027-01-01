@@ -51,7 +51,11 @@ pub(crate) fn role_struct_of(roles: &Roles, sugar: &Sugar, r: Role) -> Option<St
         | Role::Clone
         | Role::Finite
         | Role::Alphabet
-        | Role::Fail => None,
+        | Role::Fail
+        | Role::KeyPrefix
+        | Role::KeySuffix
+        | Role::SkipPrefix
+        | Role::SkipSuffix => None,
     }
 }
 
@@ -135,6 +139,10 @@ pub(crate) fn fn_role(r: Role) -> bool {
             | Role::Debug
             | Role::Alphabet
             | Role::Fail
+            | Role::KeyPrefix
+            | Role::KeySuffix
+            | Role::SkipPrefix
+            | Role::SkipSuffix
             | Role::Fields
             | Role::Interpolation
             | Role::VariantCheck
@@ -158,6 +166,10 @@ pub(crate) fn fn_slot<'a>(
         Role::Debug => &mut roles.debug,
         Role::Alphabet => &mut roles.alphabet,
         Role::Fail => &mut roles.fail,
+        Role::KeyPrefix => &mut roles.key_prefix,
+        Role::KeySuffix => &mut roles.key_suffix,
+        Role::SkipPrefix => &mut roles.skip_prefix,
+        Role::SkipSuffix => &mut roles.skip_suffix,
         Role::Fields => &mut roles.fields,
         Role::Interpolation => &mut roles.interpolate,
         Role::VariantCheck => &mut roles.variant_check,

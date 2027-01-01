@@ -6837,8 +6837,9 @@ core-07/rotate.cp	run	canonical	pass
 core-07/rotate.cp	run	cpp	pass	
 core-07/rotate.cp	run	engine	pass	
 core-07/rotate.cp	run	interp	pass	
+core-07/run-constant-index-not-a-key.cp	check	next	pass	E0305: `[0]` reads key 0, which is not proven to be one of the view's keys: write `.nth(0)` for its element 0, or index the source for its key 0
 core-07/run-items-literal-index-not-a-key.cp	check	next	wrong-error	wanted E0305 on line 6, got: check: program:5:15: E0606: `Gen<Slice<List<Int>>>` does not implement `Keyed`
-core-07/run-literal-index-not-a-key.cp	check	next	wrong-accept	wanted E0305 on line 6, ran and printed: 1
+core-07/run-literal-index-not-a-key.cp	check	next	pass	E0305: `[0]` reads key 0, which is not proven to be one of the view's keys: write `.nth(0)` for its element 0, or index the source for its key 0
 core-07/run-nth-is-positional.cp	check	next	pass	
 core-07/run-nth-is-positional.cp	run	canonical	pass	
 core-07/run-nth-is-positional.cp	run	cpp	pass	
@@ -6882,6 +6883,11 @@ core-07/sized.cp	run	canonical	pass
 core-07/sized.cp	run	cpp	pass	
 core-07/sized.cp	run	engine	pass	
 core-07/sized.cp	run	interp	pass	
+core-07/slice-clamped-keys.cp	check	next	pass	
+core-07/slice-clamped-keys.cp	run	canonical	pass	
+core-07/slice-clamped-keys.cp	run	cpp	pass	
+core-07/slice-clamped-keys.cp	run	engine	pass	
+core-07/slice-clamped-keys.cp	run	interp	pass	
 core-07/slice-emits-native-views.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-07/slice-index-outside-range.cp	check	next	pass	
 core-07/slice-index-outside-range.cp	run	canonical	pass	
@@ -6916,6 +6922,7 @@ core-07/slice-of-a-slice-past-its-keys-traps.cp	run	cpp	pass
 core-07/slice-of-a-slice-past-its-keys-traps.cp	run	engine	pass	
 core-07/slice-of-a-slice-past-its-keys-traps.cp	run	interp	pass	
 core-07/slice-open-end-keys-from-declared-bounds.cp	check	next	wrong-reject	check: program:5:3: E0302: expected `1..=4`, found `Range<Int>`
+core-07/slice-open-inherits-keys.cp	check	next	pass	E0305: `[4]` reads key 4, which is not one of the view's keys: write `.nth(4)` for its element 4, or index the source for its key 4
 core-07/slice-out-of-keys-traps.cp	check	next	pass	
 core-07/slice-out-of-keys-traps.cp	run	canonical	pass	
 core-07/slice-out-of-keys-traps.cp	run	cpp	pass	
@@ -13416,11 +13423,11 @@ next/n_slice_09_lent_field_walks_its_source.cp	run	canonical	pass
 next/n_slice_09_lent_field_walks_its_source.cp	run	cpp	pass	
 next/n_slice_09_lent_field_walks_its_source.cp	run	engine	pass	
 next/n_slice_09_lent_field_walks_its_source.cp	run	interp	pass	
-next/n_slice_10_literal_key_of_unknown_view_is_checked_at_run_time.cp	check	next	pass	
-next/n_slice_10_literal_key_of_unknown_view_is_checked_at_run_time.cp	run	canonical	pass	
-next/n_slice_10_literal_key_of_unknown_view_is_checked_at_run_time.cp	run	cpp	pass	
-next/n_slice_10_literal_key_of_unknown_view_is_checked_at_run_time.cp	run	engine	pass	
-next/n_slice_10_literal_key_of_unknown_view_is_checked_at_run_time.cp	run	interp	pass	
+next/n_slice_10_dynamic_key_of_unknown_view_is_checked_at_run_time.cp	check	next	pass	
+next/n_slice_10_dynamic_key_of_unknown_view_is_checked_at_run_time.cp	run	canonical	pass	
+next/n_slice_10_dynamic_key_of_unknown_view_is_checked_at_run_time.cp	run	cpp	pass	
+next/n_slice_10_dynamic_key_of_unknown_view_is_checked_at_run_time.cp	run	engine	pass	
+next/n_slice_10_dynamic_key_of_unknown_view_is_checked_at_run_time.cp	run	interp	pass	
 next/n_static_01_generic_type_names_its_static_fns.cp	check	next	pass	
 next/n_static_01_generic_type_names_its_static_fns.cp	run	canonical	pass	
 next/n_static_01_generic_type_names_its_static_fns.cp	run	cpp	pass	

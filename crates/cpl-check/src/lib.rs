@@ -73,7 +73,7 @@ mod cell;
 mod from_op;
 mod index;
 mod instances;
-pub use instances::{impl_ask, run_by, uses_checks, BodyAnswer, CopyAsk, Peak, TopRead};
+pub use instances::{impl_ask, run_by, uses_checks, BodyAnswer, CopyAsk, LetFact, Peak, TopRead};
 mod labels;
 mod lambda;
 mod laws;
@@ -1430,7 +1430,9 @@ impl<'a> Infer<'a> {
         self.b.item = f.item.clone();
         self.load_tops(f.module);
         for (&t, &r) in &self.sticky.top_lets {
-            (self.b.env.let_ranges).insert(VarRef::Named(cpl_ty::ty::Named::Top(t)), r);
+            self.b
+                .env
+                .keep_fact(VarRef::Named(cpl_ty::ty::Named::Top(t)), r);
         }
         // A top-level fn reads the contexts it was written in, and a `uses` fn its caller's
         // (R09.1.3): `frames` are the values this copy of it is checked under.

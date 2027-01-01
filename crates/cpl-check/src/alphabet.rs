@@ -17,7 +17,7 @@ pub(super) struct Spelled {
 /// What a local's declaration proves of it or holds it to.
 #[derive(Default)]
 pub(super) struct Held {
-    /// The keys of a `let w = s[lo..hi]` with literal ends, which prove a literal `w[k]`
+    /// The half-open interval of source keys proven for an immutable binding
     /// (R07.4.5).
     pub view_keys: BTreeMap<VarRef, (i128, i128)>,
     /// The `Str of ".."` or `Str(len: ..)` a local of a body was declared as, which a later store

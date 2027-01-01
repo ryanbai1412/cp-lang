@@ -821,12 +821,14 @@ impl<'a> Infer<'a> {
         if !mutable && self.is_none_value(&v) {
             self.sticky.none_lets.insert(var);
         }
-        if let (false, Some(r)) = (
-            mutable,
-            super::unify::known_range(&self.b.env.let_ranges, &|v| self.var_ty(v), &v),
-        ) {
-            self.b.env.let_ranges.insert(var, r);
-            self.keep_top_let(var, r);
+        if !mutable {
+            let fact = unify::known_range(&self.b.env.let_ranges, &|v| self.var_ty(v), &v)
+                .map(|(lo, hi)| LetFact::Integer(lo, hi))
+                .or_else(|| self.view_keys(&v).map(|(lo, hi)| LetFact::Keys(lo, hi)));
+            if let Some(fact) = fact {
+                self.b.env.keep_fact(var, fact);
+                self.keep_top_let(var, fact);
+            }
         }
         let let_at = (!mutable).then(|| self.let_keyword(span)).flatten();
         if let Some(row) = self.row_mut(var) {
@@ -847,11 +849,7 @@ impl<'a> Infer<'a> {
     ) -> VarRef {
         let v = self.expr(value, None);
         let ty = v.ty.clone();
-        let var = self.let_bind(name, false, ty, v, span, out);
-        if let Some(keys) = super::index::literal_cut(value) {
-            self.b.env.held.view_keys.insert(var, keys);
-        }
-        var
+        self.let_bind(name, false, ty, v, span, out)
     }
     /// `var p = mut x`: a `mut` lend is bound only by `let`, since `=` on it writes the place
     /// (R05.3.7).
@@ -937,9 +935,6 @@ impl<'a> Infer<'a> {
                 let v = self.held_as(v, (mutable || p.is_var()) && declared.is_none());
                 let ty = declared.unwrap_or_else(|| v.ty.clone());
                 let var = self.let_bind_named(&n, mutable || p.is_var(), ty, v, at, out);
-                if let Some(keys) = super::index::literal_cut(&init) {
-                    self.b.env.held.view_keys.insert(var, keys);
-                }
                 (self.b.env.held.spelled).extend(spelled.map(|s| ((self.b.decl, var), s)));
             }
             _ => self.let_pattern_at(pat, mutable, v, at, out),
@@ -1144,10 +1139,7 @@ impl<'a> Infer<'a> {
             None => v,
         };
         let ty = declared.map_or_else(|| v.ty.clone(), |(t, _)| t);
-        let var = self.let_bind_named(&name, false, ty, v, span, out);
-        if let Some(keys) = super::index::literal_cut(&value) {
-            self.b.env.held.view_keys.insert(var, keys);
-        }
+        self.let_bind_named(&name, false, ty, v, span, out);
     }
     /// An expression run for its effects.
     pub(super) fn expr_stmt(&mut self, e: &next::Expr, out: &mut Vec<TStmt>) {

@@ -9,5 +9,5 @@ while let x = rest.first:
     rest = rest.drop(1)
 print(budget)
 print(rest.len)
-let k = 3
+let k = a.len - rest.len
 print(rest[k])

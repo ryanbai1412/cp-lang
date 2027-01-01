@@ -563,6 +563,10 @@ pub struct Roles {
     pub alphabet: Option<FnId>,
     /// The `@role(fail)` fn: the trap of an `assert` whose message has holes (R09.3.7).
     pub fail: Option<FnId>,
+    pub key_prefix: Option<FnId>,
+    pub key_suffix: Option<FnId>,
+    pub skip_prefix: Option<FnId>,
+    pub skip_suffix: Option<FnId>,
     /// The `@role(fields)` fn: a `for` over a call of it, or a struct built by a generator over one, walks a value's fields, unrolled (R08.2.12).
     pub fields: Option<FnId>,
     /// The `@role(memo_table)` trait: a `@memo_table(word)` struct's impl of it is the table a

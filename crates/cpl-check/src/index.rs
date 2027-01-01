@@ -48,40 +48,35 @@ impl Infer<'_> {
     pub(super) fn range_struct(&self) -> Option<StructId> {
         self.marks.index_key(1)
     }
-    /// R07.4.5: a literal key into a view made by `s[r]` reads a key, so it must be proven one:
-    /// inside the literal range the view was cut by. Anything else is E0305, as `w[0]` is meant
-    /// as a position.
-    pub(super) fn literal_key(&mut self, base: &next::Expr, key: &next::Expr, ty: &Ty) {
-        let next::Expr::Literal(_) = unparen(key.clone()) else {
+    /// A range-cut view keeps its parent's keys. Unlike a dynamic index, a
+    /// constant must be proven inside the cut, even on a run (R07.4.5).
+    pub(super) fn literal_key(&mut self, base: &TExpr, key: &TExpr) {
+        let Ty::Struct(sid, ..) = self.shallow_ref(&base.ty) else {
             return;
         };
-        let Some(v) = decls::literal_int(key) else {
-            return;
-        };
-        let Ty::Struct(sid, ..) = self.shallow(ty) else {
-            return;
-        };
-        // A view: what an `@index` fn cuts from a source of another type. A range's sub-range is
-        // a range, keyed by its values (R07.2.15).
-        if !self.items.index_view(sid) {
+        if !self.constant(key) || !self.items.index_view(*sid) {
             return;
         }
-        let keys = match unparen(base.clone()) {
-            next::Expr::Name(n) => (n.ident())
-                .and_then(|n| self.lookup(n.text()))
-                .and_then(|(var, _)| self.b.env.held.view_keys.get(&var).copied()),
-            b => literal_cut(&b),
+        let Some(v) = self.exact_key(key) else {
+            return;
         };
-        // Only a view whose keys are known here can prove a literal outside them; any other
-        // view's keys are checked as it runs (R07.4.5).
-        let v = i128::from(v);
-        if keys.is_none_or(|(lo, hi)| lo <= v && v < hi) {
+        // A negative literal already has its own index diagnostic.
+        if matches!(&key.kind, TK::Neg(x) if matches!(x.kind, TK::Int(_))) {
             return;
         }
-        let at = self.at(key);
+        let keys = self.view_keys(base);
+        if keys.is_some_and(|(lo, hi)| lo <= v && v < hi) {
+            return;
+        }
+        let at = key.span;
+        let reason = if keys.is_some() {
+            "is not one of the view's keys"
+        } else {
+            "is not proven to be one of the view's keys"
+        };
         self.err(
             at,
-            Msg::verdict(cpl_diag::codes::NOT_INDEXABLE, format!("`[{v}]` reads key {v}, which is not one of the view's keys: write `.nth({v})` for its element {v}, or index the source for its key {v}")),
+            Msg::verdict(cpl_diag::codes::NOT_INDEXABLE, format!("`[{v}]` reads key {v}, which {reason}: write `.nth({v})` for its element {v}, or index the source for its key {v}")),
         );
     }
     /// An `Int` used to index an array is checked against the array's domain. The proof that removes the check is the facts layer's.
@@ -631,28 +626,121 @@ pub(super) fn unparen(mut e: next::Expr) -> next::Expr {
     e
 }
 
-/// The keys `lo..hi` of `s[lo..hi]` or `s[lo..=hi]` cut with literal or left-out ends.
-pub(super) fn literal_cut(e: &next::Expr) -> Option<(i128, i128)> {
-    let next::Expr::Index(ix) = unparen(e.clone()) else {
-        return None;
-    };
-    let keys: Vec<next::Expr> = ix.indices().collect();
-    let [r] = &keys[..] else {
-        return None;
-    };
-    let next::Expr::Range(re) = unparen(r.clone()) else {
-        return None;
-    };
-    if re.step().is_some() || re.walk().is_some() {
-        return None;
+impl Infer<'_> {
+    fn exact_key(&self, e: &TExpr) -> Option<i128> {
+        let (lo, hi) = unify::known_range(&self.b.env.let_ranges, &|v| self.var_ty(v), e)?;
+        (lo == hi).then_some(i128::from(lo))
     }
-    // An end left out is unbounded on that side: only the written end limits a literal key.
-    let lit = |e: Option<next::Expr>, open: i128| match e.map(unparen) {
-        None => Some(open),
-        Some(e) => decls::literal_int(&e).map(i128::from),
-    };
-    let hi = re.hi();
-    let closed = re.is_inclusive() && hi.is_some();
-    let (a, b) = (lit(re.lo(), i128::MIN)?, lit(hi, i128::MAX)?);
-    Some((a, if closed { b + 1 } else { b }))
+
+    /// A half-open interval of source keys. Follow resolved calls and immutable
+    /// bindings so shadowing a name cannot grant a key proof.
+    pub(super) fn view_keys(&self, e: &TExpr) -> Option<(i128, i128)> {
+        let Ty::Struct(s, args, _) = self.shallow_ref(&e.ty) else {
+            return None;
+        };
+        if let TK::Var(v) = &e.kind {
+            if let Some(keys) = self.b.env.held.view_keys.get(v) {
+                return Some(*keys);
+            }
+        }
+        if Some(*s) == self.array_id() {
+            let domain = self.shallow_ref(args.first()?);
+            if let Ty::Range(lo, hi) = domain {
+                return Some((i128::from(*lo), i128::from(*hi) + 1));
+            }
+            let Ty::Dom(id) = domain else { return None };
+            let info = self.sticky.domains.get(id)?;
+            // The envelope alone says nothing about the length at run time.
+            let lo = i128::from(info.within.0?);
+            return Some((lo, lo + i128::from(info.count?)));
+        }
+        if let Some(n) = self.literal_len(e) {
+            return Some((0, n as i128));
+        }
+        let TK::Call { f, recv, args } = &e.kind else {
+            return None;
+        };
+        if !self.items.index_view(*s) {
+            return None;
+        }
+        let (TArg::Value(src), params) = (match recv.as_deref() {
+            Some(s) => (s, args.as_slice()),
+            None => args.split_first()?,
+        }) else {
+            return None;
+        };
+        if self.marks.index_fns(&src.ty).contains(&f.decl) {
+            return self.cut_keys(src, params);
+        }
+        let [TArg::Value(count)] = params else {
+            return None;
+        };
+        let count = self.exact_key(count)?;
+        let (lo, hi) = self.view_keys(src)?;
+        let n = count.clamp(0, (hi - lo).max(0));
+        let is = |role| self.rows.role_fn(role) == Some(f.decl);
+        if is(Role::KeyPrefix) {
+            Some((lo, lo + n))
+        } else if is(Role::KeySuffix) {
+            Some((hi - n, hi))
+        } else if is(Role::SkipPrefix) {
+            Some((lo + n, hi))
+        } else if is(Role::SkipSuffix) {
+            Some((lo, hi - n))
+        } else {
+            None
+        }
+    }
+
+    /// A closed cut passes a range literal, an open cut two optional
+    /// endpoints. Only an omitted endpoint inherits the source boundary.
+    fn cut_keys(&self, src: &TExpr, params: &[TArg]) -> Option<(i128, i128)> {
+        if let [TArg::Value(range)] = params {
+            let TK::Call { f, args, .. } = &range.kind else {
+                return None;
+            };
+            if self.rows.role_fn(Role::RangeLiteral) != Some(f.decl) {
+                return None;
+            }
+            let [TArg::Value(lo), TArg::Value(hi), TArg::Value(step), TArg::Value(end)] =
+                args.as_slice()
+            else {
+                return None;
+            };
+            let TK::Bool(inclusive) = end.kind else {
+                return None;
+            };
+            if self.exact_key(step)? != 1 {
+                return None;
+            }
+            return Some((
+                self.exact_key(lo)?,
+                self.exact_key(hi)? + i128::from(inclusive),
+            ));
+        }
+        let [TArg::Value(lo), TArg::Value(hi), TArg::Value(end)] = params else {
+            return None;
+        };
+        let TK::Bool(inclusive) = end.kind else {
+            return None;
+        };
+        let (first, past) = self.view_keys(src)?;
+        let bound = |e: &TExpr, default: i128, inclusive: bool| {
+            let TK::Struct(fields) = &e.kind else {
+                return None;
+            };
+            let [flag, value] = fields.as_slice() else {
+                return None;
+            };
+            let TK::Bool(given) = flag.kind else {
+                return None;
+            };
+            if given {
+                Some(self.exact_key(value)? + i128::from(inclusive))
+            } else {
+                Some(default)
+            }
+        };
+        Some((bound(lo, first, false)?, bound(hi, past, inclusive)?))
+    }
 }

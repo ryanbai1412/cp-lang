@@ -148,6 +148,7 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `counted` | `Sized` | the trait whose one fn counts the positions of `domain V = xs` (R04.2.29) |
 | `views` | `Window` | the trait a lent `Slice<S>` reads as an `S` through, whose getter is the key past a value's last: a list where `[D]T` is wanted keys `0..` it (R07.4.17) |
 | `indexed` | `Indexed` | the trait a read-only `[K]T` parameter's argument meets: the parameter is a template over it, so a view or `a.map(f)` is read in place (R07.5.11); its `keys` is what a key test `assert i in s.keys` reads (R09.3.10) |
+| `key_prefix`, `key_suffix`, `skip_prefix`, `skip_suffix` | `take`, `take_last`, `drop`, `drop_last` on indexed sources | `w[x]` can prove a constant key in a prefix or suffix, or its complement, from the source keys and the clamped count (R07.4.5, R07.4.11) |
 | `clone` | `Clone` | the explicit deep copy: a call of its method on a type that holds storage is a heap copy, which `cpl-dev code` counts (R05.2.2) |
 | `reads_as` | `ReadsAs<T>` | the bound on `Seq.Hit`: generic code reads a type parameter bounded by it at `T` as a `T`, by its one fn (R07.9.9) |
 | `range_bounds` | `RangeEnds<D>` | the trait whose first and second fns give the cuts `[r]T` covers (R04b.1.5) |

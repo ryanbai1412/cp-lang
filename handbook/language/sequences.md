@@ -173,8 +173,11 @@ was always silently wrong, so neither is the meaning. `zip(a, a.rev)`
 still pairs each element with its mirror, by walk position (R07.6.4).
 
 The same rule settles a literal (decision 388): `w[x]` with `x` proven
-to be one of `w.keys` reads with no check, a literal that is not proven a
-key is a compile error naming `.nth`, and any other `x` is checked and
+to be one of `w.keys` reads with no check. A cut with known ends keeps
+that interval of keys. A known count on `take`, `take_last`, `drop` or
+`drop_last` narrows a known interval in walk order. A literal or constant
+that is not proven a key is a compile error naming `.nth`. Any other
+`x` is checked and
 traps naming `w.keys`. In review, `a.rev[0]` and `r[0]` on a run were
 read as "the first element" every time, so the literal case is rejected
 before it can trap (R07.4.5):

@@ -2723,6 +2723,7 @@ pub struct Slice<S>(
     to: "for rg in I.ranges:\n    let (right, left) = (dp[rg.drop(1)], dp[rg.drop_last(1)])\n    dp[rg] = step",
     holes: "n, dp, step",
 )
+@role(skip_prefix)
 pub fn drop<S: Indexed>(
     self: S,
     k: Len = 1,
@@ -2735,6 +2736,7 @@ pub fn drop<S: Indexed>(
 /// order: keeps the keys of `self`
 /// traps: when `k < 0` or `k >= 2^31`
 /// example: `[1, 2, 3].drop_last(2).collect() == [1]`
+@role(skip_suffix)
 pub fn drop_last<S: Indexed>(
     self: S,
     k: Len = 1,
@@ -2747,6 +2749,7 @@ pub fn drop_last<S: Indexed>(
 /// order: keeps the keys of `self`
 /// traps: when `k < 0` or `k >= 2^31`
 /// example: `[1, 2, 3].take(5).collect() == [1, 2, 3]`
+@role(key_prefix)
 pub fn take<S: Indexed>(
     self: S,
     k: Len,
@@ -2759,6 +2762,7 @@ pub fn take<S: Indexed>(
 /// order: keeps the keys of `self`
 /// traps: when `k < 0` or `k >= 2^31`
 /// example: `[1, 2, 3].take_last(2).collect() == [2, 3]`
+@role(key_suffix)
 pub fn take_last<S: Indexed>(
     self: S,
     k: Len,

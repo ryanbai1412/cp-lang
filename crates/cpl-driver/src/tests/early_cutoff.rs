@@ -148,6 +148,26 @@ fn again_and_fresh(base: &str, edited: &str) -> (Option<Vec<Diag>>, Option<Vec<D
 }
 
 #[test]
+fn changing_a_top_level_cut_invalidates_a_captured_key_proof() {
+    let base = "let a = [3, 4, 5, 6]\nlet w = a[1..3]\nfn f() -> Int = w[1]\nprint(f())\n";
+    let edited = base.replace("1..3", "2..3");
+    let (db, root) = alone(base, &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    let check = || {
+        crate::check_only::check_only(&db, &root, &build)
+            .unwrap()
+            .diagnostics
+    };
+    assert!(check().is_empty());
+    program(&db, &edited, &Roots::std());
+    let errors = check();
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0].1.code, cpl_diag::codes::NOT_INDEXABLE);
+    program(&db, base, &Roots::std());
+    assert!(check().is_empty());
+}
+
+#[test]
 fn moving_a_body_across_a_shadow_changes_its_capture() {
     let before = "let k = 1\nfn get() -> Int = k\nlet k = \"x\"\nprint(get(), k)\n";
     let after = "let k = 1\nlet k = \"x\"\nfn get() -> Int = k\nprint(get(), k)\n";

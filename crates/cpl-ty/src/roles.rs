@@ -59,6 +59,10 @@ pub enum Role {
     Alphabet,
     /// The trap of an `assert` whose message has holes: R0401 with its message (R09.3.7).
     Fail,
+    KeyPrefix,
+    KeySuffix,
+    SkipPrefix,
+    SkipSuffix,
 }
 cpl_persist::persist!(
     enum Role {
@@ -109,11 +113,15 @@ cpl_persist::persist!(
         Finite,
         Alphabet,
         Fail,
+        KeyPrefix,
+        KeySuffix,
+        SkipPrefix,
+        SkipSuffix,
     }
 );
 
 impl Role {
-    pub const ALL: [Role; 47] = [
+    pub const ALL: [Role; 51] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -161,6 +169,10 @@ impl Role {
         Role::Finite,
         Role::Alphabet,
         Role::Fail,
+        Role::KeyPrefix,
+        Role::KeySuffix,
+        Role::SkipPrefix,
+        Role::SkipSuffix,
     ];
     /// The name `@role(name)` gives it.
     pub fn name(self) -> &'static str {
@@ -214,6 +226,10 @@ impl Role {
             Role::Finite => "finite",
             Role::Alphabet => "alphabet",
             Role::Fail => "fail",
+            Role::KeyPrefix => "key_prefix",
+            Role::KeySuffix => "key_suffix",
+            Role::SkipPrefix => "skip_prefix",
+            Role::SkipSuffix => "skip_suffix",
         }
     }
 }

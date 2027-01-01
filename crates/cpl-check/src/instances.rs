@@ -2,6 +2,27 @@
 
 use super::*;
 
+/// A binding can constrain an integer value or the keys of a sequence.
+/// Integer ranges include both ends. Key intervals exclude the upper end.
+#[derive(Clone, Copy, PartialEq)]
+pub enum LetFact {
+    Integer(i64, i64),
+    Keys(i128, i128),
+}
+
+impl Env {
+    pub(super) fn keep_fact(&mut self, v: VarRef, fact: LetFact) {
+        match fact {
+            LetFact::Integer(lo, hi) => {
+                self.let_ranges.insert(v, (lo, hi));
+            }
+            LetFact::Keys(lo, hi) => {
+                self.held.view_keys.insert(v, (lo, hi));
+            }
+        }
+    }
+}
+
 /// What check says of one fn's body, or one context copy of it, that link reaches and the
 /// program's check did not: its body, what is wrong in it, and the lambdas it makes.
 #[derive(PartialEq)]
@@ -20,7 +41,7 @@ pub struct BodyAnswer {
     /// The top level's: the ranges with run-time ends it writes, which a global's type may name.
     pub ranges: Vec<(cpl_ty::ty::BodyRange, super::RangeInfo)>,
     /// The top level's: what each top-level `let` is known to hold (R04.4.24).
-    pub lets: Vec<(cpl_ty::ty::TopValueId, (i64, i64))>,
+    pub lets: Vec<(cpl_ty::ty::TopValueId, LetFact)>,
     /// The arrays it binds the input alone can fill (R03.1.9), each measured at the input
     /// bounds: E0904 against the judge's memory is said of them, not by the check.
     pub peaks: Vec<Peak>,
@@ -41,7 +62,7 @@ pub struct TopRead {
     pub ranges: Vec<(cpl_ty::ty::BodyRange, super::RangeInfo)>,
     pub domains: Vec<(DomId, super::DomInfo)>,
     pub lambdas: Vec<(LambdaId, LambdaInfo)>,
-    pub lets: Vec<(cpl_ty::ty::TopValueId, (i64, i64))>,
+    pub lets: Vec<(cpl_ty::ty::TopValueId, LetFact)>,
 }
 
 impl BodyAnswer {
@@ -352,7 +373,9 @@ impl Infer<'_> {
         self.sticky.ranges.extend(top.ranges.iter().cloned());
         for &(t, r) in &top.lets {
             self.sticky.top_lets.insert(t, r);
-            (self.b.env.let_ranges).insert(VarRef::Named(cpl_ty::ty::Named::Top(t)), r);
+            self.b
+                .env
+                .keep_fact(VarRef::Named(cpl_ty::ty::Named::Top(t)), r);
         }
         let doms: Vec<_> = (top.domains.iter())
             .filter(|(k, _)| self.sticky.domains.get(k).is_none())

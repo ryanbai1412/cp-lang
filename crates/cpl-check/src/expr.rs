@@ -870,7 +870,7 @@ impl<'a> Infer<'a> {
         match self.index_fn(&b.ty, &i.ty) {
             Some(f) => self.index_call(f, b, vec![Some(i)], span),
             None => {
-                self.literal_key(base, key, &b.ty);
+                self.literal_key(&b, &i);
                 let i = self.index_arg(&b.ty, i);
                 self.elem(b, i, span)
             }

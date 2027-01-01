@@ -3502,7 +3502,7 @@ next/n_slice_06_slicing_in_a_loop_is_constant_time.cp	29500
 next/n_slice_07_range_cut_is_a_sub_range.cp	1900
 next/n_slice_08_range_cut_outside_traps.cp	900
 next/n_slice_09_lent_field_walks_its_source.cp	1200
-next/n_slice_10_literal_key_of_unknown_view_is_checked_at_run_time.cp	2000
+next/n_slice_10_dynamic_key_of_unknown_view_is_checked_at_run_time.cp	2000
 next/n_static_01_generic_type_names_its_static_fns.cp	1000
 next/n_str_is_empty_is_std_code.cp	1900
 next/n_struct_default_02_open_in_own_new.cp	1800

@@ -199,7 +199,7 @@ impl Infer<'_> {
         self.tops.globals[g].binds = Some(id);
     }
     /// A top-level `let` known to hold `r`: each body reads its name so (R04.4.24).
-    pub(super) fn keep_top_let(&mut self, var: VarRef, r: (i64, i64)) {
+    pub(super) fn keep_top_let(&mut self, var: VarRef, r: LetFact) {
         let VarRef::Global(g) = var else { return };
         let t = self.tops.top_slots.iter().position(|&s| s == g);
         if let Some(t) = t.map(|i| self.tops.top_keys[i].2) {

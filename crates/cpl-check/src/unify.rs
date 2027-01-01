@@ -685,7 +685,7 @@ impl<'a> Infer<'a> {
     }
     /// Whether `e` is a constant (R04.4.24): a literal, a `const` or a module-level `let`,
     /// or negation, `+`, `-` and `*` of those. A local never is, whatever it is known to hold.
-    fn constant(&self, e: &TExpr) -> bool {
+    pub(super) fn constant(&self, e: &TExpr) -> bool {
         match &e.kind {
             TK::Int(_) => true,
             TK::Neg(x) => self.constant(x),

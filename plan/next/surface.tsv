@@ -76,6 +76,7 @@ crates/cpl-check/src/free.rs	fn group_free
 crates/cpl-check/src/growing.rs	enum Slot
 crates/cpl-check/src/growing.rs	fn growing
 crates/cpl-check/src/growing.rs	struct Grows
+crates/cpl-check/src/instances.rs	enum LetFact
 crates/cpl-check/src/instances.rs	fn impl_ask
 crates/cpl-check/src/instances.rs	fn run_by
 crates/cpl-check/src/instances.rs	fn uses_checks
@@ -110,7 +111,7 @@ crates/cpl-check/src/lib.rs	use cpl_ty::ty::{DomBody, DomId}
 crates/cpl-check/src/lib.rs	use domains::{DomInfo, Domains, Shown}
 crates/cpl-check/src/lib.rs	use free::{free_vars, group_free}
 crates/cpl-check/src/lib.rs	use growing::{growing, Grows}
-crates/cpl-check/src/lib.rs	use instances::{impl_ask, run_by, uses_checks, BodyAnswer, CopyAsk, Peak, TopRead}
+crates/cpl-check/src/lib.rs	use instances::{impl_ask, run_by, uses_checks, BodyAnswer, CopyAsk, LetFact, Peak, TopRead}
 crates/cpl-check/src/lib.rs	use key::{body_key, BodyKey}
 crates/cpl-check/src/lib.rs	use members::{Offered, TypeFit}
 crates/cpl-check/src/lib.rs	use pattern::plain_name
