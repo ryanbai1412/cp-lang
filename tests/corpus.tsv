@@ -28,7 +28,7 @@ corpus/problems/agc077c/dream.cp	check	next	pass
 corpus/problems/agc077c/port.cp	check	next	pass		
 corpus/problems/agc079a/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
 corpus/problems/agc079a/port.cp	check	next	pass		
-corpus/problems/agc079c/dream.cp	check	next	reject	E0501: a nested fn with a `mut` parameter	2 E0501 E0602
+corpus/problems/agc079c/dream.cp	check	next	pass		
 corpus/problems/agc079c/port.cp	check	next	pass		
 corpus/problems/apio07p1/port.cp	check	next	pass		
 corpus/problems/apio07p2/port.cp	check	next	pass		

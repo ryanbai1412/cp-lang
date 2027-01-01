@@ -49,7 +49,7 @@ struct Run:
     var opp_below: Bool
 
 @!multitest
-let n: 1..=2e5 = read()
+let n: 1..=250_000 = read()
 domain Val = 1..=n
 domain Pos = 0..n
 let a: [Pos]Val = read()
@@ -59,10 +59,10 @@ fn solve() -> ?Int:
     var parity = ParityDsu<Val>()
     var unpushed = Val.last
 
-    fn swallow(mut l: Run) -> Run:
+    fn swallow(mut l: Run):
         var under = runs.pop()!
         l.vals.splice_back(mut under.vals)
-        Run(l.vals, under.opp_below)
+        l.opp_below = under.opp_below
 
     // Pop the front of the top run `x`, linking `x` to the newly exposed front.
     fn pop_top_front(x: Val):
@@ -82,7 +82,7 @@ fn solve() -> ?Int:
         var l = runs.pop()!
         while let r = runs.last, r.vals.first! != x:
             if l.opp_below: return false
-            l = swallow(mut l)
+            swallow(mut l)
         if runs.is_empty:
             if l.vals.last! != x: return false
             l.vals.pop()
@@ -92,8 +92,9 @@ fn solve() -> ?Int:
         let under = runs.last!
         if under.vals.len == 1:
             parity.unite(x, l.vals.first!, differ: true)
-            runs.pop()
-            l = if under.opp_below: swallow(mut l) else: Run(l.vals, false)
+            let opposite = runs.pop()!.opp_below
+            if opposite: swallow(mut l)
+            else: l.opp_below = false
         else:
             pop_top_front(x)
             l.opp_below = true
