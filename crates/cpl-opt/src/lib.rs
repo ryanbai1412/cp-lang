@@ -1,5 +1,5 @@
 //! Canonical IR to optimized IR (contract 06), which the fast engine and the C++ run: the
-//! checks the facts prove left out (`facts`), each plain global only the entry names made
+//! checks the facts prove left out (`facts`), each plain or owned global only the entry names made
 //! one of its locals, each stable borrow read in place (`borrow`), each copy of a variable
 //! at its last read a move (`last`), each flag a branch sets only for the next branch to test folded into the
 //! first, then each plain temporary that only carries a value to the next statement forwarded
@@ -16,6 +16,7 @@ use cpl_base::log::{Level, Log, Topic};
 use cpl_ir::ir::*;
 use cpl_ir::prog::{CTy, Program};
 use cpl_ir::verify::{Callee, Signature};
+use cpl_ty::ty::Holds;
 use std::collections::BTreeSet;
 
 /// What every instance's optimization reads of the whole program (`incremental.md`,
@@ -57,13 +58,13 @@ pub fn transform(k: usize) -> (usize, &'static str) {
 }
 
 /// What optimizing one instance reads, by name: the program's `Shared` part, the globals'
-/// types, the entry, whether a type is plain, and the program's canonical instances (`insts`,
+/// types, the entry, what a type holds, and the program's canonical instances (`insts`,
 /// with the `callees` their calls name), which the verifier checks each pass's output against.
 pub struct Inputs<'a> {
     pub shared: &'a Shared,
     pub globals: &'a [CTy],
     pub main: usize,
-    pub plain: &'a dyn Fn(&CTy) -> bool,
+    pub holds: &'a dyn Fn(&CTy) -> Holds,
     pub callees: &'a [Callee],
     pub insts: &'a [Signature<CTy>],
 }
@@ -114,10 +115,11 @@ pub fn optimize_one(
     }
     let main = i == v.main;
     r.pass(main && runs(1), "localize", &mut f, |f, _| localize(f, v));
-    r.pass(runs(2), "borrow", &mut f, |f, _| borrow::borrow(f, v.plain));
+    let plain = |t: &CTy| (v.holds)(t) == Holds::Nothing;
+    r.pass(runs(2), "borrow", &mut f, |f, _| borrow::borrow(f, &plain));
     let globals = main.then_some((v.globals, &v.shared.named));
     let vars = last::Vars {
-        plain: v.plain,
+        plain: &plain,
         globals,
     };
     r.pass(runs(3), "last", &mut f, |f, _| last::last(f, &vars));
@@ -126,7 +128,7 @@ pub fn optimize_one(
         .map(|(t, &n)| *t == CTy::Bool && n == 3)
         .collect();
     r.pass(runs(4), "fold", &mut f, |f, _| fold(&mut f.body, &flags));
-    let plain: Vec<bool> = f.locals.iter().map(|t| (v.plain)(t)).collect();
+    let plain: Vec<bool> = f.locals.iter().map(plain).collect();
     r.pass(runs(5), "forward", &mut f, |f, _| {
         forward(&mut f.body, &uses, &plain)
     });
@@ -209,13 +211,12 @@ pub fn with_inputs<R>(funcs: &[Func<CTy>], p: &Program, k: impl FnOnce(&Inputs) 
     for (i, f) in funcs.iter().enumerate() {
         shared.add(&Shared::of(i, f, p.main));
     }
-    let plain = |t: &CTy| p.plain(t);
     let callees = cpl_ir::verify::callees(funcs);
     k(&Inputs {
         shared: &shared,
         globals: &p.globals,
         main: p.main,
-        plain: &plain,
+        holds: &|t| p.holds(t),
         callees: &callees,
         insts: &funcs.iter().map(Signature::of).collect::<Vec<_>>(),
     })
@@ -268,22 +269,28 @@ pub fn optimize(
 }
 
 /// The entry runs once and its zeroed locals live as long as the globals.
-/// A plain aggregate (e.g. an optional integer) can live there just like
-/// a scalar, letting C++ keep its fields in registers. Keep shared globals
-/// and anything with a lifetime or storage the entry does not release.
+/// Keep shared and lent slots in place. For owned storage, the existing
+/// overwrite drops follow the slot and the frame takes over its final drop.
 fn localize(m: &mut Func<CTy>, v: &Inputs<'_>) {
-    let mut local = vec![None; v.globals.len()];
+    let mut slots = vec![None; v.globals.len()];
     visit_places(&mut m.body, &mut |p| {
-        if let Place::Global(g) = *p.root_mut() {
-            if v.shared.named.contains(&g) || !(v.plain)(&v.globals[g]) {
-                return;
-            }
-            let l = *local[g].get_or_insert_with(|| {
-                m.locals.push(v.globals[g].clone());
-                m.locals.len() - 1
-            });
-            *p.root_mut() = Place::Local(l);
-        }
+        let root = p.root_mut();
+        let Place::Global(g) = *root else { return };
+        *root = slots[g]
+            .get_or_insert_with(|| {
+                let ty = &v.globals[g];
+                let holds = (v.holds)(ty);
+                if v.shared.named.contains(&g) || holds == Holds::Address {
+                    return Place::Global(g);
+                }
+                let l = m.locals.len();
+                m.locals.push(ty.clone());
+                if holds == Holds::Storage {
+                    m.drops.push(l);
+                }
+                Place::Local(l)
+            })
+            .clone();
     });
 }
 
@@ -464,12 +471,11 @@ mod tests {
             for (i, f) in [&main, &other].into_iter().enumerate() {
                 shared.add(&Shared::of(i, f, 0));
             }
-            let plain = |_: &CTy| true;
             let v = Inputs {
                 shared: &shared,
                 globals: &[CTy::Int],
                 main: 0,
-                plain: &plain,
+                holds: &|_| Holds::Nothing,
                 callees: &[],
                 insts: &[],
             };
@@ -489,12 +495,11 @@ mod tests {
         let main = func(vec![Stmt::Assign(Place::Global(0), int(Place::Local(0)))]);
         let mut shared = Shared::default();
         shared.add(&Shared::of(0, &main, 0));
-        let plain = |_: &CTy| true;
         let v = Inputs {
             shared: &shared,
             globals: &[CTy::Int],
             main: 0,
-            plain: &plain,
+            holds: &|_| Holds::Nothing,
             callees: &[],
             insts: &[],
         };
@@ -569,12 +574,11 @@ mod tests {
         };
         let main = func(vec![Stmt::Expr(int(Place::Local(0)))]);
         let shared = Shared::default();
-        let plain = |_: &CTy| true;
         let v = Inputs {
             shared: &shared,
             globals: &[],
             main: 0,
-            plain: &plain,
+            holds: &|_| Holds::Nothing,
             callees: &[],
             insts: &[],
         };

@@ -93,13 +93,12 @@ impl Query for Optimize {
             }
         }
         let read = Read(db, &at.0);
-        let plain = |t: &CTy| cpl_ir::prog::plain(&|t| read.parts(t), &|k| read.captures(k), t);
         // Proofs are local to function zero until reach assigns its number.
         let inputs = Inputs {
             shared: &shared,
             globals: &types,
             main: usize::MAX,
-            plain: &plain,
+            holds: &|t| cpl_ir::prog::holds(&|t| read.parts(t), &|k| read.captures(k), t, 0),
             callees: &callees,
             insts: &insts,
         };

@@ -103,6 +103,7 @@ fn the_engine_and_the_cpp_release_every_value_ownership_made() {
         "var g = [1, 2, 3]\nfn go() -> Int:\n    let xs = [4, 5]\n    let h = (k: Int) => k + xs.len + g.len\n    let h2 = h\n    h(1) + h2(2)\nprint(go())\n",
         "fn adder(n: Int) -> (Int) -> Int = (k: Int) => k + n\nprint(adder(2)(3) + adder(4)(g()))\nfn g() -> Int:\n    print(\"g\")\n    1\n",
         "fn first(n: Int) -> Int:\n    for i in 0..n:\n        let xs = [i, i]\n        if i == 3:\n            return xs.len + i\n    0\nprint(first(10))\n",
+        "var row = [1]\nfor i in 1..5:\n    for j in 0..i:\n        let next = [row[0] + j]\n        row = next\nprint(row[0])\n",
     ];
     let flags = [
         "-std=c++17",
