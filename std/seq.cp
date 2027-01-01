@@ -2027,7 +2027,7 @@ impl<K, T> Comprehension<K, T>:
                 if not (
                     by(pair.1) < by(best!.val) or (last and by(pair.1) == by(best!.val))
                 ): continue
-            best = Some(Entry(key: pair.0, val: pair.1))
+            best = Entry(key: pair.0, val: pair.1)
         best
 
     /// The entry with the greatest value under `by`, or `None` for an empty walk.
@@ -2044,7 +2044,7 @@ impl<K, T> Comprehension<K, T>:
                 if not (
                     by(pair.1) > by(best!.val) or (last and by(pair.1) == by(best!.val))
                 ): continue
-            best = Some(Entry(key: pair.0, val: pair.1))
+            best = Entry(key: pair.0, val: pair.1)
         best
 
 impl<K, T> Seq<T> for Comprehension<K, T>:

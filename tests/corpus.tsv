@@ -252,7 +252,7 @@ corpus/problems/cf2006d/dream.cp	check	next	reject	E0103: expected `=` before va
 corpus/problems/cf2006d/port.cp	check	next	pass		
 corpus/problems/cf2021d/dream.cp	check	next	pass		
 corpus/problems/cf2021d/port.cp	check	next	pass		
-corpus/problems/cf2022c/dream.cp	check	next	reject	E0503: a variant's payload fields are `name: Type`, like a struct's	6 E0203 E0302 E0311 E0503 E0606
+corpus/problems/cf2022c/dream.cp	check	next	pass		
 corpus/problems/cf2022c/port.cp	check	next	reject	E0503: a variant's payload fields are `name: Type`, like a struct's	5 E0302 E0311 E0501 E0503 E0606
 corpus/problems/cf2022e1/dream.cp	check	next	pass		
 corpus/problems/cf2022e1/port.cp	check	next	pass		
@@ -955,7 +955,7 @@ corpus/problems/ioi08p6/port.cp	check	next	pass
 corpus/problems/ioi09p2/port.cp	check	next	pass		
 corpus/problems/ioi09p3/dream.cp	check	next	pass		
 corpus/problems/ioi09p3/port.cp	check	next	pass		
-corpus/problems/ioi09p4/port.cp	check	next	reject	E0303: this call takes 1 argument by position (r), not 2	2 E0302 E0303
+corpus/problems/ioi09p4/port.cp	check	next	pass		
 corpus/problems/ioi09p5/port.cp	check	next	pass		
 corpus/problems/ioi09p6/dream.cp	check	next	reject	E0606: `Str` does not implement `Contains`	2 E0606
 corpus/problems/ioi09p7/port.cp	check	next	pass		

@@ -40,6 +40,11 @@ impl Lw<'_> {
         let (b, done) = self.scoped(|lw| {
             lw.scope.maker = FuncKey::Case;
             lw.nested(Frame::new(Ty::Unit), |lw| {
+                // A generator inside a recursive case function rebuilds the
+                // function from its group's captures, just as in a block.
+                lw.lift
+                    .group_free
+                    .extend(group_free(lw.infos, lw.body.in_main, body));
                 let mut b = Vec::new();
                 body.iter().for_each(|s| lw.stmt(s, &mut b));
                 b

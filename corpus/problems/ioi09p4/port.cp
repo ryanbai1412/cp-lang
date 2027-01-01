@@ -13,8 +13,8 @@ let n: 1..=50 = read()
 let m: 1..=50 = read()
 domain Row = 1..=n
 domain Col = 1..=m
-let raisins: [Row, Col]1..=1000 = read()
-let pre = prefix(raisins)
+let raisins: [Row, Col]Int = read()
+let pre = Prefix<Row, Col, Int>(raisins)
 
 var pay: [Row, Row, Col, Col]0..=4e9 = 0  // an optimum cuts each raisin O(log nm) times
 for r1 in Row.rev:
@@ -25,7 +25,7 @@ for r1 in Row.rev:
                 let by_row = min(pay[r1, r, c1, c2] + pay[r.next!, r2, c1, c2] for r in r1..r2)
                 let by_col = min(pay[r1, r2, c1, c] + pay[r1, r2, c.next!, c2] for c in c1..c2)
                 pay[r1, r2, c1, c2] = min(
-                    by_row ?? by_col!,
-                    by_col ?? by_row!,
+                    by_row ?? by_col!.val,
+                    by_col ?? by_row!.val,
                 ) + pre.fold(r1..=r2, c1..=c2)
 print(pay[Row.first!, Row.last!, Col.first!, Col.last!])
