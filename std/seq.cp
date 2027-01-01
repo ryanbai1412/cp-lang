@@ -420,6 +420,7 @@ pub fn sort<S: IndexedMut<D, T>, D: Domain, T, K: Ord>(mut self: S; by: T -> len
     // Each key once, then positions merge-sorted by key and the elements moved by its cycles.
     let n = self.len
     var key: List<K> = []
+    key.reserve(n)
     for k in self.keys: key.push(by(self[k]))
     var to = order_by_key(key)
     for s in 0..n:
@@ -448,10 +449,13 @@ fn order_by_key<K: Ord>(key: List<K>) -> List<Int>:
 /// before its run's head with no comparison per step, then bottom-up merges through one buffer,
 /// skipping two runs already in order.
 fn stable_order(n: Int, before: (Int, Int) -> Bool) -> List<Int>:
-    var a: List<Int> = [i for i in 0..n]
+    var a: List<Int> = []
+    a.reserve(n)
+    for i in 0..n: a.push(i)
+    let run = 32
     var lo = 0
     while lo < n:
-        let hi = if lo + 32 < n: lo + 32 else: n
+        let hi = if lo + run < n: lo + run else: n
         for i in (lo + 1)..hi:
             let x = a[i]
             var j = i
@@ -465,8 +469,11 @@ fn stable_order(n: Int, before: (Int, Int) -> Bool) -> List<Int>:
                     j -= 1
             a[j] = x
         lo = hi
-    var buf: List<Int> = [0 for i in 0..n]
-    var w = 32
+    if n <= run: return a
+    var buf: List<Int> = []
+    buf.reserve(n)
+    for _ in 0..n: buf.push(0)
+    var w = run
     while w < n:
         lo = 0
         while lo + w < n:

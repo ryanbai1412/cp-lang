@@ -165,6 +165,26 @@ fn superset_sos_storage_grows_with_the_table() {
 }
 
 #[test]
+fn stable_sort_allocates_each_buffer_once() {
+    let bin = build("bench/rss/sort_pairs.cp");
+    for n in [32, 33, 257, 1025] {
+        let mut input = format!("{n}\n");
+        for i in (1..=n).rev() {
+            input.push_str(&format!("{i} {}\n", n - i));
+        }
+        let (allocated, copied) = work(&bin, &input, "1");
+        // Input pairs, cached keys and positions. A single insertion
+        // run needs no merge buffer. Allow a constant amount for I/O.
+        let bytes_per_item = 16 + 16 + 8 + if n > 32 { 8 } else { 0 };
+        assert!(
+            allocated <= n * bytes_per_item + 128,
+            "n={n}: allocated {allocated}"
+        );
+        assert_eq!(copied, 0, "n={n}");
+    }
+}
+
+#[test]
 fn successful_searches_only_allocate_for_io() {
     let bin = build("spec/conformance/std-search/endpoint-calls.cp");
     for n in [256, 512, 1024] {
