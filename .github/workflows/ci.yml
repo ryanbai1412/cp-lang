@@ -160,11 +160,11 @@ jobs:
     needs: [build-harness, build-driver, build-rest]
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # The audit reads the same pinned nextest archives the test jobs run.
+      RUSTUP_TOOLCHAIN: stable
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-rust
-        with:
-          cache: false
       - uses: ./.github/actions/install-tools
         with:
           tools: cargo-nextest@0.9.152
@@ -172,7 +172,7 @@ jobs:
         with:
           pattern: binaries-*
           merge-multiple: true
-      - run: cargo xtask tests --audit --archive-dir .
+      - run: python3 scripts/test_map.py --audit --archive-dir .
       - run: python3 scripts/gen.py --check
       - run: python3 -m unittest scripts/test_promotion.py
 

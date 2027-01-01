@@ -387,7 +387,9 @@ pub fn unreached(text: &str, flows: &Flows) -> Vec<String> {
         );
         let named = |flow: &str| flow.contains(get("ci").unwrap_or(cmd));
         let in_ci = if get("packages").is_some() && get("ci").is_none() {
-            flows.ci.contains("cargo xtask tests --audit")
+            flows
+                .ci
+                .contains("python3 scripts/test_map.py --audit --archive-dir .")
                 && flows
                     .ci
                     .contains("python3 scripts/test_map.py --ci main --group")

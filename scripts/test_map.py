@@ -111,10 +111,11 @@ def archive_sources(directory, tmp):
         dest = Path(tmp) / name
         dest.mkdir()
         subprocess.run(["cargo", "nextest", "list", "--list-type", "binaries-only",
-                        "--archive-file", directory / f"{name}.tar.zst", "--extract-to", dest],
+                        "--archive-file", directory / f"{name}.tar.zst", "--extract-to", dest,
+                        "--workspace-remap", Path.cwd()],
                        stdout=subprocess.DEVNULL, check=True)
         target = dest / "target"
-        sources[name] = ["--target-dir-remap", target,
+        sources[name] = ["--workspace-remap", Path.cwd(), "--target-dir-remap", target,
                          "--cargo-metadata", target / "nextest/cargo-metadata.json",
                          "--binaries-metadata", target / "nextest/binaries-metadata.json"]
     return sources
