@@ -655,18 +655,26 @@ fn merge_counts(root: &std::path::Path, files: &[&String], bless: bool) -> ExitC
     use cpl_cases::counts;
     let mut got = counts::Rows::new();
     for f in files {
-        match counts::parse(&std::fs::read_to_string(f).unwrap_or_default()) {
-            Ok(rows) => got.extend(rows),
-            Err(e) => return usage(&format!("{f}: {e}")),
+        let rows = match counts::read(std::path::Path::new(f)) {
+            Ok(rows) => rows,
+            Err(e) => return usage(&e),
+        };
+        for (case, counts) in rows {
+            if got.insert(case.clone(), counts).is_some() {
+                return usage(&format!("{f}: duplicate case `{case}` across shards"));
+            }
         }
     }
     let on_disk: std::collections::BTreeSet<String> = cpl_cases::run::all_cases(root)
         .into_iter()
         .map(|(id, _)| id)
         .collect();
-    let grown = counts::settle(root, &got, Ledger::recording(bless), |c| {
+    let grown = match counts::settle(root, &got, Ledger::recording(bless), |c| {
         on_disk.contains(c)
-    });
+    }) {
+        Ok(grown) => grown,
+        Err(e) => return usage(&e),
+    };
     grown.iter().for_each(|l| println!("worse: {l}"));
     println!("cpl-cases: {} cases read, {} grown", got.len(), grown.len());
     ExitCode::SUCCESS

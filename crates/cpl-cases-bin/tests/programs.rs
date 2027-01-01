@@ -97,6 +97,20 @@ fn every_case_has_its_recorded_status() {
 }
 
 #[test]
+fn a_case_with_companions_records_costs_under_its_original_path() {
+    setup();
+    let id = "core-01/free-form-call-takes-the-override.cp";
+    let path = cfg().root.join("spec/conformance").join(id);
+    assert_eq!(verdict(&path).0, "pass");
+    let counts = COUNTS.lock().unwrap()[&path];
+    assert!(counts[0] > 0);
+    // Only fresh compiles contribute to the front-end timing distribution.
+    if !cfg().keep {
+        assert!(FRONT.lock().unwrap()[&path].is_some());
+    }
+}
+
+#[test]
 fn a_form_killed_at_the_limit_is_a_timeout() {
     setup();
     let ran = |status| Ran {

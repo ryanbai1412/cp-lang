@@ -70,7 +70,7 @@ interpreter counts steps in its own unit (contract 7), so only the engine is hel
 
 A single `// copies: N` header checks the exact number of static deep-copy
 sites in the entry point and reachable program functions after judge C++
-optimization. Use a positive integer. The runner counts storage-owning reads
+optimization. Use `// copies: 0` to forbid deep copies. The runner counts storage-owning reads
 and calls to `Clone.clone` at the call site. A loop body counts once per
 specialization. Borrowed reads and library internals do not count. Cases
 without the header skip the census.

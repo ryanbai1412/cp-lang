@@ -26,29 +26,44 @@ pub fn of_worker(text: &str) -> Option<Counts> {
     Some(c)
 }
 
+pub fn read(path: &Path) -> Result<Rows, String> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    parse(&text).map_err(|e| format!("{}: {e}", path.display()))
+}
+
 pub fn parse(text: &str) -> Result<Rows, String> {
     let header = format!("case\t{}", NAMES.join("\t"));
     let mut lines = text.lines();
-    if lines.next().is_some_and(|h| h != header) {
+    if lines.next() != Some(header.as_str()) {
         return Err(format!("the header is not `{header}`"));
     }
-    (lines.enumerate())
-        .map(|(i, l)| {
-            let bad = || {
-                format!(
-                    "line {}: `{l}` is not CASE and {} counts",
-                    i + 2,
-                    NAMES.len()
-                )
-            };
-            let mut cells = l.split('\t');
-            let case = cells.next().ok_or_else(bad)?.to_string();
-            let n: Vec<u64> = cells
-                .map(|c| c.parse().map_err(|_| bad()))
-                .collect::<Result<_, _>>()?;
-            Ok((case, n.try_into().map_err(|_| bad())?))
-        })
-        .collect()
+    let mut rows = Rows::new();
+    for (i, line) in lines.enumerate() {
+        let bad = || {
+            format!(
+                "line {}: expected CASE and {} counts, got `{line}`",
+                i + 2,
+                NAMES.len()
+            )
+        };
+        let mut cells = line.split('\t');
+        let case = cells
+            .next()
+            .filter(|s| !s.trim().is_empty())
+            .ok_or_else(bad)?;
+        let mut counts = Counts::default();
+        for n in &mut counts {
+            *n = cells.next().ok_or_else(bad)?.parse().map_err(|_| bad())?;
+        }
+        if cells.next().is_some() {
+            return Err(bad());
+        }
+        if rows.insert(case.to_owned(), counts).is_some() {
+            return Err(format!("line {}: duplicate case `{case}`", i + 2));
+        }
+    }
+    Ok(rows)
 }
 
 pub fn render(rows: &Rows) -> String {
@@ -122,21 +137,26 @@ pub fn merge(
 }
 
 /// Returns growth outside the debt ledger. Recording runs also update [`INSTANCES`].
-pub fn settle(root: &Path, got: &Rows, ledger: Ledger, kept: impl Fn(&str) -> bool) -> Vec<Growth> {
+pub fn settle(
+    root: &Path,
+    got: &Rows,
+    ledger: Ledger,
+    kept: impl Fn(&str) -> bool,
+) -> Result<Vec<Growth>, String> {
     let path = root.join(INSTANCES);
-    let listed = parse(&std::fs::read_to_string(&path).unwrap_or_default()).unwrap_or_default();
+    let listed = read(&path)?;
     let owed = owed(&std::fs::read_to_string(root.join("tests/debt.toml")).unwrap_or_default());
     if ledger != Ledger::Check {
         let merged = merge(&listed, got, ledger == Ledger::Bless, &owed, kept);
         if merged != listed {
-            let _ = crate::artifact::write(&path, render(&merged));
+            crate::artifact::write(&path, render(&merged))
+                .map_err(|e| format!("cannot update {}: {e}", path.display()))?;
         }
     }
-    let grown = worse(&listed, got);
-    grown
+    Ok(worse(&listed, got)
         .into_iter()
         .filter(|growth| !owed.contains(&growth.case))
-        .collect()
+        .collect())
 }
 
 #[cfg(test)]
@@ -155,10 +175,36 @@ mod tests {
         std::fs::create_dir_all(root.join("tests")).unwrap();
         crate::artifact::write(&path, &before).unwrap();
         let got = rows(&[("a", [4, 1, 3]), ("b", [4, 2, 4])]);
-        let growth = settle(&root, &got, Ledger::Check, |_| true);
+        let growth = settle(&root, &got, Ledger::Check, |_| true).unwrap();
         assert_eq!(growth.len(), 1);
         assert_eq!(growth[0].case, "a");
         assert_eq!(std::fs::read_to_string(path).unwrap(), before);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn damaged_baselines_cannot_hide_growth_or_be_overwritten() {
+        let root = std::env::temp_dir().join(format!("cpl-bad-counts-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("tests")).unwrap();
+        let path = root.join(INSTANCES);
+        let before = render(&rows(&[("a", [1, 1, 1])]));
+        let got = rows(&[("a", [5, 2, 5])]);
+        for ledger in [Ledger::Check, Ledger::Record, Ledger::Bless] {
+            assert!(settle(&root, &got, ledger, |_| true).is_err());
+            for bad in [
+                String::new(),
+                format!("{before}\t1\t1\t1\n"),
+                format!("{before}other\t1\t1\n"),
+                format!("{before}other\t1\t1\t1\t1\n"),
+                format!("{before}other\tbad\t1\t1\n"),
+                format!("{before}a\t9\t9\t9\n"),
+            ] {
+                crate::artifact::write(&path, &bad).unwrap();
+                assert!(settle(&root, &got, ledger, |_| true).is_err());
+                assert_eq!(std::fs::read_to_string(&path).unwrap(), bad);
+            }
+            std::fs::remove_file(&path).unwrap();
+        }
         std::fs::remove_dir_all(root).unwrap();
     }
 

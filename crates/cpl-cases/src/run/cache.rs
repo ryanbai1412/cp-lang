@@ -335,6 +335,12 @@ mod tests {
         keep(&file, Path::new("nowhere.cp"), 7, &rows);
         let kept = read(&std::fs::read_to_string(&file).unwrap()).unwrap();
         assert_eq!((kept.rows, kept.typed, kept.counts), (rows, false, None));
+        let case = dir.join("user.cp");
+        COUNTS.lock().unwrap().insert(case.clone(), [8, 2, 8]);
+        keep(&file, &case, 7, &[said("pass", "")]);
+        COUNTS.lock().unwrap().remove(&case);
+        let kept = read(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        assert_eq!(kept.counts, Some([8, 2, 8]));
         keep(&file, Path::new("nowhere.cp"), 7, &[said("timeout", "")]);
         let still = read(&std::fs::read_to_string(&file).unwrap()).unwrap();
         assert_eq!(still.rows[0].verdict, "pass", "a timeout is never kept");

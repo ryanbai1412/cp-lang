@@ -67,10 +67,13 @@ core-01/float-literals.cp	30	1	30
 core-01/floor-div.cp	31	2	31
 core-01/floor-division-by-zero-traps.cp	47	1	47
 core-01/for-filter-on-inner-clause.cp	29	1	29
+core-01/free-form-call-takes-the-override.cp	33	3	33
+core-01/free-form-called-both-ways.cp	31	3	31
 core-01/free-form-generator-argument.cp	32	2	32
 core-01/free-form-generator-of-tests-is-the-test.cp	45	3	45
 core-01/free-form-named-by-a-use-slice.cp	51	3	51
 core-01/free-form-own-trait-beats-prelude-fn.cp	26	1	26
+core-01/free-form-shadowed-by-own-fn.cp	30	2	30
 core-01/generator-arg-free-fold.cp	94	4	94
 core-01/generator-argument.cp	39	2	39
 core-01/generator-binding-keys.cp	94	12	94
@@ -650,6 +653,8 @@ core-04/int-widens-to-i128.cp	32	2	32
 core-04/into-int-generic-bound.cp	36	2	36
 core-04/into-int-reads-current-fields.cp	43	3	43
 core-04/keys-of-domain-keyed-array.cp	57	2	57
+core-04/library-domain-count-trap-names-sizing-site-release.cp	51	1	51
+core-04/library-domain-count-trap-names-sizing-site.cp	51	1	51
 core-04/library-domain-cxx-names-apart.cp	46	3	46
 core-04/library-domain-generic-members.cp	58	4	58
 core-04/library-domain-generic.cp	53	3	53
@@ -1700,6 +1705,8 @@ core-08/impl-plus-shorthand.cp	27	1	27
 core-08/impl-shapes-for-a-graph.cp	80	5	80
 core-08/impls-apart-where-a-bound-never-holds-are-two.cp	38	3	38
 core-08/impls-whose-trait-args-never-meet-are-two.cp	35	2	35
+core-08/importer-of-a-hidden-fn-calls-the-member-release.cp	26	1	26
+core-08/importer-of-a-hidden-fn-calls-the-member.cp	26	1	26
 core-08/indexed-bound-types-the-body.cp	55	3	55
 core-08/infer-domain-from-bounds.cp	67	5	67
 core-08/inherent-before-trait.cp	30	1	30
@@ -1728,6 +1735,7 @@ core-08/operator-default-waits-for-optional.cp	65	4	65
 core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	34	3	34
 core-08/operator-mixed-operand.cp	29	2	29
 core-08/overloaded-fn-value-defaults-to-int.cp	51	6	51
+core-08/own-module-fn-beats-equal-imported.cp	30	2	30
 core-08/partial-struct-args-infer-the-rest.cp	60	4	60
 core-08/pow-is-an-operator-trait.cp	36	3	36
 core-08/pow-on-i128-past-int.cp	33	2	33
@@ -2015,6 +2023,7 @@ core-11/inline-mod-sees-prelude.cp	31	1	31
 core-11/inline-mod-use-std.cp	31	1	31
 core-11/items-hoist.cp	30	1	30
 core-11/lib-table-fns-need-no-import.cp	138	6	138
+core-11/library-module-uses-std.cp	27	1	27
 core-11/local-shadows-every-special-name.cp	75	12	75
 core-11/local-shadows-prelude.cp	30	1	30
 core-11/member-private-visible-inside-module.cp	32	1	32
@@ -2695,6 +2704,8 @@ next/n_let_else_01_binds_after_and_leaves.cp	41	2	41
 next/n_libdom_01_impl_index_is_a_domain.cp	59	5	59
 next/n_libdom_02_nth_outside_count_traps.cp	33	1	33
 next/n_libdom_04_ordered_steps.cp	58	4	58
+next/n_library_const.cp	51	4	51
+next/n_library_module.cp	33	2	33
 next/n_link_01_call_nothing_runs_keeps_its_type.cp	46	3	46
 next/n_list_01_literal_joins_its_fns.cp	54	4	54
 next/n_list_01_shrink.cp	56	4	56
@@ -4551,6 +4562,7 @@ std-window/window-push-all.cp	59	3	59
 std-window/window-push-at-decreasing-traps.cp	27	2	27
 tools-cli/exit-3-trap.cp	35	2	35
 tools-fmt-lint/lint-never-blocks-run.cp	25	1	25
+tools-judge/avx2-max-plus-row-agrees-with-the-loop.cp	63	2	63
 tools-trace/debug-as-a-value-prints-with-its-line.cp	50	2	50
 tools-trace/debug-collections.cp	110	4	110
 tools-trace/debug-graph-and-tree-views.cp	215	9	215

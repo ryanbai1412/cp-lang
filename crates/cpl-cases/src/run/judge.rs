@@ -184,7 +184,11 @@ pub fn rows_within(path: &Path, limit: Option<Duration>) -> Vec<Said> {
         } else {
             ask
         };
-        let (mut rows, printed, stdout) = judged(run_at, &text, expect, ask, limit);
+        let case = CasePaths {
+            original: path,
+            run_at,
+        };
+        let (mut rows, printed, stdout) = judged(case, &text, expect, ask, limit);
         if let Some(steps) = steps_budget(tool) {
             held_to(&mut rows, run_at, &header_input(&text), steps, limit);
         }
@@ -551,12 +555,13 @@ fn diagnostic_result(
 /// A case's rows, what its deciding run printed, and that run's stdout. Every form runs, so a
 /// case says how each one fared, not only the first that failed.
 pub fn judged(
-    path: &Path,
+    case: CasePaths<'_>,
     text: &str,
     expect: Expect,
     ask: Ask<'_>,
     limit: Duration,
 ) -> (Vec<Said>, String, String) {
+    let path = case.run_at;
     let input = header_input(text);
     // The CLI's JSON report is public output. Keep both streams intact for
     // text assertions and compare the process status, including usage errors.
@@ -608,7 +613,7 @@ pub fn judged(
         let output = cli_output(args, &raw.stdout);
         return (vec![row], format!("{output}{}", raw.stderr), raw.stdout);
     }
-    let forms = (ask == Ask::Run).then(|| Forms::new(path, &input, limit));
+    let forms = (ask == Ask::Run).then(|| Forms::new(case, &input, limit));
     let raw = match &forms {
         Some(forms) => forms.raw(),
         None if ask == Ask::ReadableCpp => next(path, &["--release", "--cpp"], &input, limit),
@@ -627,7 +632,7 @@ pub fn judged(
     };
     let origin = origin_of(&diags);
     let (mut rows, printed, stdout) = decide(
-        path, text, expect, ask, limit, &input, forms, raw, &diags, deep,
+        case, text, expect, ask, limit, &input, forms, raw, &diags, deep,
     );
     for r in rows.iter_mut().filter(|r| r.stage == "check") {
         r.origin.clone_from(&origin);
@@ -648,7 +653,7 @@ pub fn origin_of(diags: &[cpl_json::Value]) -> String {
 /// [`judged`]'s rows from the deciding run and its diagnostics.
 #[allow(clippy::too_many_arguments)]
 fn decide(
-    path: &Path,
+    case: CasePaths<'_>,
     text: &str,
     expect: Expect,
     ask: Ask<'_>,
@@ -659,6 +664,7 @@ fn decide(
     diags: &[cpl_json::Value],
     deep: bool,
 ) -> (Vec<Said>, String, String) {
+    let path = case.run_at;
     let first = |s: &str| s.lines().next().unwrap_or("").to_string();
     let alone = |said: Said| (vec![said], String::new(), String::new());
     let interp = if deep { "engine" } else { "interpreter" };
@@ -739,7 +745,7 @@ fn decide(
         _ => {}
     }
     let mut rows = vec![check("pass", String::new())];
-    let forms = forms.unwrap_or_else(|| Forms::new(path, input, limit));
+    let forms = forms.unwrap_or_else(|| Forms::new(case, input, limit));
     let same =
         |a: &Ran, b: &Ran| a.status == b.status && a.stdout == b.stdout && a.stderr == b.stderr;
     // Event streams are a full run's (`--cxx`), like the C++ rows: a front-end run skips them.

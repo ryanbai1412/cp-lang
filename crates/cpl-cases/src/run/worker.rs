@@ -28,6 +28,14 @@ pub fn next(path: &Path, flags: &[&str], input: &[u8], limit: Duration) -> Ran {
     run_within(cmd, input, limit)
 }
 
+/// Always report measurements under the original case, even when companion
+/// files require the worker to compile a temporary copy.
+#[derive(Clone, Copy)]
+pub struct CasePaths<'a> {
+    pub original: &'a Path,
+    pub run_at: &'a Path,
+}
+
 /// A case's runs from a `cpl-harness --all` worker, which reads std once and compiles each case
 /// it is given against it, then runs every form in turn, each within what its limit leaves
 /// after the compile, as a process of its own would. A run it did not finish (a crash, the
@@ -253,7 +261,8 @@ pub(super) fn forms_dir(input: &[u8]) -> PathBuf {
 }
 
 impl<'a> Forms<'a> {
-    pub fn new(path: &'a Path, input: &'a [u8], limit: Duration) -> Self {
+    pub fn new(case: CasePaths<'a>, input: &'a [u8], limit: Duration) -> Self {
+        let path = case.run_at;
         let dir = forms_dir(input);
         if limit == LIMIT || limit == TOOL_LIMIT {
             // Serial and parallel verdicts must each execute every form, even
@@ -292,12 +301,18 @@ impl<'a> Forms<'a> {
                 let stopped = read("timeout").is_some_and(|t| t == "compile");
                 let ms = (read(FRONT_MS).and_then(|t| t.parse().ok()))
                     .or_else(|| stopped.then(|| LIMIT.as_millis() as u64));
-                FRONT.lock().unwrap().insert(path.to_path_buf(), ms);
+                FRONT
+                    .lock()
+                    .unwrap()
+                    .insert(case.original.to_path_buf(), ms);
             }
             None => {}
         }
         if let Some(c) = read("counts").and_then(|t| crate::counts::of_worker(&t)) {
-            COUNTS.lock().unwrap().insert(path.to_path_buf(), c);
+            COUNTS
+                .lock()
+                .unwrap()
+                .insert(case.original.to_path_buf(), c);
         }
         if read("error-typed").is_some_and(|t| !t.is_empty()) {
             let text = std::fs::read(path).unwrap_or_default();

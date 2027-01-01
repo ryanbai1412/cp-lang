@@ -401,7 +401,7 @@ pub fn record(r: &Record) -> Result<(), String> {
         }
     }
     let bless = r.ledger == crate::Ledger::Bless;
-    for growth in crate::counts::settle(root, &counted, r.ledger, |c| on_disk.contains(c)) {
+    for growth in crate::counts::settle(root, &counted, r.ledger, |c| on_disk.contains(c))? {
         if total {
             changes += &format!(
                 "{}\tcounter\tinstances\tregression\t{:?}\t{:?}\t{:?}\n",
