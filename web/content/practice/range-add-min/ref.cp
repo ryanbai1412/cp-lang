@@ -1,6 +1,6 @@
 let (n, q): (1..=2e5, 1..=2e5) = read()
 domain V = 1..=n
-let a: [V]Int = [V] _ => read<-1e9..=1e9>()
+let a: [V]Int = read<[V]-1e9..=1e9>()
 var t = SegTree(min, a, act: add)
 for _ in 0..q:
     let kind: 1..=2 = read()

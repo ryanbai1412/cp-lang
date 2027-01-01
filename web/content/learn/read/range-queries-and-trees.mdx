@@ -42,12 +42,12 @@ When an update changes a whole range ("add x to every element of
 `t.apply(l..=r, x)` is then O(log n) too. This is the lazy segment tree,
 so the library postpones work until a query needs it.
 
-Check each input with `read<-1e9..=1e9>()` and store the values in `[V]Int`. An element that starts at the input limit of `1000000000` can reach `1000000001` in one update.
+The range in `read<[V]-1e9..=1e9>()` checks each input. The annotation `[V]Int` gives the tree room for later updates. An element that starts at the input limit of `1000000000` can reach `1000000001` in one update.
 
 ```cp run input="4 4\n1 2 3 4\n2 1 4\n1 2 3 -5\n2 3 4\n2 1 1\n"
 let (n, q): (1..=2e5, 1..=2e5) = read()
 domain V = 1..=n
-let a: [V]Int = [V] _ => read<-1e9..=1e9>()
+let a: [V]Int = read<[V]-1e9..=1e9>()
 var t = SegTree(min, a, act: add)
 for _ in 0..q:
     let kind: 1..=2 = read()
@@ -69,7 +69,7 @@ building. Here the statement's positions are 1-based and the array is
 ```cp run input="5 3\n12 18 24 6 9\n1 3\n2 5\n4 4\n"
 let (n, q): (1..=2e5, 1..=2e5) = read()
 domain I = 0..n
-let a: [I]Int = [I] _ => read<1..=1e9>()
+let a: [I]Int = read<[I]1..=1e9>()
 let t = SparseTable(gcd, a)
 for _ in 0..q:
     let (l, r): (1..=n, 1..=n) = read()
