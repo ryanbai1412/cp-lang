@@ -10,6 +10,7 @@ use cpl_ty::intr::Scalar;
 use cpl_ty::walk::Part;
 
 mod consts;
+mod fresh;
 mod literal_habits;
 pub(crate) use consts::*;
 
@@ -695,53 +696,6 @@ impl<'a> Infer<'a> {
             ty: want.clone(),
             span,
         }
-    }
-    /// `J` where a result's fresh `C` is wanted, each in the same place of one struct: `Range<J>`
-    /// for a `domain C` slot, `Rooted<V, J, A>` for a `Rooted<V, _, A>`.
-    fn fresh_pairs(&self, have: &Ty, want: &Ty) -> Vec<(crate::DomId, crate::DomId)> {
-        let (Ty::Struct(s1, a, _), Ty::Struct(s2, b, _)) = (have, want) else {
-            return Vec::new();
-        };
-        if s1 != s2 {
-            return Vec::new();
-        }
-        (a.iter().zip(b))
-            .filter_map(|(x, y)| match (self.shallow(x), self.shallow(y)) {
-                (Ty::Dom(j), Ty::Dom(c))
-                    if j != c
-                        && self.doms.fresh_dom(&c)
-                        && crate::pattern::holds_dom(&self.b.env.ret.0, &c) =>
-                {
-                    Some((j, c))
-                }
-                _ => None,
-            })
-            .collect()
-    }
-    /// Returning `J` as the result's fresh `C`: `C` takes `J`'s ends, and in this body `J`
-    /// stands for `C`, so `[J]T` is the result's `[C]T` (R02.9.3).
-    fn return_fresh(
-        &mut self,
-        pairs: Vec<(crate::DomId, crate::DomId)>,
-        e: TExpr,
-        want: Ty,
-    ) -> TExpr {
-        let span = e.span;
-        let var = |r| TExpr {
-            kind: TK::Var(r),
-            ty: Ty::Int,
-            span,
-        };
-        // The value first: a call's result sets `J`'s ends as it returns.
-        let (mut pre, e) = self.held(e);
-        for (j, c) in pairs {
-            self.load_fresh(&[&j, &c]);
-            self.sticky.fresh_eq.push((j.clone(), c.clone()));
-            let (from, to) = (&self.sticky.domains[&j], &self.sticky.domains[&c]);
-            pre.push(TStmt::Assign(var(to.lo), var(from.lo)));
-            pre.push(TStmt::Assign(var(to.len), var(from.len)));
-        }
-        crate::expr::block(pre, TExpr { ty: want, ..e })
     }
     /// `e` as `want`, which `why` wants: said with a mismatch.
     pub(super) fn coerce(&mut self, e: TExpr, want: &Ty, why: Why) -> TExpr {

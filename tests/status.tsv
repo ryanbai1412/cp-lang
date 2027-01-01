@@ -1393,6 +1393,7 @@ core-02/fresh-domain-bare-capital-binds.cp	run	cpp	pass
 core-02/fresh-domain-bare-capital-binds.cp	run	engine	pass	
 core-02/fresh-domain-bare-capital-binds.cp	run	interp	pass	
 core-02/fresh-domain-bare-field-beside-struct-escapes.cp	check	next	pass	E0313: a value of fresh domain `P` cannot escape its declaring block (as the block's value)
+core-02/fresh-domain-forward-mismatch.cp	check	next	pass	E0302: expected `(Range<wrong.C>, Compressed<wrong.C, Int>)`, found `(Range<A>, Compressed<B, Int>)`
 core-02/fresh-domain-hole-inside-record-return.cp	check	next	pass	
 core-02/fresh-domain-hole-inside-record-return.cp	run	canonical	pass	
 core-02/fresh-domain-hole-inside-record-return.cp	run	cpp	pass	
@@ -16052,7 +16053,11 @@ std-bitset/xor-with-self-is-empty.cp	run	canonical	pass
 std-bitset/xor-with-self-is-empty.cp	run	cpp	pass	
 std-bitset/xor-with-self-is-empty.cp	run	engine	pass	
 std-bitset/xor-with-self-is-empty.cp	run	interp	pass	
-std-compress/wrapper-fn-fresh-domain.cp	check	next	unbuilt	check: program:7:1: slice: a domain that is an untyped domain binding
+std-compress/wrapper-fn-fresh-domain.cp	check	next	pass
+std-compress/wrapper-fn-fresh-domain.cp	run	canonical	pass
+std-compress/wrapper-fn-fresh-domain.cp	run	cpp	pass
+std-compress/wrapper-fn-fresh-domain.cp	run	engine	pass
+std-compress/wrapper-fn-fresh-domain.cp	run	interp	pass
 std-deque/deque-each-1.cp	check	next	pass	
 std-deque/deque-each-1.cp	run	canonical	pass	
 std-deque/deque-each-1.cp	run	cpp	pass	
