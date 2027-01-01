@@ -15,6 +15,7 @@ type Props = {
   scope: string;
   selection: () => string;
   tools: PlayTools;
+  debug: (input: string) => void;
   add?: (sample: Sample) => void;
 };
 
@@ -44,7 +45,7 @@ function Result({ result }: { result: Comparison }) {
   </>;
 }
 
-export default function StressPanel({ starter, solution, scope, selection, tools, add }: Props) {
+export default function StressPanel({ starter, solution, scope, selection, tools, debug, add }: Props) {
   const [brute, setBrute] = useDraft('', 'brute:' + scope);
   const [generator, setGenerator] = useDraft(starter.body, 'generator:' + scope);
   const [seedText, setSeed] = useState('1412');
@@ -144,6 +145,7 @@ export default function StressPanel({ starter, solution, scope, selection, tools
               <Button size="sm" variant="outline" disabled={tools.busy || !ready} onClick={() => start('replay')}>
                 {current ? 'Replay' : 'Compare input'}
               </Button>
+              <Button size="sm" variant="outline" disabled={tools.busy} onClick={() => debug(input)}>Debug input</Button>
               {current && <Button size="sm" variant="secondary" disabled={!add || tools.busy}
                 onClick={() => add?.({ input, expected: current.expected })}>{add ? 'Add as test' : 'Case limit reached'}</Button>}
             </div>

@@ -128,7 +128,9 @@ export function ran(r: RunResult): Ran {
   const notes: string[] = [];
   if (r.truncated) notes.push('cpl: the output was cut at the output limit');
   if (r.stdoutLossy) notes.push('cpl: the output was not UTF-8; bytes that were not are shown as U+FFFD');
-  if (r.status === 'trap' && r.trap) {
+  // The runner includes the trap with its stack and locals on stderr.
+  // Fall back to the structured diagnostic when only that was supplied.
+  if (r.status === 'trap' && r.trap && !r.stderr.includes(`trap: ${r.trap.code}:`)) {
     const at = r.trap.location ? ` at line ${r.trap.location.range.start.line + 1}` : '';
     notes.push(`error[${r.trap.code}]: ${r.trap.message}${at}`);
   }

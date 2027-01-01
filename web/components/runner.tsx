@@ -2,6 +2,7 @@
 
 import { AlignLeft, Check, Copy, Loader2, Play, RotateCcw, Share2, Square } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import type { Recording } from './debug-panel';
 import { usePlayTools } from './use-play-tools';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
@@ -22,10 +23,11 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import type { Generator } from '@/lib/stress';
 import { MAX_CASES, parseCases, type Difference, type Sample } from '@/lib/cases';
-import { build as buildCpp, severity, type BuildResult, type LspDiagnostic } from '@/lib/cpl';
+import { RUN_MS, run as runProgram, build as buildCpp, severity, type BuildResult, type LspDiagnostic } from '@/lib/cpl';
 import { tools } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
+const DebugPanel = dynamic(() => import('./debug-panel'));
 const StressPanel = dynamic(() => import('./stress-panel'));
 
 const compilerVersion = tools.version.replace(/^cpl /, '');
@@ -129,6 +131,28 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
   }, [program]);
 
   const panel = usePlayTools();
+  const [recording, setRecording] = useState<Recording>();
+  const [stressInput, setStressInput] = useState<string>();
+  const [debugError, setDebugError] = useState('');
+  const [line, highlight] = useState<number>();
+  const selectedInput = samples.cases[samples.active].input;
+  const caseNumber = samples.active + 1;
+  function record(input: string, number?: number) {
+    setStressInput(number === undefined ? input : undefined);
+    setDebugError('');
+    void panel.start(async signal => {
+      const limits = { steps: 1_000_000_000, outputBytes: 1 << 20 };
+      const result = await runProgram(program, input, limits, signal, 'debug');
+      if (signal.aborted) return;
+      if (result.kind === 'diagnostics') return setDebugError(formatDiagnostics(result.diagnostics));
+      if (!result.recording) return setDebugError('Reload the page to use a compiler with recording support.');
+      setRecording({
+        id: (recording?.id ?? 0) + 1,
+        source: program, input, number, result, trace: result.recording,
+        version: tools.version, limits, timeout: RUN_MS,
+      });
+    }, setDebugError);
+  }
   const [openedStress, setOpenedStress] = useState(false);
   const selection = useRef<(() => string) | null>(null);
   const unavailable = running !== null || built.kind === 'building';
@@ -141,6 +165,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
   const format = useRef<(() => boolean) | null>(null);
   const report = useRef<(() => void) | null>(null);
   const editor = <CodeEditor value={source} onChange={setSource} onRun={run} minHeight={editorHeight}
+    recorded={panel.panel === 'Debug' && recording?.source === program ? line : undefined}
     selectionRef={selection} reportRef={report} reportContext={{
       sample: samples.cases[samples.active],
       status: result.kind === 'running' ? 'Running' : samples.current.status,
@@ -166,16 +191,17 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
           }
         }
       }}>
-      <div className="flex flex-wrap items-center gap-1 border-b p-2 sm:gap-2 sm:px-3">
+      <div className={cn('flex flex-wrap items-center gap-1 border-b p-2 sm:gap-2 sm:px-3',
+        cases && 'max-sm:gap-0.5 max-sm:px-1')}>
         {runnable && (
           <Button size="sm" onClick={() => run()} disabled={unavailable || panel.busy} title="Ctrl+Enter">
-            {running !== null ? <Loader2 className="animate-spin" /> : <Play />}
+            {running !== null ? <Loader2 className="animate-spin" /> : <Play className={cases && 'max-sm:hidden'} />}
             {samples.cases.length > 1 ? 'Run all' : 'Run'}
           </Button>
         )}
         {buildable && (
           <Button size="sm" variant="outline" onClick={copyCpp} disabled={unavailable || panel.busy} title="Build the C++ a judge takes and copy it">
-            {built.kind === 'building' ? <Loader2 className="animate-spin" /> : built.kind === 'built' && built.copied && built.source === program ? <Check /> : <Copy />}
+            {built.kind === 'building' ? <Loader2 className="animate-spin" /> : built.kind === 'built' && built.copied && built.source === program ? <Check className={cases && 'max-sm:hidden'} /> : <Copy className={cases && 'max-sm:hidden'} />}
             Copy C++
           </Button>
         )}
@@ -184,10 +210,10 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
             <Square /> Stop
           </Button>
         )}
-        <Button size="sm" variant="ghost" onClick={() => format.current?.()} title="Format (Shift+Alt+F)" aria-label="Format">
+        <Button size="icon-sm" variant="ghost" onClick={() => format.current?.()} title="Format (Shift+Alt+F)" aria-label="Format">
           <AlignLeft />
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => { panel.select('Tests'); setSource(initial); samples.reset(); }} title="Reset">
+        <Button size="icon-sm" variant="ghost" onClick={() => { panel.select('Tests'); setSource(initial); samples.reset(); }} aria-label="Reset" title="Reset">
           <RotateCcw />
         </Button>
         <SettingsButton />
@@ -213,12 +239,16 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
         <PlaygroundSplit editor={editor}>
           <div className="flex h-full flex-col">
             <div role="group" aria-label="Playground tools" className="flex items-center gap-1 border-b px-2 py-1">
-              {(['Tests', 'Stress'] as const).map(name =>
+              {(['Tests', 'Stress', 'Debug'] as const).map(name =>
                 <Button size="sm" key={name} variant={panel.panel === name ? 'secondary' : 'ghost'}
                   aria-pressed={panel.panel === name} disabled={unavailable && name !== 'Tests'}
                   onClick={() => {
                     if (name === 'Stress') setOpenedStress(true);
                     panel.select(name);
+                    if (name === 'Debug' && panel.panel !== 'Debug') {
+                      setStressInput(undefined);
+                      if (!recording || recording.number !== caseNumber) record(selectedInput, caseNumber);
+                    }
                   }}>{name}</Button>)}
             </div>
             <div className="min-h-0 flex-1" hidden={panel.panel !== 'Tests'}>
@@ -226,8 +256,16 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
                 <Output result={result} diff={samples.current.diff} />
               </SamplePanel>
             </div>
+            {(panel.panel === 'Debug' || recording) && <div className="min-h-0 flex-1" hidden={panel.panel !== 'Debug'}>
+              <DebugPanel key={recording?.id} recording={recording} error={debugError} source={program} input={stressInput ?? selectedInput}
+                number={stressInput === undefined ? caseNumber : undefined} tools={panel} record={record} highlight={highlight} />
+            </div>}
             {generator && openedStress && <div className="min-h-0 flex-1" hidden={panel.panel !== 'Stress'}>
               <StressPanel starter={generator} solution={program} scope={initial} selection={() => selection.current?.() ?? ''} tools={panel}
+                debug={input => {
+                  panel.select('Debug');
+                  record(input);
+                }}
                 add={samples.cases.length >= MAX_CASES ? undefined : sample => {
                   samples.add(sample);
                   panel.select('Tests');
@@ -375,7 +413,7 @@ function ShareMenu({ source, stdin, cases }: { source: string; stdin: string; ca
         onFocus={(e) => e.currentTarget.select()} />}
       <DropdownMenu onOpenChange={(open) => { if (open) { setManual(''); setNote(''); } }}>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="outline" title="Share">
+          <Button size="sm" variant="outline" className="max-sm:w-8" title="Share">
             <Share2 /><span className="max-sm:sr-only">Share</span>
           </Button>
         </DropdownMenuTrigger>

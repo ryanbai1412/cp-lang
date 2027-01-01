@@ -285,7 +285,7 @@ export async function runner(wasm = WASM) {
     }
   };
   return {
-    run: (source, stdin = "", limits = {}, role) => ask("cpl/run", source, { stdin, limits }, role),
+    run: (source, stdin = "", limits = {}, role) => ask("cpl/run", source, { stdin, limits, record: role === "debug" }, role),
     build: (source) => ask("cpl/build", source, {}),
   };
 }

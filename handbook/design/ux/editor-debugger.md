@@ -1,6 +1,13 @@
 # Playground debugger — inspect one execution
 
-**Interaction design for review · 31 December 2026**
+**Playground implementation and longer-term interaction design**
+
+The [single-run walkthrough](../../../web/content/docs/guides/testing.mdx#inspect-a-single-run)
+covers the available controls. Debug records the selected case or a Stress
+input. It indexes calls, returns, global writes and local bindings by
+source line and invocation. It retains one recording across edits and
+failed builds. The remaining design below includes statement stepping,
+scope lifetimes, output ranges and collection deltas.
 
 I have my submission and an input. Something about the output surprises me.
 I want to see what my program did while I still remember what I meant.
@@ -146,9 +153,6 @@ before a rerun. Sharing code excludes recordings by default.
    narrow layouts and a long run. Keep the ordinary Run path free of the
    recording cost.
 
-The [current events](../../../crates/cpl-ir/src/ir.rs) cover entry, return,
-global writes and local bindings/writes. The [run API](../../../crates/cpl-api/src/run.rs)
-returns a run outcome. It still needs the recording interface. The
-[standalone viewer](../../../tools/trace/README.md) demonstrates navigation
-on saved data. Playground and the CLI still need a way to record the user's
-program for inspection.
+The [run API](../../../crates/cpl-api/src/run.rs) and Playground implement
+the first step. The [standalone viewer](../../../tools/trace/README.md)
+demonstrates navigation on saved data.

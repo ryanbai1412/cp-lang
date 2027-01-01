@@ -7,8 +7,9 @@ import { blockIndent, typedIndent } from './indent';
 import { diagnosticCard, diagnosticCardTheme } from './diagnostic-card';
 import { type Diagnostic as CmDiagnostic, lintGutter, setDiagnostics } from '@codemirror/lint';
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
-import { countColumn, EditorState, findColumn, type StateCommand } from '@codemirror/state';
+import { countColumn, EditorState, findColumn, type StateCommand, StateEffect, StateField } from '@codemirror/state';
 import {
+  Decoration,
   drawSelection,
   EditorView,
   highlightActiveLine,
@@ -26,6 +27,21 @@ import { intelligence } from './intelligence';
 import { formatDocument } from './lsp-actions';
 import { captureReport, registerReport, type ReportContext } from './report';
 import { ReportDialog } from './report-dialog';
+
+const showLine = StateEffect.define<number | undefined>();
+const marker = Decoration.line({ class: 'cm-recordedLine' });
+const recordedLine = StateField.define({
+  create: () => Decoration.none,
+  update(value, transaction) {
+    for (const effect of transaction.effects) {
+      if (effect.is(showLine)) {
+        return effect.value === undefined ? Decoration.none : Decoration.set([marker.range(effect.value)]);
+      }
+    }
+    return transaction.docChanged ? Decoration.none : value;
+  },
+  provide: field => EditorView.decorations.from(field),
+});
 
 const commentAndAdvance: StateCommand = ({ state, dispatch }) => {
   const { main, ranges } = state.selection;
@@ -95,6 +111,10 @@ const theme = EditorView.theme({
   '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--cp-cursor)' },
   '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6' },
   '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: 'var(--muted-foreground)' },
+  '.cm-content .cm-recordedLine': {
+    backgroundColor: 'color-mix(in oklab, var(--cp-type) 15%, transparent)',
+    boxShadow: 'inset 3px 0 var(--cp-type)',
+  },
   '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'color-mix(in oklab, var(--muted) 60%, transparent)' },
   '&.cm-focused': { outline: 'none' },
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': {
@@ -148,12 +168,13 @@ export interface CodeEditorProps {
   label?: string;
   /** Set to this editor's Format command (Shift-Alt-F) while it is mounted. */
   formatRef?: MutableRefObject<(() => boolean) | null>;
+  recorded?: number;
   selectionRef?: MutableRefObject<(() => string) | null>;
   reportRef?: MutableRefObject<(() => void) | null>;
   reportContext?: ReportContext;
 }
 
-export function CodeEditor({ value, onChange, onRun, readOnly, live = true, className, minHeight, checkOnLoad = false, prefix = '', label, formatRef, selectionRef, reportRef, reportContext }: CodeEditorProps) {
+export function CodeEditor({ value, onChange, onRun, readOnly, live = true, className, minHeight, checkOnLoad = false, prefix = '', label, formatRef, recorded, selectionRef, reportRef, reportContext }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const { values } = useEditorSettings();
@@ -168,6 +189,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
       doc: value,
       extensions: [
         presentation.of(display(values)),
+        recordedLine,
         bindings.of([]),
         highlightActiveLineGutter(),
         highlightActiveLine(),
@@ -255,6 +277,17 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
       v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: value } });
     }
   }, [value]);
+
+  useEffect(() => {
+    const v = view.current;
+    if (!v) return;
+    if (!recorded || recorded > v.state.doc.lines) {
+      if (v.state.field(recordedLine).size) v.dispatch({ effects: showLine.of(undefined) });
+      return;
+    }
+    const { from } = v.state.doc.line(recorded);
+    v.dispatch({ effects: [showLine.of(from), EditorView.scrollIntoView(from)] });
+  }, [recorded]);
 
   return <>
     {keyError && <p role="status" className="p-2 text-sm">

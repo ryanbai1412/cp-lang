@@ -18,6 +18,8 @@ describe('a run as the site shows it', () => {
     const location = { uri: 'untitled:run.cp', range: { start: { line: 1, character: 6 }, end: { line: 1, character: 10 } } };
     const r = ran({ ...base, status: 'trap', exitCode: undefined, trap: { code: 'R0201', message: 'index 5 out of range', location } });
     expect(r).toMatchObject({ ok: false, stderr: 'error[R0201]: index 5 out of range at line 2' });
+    const stderr = 'trap: R0201: line 2: index 5 out of range\nnote: locals: i = 5';
+    expect(ran({ ...base, status: 'trap', stderr, trap: { code: 'R0201', message: 'index 5 out of range', location } }).stderr).toBe(stderr);
   });
 
   it('says a run stopped at the step limit, and output that was cut or not UTF-8', () => {

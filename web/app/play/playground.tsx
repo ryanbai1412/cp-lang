@@ -54,11 +54,11 @@ export function Playground({ examples, generator }: { examples: Example[]; gener
     return () => pending.abort();
   }, [examples]);
   return (
-    <main className="container mx-auto max-w-6xl px-4 py-6">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <main className="container mx-auto max-w-6xl px-4 py-3 sm:py-6">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-4 sm:items-end">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Playground</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 hidden text-sm text-muted-foreground sm:block">
             The real compiler, running in your browser.
           </p>
         </div>

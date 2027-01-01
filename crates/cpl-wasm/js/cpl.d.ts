@@ -53,10 +53,22 @@ export interface LspDiagnostic {
   details?: { headline: string; notes: string[]; help: string | null; helpIsFix: boolean };
 }
 
+export interface TraceEvent {
+  kind: 'enter' | 'exit' | 'write' | 'bind';
+  name: string;
+  func: string;
+  depth: number;
+  frame: number;
+  binding?: string;
+  values: string[];
+  range?: LspDiagnostic['range'];
+}
+
 export type RunResult =
   | { kind: 'diagnostics'; diagnostics: LspDiagnostic[] }
   | {
       kind: 'ran';
+      recording?: { truncated: boolean; events: TraceEvent[] };
       stdout: string;
       stdoutLossy: boolean;
       truncated: boolean;
@@ -68,7 +80,7 @@ export type RunResult =
       limit?: 'steps' | 'depth';
     };
 
-export type RunRole = 'generator' | 'brute';
+export type RunRole = 'generator' | 'brute' | 'debug';
 
 export declare function run(source: string, stdin?: string, limits?: Limits, role?: RunRole): { result: Promise<RunResult>; cancel(): void };
 

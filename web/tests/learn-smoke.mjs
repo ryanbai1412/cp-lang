@@ -47,10 +47,29 @@ await button('Start stress').click();
 await button('Original').waitFor({ timeout: 20000 });
 await button('Stop').waitFor({ state: 'detached' });
 assert.equal(await generated.textContent(), '1\n1\n');
+if (process.env.LEARN_SHOTS) await page.screenshot({ path: `${process.env.LEARN_SHOTS}/stress.png` });
 await button('Original').click();
 assert.equal(await generated.textContent(), original);
 await button('Smaller').click();
+
+// Debug takes the displayed bytes. An invalid edit must leave the recording
+// available, and retry must keep using those bytes, even with case 1 selected.
+const debug = page.getByRole('region', { name: 'Debugger' });
+const output = debug.getByLabel('Recorded output');
+await button('Debug input').click();
+await debug.getByRole('button', { name: /Stress input ·/ }).click();
+assert.equal(await debug.getByLabel('Recorded input').textContent(), '1\n1\n');
+assert.equal(await output.textContent(), '2\n');
+await replace(editor, 'let bad =');
+await button('Re-record Stress input').click();
+await debug.getByRole('alert').waitFor();
+assert.equal(await output.textContent(), '2\n');
 await replace(editor, reads + 'print(a.len)\n');
+await button('Re-record Stress input').click();
+await debug.getByText('Earlier code').waitFor({ state: 'hidden' });
+assert.equal(await output.textContent(), '1\n');
+await button('Stress').click();
+assert.equal(await generated.textContent(), '1\n1\n');
 await button('Replay').click();
 await stress.getByText('Outputs match').waitFor();
 await button('Add as test').click();
@@ -68,6 +87,85 @@ await button('Start stress').waitFor();
 assert(await stress.evaluate(el => el.scrollWidth <= el.clientWidth));
 await page.setViewportSize(desktop);
 console.log('Stress shrinks a valid row, replays the fix and promotes it to Tests');
+
+// A recording follows the selected case, independent of the expected output.
+await button('Tests').click();
+const input = page.getByLabel('Input', { exact: true });
+await input.fill('2');
+await page.getByLabel('Expected output', { exact: true }).fill('');
+const bump = `var total = 0
+fn add(x: Int) -> Int = x + 1
+fn bump(k: Int):
+    total = total + add(k)
+let n: Int = read()
+for i in 0..n:
+    bump(i)
+print(total)
+`;
+await replace(editor, bump);
+await button('Debug').click();
+const history = debug.getByRole('combobox', { name: 'History' });
+await history.selectOption({ label: 'total (3)' });
+const event = debug.getByRole('status').filter({ hasText: 'total =' });
+await event.getByText('total = 1 → 3').waitFor();
+assert.match(await event.innerText(), /bump\(1\)/);
+await editor.locator('.cm-recordedLine').filter({ hasText: 'total = total + add(k)' }).waitFor();
+if (process.env.LEARN_SHOTS) await page.screenshot({ path: `${process.env.LEARN_SHOTS}/debug.png` });
+await button('Previous event').click();
+await event.getByText('total = 0 → 1').waitFor();
+assert.match(await event.innerText(), /bump\(0\)/);
+await button('Tests').click();
+await editor.locator('.cm-recordedLine').waitFor({ state: 'detached' });
+await button('Debug').click();
+await event.getByText('total = 0 → 1').waitFor();
+await editor.locator('.cm-recordedLine').filter({ hasText: 'total = total + add(k)' }).waitFor();
+await debug.getByRole('slider').press('ArrowRight');
+await event.getByText('total = 1 → 3').waitFor();
+await button('Line 4 history').click();
+await event.getByText('total = 1 → 3').waitFor();
+await button('Entry').click();
+await debug.getByRole('status').getByText('bump(1)', { exact: true }).waitFor();
+await button('Return').click();
+await debug.getByRole('status').getByText(/^bump returned/).waitFor();
+await replace(editor, bump.replace('x + 1', 'x + 2'));
+await debug.getByText('Earlier code').waitFor();
+assert.equal(await editor.locator('.cm-recordedLine').count(), 0);
+await button('Re-record case 2').click();
+await debug.getByText('Earlier code').waitFor({ state: 'hidden' });
+await history.selectOption({ label: 'total (3)' });
+await event.getByText('total = 2 → 5').waitFor();
+await button('Tests').click();
+assert.equal(await input.inputValue(), '2');
+await input.fill('0');
+await replace(editor, 'let n: Int = read()\nprint(10 / n)\n');
+await button('Debug').click();
+await button('Record case 2').click();
+await debug.getByText(/division by zero/).waitFor();
+assert.equal(await debug.getByRole('slider').count(), 0, 'one event needs no slider');
+await editor.locator('.cm-recordedLine').filter({ hasText: 'print(10 / n)' }).waitFor();
+await debug.getByRole('button', { name: /n = 0/ }).click();
+await button('Jump to trap').click();
+await editor.locator('.cm-recordedLine').filter({ hasText: 'print(10 / n)' }).waitFor();
+await page.setViewportSize({ width: 375, height: 740 });
+const shareBox = await button('Share').boundingBox();
+const runBox = await button('Run all').boundingBox();
+assert.ok(shareBox.y < runBox.y + runBox.height && shareBox.x + shareBox.width <= 375,
+  'Share fits beside Run all without wrapping or clipping');
+if (process.env.LEARN_SHOTS) await page.screenshot({ path: `${process.env.LEARN_SHOTS}/trap.png` });
+assert(await debug.evaluate(el => el.scrollWidth <= el.clientWidth));
+await button('Tests').click();
+await editor.locator('.cm-recordedLine').waitFor({ state: 'detached' });
+await button('Debug').click();
+await debug.getByText(/division by zero/).waitFor();
+assert.equal(await output.textContent(), 'Empty');
+assert.equal((await debug.innerText()).match(/division by zero/g)?.length, 1);
+await replace(editor, 'var total = 0\nfor i in 0..15000:\n    total += 1\nprint(total)\n');
+await button('Re-record case 2').click();
+await debug.getByText(/Recording limit reached/).waitFor();
+assert.equal(await output.textContent(), '15000\n');
+assert(await debug.evaluate(el => el.scrollWidth <= el.clientWidth));
+await page.setViewportSize(desktop);
+console.log('Debug follows one value across calls, keeps the selected case and locates a trap');
 
 for (const id of ['halving-game', 'leaderboard', 'late-bus', 'scoreboard', 'echo-prefix']) {
   await page.goto(`${base}/learn/practice/${id}`);

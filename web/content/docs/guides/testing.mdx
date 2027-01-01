@@ -7,17 +7,19 @@ Use `@memo` to cache recursive calls and `debug` to inspect values without chang
 
 ## Memoization with `@memo`
 
-Annotate a pure recursive function with `@memo` to cache its results over any `Index` or range parameter tuple:
+Count paths from the top left of a grid, moving one square right or down at a time. Many paths reach the same square. With `@memo(array)`, the first call for each square computes its answer and later calls reuse it.
 
 ```cp
-domain V = 0..20
+domain Row = 0..3
+domain Col = 0..4
 @memo(array)
-fn dp(u: V, used: Bool) -> Int:
-    if u == V(0): return if used: 1 else: 0
-    let prev = u.prev!
-    dp(prev, false) + dp(prev, true)
-print(dp(V(19), true))
+fn paths(r: Row, c: Col) -> Int:
+    if r == Row(0) or c == Col(0): return 1
+    paths(r.prev!, c) + paths(r, c.prev!)
+print(paths(Row(2), Col(3)))
 ```
+
+There are ten paths to the bottom right. The table has one slot for each of the twelve squares.
 
 `@memo` names its table: `@memo(array)` for a dense table over the parameters, `@memo(map)` for a hash table when the states are sparse. A bare `@memo` is error E0311.
 
@@ -26,22 +28,6 @@ print(dp(V(19), true))
 - A `@memo fn` declared inside a function, inside a loop, or below `@!multitest` resets its cache automatically on every call, iteration, or test case — eliminating stale-table Wrong Answers.
 - `@memo` can also wrap `ask(...)` or an extern `@grader fn` so repeated queries with the same arguments cost only one judge query.
 - If you want manual hash storage instead, declare `var dp = HashMap<Key, Val>()`.
-
-Try a live cached `@memo` DP in the [playground](/play). Here is a small recursive recurrence you can run directly:
-
-```cp
-let n: 1..=20 = read()
-
-// Small linear recurrence (see memo_dp.cp for cached @memo DP).
-fn f(i: Int) -> Int:
-    if i == 0:
-        return 1
-    f(i - 1) * 3 + i
-
-print(f(n - 1))
-```
-
-For input `4`, `f(3)` evaluates to `45`.
 
 ## `debug` vs `print`
 
@@ -66,38 +52,38 @@ Ranges stay compact in the log. With `let r = 1..=3`, `debug(r)` shows `r = 1..=
 
 In the submission from **Copy C++**, `debug(x)` becomes `x`. The calculation still produces `5` and the log disappears. Keep mutations outside `debug` (`E0312`).
 
+## Inspect a single run
+
+Choose a case in **Tests** in the [Playground](/play), enter the input and open **Debug**. You can leave the expected output blank. From [Stress](/docs/guides/stress), **Debug input** records the solution on the displayed input, including a smaller failing case.
+
+Use this program with input `2`. It prints `3`.
+
+```cp input="2\n"
+var total = 0
+fn add(x: Int) -> Int = x + 1
+fn bump(k: Int):
+    total = total + add(k)
+let n: Int = read()
+for i in 0..n:
+    bump(i)
+print(total)
+```
+
+1. In **History**, select `total`. The last write changed `1` to `3` inside `bump(1)`. Use the previous arrow to see the first call change `0` to `1`.
+2. Select **All events** to see the surrounding calls. Choose a line in **History** to see just the events on that line. The slider takes the arrow keys, Home and End.
+3. Edit `x + 1` to `x + 2`. **Earlier code** marks the old recording. Expand the recorded case to see the exact source and input it used. Re-record the case and check the new total, `5`.
+
+Debug records calls, returns and writes the compiler can show. It keeps the first 10,000 events or 1 MiB of event data, whichever comes first. If the program keeps running past that point, the output and any trap still describe how the run ended.
+
 ## Assertions
 
 Use `assert cond` to check an invariant. Put input bounds in the type of the value you read.
 
 ## Stress testing
 
-For a [runnable stress test](/docs/guides/stress), generate one input per seed and pass it to both solutions. Stop and print the input when they disagree. For tasks with many valid answers, check the properties that make an answer valid instead of comparing the answers directly.
+Open **Stress** in the [Playground](/play). Keep your submission in the editor, write a slow solution in **Brute**, and print one complete input in **Generator**. [Stress testing](/docs/guides/stress) walks through finding a mismatch, shrinking the input and saving it as a test.
 
-The following `@gen`, `@alt` and `@check` syntax is a design example, **not** a workflow you can run in the current Playground or CLI:
-
-```cp unbuilt="stress decorators"
-let n: 1..=1000 = read()
-let a: [0..n]Int = read()
-print(a.sum())
-
-@gen
-fn make_case(size: Int):
-    let n = rand(1, size)
-    print(n)
-    print([rand(-10, 10) for _ in 0..n])
-
-@alt(program)
-fn slow():
-    var total = 0
-    for x in a: total += x
-    print(total)
-
-@check
-fn check():
-    let ans: Int = read_output()
-    assert ans == a.sum()
-```
+For tasks with several valid answers, check the properties that make an answer valid. A difference between two valid outputs will also stop the comparison.
 
 ## Pattern and DP structure discovery (`std.spec`)
 

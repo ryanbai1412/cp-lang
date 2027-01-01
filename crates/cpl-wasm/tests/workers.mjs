@@ -77,6 +77,19 @@ for (const seed of [3, 5]) {
   assert.equal((await cpl.run(doubled, input.stdout).result).stdout, 2 * (seed + 1) + '\n');
 }
 
+// Only opted-in runs get a recording, even on the same document.
+const debugSource = 'var total = 0\nfor i in 0..2:\n    total += i + 1\nprint(total)\n';
+const recorded = await cpl.run(debugSource, '', {}, 'debug').result;
+assert.equal(recorded.stdout, '3\n');
+assert.equal(recorded.recording.truncated, false);
+const totals = recorded.recording.events.filter(e => e.name === 'total');
+assert.deepEqual(totals.map(e => e.values[0]), ['0', '1', '3']);
+assert.equal(new Set(totals.map(e => e.binding)).size, 1);
+assert.equal(totals.at(-1).range.start.line, 2);
+const ordinary = await cpl.run(debugSource).result;
+assert.equal(ordinary.recording, undefined);
+assert.equal(ordinary.stdout, recorded.stdout);
+
 const cancelled = cpl.run(doubled, '1\n');
 cancelled.cancel();
 await assert.rejects(cancelled.result, { kind: 'cancelled' });
