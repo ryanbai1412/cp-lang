@@ -1,6 +1,42 @@
 //! What ownership's messages point at and suggest.
 
-use super::Opened;
+use super::{alone, program, Build, Checks, Opened, Roots};
+
+/// Both calls pass through the same identity call in wrap. Only the second
+/// callback writes the walked list, and editing wrap changes which one runs.
+#[test]
+fn returned_callbacks_use_each_callers_arguments_after_edits() {
+    let src = "fn each_with(xs: List<Int>, f: Int -> ()):
+    for x in xs:
+        f(x)
+fn identity(f: Int -> ()) -> (Int -> ()) = f
+fn wrap(f: Int -> ()) -> (Int -> ()) = identity(f)
+var a = [1, 2]
+var b = [3, 4]
+fn run():
+    each_with(a, wrap(x => b.push(x)))
+    each_with(a, wrap(x => a.push(x)))
+run()
+";
+    let safe = src.replace("identity(f)", "identity(x => b.push(x))");
+    let (db, root) = alone(src, &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    let check = || crate::compile(&db, &root, false, &build, None);
+    let conflict = || {
+        let errors = check().err().expect("second callback conflicts");
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        let error = &errors[0];
+        assert!(
+            matches!(error.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::USED_WHILE_LENT)
+        );
+        assert_eq!(error.at.as_ref().unwrap().line, 10);
+    };
+    conflict();
+    program(&db, &safe, &Roots::std());
+    check().expect("both callbacks write b");
+    program(&db, src, &Roots::std());
+    conflict();
+}
 
 #[test]
 fn a_moved_move_closure_is_not_told_to_clone() {

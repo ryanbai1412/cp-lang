@@ -5,9 +5,20 @@
 use crate::facts::{BodyFacts, Facts};
 use crate::inputs::Cx;
 use cpl_ir::ir::{Func, FuncKey, Target};
-use cpl_ty::ty::{AddedId, CloRef, FnId, Holds, Member, SetTy, Subst, Ty};
+use cpl_ty::ty::{AddedId, CloRef, FnId, FnRef, Holds, Member, SetTy, Subst, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
+
+type Contribution = Arc<(FnRef, SetTy)>;
+
+/// Answers from the scope's facts, shared only within this check.
+#[derive(Default)]
+struct FactCache {
+    bodies: BTreeMap<FuncKey, Option<Arc<BodyFacts>>>,
+    /// Store the unspecialized contribution. Each path still resolves the
+    /// parameters against its own caller's arguments.
+    contributions: BTreeMap<AddedId, Option<Contribution>>,
+}
 
 /// Set arguments are written in the caller. Follow them lazily, without
 /// specializing closure type arguments in a generic body.
@@ -29,8 +40,7 @@ pub(crate) struct Bodies<'a> {
     copy: std::cell::RefCell<BTreeSet<usize>>,
     /// What the scope's other bodies do, as their items' facts say.
     ext: &'a dyn Facts,
-    /// Each body's facts, once asked.
-    facts: std::cell::RefCell<BTreeMap<FuncKey, Option<Arc<BodyFacts>>>>,
+    cache: std::cell::RefCell<FactCache>,
 }
 
 impl<'a> Bodies<'a> {
@@ -79,7 +89,7 @@ impl<'a> Bodies<'a> {
             main,
             copy: Default::default(),
             ext,
-            facts: Default::default(),
+            cache: Default::default(),
         }
     }
     /// What the scope's bodies put in global `g`'s `k`-th fn-value set (R05.10.17).
@@ -88,16 +98,27 @@ impl<'a> Bodies<'a> {
     }
     /// Body `k`'s facts: what calling it or holding it as a value tells its reader.
     pub(crate) fn facts(&self, k: &FuncKey) -> Option<Arc<BodyFacts>> {
-        if let Some(f) = self.facts.borrow().get(k) {
+        if let Some(f) = self.cache.borrow().bodies.get(k) {
             return f.clone();
         }
         let f = self.ext.body(k);
-        self.facts.borrow_mut().insert(k.clone(), f.clone());
+        self.cache.borrow_mut().bodies.insert(k.clone(), f.clone());
         f
     }
     /// Whether calling lambda `k`'s fn value returns a value borrowing what it uses (R05.10.18).
     pub(crate) fn lent_result(&self, k: &FuncKey) -> bool {
         matches!(k, FuncKey::Lambda(_)) && self.ext.lent_result(k)
+    }
+    fn contribution(&self, at: AddedId) -> Option<Contribution> {
+        if let Some(c) = self.cache.borrow().contributions.get(&at) {
+            return c.clone();
+        }
+        let contribution = self.ext.added_set(at).map(Arc::new);
+        self.cache
+            .borrow_mut()
+            .contributions
+            .insert(at, contribution.clone());
+        contribution
     }
     /// Possible bodies of a fn value before specialization. A call's result
     /// set is filled by the callee, in terms of the sets passed at that call.
@@ -142,12 +163,12 @@ impl<'a> Bodies<'a> {
             }
             SetTy::AddedAt(at) => {
                 if calls.insert(*at) {
-                    if let Some((call, added)) = self.ext.added_set(*at) {
+                    if let Some((call, added)) = self.contribution(*at).as_deref() {
                         let frame = SetArgs {
                             sets: &call.sets,
                             caller: args,
                         };
-                        self.collect(&added, Some(&frame), out, calls, globals);
+                        self.collect(added, Some(&frame), out, calls, globals);
                     }
                     calls.remove(at);
                 }
