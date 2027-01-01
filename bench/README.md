@@ -25,6 +25,24 @@ to check inventory and repeat suspected regressions. To add cases, run the
 full suite with `--record` to a scratch path and copy the new entries after
 reviewing their timings. Keep the existing ceilings for unrelated cases.
 
+### Tracing storage costs
+
+Run the storage tests’ profiler on a readable release build with the same input
+as the timing run. For example, after building `cpl-dev` above, run
+
+```sh
+target/release/cpl-dev corpus/problems/noi03p2/port.cp --release --cpp > target/editor.cpp
+python3 corpus/problems/noi03p2/gen.py --max > target/editor.in
+cargo run -q -p cpl-cases --example storage -- target/editor.cpp < target/editor.in > target/editor.out
+```
+
+The program writes its answer to stdout. The table on stderr counts cumulative
+raw-buffer bytes and calls, including nested clones. A clone also contributes
+to allocation when it creates a buffer. The line is the active CPL trap location,
+which can be an enclosing call or an earlier statement. Zero means unknown.
+Check the generated C++ at that location to identify the operation. Use the
+uninstrumented suite for timings.
+
 ## Rust `cpl` audits
 
 ```sh

@@ -12,6 +12,7 @@ mod judge;
 pub mod parallel;
 mod proc;
 mod same_build;
+pub mod storage;
 pub use same_build::same_build;
 mod worker;
 

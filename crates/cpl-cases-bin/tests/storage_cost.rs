@@ -1,40 +1,10 @@
 //! Deterministic work budgets for generated release C++. Instrument just the
 //! test translation unit, leaving the submission runtime and timed builds alone.
-use cpl_cases::run::{cxx, run_within};
+use cpl_cases::run::{run_within, storage};
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
-
-fn instrument(cpp: &str) -> String {
-    // Fail closed when the runtime changes. Count bytes where a buffer is
-    // created and where a whole buffer is cloned, including nested buffers.
-    let allocation = "new T[k]";
-    let clone = "cpl_clone(const cpl_raw<T>& r) {";
-    assert_eq!(cpp.matches(allocation).count(), 2);
-    assert_eq!(cpp.matches(clone).count(), 1);
-    let cpp = cpp
-        .replace(allocation, "new T[(allocated += k * sizeof(T), k)]")
-        .replace(clone, &format!("{clone} copied += r.n * sizeof(T);"));
-    format!(
-        r#"static unsigned long long allocated, copied;
-{cpp}
-struct Report {{
-    ~Report() {{
-        std::fprintf(stderr, "%llu %llu\n", allocated, copied);
-        // A planted clone must register at both sites.
-        allocated = copied = 0;
-        cpl_raw<int64_t> a(17);
-        auto b = cpl_clone(a);
-        if (allocated != 34 * sizeof(int64_t) || copied != 17 * sizeof(int64_t))
-            std::abort();
-        cpl_drop(b);
-        cpl_drop(a);
-    }}
-}} report;
-"#
-    )
-}
 
 fn build(case: &str) -> PathBuf {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -50,21 +20,31 @@ fn build(case: &str) -> PathBuf {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let cpp = instrument(std::str::from_utf8(&output.stdout).unwrap());
-    cxx::build(
-        cpp.as_bytes(),
-        &["-std=c++17", "-O2", "-pthread", "-x", "c++"],
-    )
-    .expect("g++ builds the instrumented program")
-    .0
+    storage::build(std::str::from_utf8(&output.stdout).unwrap())
+        .expect("g++ builds the instrumented program")
 }
 
 fn work(bin: &Path, input: &str, expected: &str) -> (usize, usize) {
     let out = run_within(Command::new(bin), input.as_bytes(), Duration::from_secs(5));
     assert_eq!(out.status, Some(0), "{}", out.stderr);
     assert_eq!(out.stdout.trim(), expected);
-    let (allocated, copied) = out.stderr.trim().split_once(' ').unwrap();
-    (allocated.parse().unwrap(), copied.parse().unwrap())
+    // Captured by the test harness and printed on a budget failure.
+    eprint!("{}", out.stderr);
+    let mut rows = out.stderr.lines();
+    assert_eq!(
+        rows.next(),
+        Some("line allocated_bytes copied_bytes allocations clones")
+    );
+    let mut total = (0, 0);
+    for row in rows {
+        let fields: Vec<usize> = row.split_whitespace().map(|v| v.parse().unwrap()).collect();
+        let [_, allocated, copied, _, _] = fields[..] else {
+            panic!("bad storage counters: {row}");
+        };
+        total.0 += allocated;
+        total.1 += copied;
+    }
+    total
 }
 
 #[test]
