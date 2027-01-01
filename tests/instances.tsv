@@ -4657,6 +4657,7 @@ traits/Eq/Tuple6--eq.cp	34	2	34
 traits/Eq/Tuple7--eq.cp	34	2	34
 traits/Eq/Tuple8--eq.cp	34	2	34
 traits/Eq/Tuple9--eq.cp	34	2	34
+traits/FastProduct/Mod--product.cp	282	9	282
 traits/Filled/Array--filled.cp	39	2	39
 traits/Folds/Comm--acc_monoid.cp	47	3	47
 traits/Folds/Comm--into_acc.cp	52	3	52

@@ -24323,7 +24323,11 @@ traits/Eq/Tuple9--eq.cp	run	canonical	pass
 traits/Eq/Tuple9--eq.cp	run	cpp	pass	
 traits/Eq/Tuple9--eq.cp	run	engine	pass	
 traits/Eq/Tuple9--eq.cp	run	interp	pass	
-traits/FastProduct/Mod--product.cp	check	next	wrong-reject	check: program:8:8: E0302: `m` is read as the program runs, so it is not a constant and can't be a type's value argument; for a modulus read from input write `t
+traits/FastProduct/Mod--product.cp	check	next	pass
+traits/FastProduct/Mod--product.cp	run	canonical	pass
+traits/FastProduct/Mod--product.cp	run	cpp	pass
+traits/FastProduct/Mod--product.cp	run	engine	pass
+traits/FastProduct/Mod--product.cp	run	interp	pass
 traits/Filled/Array--filled.cp	check	next	pass	
 traits/Filled/Array--filled.cp	run	canonical	pass	
 traits/Filled/Array--filled.cp	run	cpp	pass	

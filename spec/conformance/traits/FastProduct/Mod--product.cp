@@ -3,7 +3,7 @@
 // engines: next
 use std.ntt.{FastProduct}
 let m: 2..=2 * 10 ** 9 = read()
-type Z = Mod<m>
+type Z = Mod(m)
 type W = Mod<1000000007>
 let a: List<Z> = [Z(i + 1) for i in 0..100]
 let b: List<Z> = [Z(2 * i + 1) for i in 0..100]
