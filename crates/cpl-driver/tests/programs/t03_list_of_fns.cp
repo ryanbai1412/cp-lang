@@ -4,8 +4,7 @@
 var hs: List<Int -> Int> = []
 fn even(x: Int) -> Int = if x == 0: 1 else: hs[1](x - 1)
 fn odd(x: Int) -> Int = if x == 0: 0 else: hs[0](x - 1)
-hs.push(even)
-hs.push(odd)
+hs = [even, odd]
 let k: Int = read()
 hs.push(x => x + k)
 print("{hs[0](7)} {hs[2](1)}")

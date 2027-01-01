@@ -342,9 +342,31 @@ impl<'a> Conflicts<'a> {
         }
         // A callback write also appears in the callee's transitive writes.
         // Prefer the diagnostic that identifies the closure in that case.
-        if let Some(v) = inner_clash(&callee, &parts) {
+        if let Some(v) = closure_clash(&parts) {
             let n = var_name(self.b, self.f, v);
             self.err(site, format!("{n} is lent to this call, and a closure it runs uses it too; one of the two writes it"));
+            return;
+        }
+        // A direct call can reach a mutable argument again by name (R10).
+        // Reads passed by value have their own check in written_arg.
+        if let Some(v) = parts
+            .iter()
+            .filter(|a| !a.closure && !a.touch.writes.is_empty())
+            .find_map(|a| callee.clash(&a.touch))
+        {
+            let n = var_name(self.b, self.f, v);
+            if g.is_some() {
+                self.err(
+                    site,
+                    format!("{n} is lent for writing to a closure that also captures it"),
+                );
+            } else {
+                self.err_as(
+                    codes::LENT_TWICE,
+                    site,
+                    format!("{n} is lent for writing to a function that also accesses it by name"),
+                );
+            }
             return;
         }
         self.written_arg(site, &callee, args);
@@ -619,18 +641,12 @@ fn initializers(b: &Bodies, f: &Func<Ty>) -> BTreeSet<usize> {
     pending
 }
 
-/// A conflict among one call's accesses that a closure brings: the called fn's or a closure
-/// argument's against the other arguments, and closure arguments against each other when one
-/// may be handed the others (R05.10.4).
-fn inner_clash(callee: &Touch, parts: &[Part]) -> Option<Var> {
+/// A closure argument against another argument, including another closure
+/// when one may be handed the other (R05.10.4).
+fn closure_clash(parts: &[Part]) -> Option<Var> {
     let closures: Vec<&Part> = parts.iter().filter(|p| p.closure).collect();
     for a in parts.iter().filter(|p| !p.closure) {
-        // A read argument whose source the called fn writes is its own value (R05.2.6).
-        let by = |c: &&Part| c.touch.clash(&a.touch);
-        let called = (!a.touch.writes.is_empty())
-            .then(|| callee.clash(&a.touch))
-            .flatten();
-        if let Some(v) = called.or_else(|| closures.iter().find_map(by)) {
+        if let Some(v) = closures.iter().find_map(|c| c.touch.clash(&a.touch)) {
             return Some(v);
         }
     }

@@ -854,6 +854,7 @@ core-05/clone-borrowed-record-owns-storage.cp	58	2	58
 core-05/clone-keeps-source.cp	39	2	39
 core-05/closure-arg-called.cp	31	1	31
 core-05/closure-arg-not-kept.cp	4	1	4
+core-05/closure-arg-reads-the-lent-place.cp	65	3	65
 core-05/closure-b-callback-iterator-harmless-callback.cp	37	2	37
 core-05/closure-b-callback-iterator-over-var.cp	37	2	37
 core-05/closure-b-callback-writes-iterated-list.cp	9	2	9
@@ -2784,6 +2785,7 @@ next/r04_range_runtime_ends.cp	53	2	53
 next/r05_range_read_contract.cp	48	1	48
 next/t01_basic.cp	67	2	67
 next/t02_fnfield.cp	61	2	61
+next/t03_list_of_fns.cp	64	2	64
 next/t06_overflow.cp	48	1	48
 next/t07_index.cp	54	2	54
 next/t08_div.cp	59	2	59

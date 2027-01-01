@@ -4568,7 +4568,11 @@ core-05/closure-arg-called.cp	run	engine	pass
 core-05/closure-arg-called.cp	run	interp	pass	
 core-05/closure-arg-capture-conflicts.cp	check	next	unbuilt	check: program:5:5: slice: a nested fn with a `mut` parameter
 core-05/closure-arg-not-kept.cp	check	next	pass	E0603: a value that borrows what `f` captures would be stored in `out`, which outlives it; store a `.clone()`
-core-05/closure-arg-reads-the-lent-place.cp	check	next	wrong-reject	own: program:7:5: E0602: `hs` is lent to this call, and a closure it runs uses it too; one of the two writes it
+core-05/closure-arg-reads-the-lent-place.cp	check	next	pass
+core-05/closure-arg-reads-the-lent-place.cp	run	canonical	pass
+core-05/closure-arg-reads-the-lent-place.cp	run	cpp	pass
+core-05/closure-arg-reads-the-lent-place.cp	run	engine	pass
+core-05/closure-arg-reads-the-lent-place.cp	run	interp	pass
 core-05/closure-b-callback-iterator-harmless-callback.cp	check	next	pass	
 core-05/closure-b-callback-iterator-harmless-callback.cp	run	canonical	pass	
 core-05/closure-b-callback-iterator-harmless-callback.cp	run	cpp	pass	
@@ -5270,6 +5274,7 @@ core-05/map-entry-var-copies.cp	run	canonical	pass
 core-05/map-entry-var-copies.cp	run	cpp	pass	
 core-05/map-entry-var-copies.cp	run	engine	pass	
 core-05/map-entry-var-copies.cp	run	interp	unbuilt	a `// copies:` count: ownership reports none
+core-05/map-update-reads-lent-target.cp	check	next	pass	E0602: `hs` is lent to this call, and a closure it runs uses it too; one of the two writes it
 core-05/map-walk-lends-entry-list.cp	check	next	pass	
 core-05/map-walk-lends-entry-list.cp	run	canonical	pass	
 core-05/map-walk-lends-entry-list.cp	run	cpp	pass	
@@ -5343,6 +5348,7 @@ core-05/mut-generator-rewalk-sees-writes.cp	run	canonical	pass
 core-05/mut-generator-rewalk-sees-writes.cp	run	cpp	pass	
 core-05/mut-generator-rewalk-sees-writes.cp	run	engine	pass	
 core-05/mut-generator-rewalk-sees-writes.cp	run	interp	pass	
+core-05/mut-global-reader-transitive.cp	check	next	pass	E0601: `xs` is lent for writing to a function that also accesses it by name
 core-05/mut-lend-bound-by-var-rejects.cp	check	next	pass	E0403: a `mut` lend is bound only by `let`, since `=` on it writes the place
 core-05/mut-lend-let-writes-the-place.cp	check	next	pass	
 core-05/mut-lend-let-writes-the-place.cp	run	canonical	pass	
@@ -12506,7 +12512,7 @@ next/a_own_03_write_while_view_in_lambda.cp	check	next	pass	E0602: `xs` is writt
 next/a_own_04_moved_while_captured.cp	check	next	pass	E0607: `xs` is moved here while `n`, which uses it, is still used
 next/a_own_05_move_in_branch_then_use.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
 next/a_own_06_move_in_loop.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
-next/a_own_07_mut_arg_and_captured_write.cp	check	next	pass	E0602: `a` is lent to this call, and a closure it runs uses it too; one of the two writes it
+next/a_own_07_mut_arg_and_captured_write.cp	check	next	pass	E0602: `a` is lent for writing to a closure that also captures it
 next/a_own_08_one_place_lent_mut_twice.cp	check	next	pass	E0601: `xs` is lent for writing twice in the same call
 next/a_own_09_struct_with_lent_closure_returned.cp	check	next	pass	E0603: `make` would return a value that borrows `c`, which is gone when it returns; return a `.clone()`
 next/a_own_10_lent_closure_stored_through_mut_param.cp	check	next	pass	E0603: `fill` stores a function that uses one of its `var`s through a `mut` parameter; the variable is gone when it returns
@@ -14764,7 +14770,7 @@ next/o26_mut_global_callee_reads_other.cp	run	canonical	pass
 next/o26_mut_global_callee_reads_other.cp	run	cpp	pass	
 next/o26_mut_global_callee_reads_other.cp	run	engine	pass	
 next/o26_mut_global_callee_reads_other.cp	run	interp	pass	
-next/o27_mut_global_callee_reads_same.cp	check	next	wrong-error	wanted E0601 on line 6, got: own: program:6:1: E0602: `a` is lent to this call, and a closure it runs uses it too; one of the two writes it
+next/o27_mut_global_callee_reads_same.cp	check	next	pass	E0601: `a` is lent for writing to a function that also accesses it by name
 next/o28_value_global_callee_writes_same_scalar.cp	check	next	pass	
 next/o28_value_global_callee_writes_same_scalar.cp	run	canonical	pass	
 next/o28_value_global_callee_writes_same_scalar.cp	run	cpp	pass	
@@ -14836,7 +14842,11 @@ next/t02_fnfield.cp	run	canonical	pass
 next/t02_fnfield.cp	run	cpp	pass	
 next/t02_fnfield.cp	run	engine	pass	
 next/t02_fnfield.cp	run	interp	pass	
-next/t03_list_of_fns.cp	check	next	wrong-reject	own: program:7:1: E0602: `hs` is lent to this call, and a closure it runs uses it too; one of the two writes it
+next/t03_list_of_fns.cp	check	next	pass
+next/t03_list_of_fns.cp	run	canonical	pass
+next/t03_list_of_fns.cp	run	cpp	pass
+next/t03_list_of_fns.cp	run	engine	pass
+next/t03_list_of_fns.cp	run	interp	pass
 next/t04_selfcapture.cp	check	next	pass	E0322: this closure captures a function value that can contain the closure itself, so it has no fixed size. Bind the result to a new name or keep the steps in a
 next/t05_recursive_closure.cp	check	next	pass	E0319: `solve` passes itself a closure that holds its own function argument: every call needs a new copy of `solve`, and so on without end = help: a generic fn 
 next/t06_overflow.cp	check	next	pass	
