@@ -53,21 +53,26 @@ impl Infer<'_> {
         if self.lookup(n).is_some() || sym.is_some_and(|s| self.b.generics.contains(&s)) {
             return None;
         }
-        let (ty, alias) = match self.named(self.b.module, n) {
-            Some(decls::Named::Alias(id)) => {
-                let (t, errs) = self.with_body_scope(|at| decls::alias_type(at, id, Vec::new()));
-                if !errs.is_empty() {
-                    return None;
+        let (ty, alias) = if let Some(t) = sym.and_then(|s| self.b.env.local_type(s)) {
+            (t.clone(), None)
+        } else {
+            match self.named(self.b.module, n) {
+                Some(decls::Named::Alias(id)) => {
+                    let (t, errs) =
+                        self.with_body_scope(|at| decls::alias_type(at, id, Vec::new()));
+                    if !errs.is_empty() {
+                        return None;
+                    }
+                    (t, Some(id))
                 }
-                (t, Some(id))
-            }
-            Some(_) => return None,
-            None => {
-                let t = sym
-                    .and_then(|s| self.b_doms().get(&s).cloned())
-                    .or_else(|| self.owned_named(n))
-                    .or_else(|| decls::prim_type(n))?;
-                (t, None)
+                Some(_) => return None,
+                None => {
+                    let t = sym
+                        .and_then(|s| self.b_doms().get(&s).cloned())
+                        .or_else(|| self.owned_named(n))
+                        .or_else(|| decls::prim_type(n))?;
+                    (t, None)
+                }
             }
         };
         let t = self.shallow(&ty);

@@ -3348,7 +3348,11 @@ core-04/literal-to-mod.cp	run	canonical	pass
 core-04/literal-to-mod.cp	run	cpp	pass	
 core-04/literal-to-mod.cp	run	engine	pass	
 core-04/literal-to-mod.cp	run	interp	pass	
-core-04/local-subset-alias-shadows-outer.cp	check	next	wrong-reject	check: program:10:8: E0301: a `Subset<K>` indexes a `[Subset<Outer>]` array: index it with a `Subset<Outer>`
+core-04/local-subset-alias-shadows-outer.cp	check	next	pass	
+core-04/local-subset-alias-shadows-outer.cp	run	canonical	pass	
+core-04/local-subset-alias-shadows-outer.cp	run	cpp	pass	
+core-04/local-subset-alias-shadows-outer.cp	run	engine	pass	
+core-04/local-subset-alias-shadows-outer.cp	run	interp	pass	
 core-04/lyndon-starts-are-keys.cp	check	next	pass	
 core-04/lyndon-starts-are-keys.cp	run	canonical	pass	
 core-04/lyndon-starts-are-keys.cp	run	cpp	pass	

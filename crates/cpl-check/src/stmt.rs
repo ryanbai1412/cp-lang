@@ -217,7 +217,9 @@ impl<'a> Infer<'a> {
         let globals_at = self.tops.globals.len();
         let checks_kept = self.sticky.checks_kept;
         let frames = self.b.env.frames.len();
+        let types_at = self.b.env.types.len();
         let value = fill(self, &mut out);
+        self.b.env.types.truncate(types_at);
         self.sticky.checks_kept = checks_kept;
         self.b.env.frames.truncate(frames);
         self.captures_set(outer, &out);
@@ -431,7 +433,10 @@ impl<'a> Infer<'a> {
             if let (Some(t), None) = (a.ty(), a.generics()) {
                 let ty = self.body_ty(&t, out);
                 let sym = self.b.env.syms.intern(self.syms, n);
-                self.b.env.types.insert(sym, ty);
+                self.b.env.types.push((sym, ty));
+                if let Some(name) = a.name() {
+                    self.binds_type(&name);
+                }
                 return;
             }
         }

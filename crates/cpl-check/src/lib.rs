@@ -504,8 +504,9 @@ struct Assigning {
 #[derive(Default)]
 struct Env {
     doms: HashMap<Sym, Ty>,
-    /// `type Z = Mod(p)`: each type a statement made from values, by its name (R03.5.1).
-    types: HashMap<Sym, Ty>,
+    /// Type aliases declared in this body, innermost last. Closing a block
+    /// restores any earlier declaration of the same name.
+    types: Vec<(Sym, Ty)>,
     /// The domains declared in the blocks being checked, innermost last (R02.9.2).
     block_doms: Vec<DomId>,
     /// The domains a binding owns, by the binding and the path to each in its value: `t`'s

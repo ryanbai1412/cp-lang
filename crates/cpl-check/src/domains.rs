@@ -91,6 +91,11 @@ impl Infer<'_> {
         if let Some(p) = sym.and_then(|s| self.b.generics.iter().position(|g| *g == s)) {
             return Some((Ty::Param(p), Vec::new()));
         }
+        // A local alias can name an axis even when no module item has that name.
+        if let Some(t) = sym.and_then(|s| self.b.env.local_type(s)) {
+            return (self.is_domain(t) || matches!(t, Ty::Param(_) | Ty::Error(_)))
+                .then(|| (t.clone(), Vec::new()));
+        }
         if let Some(t) = self.product_named(sym) {
             return Some((t, Vec::new()));
         }

@@ -454,7 +454,8 @@ impl Infer<'_> {
         if self.b.decl.is_none() && self.tables.top_type(sym).is_some() {
             return;
         }
-        let ty = (self.b.env.types.get(&sym)).or_else(|| self.b.env.doms.get(&sym));
+        let env = &self.b.env;
+        let ty = env.local_type(sym).or_else(|| env.doms.get(&sym));
         if let Some(ty @ Ty::Struct(..)) = ty.cloned() {
             let name_ = name.text().to_string();
             self.resolve(Self::tok(name), Resolution::BindsType { ty, name: name_ });
