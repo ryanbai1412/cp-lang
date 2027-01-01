@@ -992,7 +992,7 @@ core-05/loop-item-not-kept.cp	37	3	37
 core-05/map-entry-of-a-user-ord-key-is-a-place.cp	132	7	132
 core-05/map-entry-set-under-a-user-ord-or-cached-key.cp	147	9	147
 core-05/map-entry-var-copies.cp	70	3	70
-core-05/map-walk-lends-entry-list.cp	89	3	89
+core-05/map-walk-lends-entry-list.cp	85	3	85
 core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	33	2	33
 core-05/match-payload-outlives-reassigning-its-scrutinee.cp	61	8	61
 core-05/memo-captures-let.cp	63	3	63
@@ -1382,7 +1382,7 @@ core-07/list-key-domain-is-int.cp	106	3	106
 core-07/list-literal-of-range-is-one-element.cp	45	3	45
 core-07/list-of-view-is-fresh.cp	50	3	50
 core-07/list-scan-indexed-by-count.cp	71	3	71
-core-07/map-built-list.cp	67	2	67
+core-07/map-built-list.cp	63	2	63
 core-07/map-calls-per-read.cp	38	2	38
 core-07/map-hit-once.cp	51	3	51
 core-07/map-index-read-absent-traps.cp	42	3	42
@@ -1445,6 +1445,9 @@ core-07/runs-of-slice-keep-keys.cp	64	3	64
 core-07/runs.cp	52	2	52
 core-07/saved-pieces.cp	69	3	69
 core-07/sequence-names-are-std-types.cp	60	3	60
+core-07/set-key-after-removal-equals-a-built-set.cp	116	6	116
+core-07/set-key-order-and-hash.cp	120	5	120
+core-07/set-keys-hash-by-members.cp	127	5	127
 core-07/set-of-a-sequence-holds-its-distinct-elements.cp	93	4	93
 core-07/set-orders-keys-by-their-ord.cp	150	8	150
 core-07/sized.cp	81	4	81
@@ -3640,7 +3643,7 @@ std-models/link-cut.cp	207	6	207
 std-models/linked-list.cp	123	3	123
 std-models/list-str-array-cut.cp	104	3	104
 std-models/logical.cp	79	2	79
-std-models/map.cp	186	5	186
+std-models/map.cp	181	5	181
 std-models/marks.cp	243	10	243
 std-models/math-bits.cp	72	2	72
 std-models/math-int.cp	141	3	141
@@ -4611,6 +4614,7 @@ traits/Eq/Mat--eq.cp	69	3	69
 traits/Eq/Optional--eq.cp	31	1	31
 traits/Eq/PMultiset--eq.cp	52	2	52
 traits/Eq/Range--eq.cp	37	1	37
+traits/Eq/Set--eq.cp	67	3	67
 traits/Eq/Str--eq.cp	33	1	33
 traits/Eq/TimeStep--eq.cp	35	3	35
 traits/Eq/Tuple10--eq.cp	34	2	34
@@ -4649,6 +4653,7 @@ traits/Hash/Array--hash.cp	82	4	82
 traits/Hash/Hash61--hash.cp	60	2	60
 traits/Hash/List--hash.cp	86	4	86
 traits/Hash/Pack--hash.cp	37	2	37
+traits/Hash/Set--hash.cp	110	5	110
 traits/Hash/Str--hash.cp	34	2	34
 traits/Hash/Tuple1--hash.cp	33	2	33
 traits/Hash/Tuple2--hash.cp	33	2	33
@@ -4813,6 +4818,7 @@ traits/Ord/Desc--lt.cp	35	2	35
 traits/Ord/Entry--lt.cp	43	2	43
 traits/Ord/List--lt.cp	37	2	37
 traits/Ord/Ratio--lt.cp	35	2	35
+traits/Ord/Set--lt.cp	68	3	68
 traits/Ord/Str--lt.cp	32	1	32
 traits/Ord/Tuple10--lt.cp	35	2	35
 traits/Ord/Tuple11--lt.cp	35	2	35
@@ -4926,9 +4932,9 @@ traits/Seq/LineContainer--iter.cp	61	3	61
 traits/Seq/LinkedList--iter.cp	48	2	48
 traits/Seq/List--hits.cp	39	2	39
 traits/Seq/List--iter.cp	34	2	34
-traits/Seq/Map--iter.cp	62	3	62
-traits/Seq/Mapped--hits.cp	44	2	44
-traits/Seq/Mapped--iter.cp	39	2	39
+traits/Seq/Map--iter.cp	58	3	58
+traits/Seq/Mapped--hits.cp	40	2	40
+traits/Seq/Mapped--iter.cp	35	2	35
 traits/Seq/Marks--iter.cp	47	2	47
 traits/Seq/MaxHeap--iter.cp	68	3	68
 traits/Seq/MeldHeap--iter.cp	85	5	85
@@ -4951,7 +4957,7 @@ traits/Seq/RingSlice--iter.cp	50	2	50
 traits/Seq/RingWindows--iter.cp	59	3	59
 traits/Seq/Row--hits.cp	57	2	57
 traits/Seq/Row--iter.cp	53	2	53
-traits/Seq/Set--iter.cp	60	3	60
+traits/Seq/Set--iter.cp	56	3	56
 traits/Seq/Slice--hits.cp	47	2	47
 traits/Seq/Slice--iter.cp	44	2	44
 traits/Seq/SortedBag--iter.cp	89	2	89

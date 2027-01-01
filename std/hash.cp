@@ -121,6 +121,13 @@ impl<T: Hash> Hash for List<T>:
         for x in self: h = splitmix64(h ^ x.hash())
         h
 
+/// An ordered set walks its keys in the same order for every insertion history.
+impl<T: Hash> Hash for Set<T>:
+    fn hash(self) -> U64:
+        var h = U64(self.len)
+        for x in self: h = splitmix64(h ^ x.hash())
+        h
+
 fn home(h: U64, mask: Int) -> Int = Int(splitmix64(h ^ U64(0x5bd1e995)) & U64(mask))
 
 /// A hash table from `K` to `V` whatever the program observes: C++ `unordered_map`, Python

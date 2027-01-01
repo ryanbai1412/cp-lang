@@ -13,7 +13,7 @@ m[b] = m[b] + 1
 var empty: Set<Int> = Set()
 m[empty] = 7
 var seen: Set<Set<Int>> = Set()
-seen.add(a)
-seen.add(b)
-seen.add(empty)
+seen.add(a.clone())
+seen.add(b.clone())
+seen.add(empty.clone())
 print(m.len, m[a], m[empty], seen.len, yes(b in seen))

@@ -34,17 +34,20 @@ impl<K, V> OrdTree<K, V>:
             t = c
         t
 
+    // Leave the next key on top, keeping the path back to its successors.
+    fn descend(self, start: Int, mut stack: List<Int>):
+        var i = start
+        while i >= 0:
+            stack.push(i)
+            i = left[i]
+
     /// Walks the nodes in key order.
     fn nodes(self) -> yields Int:
         var stack: List<Int> = []
-        var t = root
-        while t >= 0 or not stack.is_empty:
-            while t >= 0:
-                stack.push(t)
-                t = left[t]
-            let top = stack.pop() ?? -1
-            yield top
-            t = right[top]
+        self.descend(root, mut stack)
+        while let i = stack.pop():
+            yield i
+            self.descend(right[i], mut stack)
 
     fn clear(mut self):
         keys.clear()
@@ -260,6 +263,18 @@ impl<T> Set<T>:
         out
 
 impl<T: Ord> Set<T>:
+    // Compare sorted keys without materializing either set or reading freed slots.
+    fn compare_keys(self, other: Set<T>) -> Int:
+        var stack: List<Int> = []
+        other.t.descend(other.t.root, mut stack)
+        for i in t.nodes():
+            let j = stack.pop() ?? -1
+            if j < 0: return 1
+            if t.keys[i] != other.t.keys[j]:
+                return if t.keys[i] < other.t.keys[j]: -1 else: 1
+            other.t.descend(other.t.right[j], mut stack)
+        if stack.is_empty: 0 else: -1
+
     /// Adds `x`; whether it was new.
     pub fn insert(mut self, var x: T) -> Bool:
         if t.find(x) >= 0: return false
@@ -299,6 +314,14 @@ impl<T: Ord> Set<T>:
     pub fn pop_last(mut self) -> ?T where T: Clone:
         let i = t.pop_edge(true)
         t.key_at(i).clone()
+
+/// Equal sets contain the same keys regardless of insertion order.
+impl<T: Ord> Eq for Set<T>:
+    fn eq(a, b) = a.len == b.len and a.compare_keys(b) == 0
+
+/// Lexicographic order of the sorted keys, a prefix first.
+impl<T: Ord> Ord for Set<T>:
+    fn lt(a, b) = a.compare_keys(b) < 0
 
 /// `x in s`.
 impl<T: Ord> Contains<T> for Set<T>:

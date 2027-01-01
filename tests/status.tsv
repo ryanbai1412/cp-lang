@@ -7673,8 +7673,21 @@ core-07/sequence-names-are-std-types.cp	run	canonical	pass
 core-07/sequence-names-are-std-types.cp	run	cpp	pass	
 core-07/sequence-names-are-std-types.cp	run	engine	pass	
 core-07/sequence-names-are-std-types.cp	run	interp	pass	
-core-07/set-key-after-removal-equals-a-built-set.cp	check	next	wrong-reject	check: program:9:1: E0606: `Set<Q>` does not implement `Ord`
-core-07/set-keys-hash-by-members.cp	check	next	wrong-reject	check: program:11:1: E0606: `Set<Int>` does not implement `Ord`
+core-07/set-key-after-removal-equals-a-built-set.cp	check	next	pass
+core-07/set-key-after-removal-equals-a-built-set.cp	run	canonical	pass
+core-07/set-key-after-removal-equals-a-built-set.cp	run	cpp	pass
+core-07/set-key-after-removal-equals-a-built-set.cp	run	engine	pass
+core-07/set-key-after-removal-equals-a-built-set.cp	run	interp	pass
+core-07/set-key-order-and-hash.cp	check	next	pass
+core-07/set-key-order-and-hash.cp	run	canonical	pass
+core-07/set-key-order-and-hash.cp	run	cpp	pass
+core-07/set-key-order-and-hash.cp	run	engine	pass
+core-07/set-key-order-and-hash.cp	run	interp	pass
+core-07/set-keys-hash-by-members.cp	check	next	pass
+core-07/set-keys-hash-by-members.cp	run	canonical	pass
+core-07/set-keys-hash-by-members.cp	run	cpp	pass
+core-07/set-keys-hash-by-members.cp	run	engine	pass
+core-07/set-keys-hash-by-members.cp	run	interp	pass
 core-07/set-of-a-sequence-holds-its-distinct-elements.cp	check	next	pass	
 core-07/set-of-a-sequence-holds-its-distinct-elements.cp	run	canonical	pass	
 core-07/set-of-a-sequence-holds-its-distinct-elements.cp	run	cpp	pass	
@@ -24113,6 +24126,11 @@ traits/Eq/Range--eq.cp	run	canonical	pass
 traits/Eq/Range--eq.cp	run	cpp	pass	
 traits/Eq/Range--eq.cp	run	engine	pass	
 traits/Eq/Range--eq.cp	run	interp	pass	
+traits/Eq/Set--eq.cp	check	next	pass
+traits/Eq/Set--eq.cp	run	canonical	pass
+traits/Eq/Set--eq.cp	run	cpp	pass
+traits/Eq/Set--eq.cp	run	engine	pass
+traits/Eq/Set--eq.cp	run	interp	pass
 traits/Eq/Str--eq.cp	check	next	pass	
 traits/Eq/Str--eq.cp	run	canonical	pass	
 traits/Eq/Str--eq.cp	run	cpp	pass	
@@ -24304,6 +24322,11 @@ traits/Hash/Pack--hash.cp	run	canonical	pass
 traits/Hash/Pack--hash.cp	run	cpp	pass	
 traits/Hash/Pack--hash.cp	run	engine	pass	
 traits/Hash/Pack--hash.cp	run	interp	pass	
+traits/Hash/Set--hash.cp	check	next	pass
+traits/Hash/Set--hash.cp	run	canonical	pass
+traits/Hash/Set--hash.cp	run	cpp	pass
+traits/Hash/Set--hash.cp	run	engine	pass
+traits/Hash/Set--hash.cp	run	interp	pass
 traits/Hash/Str--hash.cp	check	next	pass	
 traits/Hash/Str--hash.cp	run	canonical	pass	
 traits/Hash/Str--hash.cp	run	cpp	pass	
@@ -25124,6 +25147,11 @@ traits/Ord/Ratio--lt.cp	run	canonical	pass
 traits/Ord/Ratio--lt.cp	run	cpp	pass	
 traits/Ord/Ratio--lt.cp	run	engine	pass	
 traits/Ord/Ratio--lt.cp	run	interp	pass	
+traits/Ord/Set--lt.cp	check	next	pass
+traits/Ord/Set--lt.cp	run	canonical	pass
+traits/Ord/Set--lt.cp	run	cpp	pass
+traits/Ord/Set--lt.cp	run	engine	pass
+traits/Ord/Set--lt.cp	run	interp	pass
 traits/Ord/Str--lt.cp	check	next	pass	
 traits/Ord/Str--lt.cp	run	canonical	pass	
 traits/Ord/Str--lt.cp	run	cpp	pass	
