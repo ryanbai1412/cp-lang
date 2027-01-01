@@ -13,6 +13,7 @@ print(b.fold_lt(3), b.fold_le(3), b.fold_ge(2), b.fold_gt(1), b.fold_gt(3), b.fo
 print(yes(b.each().collect() == [1, 3, 3]), yes(b.remove(3) and b.all == 4 and not b.remove(2)))
 var s: AugSortedBag<Int, Str> = AugSortedBag((x, y) => x + y, "", k => "{k}")
 var ref: List<Int> = []
+let labels = ["{k}" for k in 0..13]
 var seed = 11
 var ok = true
 for step in 0..600:
@@ -27,16 +28,17 @@ for step in 0..600:
             let _ = ref.remove(i)
     else:
         s.add(x)
-        ref.push(x)
-        ref.sort()
+        var i = 0
+        while i < ref.len and ref[i] < x: i += 1
+        ref.insert(i, x)
     let lo = seed % 7
     let hi = seed % 11 + 2
     var want = ""
-    for y in ref:
-        if lo <= y < hi: want = want + "{y}"
-    if s.fold_between(lo, hi) != want: ok = false
     var all = ""
-    for y in ref: all = all + "{y}"
+    for y in ref:
+        all.append(labels[y])
+        if lo <= y < hi: want.append(labels[y])
+    if s.fold_between(lo, hi) != want: ok = false
     if s.all != all or s.len != ref.len: ok = false
     if s.each().collect() != ref: ok = false
     if ref.len > 0 and (s.first != Some(ref[0]) or s.last != Some(ref[ref.len - 1]) or s.nth(step % ref.len) != Some(ref[step % ref.len])): ok = false

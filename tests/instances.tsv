@@ -2894,7 +2894,7 @@ std-algebra/unit-literal-is-unit.cp	33	2	33
 std-algebra/user-ord-reduce-by-max-and-min.cp	52	2	52
 std-bag/add-many-zero.cp	93	2	93
 std-bag/aug-fold-takes-any-range.cp	125	6	125
-std-bag/aug-sorted-bag-set-match-brute.cp	285	23	285
+std-bag/aug-sorted-bag-set-match-brute.cp	272	23	272
 std-bag/bucket-count-below-zero-traps.cp	59	2	59
 std-bag/bucket-count-blocks-match-brute.cp	86	2	86
 std-bag/bucket-count-last-slot.cp	62	2	62
@@ -2910,12 +2910,13 @@ std-bag/drain-range-empty-keeps-all.cp	106	2	106
 std-bag/fresh-cursor-after-mutation-is-valid.cp	109	3	109
 std-bag/range-key-is-the-declared-range-key.cp	122	4	122
 std-bag/range-of-positions-as-bounds.cp	198	8	198
-std-bag/range-takes-open-bounds.cp	87	2	87
+std-bag/range-takes-open-bounds.cp	83	2	83
 std-bag/range-view-answers-every-query.cp	156	7	156
 std-bag/range-view-at-the-edges.cp	154	9	154
 std-bag/range-views-in-sequence.cp	120	4	120
 std-bag/remove-all-missing-is-zero.cp	94	2	94
 std-bag/reserve-keeps-contents.cp	148	5	148
+std-bag/set-and-map-range-are-the-std-sorted-range.cp	121	3	121
 std-bag/sorted-bag-add-many-zero.cp	93	2	93
 std-bag/sorted-bag-duplicates.cp	106	4	106
 std-bag/sorted-bag-prints-and-walks-its-elements.cp	115	4	115

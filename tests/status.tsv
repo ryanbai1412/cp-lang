@@ -15492,7 +15492,11 @@ std-bag/reserve-keeps-contents.cp	run	canonical	pass
 std-bag/reserve-keeps-contents.cp	run	cpp	pass	
 std-bag/reserve-keeps-contents.cp	run	engine	pass	
 std-bag/reserve-keeps-contents.cp	run	interp	pass	
-std-bag/set-and-map-range-are-the-std-sorted-range.cp	check	next	wrong-reject	check: program:7:27: E0203: `Set<Int>` has no member `range`
+std-bag/set-and-map-range-are-the-std-sorted-range.cp	check	next	pass
+std-bag/set-and-map-range-are-the-std-sorted-range.cp	run	canonical	pass
+std-bag/set-and-map-range-are-the-std-sorted-range.cp	run	cpp	pass
+std-bag/set-and-map-range-are-the-std-sorted-range.cp	run	engine	pass
+std-bag/set-and-map-range-are-the-std-sorted-range.cp	run	interp	pass
 std-bag/sorted-bag-add-many-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
 std-bag/sorted-bag-add-many-zero.cp	check	next	pass	
 std-bag/sorted-bag-add-many-zero.cp	run	canonical	pass	
