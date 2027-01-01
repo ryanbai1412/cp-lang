@@ -20,6 +20,11 @@ cpl_persist::persist!(
 );
 
 impl IntCell {
+    /// Can a cell be read at the wider bounds without repacking it (R04.4.24)?
+    pub fn fits_unchanged((lo, hi): (i64, i64), (min, max): (i64, i64)) -> bool {
+        min <= lo && lo <= hi && hi <= max && Self::for_bounds(lo, hi) == Self::for_bounds(min, max)
+    }
+
     pub fn for_bounds(lo: i64, hi: i64) -> Option<Self> {
         if lo > hi {
             return None;

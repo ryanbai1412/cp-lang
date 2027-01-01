@@ -23,6 +23,7 @@ pub(super) enum Row {
     RangeLoad,
     SameRange,
     SubRange,
+    SubRangeCells,
     RangeStore,
     CloFn,
     FnFn,
@@ -35,7 +36,7 @@ pub(super) enum Row {
 /// Every implicit conversion with the spec rule it is. R04.4.22 closes the list: `xtask arch`
 /// fails when one of its rules has no row here or no case (check.coercion-table). `Fill` is
 /// built by `fill` and `Piece` by `domain_range`; the rest are `coerce`'s.
-pub(super) const COERCIONS: [(Row, &str); 21] = [
+pub(super) const COERCIONS: [(Row, &str); 22] = [
     (Row::Fresh, "R02.9.3"),
     (Row::Optional, "R04.4.23"),
     (Row::Marked, "R06.4.12"),
@@ -50,6 +51,7 @@ pub(super) const COERCIONS: [(Row, &str); 21] = [
     (Row::RangeLoad, "R04.4.24"),
     (Row::SameRange, "R04.4.24"),
     (Row::SubRange, "R04.4.24"),
+    (Row::SubRangeCells, "R04.4.24"),
     (Row::RangeStore, "R04.4.24"),
     (Row::CloFn, "R06.2.5"),
     (Row::FnFn, "R08.1.10"),
@@ -77,6 +79,7 @@ enum Shape {
     I128,
     F64,
     Struct,
+    Cells,
     Optional,
     Tuple,
     Cuts,
@@ -91,7 +94,7 @@ impl Shape {
         use Shape::*;
         let within = |a, b| match (a, b) {
             (Lit, Int) => true,
-            (Optional | Tuple | Cuts, Struct) => true,
+            (Optional | Tuple | Cuts | Cells, Struct) => true,
             (_, Any) => true,
             _ => a == b,
         };
@@ -118,6 +121,7 @@ impl Row {
             Row::Parts => &[(Tuple, Tuple)],
             Row::RangeLoad => &[(Bounded, Int)],
             Row::SameRange => &[(Ranged, Ranged)],
+            Row::SubRangeCells => &[(Cells, Cells)],
             Row::SubRange => &[(Bounded, Bounded)],
             Row::RangeStore => &[
                 (Int, Ranged),
@@ -141,6 +145,7 @@ const OVERLAPS: &[(Row, Row)] = &[
     (Row::Fresh, Row::Optional),
     (Row::Fresh, Row::Marked),
     (Row::Fresh, Row::Cut),
+    (Row::Fresh, Row::SubRangeCells),
     (Row::Fresh, Row::Parts),
     (Row::Fresh, Row::WidenSets),
     (Row::Fresh, Row::Read),
@@ -149,6 +154,7 @@ const OVERLAPS: &[(Row, Row)] = &[
     (Row::Optional, Row::WidenSets),
     (Row::Optional, Row::Read),
     (Row::Marked, Row::Cut),
+    (Row::Marked, Row::SubRangeCells),
     (Row::Marked, Row::Parts),
     (Row::Marked, Row::WidenSets),
     (Row::Marked, Row::Read),
@@ -156,6 +162,8 @@ const OVERLAPS: &[(Row, Row)] = &[
     (Row::Cut, Row::WidenSets),
     (Row::Cut, Row::Read),
     (Row::SubRange, Row::RangeStore),
+    (Row::SubRangeCells, Row::WidenSets),
+    (Row::SubRangeCells, Row::Read),
     (Row::Parts, Row::WidenSets),
     (Row::Parts, Row::Read),
     (Row::WidenSets, Row::Read),
@@ -232,6 +240,26 @@ impl Infer<'_> {
         }
         Err(Box::new(e))
     }
+    /// A value with already-proven cells can move without a walk only when its
+    /// storage is identical. Keep array keys invariant and never widen a mut loan.
+    fn subrange_cells(&self, have: &Ty, want: &Ty) -> bool {
+        use cpl_ty::ty::IntCell;
+        let (Ty::Struct(h, hs, a), Ty::Struct(w, ws, b)) = (have, want) else {
+            return false;
+        };
+        if h != w || a != b || hs == ws {
+            return false;
+        }
+        let (Some((Ty::Range(lo, hi), keys)), Some((Ty::Range(min, max), other))) =
+            (hs.split_last(), ws.split_last())
+        else {
+            return false;
+        };
+        let list = keys.is_empty() && Some(*h) == self.role_structs.role_struct(Role::List);
+        let array = keys.len() == 1 && Some(*h) == self.array_id();
+        (list || array) && keys == other && IntCell::fits_unchanged((*lo, *hi), (*min, *max))
+    }
+
     /// The rows between range types: loads widen, stores check (R03.1.4, R04.4.24).
     pub(super) fn range_row(
         &mut self,
@@ -259,6 +287,26 @@ impl Infer<'_> {
                     ..e
                 });
             }
+        }
+        if self.subrange_cells(have, want_s) {
+            self.took(Row::SubRangeCells, have, want_s);
+            // A call keeps its declared result, including the original bounds.
+            // Widen only the read of that result, just as for a named place.
+            let mut setup = Vec::new();
+            let mut read = if matches!(e.kind, TK::Var(_) | TK::Field(..) | TK::Slot(..)) {
+                e
+            } else {
+                self.hold(e, "$cells", &mut setup)
+            };
+            read.ty = want_s.clone();
+            if setup.is_empty() {
+                return Ok(read);
+            }
+            return Ok(TExpr {
+                span: read.span,
+                ty: read.ty.clone(),
+                kind: TK::Block(setup, Some(Box::new(read))),
+            });
         }
         let known = |s: &mut Self, lo, hi| {
             let params = s.b.decl.map_or(&[][..], |f| s.facts.value_params(f));

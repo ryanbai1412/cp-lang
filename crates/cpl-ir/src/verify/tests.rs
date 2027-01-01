@@ -287,6 +287,24 @@ fn instances_refuse_a_viewed_global_not_of_its_params_type() {
 }
 
 #[test]
+fn a_view_can_only_widen_the_cell_within_its_storage() {
+    let array = |key, lo, hi| {
+        CTy::Struct(
+            crate::ty::StructId(crate::ids::ItemNo(0)),
+            crate::prog::StructArgs::new([key, CTy::Range(lo, hi)].into(), 2),
+            vec![],
+        )
+    };
+    let small = array(CTy::Int, 0, 49);
+    let large = array(CTy::Int, 0, 99);
+    assert!(small.views_as(&large));
+    assert!(!large.views_as(&small));
+    assert!(!small.views_as(&array(CTy::Bool, 0, 99)));
+    assert!(!small.views_as(&array(CTy::Int, 0, 256)));
+    assert!(!small.views_as(&array(CTy::Int, -1, 99)));
+}
+
+#[test]
 fn instances_refuse_a_call_or_return_not_of_the_result_type() {
     let lent = CTy::Lent(Box::new(CTy::Int));
     let call = |t: CTy| {

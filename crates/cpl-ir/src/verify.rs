@@ -149,6 +149,12 @@ rules! {
 pub trait StageTy: crate::ir::IrStage {
     fn wrong(&self, stage: Stage) -> Option<&'static str>;
 
+    /// Ownership turns a typed pass into a view of the original place. A
+    /// proven subrange conversion then survives only in the parameter type.
+    fn views_as(&self, _want: &Self) -> bool {
+        false
+    }
+
     /// An error type, which a program that checked clean should not hold but does today
     /// (`error_typed`).
     fn error(&self) -> bool {
@@ -194,6 +200,21 @@ impl StageTy for Ty {
 
 /// A type parameter or set variable has no `CTy`: an instance's types are concrete by theirs.
 impl StageTy for CTy {
+    fn views_as(&self, want: &Self) -> bool {
+        let (CTy::Struct(h, hs, a), CTy::Struct(w, ws, b)) = (self, want) else {
+            return false;
+        };
+        if h != w || a != b || hs.fields() != ws.fields() {
+            return false;
+        }
+        let (Some((CTy::Range(lo, hi), keys)), Some((CTy::Range(min, max), other))) =
+            (hs.split_last(), ws.split_last())
+        else {
+            return false;
+        };
+        keys == other && crate::ty::IntCell::fits_unchanged((*lo, *hi), (*min, *max))
+    }
+
     fn wrong(&self, _: Stage) -> Option<&'static str> {
         None
     }
@@ -675,6 +696,9 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                 _ => continue,
             };
             if let Some(want) = p.as_ref().filter(|t| *t != given) {
+                if matches!(a, Arg::View(_)) && given.views_as(want) {
+                    continue;
+                }
                 self.bad(
                     Rule::ArgumentType,
                     format!("{}'s param {k}, a {want:?}, given a {given:?}", g.shown),

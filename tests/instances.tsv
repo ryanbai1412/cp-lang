@@ -739,7 +739,9 @@ core-04/range-param-method-later-argument-unchecked.cp	37	2	37
 core-04/range-param-narrowing.cp	30	1	30
 core-04/range-type-binds-generic-domain.cp	57	3	57
 core-04/range-type-widens.cp	29	1	29
-core-04/ranged-cells-from-a-comprehension-are-each-checked.cp	60	3	60
+core-04/ranged-cells-array-value.cp	48	2	48
+core-04/ranged-cells-from-a-comprehension-are-each-checked.cp	55	3	55
+core-04/ranged-cells-take-a-narrower-list.cp	53	4	53
 core-04/rb1-q13-literal-inside-min-count.cp	58	2	58
 core-04/rb1-q14-position-plus-int.cp	33	2	33
 core-04/rb1-q17-cut-int-counts-before.cp	43	3	43

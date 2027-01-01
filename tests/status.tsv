@@ -3956,12 +3956,22 @@ core-04/range-type-widens.cp	run	canonical	pass
 core-04/range-type-widens.cp	run	cpp	pass	
 core-04/range-type-widens.cp	run	engine	pass	
 core-04/range-type-widens.cp	run	interp	pass	
+core-04/ranged-cells-array-value.cp	check	next	pass
+core-04/ranged-cells-array-value.cp	run	canonical	pass
+core-04/ranged-cells-array-value.cp	run	cpp	pass
+core-04/ranged-cells-array-value.cp	run	engine	pass
+core-04/ranged-cells-array-value.cp	run	interp	pass
 core-04/ranged-cells-from-a-comprehension-are-each-checked.cp	check	next	pass	
 core-04/ranged-cells-from-a-comprehension-are-each-checked.cp	run	canonical	pass	
 core-04/ranged-cells-from-a-comprehension-are-each-checked.cp	run	cpp	pass	
 core-04/ranged-cells-from-a-comprehension-are-each-checked.cp	run	engine	pass	
 core-04/ranged-cells-from-a-comprehension-are-each-checked.cp	run	interp	pass	
-core-04/ranged-cells-take-a-narrower-list.cp	check	next	wrong-reject	check: program:8:11: E0302: expected `List<0..=99>`, found `List<0..=49>`
+core-04/ranged-cells-mut-invariant.cp	check	next	pass	E0302: expected `List<0..=99>`, found `List<0..=49>`
+core-04/ranged-cells-take-a-narrower-list.cp	check	next	pass
+core-04/ranged-cells-take-a-narrower-list.cp	run	canonical	pass
+core-04/ranged-cells-take-a-narrower-list.cp	run	cpp	pass
+core-04/ranged-cells-take-a-narrower-list.cp	run	engine	pass
+core-04/ranged-cells-take-a-narrower-list.cp	run	interp	pass
 core-04/ranged-cells-take-no-wider-list-by-assign.cp	check	next	pass	E0302: expected `List<0..=99>`, found `List<Int>` = help: check each element into the range: `[x for x in zs]`
 core-04/ranged-cells-take-no-wider-list-by-extend.cp	check	next	pass	E0302: expected `List<0..=99>`, found `List<Int>` = help: check each element into the range: `[x for x in zs]`
 core-04/ranged-cells-take-no-wider-list-by-return.cp	check	next	pass	E0302: expected `List<0..=99>`, found `List<Int>` = help: check each element into the range: `[x for x in g()]`
