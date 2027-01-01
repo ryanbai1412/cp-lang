@@ -145,9 +145,23 @@ impl Infer<'_> {
     pub(super) fn erred_since(&self, mark: Mark) -> bool {
         self.sink.said_since(mark.said)
     }
-    /// Whether a bound owed since `mark` is on a known type no impl of its trait fits.
-    pub(super) fn unmet_since(&self, mark: Mark) -> bool {
-        (self.b.close.obligations[mark.obligations..].iter()).any(|(t, r, _, why)| {
+    /// Check a candidate counted domain and only the bounds its expression owes.
+    pub(super) fn domain_trial(&mut self, def: &next::Expr) -> ((TExpr, bool), Trial) {
+        // Member lookup can solve and remove pending bounds. Keep earlier
+        // obligations outside this trial so discard restores the original queue.
+        self.trial(|cx| {
+            let mut earlier = std::mem::take(&mut cx.b.close.obligations);
+            let v = cx.expr_as_typed(def, None);
+            let unmet = cx.has_unmet_bound();
+            earlier.append(&mut cx.b.close.obligations);
+            cx.b.close.obligations = earlier;
+            (v, unmet)
+        })
+    }
+
+    /// Whether a pending bound is on a known type no impl of its trait fits.
+    fn has_unmet_bound(&self) -> bool {
+        self.b.close.obligations.iter().any(|(t, r, _, why)| {
             let t = self.shallow_ref(t);
             *why != Origin::Fields
                 && !matches!(t, Ty::Var(_))

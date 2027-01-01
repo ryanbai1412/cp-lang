@@ -49,11 +49,11 @@ impl Infer<'_> {
         out: &mut Vec<TStmt>,
     ) -> bool {
         let def_at = self.at(def);
-        let (v, trial) = self.trial(|cx| cx.expr_as_typed(def, None));
+        let ((v, unmet), trial) = self.domain_trial(def);
         let t = self.shallow(&v.ty);
         // A form this checker cannot build yet (`read(1..=100)`, `V + K`) leaves no trace.
         // An owed bound no impl meets (`Range<V>: Add`) is a form not built yet too.
-        let (mark, unmet) = (trial.mark, self.unmet_since(trial.mark));
+        let mark = trial.mark;
         // A generic domain with bad arguments is understood. Keep the cause at
         // the argument instead of replacing it with a refusal of the whole form.
         if let (next::Expr::Generic(_) | next::Expr::Name(_), Ty::Error(cause)) = (def, &t) {

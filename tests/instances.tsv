@@ -435,7 +435,7 @@ core-03/struct-niche.cp	34	2	34
 core-03/tag-byte-enum.cp	31	2	31
 core-03/window-plus-over-ranged-is-int.cp	60	3	60
 core-04/a-branching-key-writes-a-cell-of-its-domain.cp	61	2	61
-core-04/a-domain-counts-a-list-of-elements.cp	35	2	35
+core-04/a-domain-counts-a-list-of-elements.cp	52	2	52
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	41	2	41
 core-04/a-part-or-a-built-value-returned.cp	39	2	39
 core-04/a-range-may-end-at-int-max.cp	49	4	49
