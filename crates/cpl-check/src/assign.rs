@@ -162,19 +162,27 @@ impl<'a> Infer<'a> {
         if matches!(op, next::AssignOp::Op(BinOp::Coalesce)) {
             return self.fill_place(&target, &value, span, out, None);
         }
-        let index = match super::index::unparen(target.clone()) {
+        let indexed = match super::index::unparen(target.clone()) {
             next::Expr::Tuple(t) if matches!(op, next::AssignOp::Set) => {
                 return self.assign_parts(&t, &value, span, out);
             }
             next::Expr::Index(ix) if self.refuse_range_set(&ix, &value) => return,
-            next::Expr::Index(ix) => Some(ix),
+            next::Expr::Index(ix) => match self.hoist_indices(&ix, out) {
+                Ok(path) => Some(path),
+                Err(_) => return,
+            },
+            next::Expr::Unwrap(u)
+                if matches!(
+                    u.inner().map(super::index::unparen),
+                    Some(next::Expr::Call(_) | next::Expr::Field(_))
+                ) =>
+            {
+                self.hit_path(&target, out)
+            }
             _ => None,
         };
-        let Some(ix) = index else {
+        let Some((root, keys)) = indexed else {
             return self.assign_unindexed((&target, &value, op), span, out);
-        };
-        let Ok((root, keys)) = self.hoist_indices(&ix, out) else {
-            return;
         };
         // The cell's type, so `out[v] = j..i` of cuts is a piece (R04.4.4) and `a[i][j] = None`
         // is an optional of the inner element.

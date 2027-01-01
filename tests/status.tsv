@@ -6289,7 +6289,11 @@ core-07/entry-find-and-rfind-give-keys.cp	run	cpp	pass
 core-07/entry-find-and-rfind-give-keys.cp	run	engine	pass	
 core-07/entry-find-and-rfind-give-keys.cp	run	interp	pass	
 core-07/entry-generator-max-has-no-key.cp	check	next	pass	E0203: `Int` has no member `key` = help: its methods are `abs`, `add`, `after`, `ahead`, `back`, `before`, `bit`, `bitand`, `bitor`, `bitxor` and 42 more
-core-07/entry-in-a-var-source-is-a-place.cp	check	next	wrong-reject	check: program:5:1: E0401: only a variable, a field, or an element can be assigned to
+core-07/entry-in-a-var-source-is-a-place.cp	check	next	pass	
+core-07/entry-in-a-var-source-is-a-place.cp	run	canonical	pass	
+core-07/entry-in-a-var-source-is-a-place.cp	run	cpp	pass	
+core-07/entry-in-a-var-source-is-a-place.cp	run	engine	pass	
+core-07/entry-in-a-var-source-is-a-place.cp	run	interp	pass	
 core-07/entry-items-walks-entries.cp	check	next	pass	
 core-07/entry-items-walks-entries.cp	run	canonical	pass	
 core-07/entry-items-walks-entries.cp	run	cpp	pass	
@@ -6367,6 +6371,23 @@ core-07/entry-walks-and-indexes-as-its-value.cp	run	canonical	pass
 core-07/entry-walks-and-indexes-as-its-value.cp	run	cpp	pass	
 core-07/entry-walks-and-indexes-as-its-value.cp	run	engine	pass	
 core-07/entry-walks-and-indexes-as-its-value.cp	run	interp	pass	
+core-07/entry-write-empty.cp	check	next	pass	
+core-07/entry-write-empty.cp	run	canonical	pass	
+core-07/entry-write-empty.cp	run	cpp	pass	
+core-07/entry-write-empty.cp	run	engine	pass	
+core-07/entry-write-empty.cp	run	interp	pass	
+core-07/entry-write-field.cp	check	next	pass	
+core-07/entry-write-field.cp	run	canonical	pass	
+core-07/entry-write-field.cp	run	cpp	pass	
+core-07/entry-write-field.cp	run	engine	pass	
+core-07/entry-write-field.cp	run	interp	pass	
+core-07/entry-write-fixed.cp	check	next	pass	E0401: `vals` is bound by `let` and cannot be assigned; declare it with `var`
+core-07/entry-write-once.cp	check	next	pass	
+core-07/entry-write-once.cp	run	canonical	pass	
+core-07/entry-write-once.cp	run	cpp	pass	
+core-07/entry-write-once.cp	run	engine	pass	
+core-07/entry-write-once.cp	run	interp	pass	
+core-07/entry-write-remade.cp	check	next	pass	E0401: only a variable, a field, or an element can be assigned to
 core-07/filter-not-indexed.cp	check	next	pass	E0305: `Filtered<List<Int>, Int>` is not indexed: it has no `Indexed` impl
 core-07/filter-view-not-indexable.cp	check	next	pass	E0305: `Filtered<List<Int>, Int>` is not indexed: it has no `Indexed` impl
 core-07/filter-walks.cp	check	next	pass	

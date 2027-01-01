@@ -121,6 +121,81 @@ impl Infer<'_> {
         }
     }
 
+    /// A search hit on a named indexed source designates its original cell
+    /// (R07.9.11). Hold just the key before evaluating the RHS, as for `a[i]`.
+    pub(super) fn hit_path(
+        &mut self,
+        target: &next::Expr,
+        out: &mut Vec<TStmt>,
+    ) -> Option<(TExpr, Vec<super::cell::Level>)> {
+        let (path, trial) = self.trial(|cx| {
+            let hit = cx.expr_as_typed(target, None);
+            let (source, key) = cx.hit_source(&hit)?;
+            let span = hit.span;
+            let key = TExpr {
+                kind: TK::Field(Box::new(hit), 0),
+                ty: key,
+                span,
+            };
+            Some((source, key))
+        });
+        let Some((root, key)) = path else {
+            self.discard(trial);
+            return None;
+        };
+        self.commit(trial);
+        let level = super::cell::Level {
+            fields: Vec::new(),
+            keys: vec![self.hold(key, "$idx", out)],
+        };
+        Some((root, vec![level]))
+    }
+
+    fn hit_source(&mut self, hit: &TExpr) -> Option<(TExpr, Ty)> {
+        let TK::Unwrapped(optional) = &hit.kind else {
+            return None;
+        };
+        // Reordered named arguments run in a prefix block. Keep it on
+        // the key expression. A receiver bound there is only a temporary.
+        let (pre, call) = match &optional.kind {
+            TK::Block(pre, Some(call)) => (pre.as_slice(), &call.kind),
+            other => (&[][..], other),
+        };
+        let TK::Call {
+            f,
+            recv: Some(recv),
+            ..
+        } = call
+        else {
+            return None;
+        };
+        let TArg::Value(src) = recv.as_ref() else {
+            return None;
+        };
+        let (root, _) = place_path(src)?;
+        if self.items.f(f.decl).lends.as_deref() != Some(&[0])
+            || !super::cell::named_place(src)
+            || pre
+                .iter()
+                .any(|stmt| matches!(stmt, TStmt::Let(v, _) if v == root))
+        {
+            return None;
+        }
+        let Ty::Struct(s, args, _) = self.followed(&hit.ty) else {
+            return None;
+        };
+        let [key, val] = args.as_slice() else {
+            return None;
+        };
+        if Some(s) != self.role_structs.role_struct(Role::Entry)
+            || self.key_of(&src.ty).as_ref() != Some(key)
+            || self.cell_of(&src.ty).as_ref() != Some(val)
+        {
+            return None;
+        }
+        Some((src.clone(), key.clone()))
+    }
+
     /// R05.8.2. Before argument reordering, the source place and the written
     /// bounds are both available. Lowering will give each slice its own local.
     pub(super) fn check_view_args(
