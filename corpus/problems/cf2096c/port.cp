@@ -27,7 +27,7 @@ for i in 0..n:
 let a: [0..n]0..=10 ** 9 = read()
 let b: [0..n]0..=10 ** 9 = read()
 
-fn min_cost(c: [0..n]Int, bad: [0..n - 1, 0..3]Bool) -> ?Int:
+fn min_cost(c: [0..n]0..=10 ** 9, bad: [0..n - 1, 0..3]Bool) -> ?Int:
     var dp: [0..2]?Int = [0, c[0]]
     for i in 1..n:
         var nxt: [0..2]?Int = None

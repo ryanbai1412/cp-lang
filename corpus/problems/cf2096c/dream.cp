@@ -28,7 +28,7 @@ for i in 0..n:
             let d = h[i, j] - h[i, j - 1]
             if -1 <= d <= 1: col_bad[j - 1, d + 1] = true
 
-fn min_cost(c: [0..n]Int, bad: [0..n - 1, 0..3]Bool) -> ?Int:
+fn min_cost(c: [0..n]0..=10 ** 9, bad: [0..n - 1, 0..3]Bool) -> ?Int:
     var dp: [0..2]?Int = [0, c[0]]
     for i in 1..n:
         var nxt: [0..2]?Int = None
@@ -39,5 +39,5 @@ fn min_cost(c: [0..n]Int, bad: [0..n - 1, 0..3]Bool) -> ?Int:
         dp = nxt
     min(dp[0], dp[1])
 
-if let ra = min_cost(a, row_bad) and let rb = min_cost(b, col_bad): print(ra + rb)
+if let ra = min_cost(a, row_bad), let rb = min_cost(b, col_bad): print(ra + rb)
 else: print(-1)

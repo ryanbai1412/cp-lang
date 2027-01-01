@@ -12,16 +12,16 @@
 
 @!multitest
 let n: 1..=200_000 = read()
-let a: [0..n]1..=n = read()
 domain V = 1..=n
+let a: [0..n]V = read()
 
 fn reflect(i: Int) -> Int = n - 1 - i
 
-fn greedy_picks(xs: [0..n]1..=n) -> List<Int>:
+fn greedy_picks(xs: [0..n]V) -> List<Int>:
     var free = SortedSet<V>.of([v for v in V])
     var picks: List<Int> = []
     for (i, x) in xs.items:
-        if let v = free.range(..=V(x)).last:
+        if let v = free.range(..=x).last:
             free.remove(v)
             picks.push(i)
     picks

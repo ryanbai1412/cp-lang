@@ -11,19 +11,20 @@
 
 @!multitest
 let n: 1..=200_000 = read()
-let a: [0..n]1..=n = read()
+domain Value = 1..=n
+let a: [0..n]Value = read()
 domain V = 0..=n
 
 fn reflect(i: Int) -> Int = n - 1 - i
 
-fn greedy_picks(xs: [0..n]1..=n) -> List<Int>:
+fn greedy_picks(xs: [0..n]Value) -> List<Int>:
     // the largest free value <= v is the label of v's set; 0 means none
     var free = DsuOf<V, Int>(init: v => v.ord, join: min)
     var picks: List<Int> = []
     for (i, x) in xs.items:
-        let v = free.get(V(x))
+        let v = free.get(V(x.ord + 1))
         if v > 0:
-            free.unite(V(v - 1), V(x))
+            free.unite(V(v - 1), V(x.ord + 1))
             picks.push(i)
     picks
 

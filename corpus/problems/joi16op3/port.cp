@@ -18,12 +18,11 @@ assert heights.sorted().pairs().all(p => p.0 < p.1)
 // ways[g, c, e]: g groups, e of them already fixed at an end of the row, and c paid so far,
 // counting every open side of a group as if its future neighbour were as tall as the building
 // just placed.
-type Ways = [0..=n, 0..=limit, 0..=2]Z
-var ways: Ways = 0
+var ways: [0..=n, 0..=limit, 0..=2]Z = 0
 ways[0, 0, 0] = 1
 var level = heights.min()!
 for h in heights.sorted():
-    var next: Ways = 0
+    var next: [0..=n, 0..=limit, 0..=2]Z = 0
     for g in 0..n:
         for c in 0..=limit:
             for e in 0..=2:

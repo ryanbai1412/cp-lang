@@ -336,8 +336,8 @@ corpus/problems/cf2096a/dream.cp	check	next	pass
 corpus/problems/cf2096a/port.cp	check	next	pass		
 corpus/problems/cf2096b/dream.cp	check	next	reject	E0201: no `sorted` in scope	1 E0201
 corpus/problems/cf2096b/port.cp	check	next	pass		
-corpus/problems/cf2096c/dream.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`	3 E0201 E0501 E0503
-corpus/problems/cf2096c/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`	2 E0201 E0501
+corpus/problems/cf2096c/dream.cp	check	next	pass		
+corpus/problems/cf2096c/port.cp	check	next	pass		
 corpus/problems/cf2096d/dream.cp	check	next	pass		
 corpus/problems/cf2096d/port.cp	check	next	pass		
 corpus/problems/cf2096e/dream.cp	check	next	pass		
@@ -352,8 +352,8 @@ corpus/problems/cf2101a/dream.cp	check	next	pass
 corpus/problems/cf2101a/port.cp	check	next	pass		
 corpus/problems/cf2101b/dream.cp	check	next	pass		
 corpus/problems/cf2101b/port.cp	check	next	pass		
-corpus/problems/cf2101c/dream.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`	1 E0501
-corpus/problems/cf2101c/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`	1 E0501
+corpus/problems/cf2101c/dream.cp	check	next	pass		
+corpus/problems/cf2101c/port.cp	check	next	pass		
 corpus/problems/cf2101d/dream.cp	check	next	pass		
 corpus/problems/cf2101d/port.cp	check	next	pass		
 corpus/problems/cf2101e/dream.cp	check	next	pass		
@@ -841,7 +841,7 @@ corpus/problems/coi06p2/port.cp	check	next	pass
 corpus/problems/coi07p1/port.cp	check	next	pass		
 corpus/problems/cpc21c1p5/port.cp	check	next	pass		
 corpus/problems/csps21p2/port.cp	check	next	pass		
-corpus/problems/ctsc04p4/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`	1 E0501
+corpus/problems/ctsc04p4/port.cp	check	next	pass		
 corpus/problems/ctsc06p1/port.cp	check	next	pass		
 corpus/problems/dmopc18c1p6/port.cp	check	next	pass		
 corpus/problems/dmopc19c4p2/port.cp	check	next	pass		
@@ -1039,7 +1039,7 @@ corpus/problems/ioi96p1/dream.cp	check	next	reject	E0302: expected `Range<I>`, f
 corpus/problems/ioi99p2/port.cp	check	next	pass		
 corpus/problems/ioi99p6/port.cp	check	next	pass		
 corpus/problems/joi16fp2/port.cp	check	next	reject	E0302: expected `[E]1..=stations`, found `[E]a range with run-time ends`	2 E0302
-corpus/problems/joi16op3/port.cp	check	next	reject	E0301: a `(Int, Int, 0..=2)` indexes a `[(0..=n, 0..=limit, 0..=2)]` array: index it with a `(0..=n, 0..=limit, 0..=2)`	8 E0301
+corpus/problems/joi16op3/port.cp	check	next	pass		
 corpus/problems/mccc3j3/port.cp	check	next	pass		
 corpus/problems/mccc3j4/port.cp	check	next	pass		
 corpus/problems/mccc3j5/port.cp	check	next	pass		

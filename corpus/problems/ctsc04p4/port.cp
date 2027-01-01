@@ -24,10 +24,10 @@ let extra = min(p - 1, n)
 type Steps = List<(cores: Int, cost: Int)>
 
 // best[j]: least cost with exactly j extra cores, kept where it changes.
-fn staircase(best: [0..=extra]?Int) -> Steps:
+fn staircase<S: Positional<?Int>>(best: S) -> Steps:
     var steps: Steps = []
     for j in 0..=extra:
-        if let c = best[j], steps.last.map(s => s.cost) != c: steps.push((j, c))
+        if let c = best.nth(j), steps.last.map(s => s.cost) != c: steps.push((j, c))
     return steps
 
 fn plan(u: Switch) -> [Switch]Steps:
