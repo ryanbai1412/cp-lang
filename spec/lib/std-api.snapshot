@@ -1594,6 +1594,7 @@ std/range.cp: shift_saturating<D: Domain>(self: D, k: Int) -> D
 std/range.cp: splits<D>(self: Range<D>) -> yields (Range<D>, Range<D>)
 std/ranges.cp: Bounds.holds(self, k: K) -> Bool
 std/ranges.cp: Range.contiguous(self) -> Bool
+std/ranges.cp: Range.count(self) -> Int
 std/ranges.cp: Range.drop(self, k: Int = 1) -> Range<D>
 std/ranges.cp: Range.drop_last(self, k: Int = 1) -> Range<D>
 std/ranges.cp: Range.each(self) -> yields lends D
@@ -1602,10 +1603,13 @@ std/ranges.cp: Range.first(self) -> ?D
 std/ranges.cp: Range.is_empty(self) -> Bool
 std/ranges.cp: Range.last(self) -> ?D
 std/ranges.cp: Range.len(self) -> Int
+std/ranges.cp: Range.max(self) -> ?Entry<D, D>
+std/ranges.cp: Range.min(self) -> ?Entry<D, D>
 std/ranges.cp: Range.rev(self) -> Range<D>
 std/ranges.cp: Range.sort<K: Ord>(self; by: D -> lends K) -> List<D>
 std/ranges.cp: Range.start(self) -> Cut<D>
 std/ranges.cp: Range.step(self, k: 1..) -> Range<D>
+std/ranges.cp: Range.sum(self) -> Int
 std/ranges.cp: Range.take(self, k: Int) -> Range<D>
 std/ranges.cp: Range.take_last(self, k: Int) -> Range<D>
 std/ranges.cp: WideRange.each(self) -> yields lends T
