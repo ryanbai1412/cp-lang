@@ -546,7 +546,7 @@ impl<'a> Infer<'a> {
                 }
                 None => self.record_value(r, want, span),
             },
-            next::Expr::Generic(g) => self.generic_value(g, span),
+            next::Expr::Generic(g) => self.generic_value(g, want, span),
             next::Expr::OpValue(o) => self.op_value(o, want, span),
             next::Expr::Block(b) if let Some(e) = self.empty_braces(b, want, span) => e,
             next::Expr::Block(b) => self.block_expr(b, wanted),

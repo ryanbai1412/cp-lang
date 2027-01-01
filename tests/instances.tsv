@@ -1548,6 +1548,7 @@ core-08/a-callee-generic-is-not-the-receivers-of-the-same-name.cp	57	3	57
 core-08/a-closure-wrapped-twice-is-two-instances.cp	34	2	34
 core-08/a-fn-item-passes-for-its-own-type-of.cp	35	2	35
 core-08/a-fn-value-passed-through-a-bound-reaches-the-impl.cp	47	3	47
+core-08/a-generic-named-with-its-arguments-is-a-fn-value.cp	27	1	27
 core-08/a-lambda-in-a-bound-branch-uses-the-bound.cp	35	2	35
 core-08/a-law-falls-back-to-a-lambda-from-a-field.cp	50	3	50
 core-08/a-param-that-ends-a-range-reads-as-its-value.cp	34	2	34
@@ -1606,6 +1607,8 @@ core-08/concrete-self-beats-bounded-generic.cp	40	4	40
 core-08/conditional-on-bound.cp	32	2	32
 core-08/const-param-arithmetic.cp	33	2	33
 core-08/const-param.cp	37	2	37
+core-08/constructor-value-selects-new-by-arity.cp	29	2	29
+core-08/constructor-value-uses-new-and-type-defaults.cp	29	2	29
 core-08/ctor-bound-binds-a-later-named-arg.cp	46	2	46
 core-08/default-arg-binds-generic-before-bounds.cp	32	1	32
 core-08/default-method-override-once.cp	35	2	35

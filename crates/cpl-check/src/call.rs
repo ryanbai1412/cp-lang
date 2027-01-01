@@ -71,52 +71,6 @@ impl Infer<'_> {
         };
         self.call_of(callee, named, written, args, span, want)
     }
-    /// A bare name of overloaded fns as a value (R06.1.6): the one form whose count of
-    /// positional parameters the wanted fn type takes, else an error naming the forms. `None`
-    /// for a name of one form.
-    pub(super) fn overloaded_value(
-        &mut self,
-        n: &str,
-        want: Option<&Ty>,
-        span: Span,
-    ) -> Option<TExpr> {
-        let first = self.fn_named(self.b.module, n)?;
-        let rest = self.facts.overloads(first);
-        if rest.is_empty() {
-            return None;
-        }
-        let forms: Vec<FnId> = std::iter::once(first).chain(rest.iter().copied()).collect();
-        let arity = match want.map(|w| self.shallow(w)) {
-            Some(Ty::Fn(ps, ..)) => Some(ps.len()),
-            _ => None,
-        };
-        let fits: Vec<FnId> = (forms.iter().copied())
-            .filter(|&f| {
-                let fd = self.items.f(f);
-                let own = usize::from(fd.self_ty.is_some() && fd.self_mode != SelfMode::None);
-                decls::required_labels(self.items, f).is_empty()
-                    && (arity.and_then(|k| k.checked_sub(own)))
-                        .is_some_and(|k| decls::takes_positional(fd, k))
-            })
-            .collect();
-        if let [f] = fits[..] {
-            let f = self.fnref(f, Vec::new(), Vec::new(), span);
-            return Some(self.fn_item_value(f, span));
-        }
-        let shown: Vec<String> = (forms.iter())
-            .map(|&f| {
-                let ps: Vec<&str> = (self.items.f(f).params.iter())
-                    .map(|p| p.name.as_str())
-                    .collect();
-                format!("`{n}({})`", ps.join(", "))
-            })
-            .collect();
-        let text = format!("`{n}` names {} fns: {}", forms.len(), shown.join(", "));
-        let help = format!("say which by the fn type it goes to: `let f: (Int, Int) -> Int = {n}`");
-        let msg = Msg::verdict(cpl_diag::codes::AMBIGUOUS_METHOD, text);
-        let said = self.fail_help(span, msg, Some(help));
-        Some(Self::error_said(span, said))
-    }
     /// A call of `named`, which the call writes as `n`.
     pub(super) fn call_of(
         &mut self,
@@ -215,18 +169,7 @@ impl Infer<'_> {
             _ => None,
         };
         let ctor = match named {
-            Named::Struct(d) => self.items.s(d).ctor.filter(|_| !match self
-                .b
-                .decl
-                .and_then(|f| self.items.f(f).owner)
-            {
-                Some(decls::Owner::Struct(o)) => o == d,
-                Some(decls::Owner::Impl(i)) => {
-                    let im = self.items.imp(i);
-                    im.derived && matches!(im.for_, Ty::Struct(o, ..) if o == d)
-                }
-                _ => false,
-            }),
+            Named::Struct(d) => self.visible_ctor(d),
             _ => None,
         };
         if let (Some(at), Named::Struct(d), None) = (callee.id, named, ctor) {

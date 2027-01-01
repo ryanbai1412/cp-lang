@@ -162,7 +162,7 @@ fn a_refused_value_leaves_its_name_the_error() {
             ds.iter().map(|d| d.to_string()).collect::<Vec<_>>()
         );
     };
-    only_refusals("struct P<T>:\n    a: T\nlet v = P<Int>\nlet q = v + 1\nprint(q.nope)\n");
+    only_refusals("enum P<T> = One(a: T) | Empty\nlet v = P<Int>\nlet q = v + 1\nprint(q.nope)\n");
 }
 
 /// `x = v` with no `x` declared says so once, as old does: the later use says nothing more.
@@ -282,7 +282,7 @@ fn writing_an_error_place_says_nothing_more() {
             ds.iter().map(|d| d.to_string()).collect::<Vec<_>>()
         );
     };
-    only_refusals("struct P<T>:\n    a: T\nvar p = P<Int>\np += 10\nprint(p)\n");
+    only_refusals("enum P<T> = One(a: T) | Empty\nvar p = P<Int>\np += 10\nprint(p)\n");
     let lent: Vec<String> = (diags("var b = [3, 1, 2]\nreverse(mut nope(b))\nprint(b[0])\n"))
         .iter()
         .map(|d| d.to_string())

@@ -1,6 +1,7 @@
 //! Type arguments written on an expression: `id::<Int>`, `s.parse<Int>()` (R08.2.5).
 use super::call::CallArg;
 use super::expr::block;
+use super::lambda::{LamBody, LamParam};
 use super::member::{bare_name, written_types, Called};
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
@@ -51,8 +52,140 @@ impl Infer<'_> {
             .unwrap_or_else(|| self.body_ty_open(t, &[], out, true))
     }
 
+    /// Inside its own declaration and derived impls a constructor builds the fields directly.
+    pub(super) fn visible_ctor(&self, d: StructId) -> Option<FnId> {
+        self.items
+            .s(d)
+            .ctor
+            .filter(|_| !match self.b.decl.and_then(|f| self.items.f(f).owner) {
+                Some(decls::Owner::Struct(o)) => o == d,
+                Some(decls::Owner::Impl(i)) => {
+                    let im = self.items.imp(i);
+                    im.derived && matches!(im.for_, Ty::Struct(o, ..) if o == d)
+                }
+                None | Some(decls::Owner::Trait(_)) => false,
+            })
+    }
+
+    /// A bare name of overloaded fns as a value (R06.1.6): the one form whose count of
+    /// positional parameters the wanted fn type takes, else an error naming the forms. `None`
+    /// for a name of one form.
+    pub(super) fn overloaded_value(
+        &mut self,
+        n: &str,
+        want: Option<&Ty>,
+        span: Span,
+    ) -> Option<TExpr> {
+        let first = self.fn_named(self.b.module, n)?;
+        if self.facts.overloads(first).is_empty() {
+            return None;
+        }
+        Some(match self.value_form(first, n, want, span) {
+            Ok(d) => {
+                let f = self.fnref(d, Vec::new(), Vec::new(), span);
+                self.fn_item_value(f, span)
+            }
+            Err(said) => Self::error_said(span, said),
+        })
+    }
+
+    /// Both named functions and constructors use the expected arity (R06.1.6).
+    fn value_form(
+        &mut self,
+        first: FnId,
+        n: &str,
+        want: Option<&Ty>,
+        span: Span,
+    ) -> Result<FnId, Cause> {
+        let rest = self.facts.overloads(first);
+        if rest.is_empty() {
+            return Ok(first);
+        }
+        let forms: Vec<FnId> = std::iter::once(first).chain(rest.iter().copied()).collect();
+        let arity = want.and_then(|w| {
+            let Ty::Fn(ps, ..) = self.shallow(w) else {
+                return None;
+            };
+            Some(ps.len())
+        });
+        let fits: Vec<FnId> = (forms.iter().copied())
+            .filter(|&f| {
+                let fd = self.items.f(f);
+                let own = usize::from(fd.self_ty.is_some() && fd.self_mode != SelfMode::None);
+                decls::required_labels(self.items, f).is_empty()
+                    && (arity.and_then(|k| k.checked_sub(own)))
+                        .is_some_and(|k| decls::takes_positional(fd, k))
+            })
+            .collect();
+        if let [f] = fits[..] {
+            return Ok(f);
+        }
+        let shown: Vec<String> = (forms.iter())
+            .map(|&f| {
+                let ps: Vec<&str> = (self.items.f(f).params.iter())
+                    .map(|p| p.name.as_str())
+                    .collect();
+                format!("`{n}({})`", ps.join(", "))
+            })
+            .collect();
+        let text = format!("`{n}` names {} fns: {}", forms.len(), shown.join(", "));
+        let help = format!("say which by the fn type it goes to: `let f: (Int, Int) -> Int = {n}`");
+        let msg = Msg::verdict(cpl_diag::codes::AMBIGUOUS_METHOD, text);
+        Err(self.fail_help(span, msg, Some(help)))
+    }
+
+    /// A constructor named with its type arguments (R08.2.5). Use the same
+    /// field types and bound checks as a direct construction.
+    fn constructor_value(
+        &mut self,
+        n: &str,
+        ty: Ty,
+        want: Option<&Ty>,
+        span: Span,
+    ) -> Option<TExpr> {
+        let Ty::Struct(d, tys, sets) = &ty else {
+            return None;
+        };
+        if let Some(new) = self.visible_ctor(*d) {
+            let new = match self.value_form(new, n, want, span) {
+                Ok(new) => new,
+                Err(said) => return Some(Self::error_said(span, said)),
+            };
+            let f = self.fnref(new, tys.clone(), Vec::new(), span);
+            return Some(self.fn_item_value(f, span));
+        }
+        let (d, fields) = self.field_tys(&ty)?;
+        let params = fields
+            .into_iter()
+            .map(|ty| LamParam {
+                pat: None,
+                ty: Some(ty),
+                mutable: false,
+            })
+            .collect();
+        let build = |cx: &mut Infer, values: Vec<TExpr>, _: &Ty| {
+            let args: Vec<_> = values
+                .into_iter()
+                .map(|v| CallArg::held(None, v, span))
+                .collect();
+            cx.construct(d, tys.clone(), sets.clone(), &args, span, None)
+        };
+        Some(self.lambda(
+            params,
+            Some(Want::bare(&ty)),
+            LamBody::Built(Box::new(build)),
+            None,
+            span,
+        ))
+    }
+
     /// `f<A>` named as a value: the closure that calls `f` with `A`, as `f` alone is.
-    pub(super) fn generic_value(&mut self, g: &next::GenericExpr, span: Span) -> TExpr {
+    pub(super) fn generic_value(
+        &mut self,
+        g: &next::GenericExpr,
+        want: Option<&Ty>,
+        span: Span,
+    ) -> TExpr {
         let targs = &written_types(g);
         let Some((base, n)) = g
             .base()
@@ -77,6 +210,9 @@ impl Infer<'_> {
                 if let Some(t) = self.struct_at(&base, g.args(), None, span, &mut pre) {
                     if matches!(t, Ty::Error(_)) || self.is_domain(&t) {
                         let v = self.domain_value(t, span);
+                        return block(pre, v);
+                    }
+                    if let Some(v) = self.constructor_value(n, t, want, span) {
                         return block(pre, v);
                     }
                 }
