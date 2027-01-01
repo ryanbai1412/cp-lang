@@ -19661,14 +19661,26 @@ std-poly/stirling2-row-zero-is-one.cp	run	interp	pass
 std-poly/subproduct-gcd-compose-inv-match-brute.cp	check	next	timeout	the interpreter passed 10 s
 std-poly/subproduct-gcd-compose-inv-match-brute.cp	run	cpp	pass	
 std-poly/subproduct-gcd-compose-inv-match-brute.cp	run	engine	pass	
-std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	check	next	wrong-reject	check: program:7:5: E0303: this call takes 1 argument by position (r), not 2
+std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	check	next	pass
+std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	run	canonical	pass
+std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	run	cpp	pass
+std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	run	engine	pass
+std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	run	interp	pass
 std-prefix/built-prefix-at-position-folds-through.cp	check	next	pass	
 std-prefix/built-prefix-at-position-folds-through.cp	run	canonical	pass	
 std-prefix/built-prefix-at-position-folds-through.cp	run	cpp	pass	
 std-prefix/built-prefix-at-position-folds-through.cp	run	engine	pass	
 std-prefix/built-prefix-at-position-folds-through.cp	run	interp	pass	
-std-prefix/ctor-on-list-takes-the-list-shape.cp	check	next	wrong-reject	check: program:4:22: E0302: expected `Prefix<Int>`, found `Prefix<Int, Int>`
-std-prefix/ctor-shape-read-from-new.cp	check	next	wrong-reject	check: program:9:21: E0302: expected `Tally<Int>`, found `Tally<0..3, Int>`
+std-prefix/ctor-on-list-takes-the-list-shape.cp	check	next	pass
+std-prefix/ctor-on-list-takes-the-list-shape.cp	run	canonical	pass
+std-prefix/ctor-on-list-takes-the-list-shape.cp	run	cpp	pass
+std-prefix/ctor-on-list-takes-the-list-shape.cp	run	engine	pass
+std-prefix/ctor-on-list-takes-the-list-shape.cp	run	interp	pass
+std-prefix/ctor-shape-read-from-new.cp	check	next	pass
+std-prefix/ctor-shape-read-from-new.cp	run	canonical	pass
+std-prefix/ctor-shape-read-from-new.cp	run	cpp	pass
+std-prefix/ctor-shape-read-from-new.cp	run	engine	pass
+std-prefix/ctor-shape-read-from-new.cp	run	interp	pass
 std-prefix/cut-table-by-signature-int-index-is-an-error.cp	check	next	wrong-error	wanted E0320 on line 10, got: check: program:10:7: E0305: `Counts` is not indexed: it has no `Indexed` impl
 std-prefix/filling-read-past-the-written-cells-traps.cp	check	next	pass	
 std-prefix/filling-read-past-the-written-cells-traps.cp	run	canonical	pass	
@@ -19685,7 +19697,11 @@ std-prefix/filling-reads-like-a-built-prefix.cp	run	canonical	pass
 std-prefix/filling-reads-like-a-built-prefix.cp	run	cpp	pass	
 std-prefix/filling-reads-like-a-built-prefix.cp	run	engine	pass	
 std-prefix/filling-reads-like-a-built-prefix.cp	run	interp	pass	
-std-prefix/filling-types-come-with-prefix.cp	check	next	wrong-reject	check: program:3:8: E0204: unknown type `FillPrefix`
+std-prefix/filling-types-come-with-prefix.cp	check	next	pass
+std-prefix/filling-types-come-with-prefix.cp	run	canonical	pass
+std-prefix/filling-types-come-with-prefix.cp	run	cpp	pass
+std-prefix/filling-types-come-with-prefix.cp	run	engine	pass
+std-prefix/filling-types-come-with-prefix.cp	run	interp	pass
 std-prefix/first-ge-at-total.cp	check	next	pass	
 std-prefix/first-ge-at-total.cp	run	canonical	pass	
 std-prefix/first-ge-at-total.cp	run	cpp	pass	
@@ -19713,7 +19729,11 @@ std-prefix/prefix-of-mapped-window.cp	run	canonical	pass
 std-prefix/prefix-of-mapped-window.cp	run	cpp	pass	
 std-prefix/prefix-of-mapped-window.cp	run	engine	pass	
 std-prefix/prefix-of-mapped-window.cp	run	interp	pass	
-std-prefix/prefix-on-grid-is-2d.cp	check	next	wrong-reject	check: program:6:7: E0303: this call takes 1 argument by position (r), not 2
+std-prefix/prefix-on-grid-is-2d.cp	check	next	pass
+std-prefix/prefix-on-grid-is-2d.cp	run	canonical	pass
+std-prefix/prefix-on-grid-is-2d.cp	run	cpp	pass
+std-prefix/prefix-on-grid-is-2d.cp	run	engine	pass
+std-prefix/prefix-on-grid-is-2d.cp	run	interp	pass
 std-prefix/prefix-over-list.cp	check	next	pass	
 std-prefix/prefix-over-list.cp	run	canonical	pass	
 std-prefix/prefix-over-list.cp	run	cpp	pass	
