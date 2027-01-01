@@ -46,6 +46,16 @@ impl Infer<'_> {
                 _ => None,
             };
             found.or_else(|| {
+                if name.text == cpl_syntax::grammar::REMOVED_DOMAIN_CUTS
+                    && matches!(dty, Ty::Dom(_))
+                {
+                    let old = cpl_diag::msgs::check::REMOVED_SYNTAX_D_BOUNDS_WAS_RENAMED;
+                    let mut msg = Msg::verdict(old.code(), old.say(&[]));
+                    let at = self.b.item.at(name.span);
+                    msg.fixes
+                        .push(cpl_base::msg::Fix::replace(at, Role::Cuts.name()));
+                    return Some(Self::error_said(span, self.fail(name.span, msg)));
+                }
                 let t = self.member_type(&dty, name.text)?;
                 Some(self.member_value(t, name, call, span))
             })

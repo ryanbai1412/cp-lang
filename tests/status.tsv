@@ -9079,7 +9079,7 @@ core-08/row-bound.cp	run	canonical	pass
 core-08/row-bound.cp	run	cpp	pass	
 core-08/row-bound.cp	run	engine	pass	
 core-08/row-bound.cp	run	interp	pass	
-core-08/row-duplicate-field.cp	check	next	wrong-error	wanted E0202 on line 3, got: check: program:3:19: E0303: `a` is given twice
+core-08/row-duplicate-field.cp	check	next	pass	E0202: duplicate field `a` in record
 core-08/row-fn-keeps-extra-fields.cp	check	next	pass	
 core-08/row-fn-keeps-extra-fields.cp	run	canonical	pass	
 core-08/row-fn-keeps-extra-fields.cp	run	cpp	pass	
@@ -10663,7 +10663,7 @@ core-11/pub-field-and-method.cp	run	canonical	pass
 core-11/pub-field-and-method.cp	run	cpp	pass	
 core-11/pub-field-and-method.cp	run	engine	pass	
 core-11/pub-field-and-method.cp	run	interp	pass	
-core-11/removed-spelling.cp	check	next	wrong-error	wanted E0503 on line 4, got: check: program:4:7: E0203: `Range<V>` has no member `bounds`
+core-11/removed-spelling.cp	check	next	pass	E0503: `D.bounds` was renamed to `D.cuts`
 core-11/runtime-domain-reads-in-order.cp	check	next	pass	
 core-11/runtime-domain-reads-in-order.cp	run	canonical	pass	
 core-11/runtime-domain-reads-in-order.cp	run	cpp	pass	

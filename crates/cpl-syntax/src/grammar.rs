@@ -41,14 +41,17 @@ pub const KEYWORD_KINDS: &[(&str, TokenKind)] = &[
     ("unchecked", Unchecked),
 ];
 
-/// What to write instead of a word that v2.1 reserved and v2.2 does not.
-/// The word itself is an ordinary name now.
+/// Former spelling of a domain's cuts. Still an ordinary field name elsewhere.
+pub const REMOVED_DOMAIN_CUTS: &str = "bounds";
+
 /// The words v2.1 spelled the optional with (decision 157), and what each is now.
 pub const REMOVED_OPTIONAL_SPELLINGS: &[(&str, crate::token::OldOptional)] = &[
     ("some", crate::token::OldOptional::Present),
     ("none", crate::token::OldOptional::Absent),
 ];
 
+/// What to write instead of a word that v2.1 reserved and v2.2 does not.
+/// The word itself is an ordinary name now.
 pub const REMOVED_KEYWORDS: &[(&str, &str)] = &[
     (
         "defer",

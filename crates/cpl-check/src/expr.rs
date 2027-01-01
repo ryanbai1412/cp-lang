@@ -731,8 +731,18 @@ impl<'a> Infer<'a> {
         let names: Vec<String> = (fields.iter())
             .map(|f| f.name().map_or_else(String::new, |t| t.text().to_string()))
             .collect();
-        let refs: Vec<&str> = names.iter().map(String::as_str).collect();
-        let callee = crate::records::name(&refs);
+        // Repeated labels are duplicate fields, before the synthetic
+        // constructor can diagnose them as repeated arguments (R08.4.4).
+        let mut seen = std::collections::BTreeSet::new();
+        for (field, name) in fields.iter().zip(&names) {
+            if !name.is_empty() && !seen.insert(name) {
+                let msg = cpl_diag::msgs::check::DUPLICATE_DEFINITION_DUPLICATE_FIELD_IN_RECORD;
+                let at = field.name().map_or(span, |token| token.span());
+                let said = self.fail(at, Msg::verdict(msg.code(), msg.say(&[name])));
+                return Self::error_said(span, said);
+            }
+        }
+        let callee = crate::records::name(&names);
         let args: Vec<CallArg> = (fields.iter().zip(&names))
             .map(|(f, n)| CallArg::labelled(Some(n.clone()), f.value(), self.at(f)))
             .collect();

@@ -1122,6 +1122,7 @@ crates/cpl-syntax/src/grammar.rs	const CONTEXTUAL
 crates/cpl-syntax/src/grammar.rs	const DOC_FACTS
 crates/cpl-syntax/src/grammar.rs	const FOREIGN_KEYWORDS
 crates/cpl-syntax/src/grammar.rs	const KEYWORD_KINDS
+crates/cpl-syntax/src/grammar.rs	const REMOVED_DOMAIN_CUTS
 crates/cpl-syntax/src/grammar.rs	const REMOVED_KEYWORDS
 crates/cpl-syntax/src/grammar.rs	const REMOVED_OPTIONAL_SPELLINGS
 crates/cpl-syntax/src/grammar.rs	enum AkaArg
