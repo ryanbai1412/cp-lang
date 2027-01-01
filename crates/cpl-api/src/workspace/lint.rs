@@ -169,6 +169,18 @@ impl FileApi<'_> {
                 }
                 report(&cpl_diag::lint::VAR_NEVER_REASSIGNED, warning);
             }
+            for span in cpl_ide::repeated_literals(&tree, self.lines()) {
+                let rule = &cpl_diag::lint::REPEATED_LITERAL;
+                report(
+                    rule,
+                    Diagnostic::warning(
+                        rule.code,
+                        span,
+                        "this large integer appears on several lines",
+                    )
+                    .with_help("give the value a name with a constant, domain or type alias"),
+                );
+            }
             for (name, delete) in cpl_ide::repeated_labels(&tree, self.text) {
                 let warning = Diagnostic::warning(
                     cpl_diag::lint::REDUNDANT_ARG_NAME.code,

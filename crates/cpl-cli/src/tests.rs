@@ -1006,3 +1006,31 @@ fn float_equality_uses_inferred_operand_types_and_scoped_levels() {
         assert!(list(diag, "fixes").is_empty());
     }
 }
+
+#[test]
+fn repeated_literals_count_distinct_lines_and_exclude_input_bounds() {
+    let d = dir("repeated-literals");
+    let path = file(
+        &d,
+        "main.cp",
+        br#"let n: 1..=1000000 = read()
+let m = read<1..=1000000>()
+print(1000000, 1e6)
+print(999, 1000, 1000)
+print(999, 1_000)
+print(999, 1000)
+@test
+fn example():
+    assert 1000000 > 999
+"#,
+    );
+    let report = cpl(&["lint", "--json", &path], "");
+    assert_eq!(report.exit(), Exit::Ok);
+    let ds = list(&list(report.json(), "files")[0], "diagnostics");
+    assert_eq!(ds.len(), 1, "{ds:?}");
+    assert_eq!(text(&ds[0], "code"), "L0506");
+    assert_eq!(
+        ds[0].get("start").unwrap().get("line").unwrap().as_usize(),
+        Some(6)
+    );
+}

@@ -223,3 +223,66 @@ pub fn declared_lints(tree: &crate::Tree) -> Vec<String> {
         })
         .collect()
 }
+
+/// Count distinct lines, so both endpoints of -1e9..=1e9 are one fact.
+pub fn repeated_literals(tree: &crate::Tree, lines: &cpl_diag::LineIndex) -> Vec<Span> {
+    let mut counts = std::collections::BTreeMap::new();
+    let mut hits = Vec::new();
+    for token in tree.0.tokens().filter(|t| t.kind() == TokenKind::Int) {
+        let Some(value) = cpl_syntax::literal::int_value(token.text()) else {
+            continue;
+        };
+        if value < 1000 || input_or_test(&token) {
+            continue;
+        }
+        let span = token.span();
+        let line = lines.line_of(span.start);
+        let (last, count) = counts.entry(value).or_insert((None, 0));
+        if *last != Some(line) {
+            *last = Some(line);
+            *count += 1;
+            let threshold = if value >= 1_000_000 { 2 } else { 3 };
+            if *count == threshold {
+                hits.push(span);
+            }
+        }
+    }
+    hits
+}
+
+fn input_or_test(token: &cpl_syntax::SyntaxToken) -> bool {
+    use cpl_syntax::grammar::Decorator;
+    for node in token.parent().ancestors() {
+        if node.kind() == NodeKind::FieldDecl {
+            return true;
+        }
+        if let Some(f) = ast::FnDecl::cast(node.clone()) {
+            if f.decorators()
+                .filter_map(|d| d.name())
+                .any(|n| Decorator::of(n.text()) == Some(Decorator::Test))
+            {
+                return true;
+            }
+        }
+        if let Some(g) = ast::GenericExpr::cast(node.clone()) {
+            if is_read(g.base()) {
+                return true;
+            }
+        }
+        if let Some(binding) = ast::LetStmt::cast(node) {
+            if binding
+                .ty()
+                .is_some_and(|ty| ty.syntax().span().contains(token.span()))
+            {
+                if let Some(ast::Expr::Call(call)) = binding.value() {
+                    return is_read(call.callee());
+                }
+            }
+        }
+    }
+    false
+}
+
+fn is_read(expr: Option<ast::Expr>) -> bool {
+    matches!(expr, Some(ast::Expr::Name(name)) if name.ident().is_some_and(|n| n.text() == "read"))
+}

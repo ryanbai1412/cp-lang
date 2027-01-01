@@ -10908,7 +10908,7 @@ lints/push-loop.cp	check	next	unbuilt	a lint
 lints/redundant-arg-name.cp	check	next	pass
 lints/redundant-prelude-import.cp	check	next	unbuilt	a lint
 lints/removed-bound-query.cp	check	next	pass	E0203: `SortedBag<Int>` has no member `count_range` = help: its methods are `count`, `count_of`, `drain_range`, `max_count`, `min_count`, `range`, `absorb`, `ad
-lints/repeated-literal.cp	check	next	unbuilt	a lint
+lints/repeated-literal.cp	check	next	pass
 lints/search-loop.cp	check	next	unbuilt	a lint
 lints/shadows-top-level.cp	check	next	pass
 lints/std-declares-idiom-lints.cp	check	next	unbuilt	a lint

@@ -60,6 +60,11 @@ pub const DISCARDED_RESULT: Rule = Rule {
     name: "discarded_result",
     group: "idiom",
 };
+pub const REPEATED_LITERAL: Rule = Rule {
+    code: Code("L0506"),
+    name: "repeated_literal",
+    group: "idiom",
+};
 pub const BUILT: &[Rule] = &[
     UNKNOWN_LINT,
     VAR_NEVER_REASSIGNED,
@@ -67,6 +72,7 @@ pub const BUILT: &[Rule] = &[
     IS_IN_COND_HEADER,
     REDUNDANT_ARG_NAME,
     FLOAT_EQUALITY,
+    REPEATED_LITERAL,
     DISCARDED_RESULT,
 ];
 
