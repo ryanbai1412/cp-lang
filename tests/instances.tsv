@@ -3768,7 +3768,7 @@ std-models/window.cp	317	11	317
 std-models/write.cp	143	13	143
 std-models/xor-trie.cp	164	5	164
 std-ntt/convolve-2d-matches-the-loop.cp	291	9	291
-std-ntt/convolve-any-modulus-matches-the-loop.cp	420	12	420
+std-ntt/convolve-any-modulus-matches-the-loop.cp	372	12	372
 std-ntt/convolve-cyclic-length-mismatch-traps.cp	231	8	231
 std-ntt/convolve-f64-fft-matches-the-loop.cp	124	5	124
 std-ntt/convolve-fast-product.cp	391	14	391
@@ -3777,6 +3777,7 @@ std-ntt/convolve-linear-and-cyclic.cp	314	10	314
 std-ntt/convolve-on-gcd-and-lcm.cp	244	8	244
 std-ntt/convolve-past-an-ntt-primes-power-of-two.cp	264	8	264
 std-ntt/convolve-single-terms.cp	231	8	231
+std-ntt/convolve-wide-modulus.cp	276	9	276
 std-ntt/convolve-with-empty.cp	229	8	229
 std-ntt/fwht-and-sos-take-a-mask-table.cp	64	2	64
 std-ntt/fwht-inverse-not-divisible-traps.cp	58	2	58

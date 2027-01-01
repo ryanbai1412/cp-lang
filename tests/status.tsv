@@ -19795,7 +19795,11 @@ std-ntt/convolve-2d-matches-the-loop.cp	run	canonical	pass
 std-ntt/convolve-2d-matches-the-loop.cp	run	cpp	pass	
 std-ntt/convolve-2d-matches-the-loop.cp	run	engine	pass	
 std-ntt/convolve-2d-matches-the-loop.cp	run	interp	pass	
-std-ntt/convolve-any-modulus-matches-the-loop.cp	check	next	wrong-reject	check: program:15:9: E0302: `m` is read as the program runs, so it is not a constant and can't be a type's value argument; for a modulus read from input write `
+std-ntt/convolve-any-modulus-matches-the-loop.cp	check	next	pass
+std-ntt/convolve-any-modulus-matches-the-loop.cp	run	canonical	pass
+std-ntt/convolve-any-modulus-matches-the-loop.cp	run	cpp	pass
+std-ntt/convolve-any-modulus-matches-the-loop.cp	run	engine	pass
+std-ntt/convolve-any-modulus-matches-the-loop.cp	run	interp	pass
 std-ntt/convolve-cyclic-length-mismatch-traps.cp	check	next	pass	
 std-ntt/convolve-cyclic-length-mismatch-traps.cp	run	canonical	pass	
 std-ntt/convolve-cyclic-length-mismatch-traps.cp	run	cpp	pass	
@@ -19826,12 +19830,18 @@ std-ntt/convolve-on-gcd-and-lcm.cp	run	canonical	pass
 std-ntt/convolve-on-gcd-and-lcm.cp	run	cpp	pass	
 std-ntt/convolve-on-gcd-and-lcm.cp	run	engine	pass	
 std-ntt/convolve-on-gcd-and-lcm.cp	run	interp	pass	
-std-ntt/convolve-past-an-ntt-primes-power-of-two.cp	check	next	wrong-reject	check: program:14:44: E0303: this call takes 1 argument (p), but `p` is missing
+std-ntt/convolve-past-an-ntt-primes-power-of-two.cp	check	next	pass
+std-ntt/convolve-runtime-precision-boundary.cp	check	next	pass
 std-ntt/convolve-single-terms.cp	check	next	pass	
 std-ntt/convolve-single-terms.cp	run	canonical	pass	
 std-ntt/convolve-single-terms.cp	run	cpp	pass	
 std-ntt/convolve-single-terms.cp	run	engine	pass	
 std-ntt/convolve-single-terms.cp	run	interp	pass	
+std-ntt/convolve-wide-modulus.cp	check	next	pass
+std-ntt/convolve-wide-modulus.cp	run	canonical	pass
+std-ntt/convolve-wide-modulus.cp	run	cpp	pass
+std-ntt/convolve-wide-modulus.cp	run	engine	pass
+std-ntt/convolve-wide-modulus.cp	run	interp	pass
 std-ntt/convolve-with-empty.cp	check	next	pass	
 std-ntt/convolve-with-empty.cp	run	canonical	pass	
 std-ntt/convolve-with-empty.cp	run	cpp	pass	
