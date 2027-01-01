@@ -2521,6 +2521,19 @@ impl<S: Seq<T>, T> Filtered<S, T>:
             if left > 0: left -= 1
             else: yield x
 
+// These adapters preserve indexing only for indexed sources. Give their
+// walk-only forms the generator cuts without hiding the O(1) slice methods
+// on indexed maps and items (R07.7.3).
+trait WalkCuts<T>: Seq<T>:
+    fn take(self, k: Len) -> yields lends T:
+        for x in self.iter().take(k): yield x
+    fn drop(self, k: Len) -> yields lends T:
+        for x in self.iter().drop(k): yield x
+
+impl<T, U> WalkCuts<U> for Mapped<Gen<T>, T, U>
+impl<S: Seq<T>, T, U> WalkCuts<U> for Mapped<Filtered<S, T>, T, U>
+impl<S: Indexed<D, T>, D, T> WalkCuts<(D, T)> for Items<Rev<S>>
+
 /// \(O(1)\) to make. The view `s.map(f)`: `f` of each element, with `s`'s keys; Indexed when `s` is.
 ///
 /// example: `[2, 4].map(x => x * x).sum() == 20`

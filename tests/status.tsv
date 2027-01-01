@@ -4081,7 +4081,11 @@ core-04/rekey-strided.cp	run	canonical	pass
 core-04/rekey-strided.cp	run	cpp	pass	
 core-04/rekey-strided.cp	run	engine	pass	
 core-04/rekey-strided.cp	run	interp	pass	
-core-04/rev-keyed-counts-in-walk-order.cp	check	next	wrong-reject	check: program:7:15: E0606: `Rev<List<Int>>` does not implement `Indexed`
+core-04/rev-keyed-counts-in-walk-order.cp	check	next	pass
+core-04/rev-keyed-counts-in-walk-order.cp	run	canonical	pass
+core-04/rev-keyed-counts-in-walk-order.cp	run	cpp	pass
+core-04/rev-keyed-counts-in-walk-order.cp	run	engine	pass
+core-04/rev-keyed-counts-in-walk-order.cp	run	interp	pass
 core-04/reversed-range-empty.cp	check	next	pass	
 core-04/reversed-range-empty.cp	run	canonical	pass	
 core-04/reversed-range-empty.cp	run	cpp	pass	
@@ -7975,7 +7979,11 @@ core-07/take-on-infinite-generator-is-lazy.cp	run	canonical	pass
 core-07/take-on-infinite-generator-is-lazy.cp	run	cpp	pass
 core-07/take-on-infinite-generator-is-lazy.cp	run	engine	pass
 core-07/take-on-infinite-generator-is-lazy.cp	run	interp	pass
-core-07/take-through-map-and-filter-is-lazy.cp	check	next	wrong-reject	check: program:12:7: E0606: `Gen<Int>` does not implement `Indexed`
+core-07/take-through-map-and-filter-is-lazy.cp	check	next	pass
+core-07/take-through-map-and-filter-is-lazy.cp	run	canonical	pass
+core-07/take-through-map-and-filter-is-lazy.cp	run	cpp	pass
+core-07/take-through-map-and-filter-is-lazy.cp	run	engine	pass
+core-07/take-through-map-and-filter-is-lazy.cp	run	interp	pass
 core-07/tally-is-counter.cp	check	next	pass	
 core-07/tally-is-counter.cp	run	canonical	pass	
 core-07/tally-is-counter.cp	run	cpp	pass	
@@ -8043,6 +8051,11 @@ core-07/views-pass-where-a-seq-is-written.cp	run	canonical	pass
 core-07/views-pass-where-a-seq-is-written.cp	run	cpp	pass	
 core-07/views-pass-where-a-seq-is-written.cp	run	engine	pass	
 core-07/views-pass-where-a-seq-is-written.cp	run	interp	pass	
+core-07/walk-cuts.cp	check	next	pass
+core-07/walk-cuts.cp	run	canonical	pass
+core-07/walk-cuts.cp	run	cpp	pass
+core-07/walk-cuts.cp	run	engine	pass
+core-07/walk-cuts.cp	run	interp	pass
 core-07/while-adapters.cp	check	next	pass	
 core-07/while-adapters.cp	run	canonical	pass	
 core-07/while-adapters.cp	run	cpp	pass	
