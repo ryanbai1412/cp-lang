@@ -100,7 +100,7 @@ fn unpacked_field(stmt: &Stmt<CTy>, lent: &[bool]) -> Option<(usize, usize)> {
 /// rules out the transfer. A generator can run its body many times.
 fn owned_value<'a>(stmt: &'a mut Stmt<CTy>, lent: &[bool]) -> Option<&'a mut Expr<CTy>> {
     if let Stmt::Let(l, value) = stmt {
-        if lent.get(*l) == Some(&true) && matches!(value.kind, EK::Copy(_)) {
+        if lent.get(*l) == Some(&true) && matches!(value.kind, EK::Copy(_) | EK::MakeStruct(_)) {
             return None;
         }
         return Some(value);
@@ -125,7 +125,7 @@ fn owned_value<'a>(stmt: &'a mut Stmt<CTy>, lent: &[bool]) -> Option<&'a mut Exp
 /// and fast calls have their own lowering.
 fn for_each_owned(e: &mut Expr<CTy>, callees: &[Callee], transfer: impl Fn(&mut Expr<CTy>)) {
     let EK::Call(Target::Inst(i), args, _) = &mut e.kind else {
-        return transfer(e);
+        return owned_fields(e, &transfer);
     };
     let callee = &callees[*i];
     if callee.fast {
@@ -133,8 +133,21 @@ fn for_each_owned(e: &mut Expr<CTy>, callees: &[Callee], transfer: impl Fn(&mut 
     }
     for (arg, &view) in args.iter_mut().zip(&callee.views) {
         if let (Arg::Value(x), false) = (arg, view) {
-            transfer(x);
+            owned_fields(x, &transfer);
         }
+    }
+}
+
+/// Constructing an owned record takes its fields by value. The remaining
+/// count still includes the entire statement, so repeated fields and uses
+/// in sibling arguments prevent a move.
+fn owned_fields(value: &mut Expr<CTy>, transfer: &impl Fn(&mut Expr<CTy>)) {
+    if let EK::MakeStruct(fields) = &mut value.kind {
+        for field in fields {
+            owned_fields(field, transfer);
+        }
+    } else {
+        transfer(value);
     }
 }
 
@@ -154,6 +167,29 @@ pub(crate) fn root(p: &Place<CTy>) -> &Place<CTy> {
 mod tests {
     use super::*;
     use crate::tests::e;
+
+    #[test]
+    fn packing_requires_a_unique_last_read_and_an_owned_destination() {
+        let init = Stmt::Let(0, e(EK::MakeStruct(vec![])));
+        let read = e(EK::Copy(Place::Local(0)));
+        let pack = |fields| Stmt::Let(1, e(EK::MakeStruct(fields)));
+        let run = |mut body: Vec<_>, lent| {
+            let uses = crate::local_uses(2, &[], &mut body);
+            transfer_block(&mut body, &[], &uses, &[true, false], &[false, lent]);
+            body
+        };
+        let unique = vec![init.clone(), pack(vec![read.clone()])];
+        assert_eq!(run(unique.clone(), true), unique);
+        assert_eq!(
+            run(unique.clone(), false)[1],
+            pack(vec![e(EK::Move(Place::Local(0)))])
+        );
+        let repeated = vec![init, pack(vec![read.clone(), read.clone()])];
+        assert_eq!(run(repeated.clone(), false), repeated);
+        let mut retained = unique;
+        retained.push(Stmt::Expr(read));
+        assert_eq!(run(retained.clone(), false), retained);
+    }
 
     #[test]
     fn only_an_exclusive_unpack_can_take_a_field() {

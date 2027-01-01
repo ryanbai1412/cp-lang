@@ -6956,6 +6956,11 @@ core-07/owned-row-transfer.cp	run	canonical	pass
 core-07/owned-row-transfer.cp	run	cpp	pass	
 core-07/owned-row-transfer.cp	run	engine	pass	
 core-07/owned-row-transfer.cp	run	interp	pass	
+core-07/pack-owned-row.cp	check	next	pass	
+core-07/pack-owned-row.cp	run	canonical	pass	
+core-07/pack-owned-row.cp	run	cpp	pass	
+core-07/pack-owned-row.cp	run	engine	pass	
+core-07/pack-owned-row.cp	run	interp	pass	
 core-07/pairs.cp	check	next	pass	
 core-07/pairs.cp	run	canonical	pass	
 core-07/pairs.cp	run	cpp	pass	

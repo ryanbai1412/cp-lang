@@ -428,6 +428,16 @@ fn mapping_a_freshly_built_list_keeps_its_buffer() {
 }
 
 #[test]
+fn packing_a_finished_row_transfers_its_buffer() {
+    let bin = build("spec/conformance/core-07/pack-owned-row.cp");
+    for n in [128, 256, 512] {
+        let expected = n * (n - 1);
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected.to_string());
+        assert_eq!(copied, 0, "n={n}");
+    }
+}
+
+#[test]
 fn unpacking_distinct_fields_transfers_both_buffers() {
     let bin = build("spec/conformance/core-07/tuple-field-transfer.cp");
     for n in [128, 256, 512] {
