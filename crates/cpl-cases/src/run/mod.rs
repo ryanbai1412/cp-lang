@@ -338,8 +338,9 @@ pub fn record(r: &Record) -> Result<(), String> {
 
     let path = root.join(STATUS);
     let listed = status::read(&path);
-    let owed =
-        status::owed(&std::fs::read_to_string(root.join("tests/debt.toml")).unwrap_or_default());
+    let debt = std::fs::read_to_string(root.join("tests/debt.toml")).unwrap_or_default();
+    let owed = status::owed(&debt);
+    let timeouts = status::excused_timeouts(&debt, &listed, &got);
     let on_disk: std::collections::BTreeSet<&str> = all.iter().map(|(id, _)| id.as_str()).collect();
     let ran: std::collections::BTreeSet<&str> = cases.iter().map(|(id, _)| id.as_str()).collect();
     let front = !cfg().cxx;
@@ -365,8 +366,9 @@ pub fn record(r: &Record) -> Result<(), String> {
         let held = status::baseline(&listed, key);
         let was = held.map_or("no row", |r| r.verdict.as_str());
         let change = status::compare_in(held, row, total);
+        let excused = owed.contains(key) || timeouts.contains(key);
         if total && matches!(change, status::Change::Worse) {
-            let kind = if owed.contains(key) {
+            let kind = if excused {
                 "debt"
             } else if held.is_none() {
                 "unlisted"
@@ -386,7 +388,7 @@ pub fn record(r: &Record) -> Result<(), String> {
                 _ => {}
             },
             status::Change::Better => println!("better: {key}: {was} -> {}", row.verdict),
-            status::Change::Worse if owed.contains(key) => {
+            status::Change::Worse if excused => {
                 println!("owed: {key}: {was} -> {} (tests/debt.toml)", row.verdict)
             }
             status::Change::Worse if held.is_none() => off.push(status::unlisted(key, row)),

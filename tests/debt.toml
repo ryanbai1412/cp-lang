@@ -5,6 +5,8 @@
 # (at most 20). `cargo xtask arch` (the hook and CI) fails on a row past its end. A bench
 # measure over its budget is owed as `bench: NAME under N ms` (xtask/src/bench.rs): it may stay
 # over while under N, so its nightly check fails only on a regression past N or an ended row.
+# A timeout: CASE STAGE CONFIG item excuses only a timeout during a run. It never
+# authorizes replacing a passing baseline or dropping the rows the timeout skipped.
 #
 # [[debt]]
 # item = "status: core-01/x.cp run engine"
@@ -14,7 +16,7 @@
 # renewals = 0
 
 [[debt]]
-items = "status: std-math/dirichlet-du-min25-match-brute.cp check next; status: std-flow/best-matching-matches-brute-force.cp check next; status: std-models/geometry-area.cp check next; status: std-bag/aug-sorted-bag-set-match-brute.cp check next; status: std-lazy/seq-fold-matches-brute.cp check next; status: std-models/matrix-xor.cp check next"
+items = "timeout: std-math/dirichlet-du-min25-match-brute.cp check next; timeout: std-flow/best-matching-matches-brute-force.cp check next; timeout: std-models/geometry-area.cp check next; timeout: std-bag/aug-sorted-bag-set-match-brute.cp check next; timeout: std-lazy/seq-fold-matches-brute.cp check next; timeout: std-models/matrix-xor.cp check next"
 reason = "check and run right now (geometry-area and matrix-xor were wrong rejects before); the reference interpreter runs past 10 s a form (dirichlet 27-32 s), debug or optimized: tree-walking overhead, owed by p1.8 debug/release"
 opened = "2026-12-01"
 step = "p1.8"
@@ -35,7 +37,7 @@ step = "p1.8"
 renewals = 1
 
 [[debt]]
-items = "status: std-tree/euler-tour-trees-match-a-brute-forest.cp check next; status: std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp check next; status: std-models/strings-suffix.cp check next; status: std-tree/lca-table-and-jump-while-match-climbing.cp check next; status: std-poly/subproduct-gcd-compose-inv-match-brute.cp check next"
+items = "timeout: std-tree/euler-tour-trees-match-a-brute-forest.cp check next; timeout: std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp check next; timeout: std-models/strings-suffix.cp check next; timeout: std-tree/lca-table-and-jump-while-match-climbing.cp check next; timeout: std-poly/subproduct-gcd-compose-inv-match-brute.cp check next"
 reason = "each case now checks under ownership v2 (was wrong-reject) but the interp passes its 10 s budget under parallel load; the engine runs each in seconds, owed by p1.7. Renewed at the p1.7 exit: the interp budget under load is p1.8 debug/release"
 opened = "2026-12-02"
 step = "p1.8"
@@ -49,22 +51,8 @@ step = "p1.8"
 renewals = 1
 
 [[debt]]
-items = "status: std-dp/backtrack-prune-root.cp run interp; status: std-models/dp-step.cp run interp"
-reason = "first interp rows for the cases, wrong output where engine and canonical pass: the interp drops `step.prune()` on a generator's yielded step (backtrack was unbuilt); owed by p1.7. Renewed at the p1.7 exit: interp bugs p1.7 did not fix; phase-1 parity (p1.8)"
-opened = "2026-12-02"
-step = "p1.8"
-renewals = 1
-
-[[debt]]
-items = "status: core-07/windows-are-views.cp run cpp; status: core-07/windows-chunks-keep-keys.cp run cpp; status: std-seq/chunks-uneven-and-empty.cp run cpp; status: std-seq/windows-k-at-and-past-len.cp run cpp; status: std-seq/windows-longer-than-list.cp run cpp; status: std-seq/windows-of-empty.cp run cpp"
-reason = "C++ fails to compile: a generator closure walking `windows`/`chunks` of a lent list yields `Slice<lent S>`, but lend.rs leaves the Gen item type unmarked, so the consumer takes `Slice<S>`. Since 31a5c8a4a lent read-only lists. Lent marks must flow through Gen types; own::lower owes it. Renewed at the p1.7 exit: still no-cxx at p1.7 exit: lent marks still come from bodies (lend.rs), not signatures; phase-1 parity (p1.8)"
-opened = "2026-12-02"
-step = "p1.8"
-renewals = 1
-
-[[debt]]
-items = "status: std-derive/structural-hash-comes-from-parts-and-impls.cp check next; status: std-models/graph-structure.cp check next; status: std-models/dp-small.cp check next; status: std-algebra/each-positional-components.cp check next"
-reason = "unbuilt rows now check and are wrongly rejected by compiler gaps the std sessions found (derived structural Hash; top-level `let (domain C, ..)`, an `if` joining two `lis_ends` Arrays with run-time keys is E0302; `each(+, max, min)` is the tuple of ops, not their product op, E0302, unbuilt only by a follow-on E0501 until 2026-12-29): library parity, p1.8"
+items = "status: std-models/graph-structure.cp check next; status: std-models/dp-small.cp check next; status: std-algebra/each-positional-components.cp check next"
+reason = "unbuilt rows now check and are wrongly rejected by compiler gaps the std sessions found (top-level `let (domain C, ..)`, an `if` joining two `lis_ends` Arrays with run-time keys is E0302; `each(+, max, min)` is the tuple of ops, not their product op, E0302, unbuilt only by a follow-on E0501 until 2026-12-29): library parity, p1.8"
 opened = "2026-12-02"
 step = "p1.8"
 renewals = 0
@@ -138,13 +126,6 @@ reason = "over budget when built (plan/next/bench.tsv at 50a4c7ffa: corpus front
 opened = "2026-12-03"
 step = "p1.9"
 expires = "2027-01-15"
-renewals = 0
-
-[[debt]]
-items = "status: core-07/range-folds-are-ranges-own.cp check next; status: core-07/range-folds-are-ranges-own.cp run engine; status: core-07/range-folds-are-ranges-own.cp run cpp; status: core-07/range-sum-closed-form-exact-near-limit.cp check next; status: core-07/range-sum-closed-form-exact-near-limit.cp run engine; status: core-07/range-sum-closed-form-exact-near-limit.cp run cpp; status: core-07/range-sum-closed-form-traps-on-overflow.cp check next; status: core-07/range-sum-closed-form-traps-on-overflow.cp run engine; status: core-07/range-sum-closed-form-traps-on-overflow.cp run cpp; status: core-07/range-sum-is-ranges-own.cp check next; status: core-07/range-sum-is-ranges-own.cp run engine; status: core-07/range-sum-is-ranges-own.cp run cpp"
-reason = "owed by compiler + stdlib (plan/domains/compiler/PLAN.md, the range-folds item): a range's own sum/min/max/count are closed forms (R07.9.6) but std's folds are free `self: S` fns that walk every element, so each form runs past 10 s (C++ > 60 s). The fix makes the folds `Seq` defaults that `impl Range` overrides (compiler: trait-default dispatch on core types; stdlib: the move); scheduled apart"
-opened = "2026-12-04"
-expires = "2027-01-04"
 renewals = 0
 
 [[debt]]

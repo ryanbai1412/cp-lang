@@ -254,8 +254,21 @@ pub fn gone(listed: &Rows, got: &Rows, covers: impl Fn(&Key) -> bool) -> Vec<Key
 /// The rows `tests/debt.toml` lets get worse: each `item = "status: CASE STAGE CONFIG"`. The
 /// ledger's other checks (shape, expiry) are `cargo xtask arch`'s.
 pub fn owed(ledger: &str) -> BTreeSet<Key> {
+    ledger_keys(ledger, "status:")
+}
+
+/// A transient timeout can be tolerated during a run without weakening the
+/// recorded baseline. Only status debt can authorize a worse ledger entry.
+pub fn excused_timeouts(ledger: &str, listed: &Rows, got: &Rows) -> BTreeSet<Key> {
+    ledger_keys(ledger, "timeout:")
+        .into_iter()
+        .filter(|k| listed.contains_key(k) && got.get(k).is_some_and(|r| r.verdict == "timeout"))
+        .collect()
+}
+
+fn ledger_keys(ledger: &str, prefix: &str) -> BTreeSet<Key> {
     (ledger_items(ledger).iter())
-        .filter_map(|v| v.strip_prefix("status:"))
+        .filter_map(|v| v.strip_prefix(prefix))
         .filter_map(|v| match v.split_whitespace().collect::<Vec<_>>()[..] {
             [case, stage, config] => Some(Key::new(case, stage, config)),
             _ => None,
@@ -618,6 +631,28 @@ mod tests {
             .contains("twice"));
         assert!(parse("a\trun\n").is_err());
         assert_eq!(Row::new("wrong-error", "x\ty\nmore").note, "x y");
+    }
+
+    #[test]
+    fn timeout_debt_only_excuses_the_named_timeout_and_preserves_passes() {
+        let ledger = r#"items = "timeout: a check next; timeout: b check next""#;
+        let check = Key::new("a", "check", "next");
+        let engine = key("a", "engine");
+        let listed = Rows::from([(check.clone(), row("pass")), (engine.clone(), row("pass"))]);
+        let got = Rows::from([(check.clone(), row("timeout"))]);
+        assert_eq!(
+            excused_timeouts(ledger, &listed, &got),
+            BTreeSet::from([check.clone()])
+        );
+        let missing = gone(&listed, &got, |_| true);
+        assert_eq!(merge(&listed, &got, &missing, false, &owed(ledger)), listed);
+        let rejected = Rows::from([
+            (check.clone(), row("wrong-reject")),
+            (engine, row("timeout")),
+            (Key::new("b", "check", "next"), row("timeout")),
+        ]);
+        assert!(excused_timeouts(ledger, &listed, &rejected).is_empty());
+        assert_eq!(worsened(&listed, &rejected, &owed(ledger)).len(), 2);
     }
 
     #[test]
