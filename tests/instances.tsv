@@ -299,7 +299,7 @@ core-02/record-pattern-rest.cp	29	1	29
 core-02/record-pattern-shorthand.cp	37	2	37
 core-02/record-structural.cp	30	1	30
 core-02/record-update.cp	31	2	31
-core-02/return-moves-last-use-locals.cp	84	3	84
+core-02/return-moves-last-use-locals.cp	83	3	83
 core-02/row-bound.cp	30	1	30
 core-02/runtime-range-bound.cp	54	2	54
 core-02/some-and-none-or.cp	36	2	36

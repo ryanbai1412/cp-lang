@@ -24,36 +24,61 @@ pub(super) fn simplify(f: &mut Func<CTy>) {
     for &l in &f.drops {
         owned[l] = true;
     }
-    // A non-parameter slot cannot hold anything before its first mention.
-    // Only remove drops in the outer block, which runs at most once. A
-    // nested statement counts as touching every local in all its paths.
     let mut fresh = owned.clone();
     for &(l, _) in &f.params {
         fresh[l] = false;
     }
-    f.body.retain_mut(|s| {
+    remove_empty_drops(&mut f.body, &mut fresh);
+    let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
+    let mut body = std::mem::take(&mut f.body);
+    borrow::rewrite_blocks(&mut body, &mut |block| {
+        forward_moves(block, f, &owned, &uses);
+    });
+    f.body = body;
+    move_returned_fields(f, &owned);
+}
+
+/// A non-parameter slot cannot hold anything before its first mention.
+/// Visit branches in order, conservatively counting all earlier arms as
+/// possible uses. A loop or callback can run repeatedly, so keep its
+/// drops and count every local it mentions as used.
+fn remove_empty_drops(block: &mut Vec<Stmt<CTy>>, fresh: &mut [bool]) {
+    block.retain_mut(|s| {
         if matches!(s, Stmt::Drop(Place::Local(l)) if fresh[*l]) {
             return false;
         }
-        visit_places(std::slice::from_mut(s), &mut |p| {
+        let mut touch = |p: &mut Place| {
             if let Some(l) = p.local() {
                 fresh[l] = false;
             }
-        });
+        };
+        if let Stmt::If(test, yes, no) = s {
+            visit_places(&mut [Stmt::Expr(test.clone())], &mut touch);
+            remove_empty_drops(yes, fresh);
+            remove_empty_drops(no, fresh);
+        } else if let Stmt::Switch(test, arms) = s {
+            visit_places(&mut [Stmt::Expr(test.clone())], &mut touch);
+            for arm in arms {
+                remove_empty_drops(arm, fresh);
+            }
+        } else {
+            visit_places(std::slice::from_mut(s), &mut touch);
+        }
         true
     });
+}
 
+fn forward_moves(block: &mut Vec<Stmt<CTy>>, f: &Func<CTy>, owned: &[bool], uses: &[usize]) {
     // Without the empty drops a temporary often goes straight into the
     // next binding or return. The frame releases an ordinary owner. An
     // overwrite temporary has its own Drop immediately after the move
     // instead. In C++ that slot is already empty. Never cross a release
     // of the destination or move evaluation past another statement.
-    let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
-    let mut out = Vec::with_capacity(f.body.len());
-    let mut input = std::mem::take(&mut f.body).into_iter().peekable();
+    let mut out = Vec::with_capacity(block.len());
+    let mut input = std::mem::take(block).into_iter().peekable();
     while let Some(mut stmt) = input.next() {
         if let (Some(Stmt::Let(t, value)), Some(dest)) =
-            (out.last_mut(), receiver(&mut stmt, &owned))
+            (out.last_mut(), receiver(&mut stmt, owned))
         {
             let released =
                 matches!(input.peek(), Some(Stmt::Drop(Place::Local(slot))) if slot == t);
@@ -73,8 +98,7 @@ pub(super) fn simplify(f: &mut Func<CTy>) {
         }
         out.push(stmt);
     }
-    f.body = out;
-    move_returned_fields(f, &owned);
+    *block = out;
 }
 
 /// Repacking an owned record at the end of a function can transfer its
@@ -221,6 +245,34 @@ mod tests {
         let original = f.clone();
         simplify(&mut f);
         assert_eq!(f, original);
+    }
+
+    #[test]
+    fn a_branch_can_return_a_fresh_owner_but_must_release_a_previous_value() {
+        let call = raw(EK::Call(Target::Inst(1), vec![], 0));
+        let produce = Stmt::Let(0, call.clone());
+        let drop = Stmt::Drop(Place::Local(0));
+        let take = Stmt::Return(Some(raw(EK::Move(Place::Local(0)))));
+        let test = e(EK::Bool(true));
+        let branch = Stmt::If(
+            test.clone(),
+            vec![drop.clone(), produce.clone(), take],
+            vec![],
+        );
+        let mut f = func(vec![branch.clone()]);
+        f.locals = vec![call.ty.clone()];
+        f.ret = call.ty.clone();
+        f.drops = vec![0];
+        simplify(&mut f);
+        assert_eq!(
+            f.body,
+            [Stmt::If(test, vec![Stmt::Return(Some(call))], vec![])]
+        );
+
+        f.body = vec![produce, branch];
+        let before = f.body.clone();
+        simplify(&mut f);
+        assert_eq!(f.body, before);
     }
 
     #[test]
