@@ -6,6 +6,7 @@ use std::fmt;
 pub enum Command {
     Check,
     Run,
+    Build,
     Fmt,
     Doc,
     Help,
@@ -54,6 +55,8 @@ pub struct Args {
     pub std: bool,
     /// `run`'s INPUT file; stdin when absent.
     pub input: Option<String>,
+    /// Output of build, defaulting to the source with a .cpp extension.
+    pub output: Option<String>,
     /// Each file [`crate::read`] took, in order, with why it could not be read.
     pub files: Vec<(String, Result<(), String>)>,
     /// `run`'s input, read to the end.
@@ -70,6 +73,7 @@ impl Args {
             steps: None,
             paths: Vec::new(),
             input: None,
+            output: None,
             std: false,
             files: Vec::new(),
             stdin: Vec::new(),
@@ -85,6 +89,7 @@ impl Args {
             "--version" | "-V" => Command::Version,
             "check" => Command::Check,
             "run" => Command::Run,
+            "build" | "b" => Command::Build,
             "fmt" => Command::Fmt,
             "doc" => Command::Doc,
             "lsp" => {
@@ -104,6 +109,7 @@ impl Args {
         let name = match command {
             Command::Check => "check",
             Command::Run => "run",
+            Command::Build => "build",
             Command::Fmt => "fmt",
             Command::Doc => "doc",
             _ => "--version",
@@ -127,6 +133,16 @@ impl Args {
                     }
                     None => return Err(usage("`--format` needs `json`", Some(name))),
                 },
+                (Build, "-o") => {
+                    if args.output.is_some() {
+                        return Err(usage("pass `-o` once", Some(name)));
+                    }
+                    let output = it
+                        .next()
+                        .filter(|p| *p == "-" || !p.starts_with('-'))
+                        .ok_or_else(|| usage("`-o` needs a path or `-`", Some(name)))?;
+                    args.output = Some(output.clone());
+                }
                 (Fmt, "--check") => args.check = true,
                 (Run, "--steps") => match it.next().map(|n| n.parse::<u64>()) {
                     Some(Ok(n)) => args.steps = Some(n),
@@ -149,6 +165,18 @@ impl Args {
             (Command::Doc, _) if args.paths.iter().any(|p| p == "std") => {
                 return Err(usage("`doc` takes `std` or files, not both", Some(name)))
             }
+            (Command::Build, 1) => {
+                args.output.get_or_insert_with(|| {
+                    std::path::Path::new(&args.paths[0])
+                        .with_extension("cpp")
+                        .display()
+                        .to_string()
+                });
+                if args.json && args.output.as_deref() == Some("-") {
+                    return Err(usage("`--json` and `-o -` both need stdout", Some(name)));
+                }
+            }
+            (Command::Build, _) => return Err(usage("`build` takes one file", Some(name))),
             (Command::Run, 1) => {}
             (Command::Run, 2) => args.input = args.paths.pop(),
             (Command::Run, _) => {

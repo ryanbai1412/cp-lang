@@ -26,6 +26,11 @@ pub fn read(args: &mut Args, stdin: &mut dyn Read) -> (Workspace, crate::cache::
         });
         args.files.push((path, read));
     }
+    if let (Some(output), [(path, read)]) = (&args.output, args.files.as_mut_slice()) {
+        if output != "-" && read.is_ok() && same_file(path, output) {
+            *read = Err("output would overwrite the source".into());
+        }
+    }
     if args.command == Command::Run {
         let input = match &args.input {
             Some(p) => bytes(p, stdin).map_err(|why| (p.clone(), why)),
@@ -38,7 +43,7 @@ pub fn read(args: &mut Args, stdin: &mut dyn Read) -> (Workspace, crate::cache::
     }
     let mut ws = Workspace::disk();
     let cache = match args.command {
-        Command::Check | Command::Run => crate::cache::Cache::load(&ws),
+        Command::Check | Command::Build | Command::Run => crate::cache::Cache::load(&ws),
         Command::Fmt | Command::Doc | Command::Help | Command::Version => {
             crate::cache::Cache::none()
         }
@@ -85,5 +90,21 @@ fn sources(dir: &Path, out: &mut Vec<String>) {
         } else if p.extension().is_some_and(|e| e == "cp") {
             out.push(p.display().to_string());
         }
+    }
+}
+
+/// Resolve aliases before opening an existing output for writing.
+fn same_file(source: &str, output: &str) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if let (Ok(a), Ok(b)) = (std::fs::metadata(source), std::fs::metadata(output)) {
+            return (a.dev(), a.ino()) == (b.dev(), b.ino());
+        }
+        false
+    }
+    #[cfg(not(unix))]
+    {
+        matches!((std::fs::canonicalize(source), std::fs::canonicalize(output)), (Ok(a), Ok(b)) if a == b)
     }
 }

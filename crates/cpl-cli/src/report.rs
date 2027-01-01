@@ -65,7 +65,7 @@ impl Report {
         self.exit
     }
 
-    /// The files the command rewrites (`fmt`), each path with its new text.
+    /// The files the command writes (`fmt`, `build`), each path with its new text.
     pub fn writes(&self) -> &[(String, String)] {
         &self.writes
     }
@@ -74,4 +74,17 @@ impl Report {
 /// The line `cpl` prints for a file it could not read.
 pub(crate) fn unread(path: &str, why: &str) -> String {
     format!("cpl: {path}: {why}\n")
+}
+
+/// Exit 4 is reserved for a compiler refusal with no ordinary errors.
+pub(crate) fn compile_exit(diags: &[cpl_api::Diagnostic]) -> Exit {
+    let mut errors = diags
+        .iter()
+        .filter(|d| d.severity == cpl_api::Severity::Error)
+        .peekable();
+    if errors.peek().is_some() && errors.all(|d| cpl_api::unbuilt(d.code)) {
+        Exit::Unbuilt
+    } else {
+        Exit::Errors
+    }
 }

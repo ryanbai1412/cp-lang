@@ -32,6 +32,13 @@ pub(crate) const COMMANDS: &[Info] = &[
                not build yet.",
     },
     Info {
+        name: "build",
+        usage: "cpl build [--json] [-o PATH|-] FILE",
+        summary: "write the judge's C++ file",
+        json: Some("--json"),
+        help: "Writes FILE with its extension changed to .cpp, or PATH with -o. Use -o - for C++ on stdout. Uses the file's // judge: profile or generic, with checks off.",
+    },
+    Info {
         name: "fmt",
         usage: "cpl fmt [--check] [--json] PATH...",
         summary: "lay out files in the one style",

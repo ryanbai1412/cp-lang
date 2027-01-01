@@ -2,8 +2,8 @@
 use crate::report::unread;
 use crate::{Args, Exit, Report};
 use cpl_api::{
-    diagnostics_json, render_diagnostics, unbuilt, Cancel, Code, Diagnostic, FileApi, FileId,
-    LimitKind, Limits, RunEnd, RunInput, Severity, Snapshot,
+    diagnostics_json, render_diagnostics, Cancel, Code, Diagnostic, FileApi, FileId, LimitKind,
+    Limits, RunEnd, RunInput, Severity, Snapshot,
 };
 use cpl_json::{obj, Value};
 use std::time::Instant;
@@ -26,14 +26,12 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
         Ok(p) => p,
         Err(diags) => {
             let errors = diags.iter().filter(|d| d.severity == Severity::Error);
-            let refused =
-                errors.clone().next().is_some() && errors.clone().all(|d| unbuilt(d.code));
             let first = errors
                 .clone()
                 .next()
                 .map_or(Value::Null, |d| place(&file, d));
             let panel = render_diagnostics(&diags, path, file.text());
-            let exit = if refused { Exit::Unbuilt } else { Exit::Errors };
+            let exit = crate::report::compile_exit(&diags);
             return stopped(panel, first, diagnostics_json(&diags, file.text()), exit);
         }
     };

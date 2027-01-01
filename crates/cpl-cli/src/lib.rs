@@ -2,6 +2,7 @@
 //! parsed [`Args`] and an api [`Snapshot`] into a [`Report`]; [`read`] does the IO before it and
 //! `invoke.rs` writes the report.
 mod args;
+mod build;
 pub mod cache;
 mod check;
 mod doc;
@@ -30,6 +31,7 @@ pub(crate) fn now<T>(answer: cpl_api::Answer<T>) -> T {
 pub fn report(args: &Args, snapshot: &Snapshot) -> Report {
     match args.command {
         Command::Check => check::report(args, snapshot),
+        Command::Build => build::report(args, snapshot),
         Command::Run => run::report(args, snapshot),
         Command::Fmt => fmt::report(args, snapshot),
         Command::Doc => doc::report(args, snapshot),

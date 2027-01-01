@@ -46,6 +46,9 @@ fn usage_errors_name_the_command_rcli_1() {
     assert!(parse(&[]).is_err());
     assert!(parse(&["frobnicate"]).is_err());
     assert!(parse(&["run"]).is_err());
+    assert!(parse(&["build", "-o"]).is_err());
+    assert!(parse(&["build", "a.cp", "-o", "-", "--json"]).is_err());
+    assert!(parse(&["build", "a.cp", "b.cp"]).is_err());
     assert!(parse(&["run", "a", "b", "c"]).is_err());
     assert!(parse(&["check"]).is_err());
     assert!(parse(&["run", "--steps", "x", "a.cp"]).is_err());
@@ -65,7 +68,7 @@ fn help_lists_every_command_with_the_spec_keys_rcli_2() {
         .iter()
         .map(|c| c.get("name").unwrap().as_str().unwrap())
         .collect();
-    assert_eq!(names, ["check", "run", "fmt", "doc", "lsp"]);
+    assert_eq!(names, ["check", "run", "build", "fmt", "doc", "lsp"]);
     for c in cs {
         assert_eq!(keys(c), ["help", "json", "name", "summary", "usage"]);
         let name = c.get("name").unwrap().as_str().unwrap();
@@ -748,4 +751,45 @@ fn slow_check_says_nested_too_deep_once_however_deep_the_nesting() {
         .join()
         .expect("checks within the analysis stack");
     std::fs::remove_dir_all(&d).unwrap();
+}
+
+#[test]
+fn build_writes_the_same_judge_file_to_disk_and_stdout_rcli_2() {
+    let d = dir("build");
+    let path = file(&d, "a.cp", b"// judge: codeforces\nprint(17)\n");
+    let disk = cpl(&["build", "--json", &path], "");
+    assert_eq!(disk.exit(), Exit::Ok);
+    let [(dest, cpp)] = disk.writes() else {
+        panic!()
+    };
+    assert_eq!(Path::new(dest), d.join("a.cpp"));
+    assert!(cpp.contains("int main("));
+    assert_eq!(
+        disk.json().get("bytes"),
+        Some(&Value::Int(cpp.len() as i64))
+    );
+    assert_eq!(
+        disk.json().get("judge").unwrap().as_str(),
+        Some("codeforces")
+    );
+    let stream = cpl(&["build", &path, "-o", "-"], "");
+    assert_eq!(stream.text(), cpp.as_bytes());
+    assert!(stream.writes().is_empty());
+    assert!(String::from_utf8_lossy(stream.stderr()).contains("For judge `codeforces`"));
+}
+
+#[test]
+fn build_preserves_source_and_writes_nothing_on_errors_rcli_1() {
+    let d = dir("build-errors");
+    let path = file(&d, "a.cp", b"print(1)\n");
+    let alias = d.join("./a.cp");
+    let invalid = file(&d, "b.cp", b"print(unknown_name)\n");
+    for r in [
+        cpl(&["build", &path, "-o", alias.to_str().unwrap()], ""),
+        cpl(&["build", &invalid], ""),
+    ] {
+        assert_eq!(r.exit(), Exit::Errors);
+        assert!(r.writes().is_empty());
+        assert!(!r.stderr().is_empty());
+    }
 }
