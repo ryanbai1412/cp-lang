@@ -174,6 +174,43 @@ fn cases(
             || phases.step("work counters", || crate::work::main(root, &[])))
 }
 
+/// Existing cases can be fixtures of fast driver unit tests. New cases only
+/// enter the corpus walks in CI. Keep the focused runs, smoke and counters
+/// for them locally, including when their ledger rows are staged alongside.
+fn new_cases_only(root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> bool {
+    let cases = files
+        .iter()
+        .map(String::as_str)
+        .filter(|f| !matches!(*f, "tests/status.tsv" | "tests/instances.tsv"))
+        .collect::<BTreeSet<_>>();
+    if cases.is_empty()
+        || cases
+            .iter()
+            .any(|f| !f.starts_with("spec/conformance/") || !f.ends_with(".cp"))
+    {
+        return false;
+    }
+    let Some(base) = base
+        .map(str::to_owned)
+        .or_else(|| crate::output(root, "git", &["merge-base", "origin/main", "HEAD"]))
+    else {
+        return false;
+    };
+    let args = [
+        "ls-tree",
+        "-rz",
+        "--name-only",
+        base.trim(),
+        "--",
+        "spec/conformance",
+    ];
+    crate::output(root, "git", &args).is_some_and(|names| {
+        !names
+            .split_terminator('\0')
+            .any(|name| cases.contains(name))
+    })
+}
+
 /// The gate over `files`; arch runs on its own thread beside the build, which it doesn't read.
 fn gate(phases: &Phases, root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> bool {
     let start = Instant::now();
@@ -206,9 +243,12 @@ fn gate(phases: &Phases, root: &Path, files: &BTreeSet<String>, base: Option<&st
             }
         }
         let crates = affected(root, files);
-        let ok = fast_tests(phases, root, &crates, || {
-            cases(phases, root, files, &crates)
-        });
+        let focused = || cases(phases, root, files, &crates);
+        let ok = if new_cases_only(root, files, base) {
+            focused()
+        } else {
+            fast_tests(phases, root, &crates, focused)
+        };
         arch.join().unwrap_or(false) && ok
     });
     let took = start.elapsed().as_secs_f64();
@@ -374,9 +414,9 @@ fn nextest(
 pub fn changed(root: &Path) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     let runs: [&[&str]; 3] = [
-        &["diff", "--name-only", "HEAD"],
+        &["diff", "--no-renames", "--name-only", "HEAD"],
         &["ls-files", "--others", "--exclude-standard"],
-        &["diff", "--name-only", "origin/main...HEAD"],
+        &["diff", "--no-renames", "--name-only", "origin/main...HEAD"],
     ];
     for args in runs {
         if let Some(s) = crate::output(root, "git", args) {
@@ -620,6 +660,24 @@ mod tests {
         }));
         assert!(!phases.step("test", || panic!("started tests after arch failed")));
         assert!(super::Phases::default().step("retry", || true));
+    }
+
+    #[test]
+    fn only_new_cases_can_skip_the_driver_unit_build() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap();
+        let new = "spec/conformance/core-06/new-case-for-the-hook.cp";
+        let fixture = "spec/conformance/core-08/fn-given-its-own-domain-is-refused.cp";
+        let only = |files: &[&str]| {
+            let paths = files.iter().map(|s| s.to_string()).collect();
+            super::new_cases_only(root, &paths, Some("HEAD"))
+        };
+        assert!(only(&[new, "tests/status.tsv", "tests/instances.tsv"]));
+        assert!(!only(&[new, fixture]));
+        assert!(!only(&[new, "crates/cpl-driver/src/lib.rs"]));
+        assert!(!only(&[new, "std/seq.cp"]));
+        assert!(!only(&["tests/status.tsv"]));
     }
 
     #[test]

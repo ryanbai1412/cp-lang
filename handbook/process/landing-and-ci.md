@@ -29,8 +29,11 @@ A missing time means there is no local JUnit or case timing for that test.
    tests affected crates and smoke cases. For edited conformance and
    driver programs, `cargo xtask tests --check-editor` checks diagnostics,
    name resolution and session agreement on those exact cases.
-   IDE, API and editor fixture
-   edits run the golden cursor cases. IDE, API, LSP and transcript edits
+   When a change only adds conformance cases and updates their ledgers,
+   the hook runs those checks, the changed cases with C++, smoke cases
+   and work counters. Edits to existing cases also run driver unit tests
+   because some are fixtures. IDE, API and editor fixture edits run the
+   golden cursor cases. IDE, API, LSP and transcript edits
    replay the native protocol transcripts. Parser, item and checker edits
    also run the diagnostic marker tests. Those edits and changes to
    ownership or diagnostics replay the diagnostic examples listed as
