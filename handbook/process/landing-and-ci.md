@@ -33,7 +33,9 @@ A missing time means there is no local JUnit or case timing for that test.
    the hook runs those checks, the changed cases with C++, smoke cases
    and work counters. Edits to existing cases also run driver unit tests
    because some are fixtures. C++ emitter edits run the API's checked
-   and judge build tests. IDE, API and editor fixture edits run the
+   and judge build tests. Ownership edits check when indexed values
+   keep a list borrowed, including in the segment tree model.
+   IDE, API and editor fixture edits run the
    golden cursor cases. IDE, API, LSP and transcript edits
    replay the native protocol transcripts. Parser, item and checker edits
    also run the diagnostic marker tests. Those edits and changes to
