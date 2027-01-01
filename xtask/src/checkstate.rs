@@ -67,7 +67,10 @@ pub fn measure(root: &Path) -> Result<[(&'static str, u64); 6], String> {
         }
         let text =
             std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-        pending += path_sites(&untested(&tokens(&text)), &["Cause", "::", "Pending"]);
+        // Both identifiers must occur verbatim, even if comments separate the tokens.
+        if text.contains("Pending") && text.contains("Cause") {
+            pending += path_sites(&untested(&tokens(&text)), &["Cause", "::", "Pending"]);
+        }
     }
     Ok([
         (ERROR_SITES, sites),
@@ -80,12 +83,12 @@ pub fn measure(root: &Path) -> Result<[(&'static str, u64); 6], String> {
 }
 
 /// The places `toks` names `path`, a run of tokens.
-fn path_sites(toks: &[String], path: &[&str]) -> u64 {
+fn path_sites(toks: &[&str], path: &[&str]) -> u64 {
     toks.windows(path.len()).filter(|w| w == &path).count() as u64
 }
 
 /// `text`'s Rust tokens with comments dropped and each literal one `""` or `''` token.
-fn tokens(text: &str) -> Vec<String> {
+fn tokens(text: &str) -> Vec<&str> {
     const PUNCT: [&str; 25] = [
         "..=", "...", "<<=", ">>=", "::", "=>", "==", "!=", "<=", ">=", "&&", "||", "->", "..",
         "+=", "-=", "*=", "/=", "%=", "^=", "&=", "|=", "<<", ">>", "#!",
@@ -104,10 +107,10 @@ fn tokens(text: &str) -> Vec<String> {
         } else if rest.starts_with("/*") {
             let mut depth = 0;
             while i < b.len() {
-                if text[i..].starts_with("/*") {
+                if b[i..].starts_with(b"/*") {
                     depth += 1;
                     i += 2;
-                } else if text[i..].starts_with("*/") {
+                } else if b[i..].starts_with(b"*/") {
                     depth -= 1;
                     i += 2;
                     if depth == 0 {
@@ -119,42 +122,42 @@ fn tokens(text: &str) -> Vec<String> {
             }
         } else if let Some(n) = raw_string(rest) {
             i += n;
-            out.push("\"\"".to_string());
+            out.push("\"\"");
         } else if c == b'"' || rest.starts_with("b\"") {
             i += if c == b'"' { 1 } else { 2 };
             while i < b.len() && b[i] != b'"' {
                 i += if b[i] == b'\\' { 2 } else { 1 };
             }
             i += 1;
-            out.push("\"\"".to_string());
+            out.push("\"\"");
         } else if c == b'\'' || rest.starts_with("b'") {
             let at = i + if c == b'\'' { 1 } else { 2 };
             let mut chars = text[at..].chars();
             match (chars.next(), chars.next()) {
                 (Some('\\'), _) => {
                     i = at + 1 + text[at + 1..].find('\'').map_or(0, |k| k + 1);
-                    out.push("''".to_string());
+                    out.push("''");
                 }
                 (Some(ch), Some('\'')) => {
                     i = at + ch.len_utf8() + 1;
-                    out.push("''".to_string());
+                    out.push("''");
                 }
                 _ => {
                     let end = (at..b.len()).find(|&k| !word(b[k])).unwrap_or(b.len());
-                    out.push(text[i..end].to_string());
+                    out.push(&text[i..end]);
                     i = end;
                 }
             }
         } else if word(c) {
             let end = (i..b.len()).find(|&k| !word(b[k])).unwrap_or(b.len());
-            out.push(text[i..end].to_string());
+            out.push(&text[i..end]);
             i = end;
         } else if let Some(p) = PUNCT.iter().find(|p| rest.starts_with(*p)) {
-            out.push(p.to_string());
+            out.push(*p);
             i += p.len();
         } else {
             let ch = rest.chars().next().unwrap();
-            out.push(ch.to_string());
+            out.push(&rest[..ch.len_utf8()]);
             i += ch.len_utf8();
         }
     }
@@ -172,12 +175,12 @@ fn raw_string(rest: &str) -> Option<usize> {
 }
 
 /// `toks` without each `#[cfg(test)]` item.
-fn untested(toks: &[String]) -> Vec<String> {
+fn untested<'a>(toks: &[&'a str]) -> Vec<&'a str> {
     let pairs = pairs(toks);
     let mut out = Vec::new();
     let mut i = 0;
     while i < toks.len() {
-        if toks[i..].starts_with(&["#", "[", "cfg", "(", "test", ")", "]"].map(String::from)) {
+        if toks[i..].starts_with(&["#", "[", "cfg", "(", "test", ")", "]"]) {
             i += 7;
             while i < toks.len() && toks[i] != ";" && toks[i] != "{" {
                 i += 1;
@@ -185,7 +188,7 @@ fn untested(toks: &[String]) -> Vec<String> {
             i = pairs.get(i).copied().flatten().unwrap_or(i) + 1;
             continue;
         }
-        out.push(toks[i].clone());
+        out.push(toks[i]);
         i += 1;
     }
     out
@@ -200,7 +203,7 @@ fn closer(t: &str) -> bool {
 }
 
 /// Each bracket's partner.
-fn pairs(toks: &[String]) -> Vec<Option<usize>> {
+fn pairs(toks: &[&str]) -> Vec<Option<usize>> {
     let mut out = vec![None; toks.len()];
     let mut open = Vec::new();
     for (k, t) in toks.iter().enumerate() {
@@ -217,7 +220,7 @@ fn pairs(toks: &[String]) -> Vec<Option<usize>> {
 }
 
 /// Each token's innermost enclosing opener.
-fn enclosing(toks: &[String]) -> Vec<Option<usize>> {
+fn enclosing(toks: &[&str]) -> Vec<Option<usize>> {
     let mut out = vec![None; toks.len()];
     let mut open: Vec<usize> = Vec::new();
     for (k, t) in toks.iter().enumerate() {
@@ -233,7 +236,7 @@ fn enclosing(toks: &[String]) -> Vec<Option<usize>> {
 }
 
 /// How many `Ty::Error`s in `toks` make a type rather than match or compare one.
-fn error_sites(toks: &[String]) -> u64 {
+fn error_sites(toks: &[&str]) -> u64 {
     let pairs = pairs(toks);
     let encl = enclosing(toks);
     let mut n = 0;
@@ -242,10 +245,10 @@ fn error_sites(toks: &[String]) -> u64 {
             continue;
         }
         let mut end = i + 3;
-        if toks.get(end).is_some_and(|t| t == "(") {
+        if toks.get(end) == Some(&"(") {
             end = pairs[end].map_or(end, |c| c + 1);
         }
-        let compared = |t: Option<&String>| t.is_some_and(|t| t == "==" || t == "!=");
+        let compared = |t: Option<&&str>| matches!(t, Some(&"==" | &"!="));
         if compared(i.checked_sub(1).map(|k| &toks[k]))
             || compared(toks.get(end))
             || in_matches(toks, &encl, i)
@@ -259,7 +262,7 @@ fn error_sites(toks: &[String]) -> u64 {
 }
 
 /// Whether `toks[i]` is in a `matches!`'s pattern.
-fn in_matches(toks: &[String], encl: &[Option<usize>], i: usize) -> bool {
+fn in_matches(toks: &[&str], encl: &[Option<usize>], i: usize) -> bool {
     let mut at = i;
     while let Some(o) = encl[at] {
         if toks[o] == "{" {
@@ -277,7 +280,7 @@ fn in_matches(toks: &[String], encl: &[Option<usize>], i: usize) -> bool {
 /// Whether the expression or pattern `toks[i..end]` sits in is a pattern: one an arm's `=>` or a
 /// `let`'s `=` follows, or that a comparison reads.
 fn matched(
-    toks: &[String],
+    toks: &[&str],
     pairs: &[Option<usize>],
     encl: &[Option<usize>],
     i: usize,
@@ -287,7 +290,7 @@ fn matched(
     let mut guard = false;
     let mut k = end;
     while k < toks.len() {
-        let t = toks[k].as_str();
+        let t = toks[k];
         match t {
             "=>" | "=" => return true,
             "==" | "!=" if !guard => return true,
@@ -307,19 +310,19 @@ fn matched(
 }
 
 /// The number of named fields of `struct name { … }` in `toks`.
-fn struct_fields(toks: &[String], name: &str) -> Option<u64> {
-    let pairs = pairs(toks);
+fn struct_fields(toks: &[&str], name: &str) -> Option<u64> {
     let at =
         (0..toks.len().saturating_sub(1)).find(|&k| toks[k] == "struct" && toks[k + 1] == name)?;
-    let open = (at..toks.len()).find(|&k| matches!(toks[k].as_str(), "{" | ";" | "("))?;
+    let open = (at..toks.len()).find(|&k| matches!(toks[k], "{" | ";" | "("))?;
     if toks[open] != "{" {
         return None;
     }
+    let pairs = pairs(toks);
     let close = pairs[open]?;
     let mut n = 0;
     let mut k = open + 1;
     while k < close {
-        if opener(&toks[k]) {
+        if opener(toks[k]) {
             k = pairs[k].unwrap_or(k);
         } else if toks[k] == ":"
             && k > open + 1
@@ -340,6 +343,12 @@ mod tests {
 
     fn sites(src: &str) -> u64 {
         error_sites(&untested(&tokens(src)))
+    }
+
+    #[test]
+    fn comments_between_tokens_may_contain_unicode() {
+        assert_eq!(sites("Ty /* nested /* → */ */ :: Error"), 1);
+        assert_eq!(sites("/* unfinished → Ty::Error"), 0);
     }
 
     #[test]

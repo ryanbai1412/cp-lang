@@ -212,7 +212,7 @@ mod tests {
         );
         let arch = std::fs::read_to_string(root.join("arch.toml")).unwrap();
         let groups = crate::rules::Arch::parse(&arch).unwrap().groups;
-        let metrics = || crate::metrics::render(&crate::metrics::measure(root, &groups));
+        let metrics = || crate::metrics::render(&crate::metrics::measure(root, &groups).0);
         assert_eq!(metrics(), metrics());
         assert_eq!(
             crate::forms::check(root, false),

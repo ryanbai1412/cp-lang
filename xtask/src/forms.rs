@@ -7,7 +7,7 @@
 //! that does and is not listed), an unknown rule or case; `--fix` adds and drops rows and
 //! rewrites file cells from the code, keeping rule, case and `n/a` cells. So a new form's N
 //! places are a failing table, not memory.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub const FORMS: &str = "forms.toml";
@@ -208,17 +208,41 @@ fn forms(root: &Path) -> Vec<(String, Vec<String>)> {
     out
 }
 
-/// Whether `text` holds a needle as a whole path: no name character right after it.
-fn mentions(text: &str, needles: &[String]) -> bool {
-    needles.iter().any(|n| {
-        (text.match_indices(n.as_str())).any(|(i, _)| {
-            let after = text[i + n.len()..].chars().next();
-            let before = text[..i].chars().next_back();
-            (n.ends_with('(') || !after.is_some_and(|c| c.is_alphanumeric() || c == '_'))
-                && !(n.starts_with(|c: char| c.is_ascii_uppercase())
-                    && before.is_some_and(|c| c.is_alphanumeric() || c == '_'))
+fn name_char(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+/// Every needle ends in a path component or method name, optionally followed
+/// by `(`. Index those names once per file before checking whole paths.
+struct Source<'a> {
+    text: &'a str,
+    names: BTreeSet<&'a str>,
+}
+
+impl<'a> Source<'a> {
+    fn new(text: &'a str) -> Self {
+        let names = text
+            .split([':', '.'])
+            .skip(1)
+            .map(|rest| &rest[..rest.find(|c| !name_char(c)).unwrap_or(rest.len())])
+            .filter(|name| !name.is_empty())
+            .collect();
+        Self { text, names }
+    }
+
+    fn mentions(&self, needles: &[String]) -> bool {
+        needles.iter().any(|n| {
+            let name = n.trim_end_matches('(').rsplit([':', '.']).next().unwrap();
+            self.names.contains(name)
+                && self.text.match_indices(n.as_str()).any(|(i, _)| {
+                    let after = self.text[i + n.len()..].chars().next();
+                    let before = self.text[..i].chars().next_back();
+                    (n.ends_with('(') || !after.is_some_and(name_char))
+                        && !(n.starts_with(|c: char| c.is_ascii_uppercase())
+                            && before.is_some_and(name_char))
+                })
         })
-    })
+    }
 }
 
 /// Each source file under a column's dirs, by its path from `root`, with its text.
@@ -269,13 +293,22 @@ pub fn check(root: &Path, fix: bool) -> Vec<String> {
         (crate::exit::files(&root.join("spec/core"), "md").iter())
             .flat_map(|p| crate::coverage::defined(&std::fs::read_to_string(p).unwrap_or_default()))
             .collect();
-    let handled: Vec<Vec<(String, String)>> = (m.columns.iter())
+    let columns: Vec<Vec<(String, String)>> = (m.columns.iter())
         .map(|(c, _)| {
             if c.kind == "files" && c.pending.is_none() {
                 sources(root, &c.dirs)
             } else {
                 Vec::new()
             }
+        })
+        .collect();
+    let handled: Vec<Vec<_>> = columns
+        .iter()
+        .map(|files| {
+            files
+                .iter()
+                .map(|(path, text)| (path.as_str(), Source::new(text)))
+                .collect()
         })
         .collect();
     let old: BTreeMap<String, Table> = (m.rows.iter())
@@ -314,8 +347,8 @@ pub fn check(root: &Path, fix: bool) -> Vec<String> {
             let value = match c.kind.as_str() {
                 "files" => {
                     let mention: Vec<&str> = (files.iter())
-                        .filter(|(_, t)| mentions(t, needles))
-                        .map(|(p, _)| p.as_str())
+                        .filter(|(_, t)| t.mentions(needles))
+                        .map(|(p, _)| *p)
                         .collect();
                     let want = if mention.is_empty() {
                         kept(cell)
@@ -388,16 +421,19 @@ mod tests {
             .iter()
             .find(|(id, _)| id == "syntax:WherePred")
             .unwrap();
-        assert!(mentions("clause.preds()", names));
+        assert!(Source::new("clause.preds()").mentions(names));
     }
 
     #[test]
     fn a_mention_is_a_whole_path() {
         let n = |s: &str| vec![s.to_string()];
-        assert!(mentions("x = EK::Int(1)", &n("EK::Int")));
-        assert!(!mentions("EK::IntoIter", &n("EK::Int")));
-        assert!(!mentions("TEK::Int", &n("EK::Int")));
-        assert!(mentions("cpl_syntax::ast::BinExpr", &n("ast::BinExpr")));
+        assert!(Source::new("x = EK::Int(1)").mentions(&n("EK::Int")));
+        assert!(!Source::new("EK::IntoIter").mentions(&n("EK::Int")));
+        assert!(!Source::new("TEK::Int").mentions(&n("EK::Int")));
+        assert!(Source::new("cpl_syntax::ast::BinExpr").mentions(&n("ast::BinExpr")));
+        assert!(Source::new("p::Type::Fn(argument)").mentions(&n("Type::Fn(")));
+        assert!(Source::new("node.where_clause()").mentions(&n(".where_clause(")));
+        assert!(!Source::new("EK::Intβ").mentions(&n("EK::Int")));
         let text = "pub enum K {\n    /// doc\n    A,\n    B(u8),\n}\npub enum L {\n    C,\n}\n";
         assert_eq!(variants(text, "K"), ["A", "B"]);
     }

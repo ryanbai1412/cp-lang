@@ -69,7 +69,10 @@ fn worse(old: u64, new: u64, dir: Dir) -> bool {
 }
 
 /// The numbers `xtask arch` measures itself (seconds, no build).
-pub fn measure(root: &Path, groups: &BTreeMap<String, BTreeSet<String>>) -> Metrics {
+pub fn measure(
+    root: &Path,
+    groups: &BTreeMap<String, BTreeSet<String>>,
+) -> (Metrics, Option<String>) {
     let crates = crate::ws::crates(root);
     let lines = |dir: &Path| -> u64 {
         (crate::exit::files(dir, "rs").iter())
@@ -87,10 +90,13 @@ pub fn measure(root: &Path, groups: &BTreeMap<String, BTreeSet<String>>) -> Metr
             (crate::forms::gaps(root), Dir::Down),
         ),
     ]);
-    if let Ok(state) = crate::checkstate::measure(root) {
-        out.extend(state.map(|(name, n)| (name.to_string(), (n, Dir::Down))));
+    match crate::checkstate::measure(root) {
+        Ok(state) => {
+            out.extend(state.map(|(name, n)| (name.to_string(), (n, Dir::Down))));
+            (out, None)
+        }
+        Err(error) => (out, Some(error)),
     }
-    out
 }
 
 /// Names `tests/debt.toml` lets get worse.
@@ -137,12 +143,12 @@ pub fn check(
         Err(e) => return vec![e],
     };
     let owed = owed(root);
-    let measured = measure(root, groups);
+    let (measured, error) = measure(root, groups);
     let mut out: Vec<String> = worsened(&recorded, &measured, &owed)
         .into_iter()
         .map(|w| format!("{METRICS}: {w}; fix it, or add a debt row `metric: NAME`"))
         .collect();
-    out.extend(crate::checkstate::measure(root).err());
+    out.extend(error);
     let next = advanced(&recorded, &measured);
     if next != recorded {
         if fix && out.is_empty() {
