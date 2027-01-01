@@ -270,7 +270,7 @@ pub fn run_errors(checks_text: &str, found: &BTreeMap<String, BTreeSet<String>>)
         // checks group membership and ignored tests against nextest discovery.
         if matches!(
             run.split(" && ").next(),
-            Some("cargo xtask tests --ci main" | "cargo xtask tests --ci cases")
+            Some("cargo xtask tests --ci main" | "python3 scripts/test_map.py --ci cases")
         ) {
             if named.is_empty() {
                 out.push(format!(

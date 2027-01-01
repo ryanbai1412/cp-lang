@@ -322,7 +322,7 @@ def audit(groups, parts, archives=None):
     for check in checks:
         if check.get("built") and check["tier"] == "blocking" and "tests" in check:
             scope = main
-            if check["run"] == "cargo xtask tests --ci cases":
+            if check["run"] == "python3 scripts/test_map.py --ci cases":
                 scope = {name for (_, name), group in owners.items() if group == "cases"}
             absent = {name.strip() for name in check["tests"].split(",")} - scope
             if absent:

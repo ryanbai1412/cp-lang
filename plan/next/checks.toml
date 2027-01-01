@@ -44,7 +44,7 @@ tier = "blocking"
 oracle = "every spec rule id has a case; every case's (stage, config) verdict equals status.tsv or is better; a `// tool: run --steps N` case's engine run ends within N steps"
 # Rules: arch rule-uncovered (4 seeded). Verdicts: the runner refuses a worse row without a debt row.
 built = true
-run = "cargo xtask tests --ci cases"
+run = "python3 scripts/test_map.py --ci cases"
 tests = "every_case_has_its_recorded_status"
 
 [[check]]
