@@ -34,7 +34,8 @@ impl Parser<'_> {
     pub(super) fn item_ahead(&self) -> bool {
         let k = usize::from(self.at(T::Pub));
         match self.nth(k) {
-            T::At | T::Fn | T::Struct | T::Enum | T::Trait | T::Impl | T::Use | T::Const => true,
+            T::At => !matches!(self.nth_word(k + 1), Some(W::Cpp | W::Intrinsic)),
+            T::Fn | T::Struct | T::Enum | T::Trait | T::Impl | T::Use | T::Const => true,
             T::Type => self.nth(k + 1) == T::Ident,
             T::Domain => self.nth(k + 1) == T::Ident,
             T::Ident => {

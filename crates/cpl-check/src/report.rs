@@ -87,6 +87,17 @@ impl Infer<'_> {
             span,
         }
     }
+    pub(super) fn misplaced_cpp(&mut self, span: Span) -> TExpr {
+        let msg = &cpl_diag::msgs::check::CPP_FN_S_WHOLE;
+        let cause = self.fail(span, Msg::verdict(msg.code(), msg.say(&[])));
+        Self::error_said(span, cause)
+    }
+    pub(super) fn unbuilt_expr(&mut self, e: &next::Expr, span: Span) -> TExpr {
+        let kind = cpl_items::kind_name(e);
+        let said = self.fail(span, cpl_base::unbuilt::Unbuilt::Expression { kind });
+        self.check_parts(e);
+        Self::error_said(span, said)
+    }
     /// The error node of a part the parser could not read, and said so.
     pub(super) fn unread(&self, span: Span) -> TExpr {
         Self::error_said(span, Cause::Parse(self.b.item.at(span)))

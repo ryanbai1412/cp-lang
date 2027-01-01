@@ -589,6 +589,7 @@ impl<'a> Infer<'a> {
             next::Expr::Break(b) => self.leaving(next::Stmt::Break(b.clone()), want, span),
             next::Expr::Continue(c) => self.leaving(next::Stmt::Continue(c.clone()), want, span),
             next::Expr::Missing(m) => self.missing_value(span, m.syntax().id()),
+            next::Expr::Intrinsic(body) if body.is_cpp() => self.misplaced_cpp(span),
             next::Expr::Hole(_) | next::Expr::Intrinsic(_) | next::Expr::Mut(_) => {
                 self.unbuilt_expr(e, span)
             }
@@ -628,12 +629,6 @@ impl<'a> Infer<'a> {
     pub(super) fn never(&mut self, want: Option<&Ty>, span: Span) -> Ty {
         want.cloned()
             .unwrap_or_else(|| self.new_ty(VarKind::Diverges, span))
-    }
-    fn unbuilt_expr(&mut self, e: &next::Expr, span: Span) -> TExpr {
-        let kind = cpl_items::kind_name(e);
-        let said = self.fail(span, Unbuilt::Expression { kind });
-        self.check_parts(e);
-        Self::error_said(span, said)
     }
     /// `(x, y) => e`, its parameters' and result's types as written.
     fn lambda_expr(&mut self, l: &next::LambdaExpr, want: Option<&Ty>, span: Span) -> TExpr {

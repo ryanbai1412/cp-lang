@@ -1519,14 +1519,6 @@ impl RecordPatField {
     }
 }
 
-impl IntrinsicExpr {
-    /// The string literal naming the intrinsic: `"dom_count"` in
-    /// `@intrinsic("dom_count")`.
-    pub fn id(&self) -> Option<SyntaxToken> {
-        own_token(&self.0, TokenKind::Str)
-    }
-}
-
 /// The body of a match arm, a lambda, a table, or an `if` value's branch:
 /// a value, a statement on the line (`x = v`, `assert c`), or an indented
 /// block.

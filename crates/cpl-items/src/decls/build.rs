@@ -370,7 +370,6 @@ pub(super) fn intrinsic(
     ret: &Ty,
 ) -> BuiltIntrinsic {
     use cpl_syntax::ast::{AstNode, Expr, FnBody};
-    use cpl_syntax::literal::{string_parts, StrPart};
     let mut built = BuiltIntrinsic {
         known: None,
         misdeclared: Vec::new(),
@@ -379,15 +378,17 @@ pub(super) fn intrinsic(
     let BodyForm::Written(Some(FnBody::Expr(Expr::Intrinsic(e)))) = &f.body else {
         return built;
     };
-    let tok = e.id();
-    let text = tok.as_ref().map_or("", |t| t.text());
-    let n: String = (string_parts(text).into_iter())
-        .filter_map(|p| match p {
-            StrPart::Text(s) => Some(&text[s.start as usize..s.end as usize]),
-            StrPart::Expr(_) => None,
-        })
-        .collect();
     let at = item.at(e.syntax().span());
+    if e.is_cpp() {
+        built.misdeclared.push((
+            at,
+            cpl_diag::codes::UNSUPPORTED,
+            "a C++ function body written with `@cpp`".into(),
+        ));
+        built.rejected = true;
+        return built;
+    }
+    let n = forms::intrinsic_name(e).unwrap_or_default();
     let code = cpl_diag::codes::UNKNOWN_INTRINSIC;
     built.known = cpl_ops::intrinsic::Intrinsic::named(&n);
     // The table grows only by a decision entry; a program names one of its ids

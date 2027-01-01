@@ -115,3 +115,16 @@ impl super::CompExpr {
         unclosed(&self.0, &[TokenKind::RBracket])
     }
 }
+
+impl super::IntrinsicExpr {
+    /// Both foreign body forms have a string argument, but only one names a table entry.
+    pub fn is_cpp(&self) -> bool {
+        own_tokens(&self.0).any(|t| is_word(&t, Contextual::Cpp))
+    }
+
+    /// The string literal naming the intrinsic: `"dom_count"` in
+    /// `@intrinsic("dom_count")`.
+    pub fn id(&self) -> Option<SyntaxToken> {
+        own_token(&self.0, TokenKind::Str).filter(|_| !self.is_cpp())
+    }
+}
