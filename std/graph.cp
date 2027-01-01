@@ -22,10 +22,12 @@ use std.bitset.{Bitset}
 use std.deque.{Deque}
 use std.dsu.{Dsu}
 use std.heap.{Heap, MinHeap}
+use std.list.{raw_list}
 use std.math.{abs, gcd, popcount, ctz}
 use std.opt.{is_none_or}
 use std.rand.{Random, shuffle}
 use std.range.{Len}
+use std.raw.{raw_cap, raw_set}
 use std.seq.{collect, reverse, count, Seq, IndexGet, Indexed, Slice, all, any, first, sorted}
 use std.show.{Fmt, Inspect}
 
@@ -265,16 +267,14 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
     ) -> Graph<V, B>:
         var start: [V.cuts]Len = 0
         for e in edges.keys: start[V.cuts(edges[e].u.ord)] += 1
-        // counts become each vertex's end; placing arcs back to front lowers it to its start
         row_ends(mut start)
-        var arcs = List<B>()
-        if let e0 = edges.keys.first:
-            let f0 = edges[e0]
-            arcs = List.filled(start[V.cuts.last!], keep((to: f0.v, e: e0, ..f0 without (u, v))))
-            for e in edges.keys.rev:
-                let r = edges[e]
-                start[V.cuts(r.u.ord)] -= 1
-                arcs[start[V.cuts(r.u.ord)]] = keep((to: r.v, e: e, ..r without (u, v)))
+        let m = start[V.cuts.last!]
+        var buf = raw_cap<B>(m)
+        for e in edges.keys.rev:
+            let r = edges[e]
+            start[V.cuts(r.u.ord)] -= 1
+            raw_set(mut buf, start[V.cuts(r.u.ord)], keep((to: r.v, e: e, ..r without (u, v))))
+        let arcs = raw_list(buf, m)
         Graph<V, B>(start:, arcs:)
 
     /// A graph with two arcs per edge of `edges`, `u -> v` and `v -> u`, both carrying the
@@ -320,18 +320,16 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
         for e in edges.keys:
             start[V.cuts(edges[e].u.ord)] += 1
             start[V.cuts(edges[e].v.ord)] += 1
-        // counts become each vertex's end; placing arcs back to front lowers it to its start
         row_ends(mut start)
-        var arcs = List<B>()
-        if let e0 = edges.keys.first:
-            let f0 = edges[e0]
-            arcs = List.filled(start[V.cuts.last!], keep((to: f0.v, e: e0, ..f0 without (u, v))))
-            for e in edges.keys.rev:
-                let r = edges[e]
-                start[V.cuts(r.v.ord)] -= 1
-                arcs[start[V.cuts(r.v.ord)]] = keep((to: r.u, e: e, ..r without (u, v)))
-                start[V.cuts(r.u.ord)] -= 1
-                arcs[start[V.cuts(r.u.ord)]] = keep((to: r.v, e: e, ..r without (u, v)))
+        let m = start[V.cuts.last!]
+        var buf = raw_cap<B>(m)
+        for e in edges.keys.rev:
+            let r = edges[e]
+            start[V.cuts(r.v.ord)] -= 1
+            raw_set(mut buf, start[V.cuts(r.v.ord)], keep((to: r.u, e: e, ..r without (u, v))))
+            start[V.cuts(r.u.ord)] -= 1
+            raw_set(mut buf, start[V.cuts(r.u.ord)], keep((to: r.v, e: e, ..r without (u, v))))
+        let arcs = raw_list(buf, m)
         Graph<V, B>(start:, arcs:)
 
     /// A graph from `(from, arc)` pairs: `arc` is stored as one of `from`'s arcs. The base form
@@ -349,14 +347,12 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
             start[V.cuts(p.from.ord)] += 1
             pairs.push(p)
         row_ends(mut start)
-        var out = List<A>()
-        if pairs.len > 0:
-            out = List.filled(pairs.len, pairs[0].arc)
-            for j in (0..pairs.len).rev:
-                let p = pairs[j]
-                start[V.cuts(p.from.ord)] -= 1
-                out[start[V.cuts(p.from.ord)]] = p.arc
-        Graph<V, A>(start:, arcs: out)
+        let m = pairs.len
+        var buf = raw_cap<A>(m)
+        while let p = pairs.pop():
+            start[V.cuts(p.from.ord)] -= 1
+            raw_set(mut buf, start[V.cuts(p.from.ord)], p.arc)
+        Graph<V, A>(start:, arcs: raw_list(buf, m))
 
     /// `g[u]`: the arcs out of `u` as an `Indexed` view, without copying.
     ///
@@ -751,6 +747,8 @@ pub fn scc<V>(g: Next<V>) -> (domain C, comp: [V]C):
 
 // Inclusive prefix sums turn row counts into end offsets. Filling the
 // rows backwards then leaves each offset at the start of its row.
+// Each counted arc takes one slot in its row, so the ranges are disjoint
+// and every cell is initialized exactly once before raw_list takes it.
 fn row_ends<D: Ordered>(mut counts: [D]Len):
     var end: Len = 0
     for i in 0..D.count:
@@ -770,12 +768,12 @@ pub fn directed_of_pairs<V: Domain>(edges: List<(V, V)>) -> Graph<V, V>:
     var start: [V.cuts]Len = 0
     for (u, _) in edges: start[V.cuts(u.ord)] += 1
     row_ends(mut start)
-    var arcs = List<V>()
-    if let (u0, _) = edges.first:
-        arcs = List.filled(edges.len, u0)
-        for (u, v) in edges.rev:
-            start[V.cuts(u.ord)] -= 1
-            arcs[start[V.cuts(u.ord)]] = v
+    let m = edges.len
+    var buf = raw_cap<V>(m)
+    for (u, v) in edges.rev:
+        start[V.cuts(u.ord)] -= 1
+        raw_set(mut buf, start[V.cuts(u.ord)], v)
+    let arcs = raw_list(buf, m)
     Graph<V, V>(start:, arcs:)
 
 /// `Graph.undirected` on a plain list of `(u, v)` pairs: each pair gives arcs both ways,
@@ -793,14 +791,14 @@ pub fn undirected_of_pairs<V: Domain>(edges: List<(V, V)>) -> Graph<V, V>:
         start[V.cuts(u.ord)] += 1
         start[V.cuts(v.ord)] += 1
     row_ends(mut start)
-    var arcs = List<V>()
-    if let (u0, _) = edges.first:
-        arcs = List.filled(2 * edges.len, u0)
-        for (u, v) in edges.rev:
-            start[V.cuts(v.ord)] -= 1
-            arcs[start[V.cuts(v.ord)]] = u
-            start[V.cuts(u.ord)] -= 1
-            arcs[start[V.cuts(u.ord)]] = v
+    let m = 2 * edges.len
+    var buf = raw_cap<V>(m)
+    for (u, v) in edges.rev:
+        start[V.cuts(v.ord)] -= 1
+        raw_set(mut buf, start[V.cuts(v.ord)], u)
+        start[V.cuts(u.ord)] -= 1
+        raw_set(mut buf, start[V.cuts(u.ord)], v)
+    let arcs = raw_list(buf, m)
     Graph<V, V>(start:, arcs:)
 
 /// The number of arcs out of `u` in an adjacency list, as `Graph.deg` is for a `Graph`.

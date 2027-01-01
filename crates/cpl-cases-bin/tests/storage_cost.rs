@@ -353,6 +353,19 @@ fn superset_sos_storage_grows_with_the_table() {
 }
 
 #[test]
+fn graph_builders_store_each_projected_arc_once() {
+    let bin = build("spec/conformance/std-graph/keep-once-per-arc.cp");
+    for n in [8, 64, 256] {
+        let arcs = 2 * n;
+        let expected = format!("{n} {n} {n}\n{arcs} {arcs} {n} {n}");
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert_eq!(copied, 0, "n={n}");
+        // One edge array, three arcs per edge and three n-element payloads.
+        assert!(allocated <= 192 * n + 128, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
 fn walking_a_weighted_view_borrows_the_graph() {
     let bin = build("spec/conformance/std-graph/walk-weighted-view.cp");
     for n in [256, 512, 1024] {

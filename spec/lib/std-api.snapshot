@@ -1109,6 +1109,7 @@ std/list.cp: Str.push(mut self, c: Char)
 std/list.cp: Str.take(mut self) -> Str
 std/list.cp: Str.write_err(self)
 std/list.cp: Str.write_out(self)
+std/list.cp: raw_list<T>(var buf: Raw<T>, n: Int) -> List<T>
 std/list.cp: rekey<D: Domain, K: Domain, T: Clone>(self: Indexed<D, T>, keys: Range<K>) -> [K]T
 std/map.cp: Map.clear(mut self)
 std/map.cp: Map.first(self) -> lends ?Entry<K, V>

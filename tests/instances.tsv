@@ -3318,6 +3318,7 @@ std-graph/incremental-bridges.cp	76	7	76
 std-graph/inline-graph-over-anon-edge-array.cp	150	6	150
 std-graph/johnson-no-edges.cp	129	6	129
 std-graph/k-shortest-unreachable-is-empty.cp	160	8	160
+std-graph/keep-once-per-arc.cp	90	4	90
 std-graph/keep-record-is-structurally-weighted.cp	87	3	87
 std-graph/kruskal-ties-and-disconnected.cp	120	5	120
 std-graph/kruskal-totals-range-weights-as-int.cp	118	5	118

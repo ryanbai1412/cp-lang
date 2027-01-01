@@ -61,4 +61,5 @@ A word: a flat sequence of `Char`s, `"ab"` (R02.3).
 
 ## Functions
 
+- `fn raw_list<T>(var buf: Raw<T>, n: Int) -> List<T>` — \(O(1)\), the list takes the buffer; Takes ownership of exactly `n` initialized cells.
 - `fn rekey<D: Domain, K: Domain, T: Clone>(self: Indexed<D, T>, keys: Range<K>) -> [K]T`

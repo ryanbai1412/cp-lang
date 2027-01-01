@@ -347,6 +347,18 @@ impl<T> Unwrap<List<T>> for List<?T>:
         for x in self: out.push(x!)
         out
 
+/// Takes ownership of exactly `n` initialized cells. As with `raw_get`, the caller
+/// must supply the correct buffer length and fill every cell before this call.
+///
+/// cost: \(O(1)\), the list takes the buffer
+/// example: `use std.list.{raw_list}; use std.raw.{raw_new}; raw_list(raw_new(2, 7), 2) == [7, 7]`
+pub fn raw_list<T>(var buf: Raw<T>, n: Int) -> List<T>:
+    var xs = List<T>()
+    xs.buf = buf
+    xs.hi = n
+    xs.cap = n
+    xs
+
 /// A whole list supplies one element per position in walk order (R04.8.10).
 @coerce
 fn array_of_list<D: Domain, T>(var xs: List<T>) -> [D]T:

@@ -17468,6 +17468,11 @@ std-graph/k-shortest-unreachable-is-empty.cp	run	canonical	pass
 std-graph/k-shortest-unreachable-is-empty.cp	run	cpp	pass	
 std-graph/k-shortest-unreachable-is-empty.cp	run	engine	pass	
 std-graph/k-shortest-unreachable-is-empty.cp	run	interp	pass	
+std-graph/keep-once-per-arc.cp	check	next	pass
+std-graph/keep-once-per-arc.cp	run	canonical	pass
+std-graph/keep-once-per-arc.cp	run	cpp	pass
+std-graph/keep-once-per-arc.cp	run	engine	pass
+std-graph/keep-once-per-arc.cp	run	interp	pass
 std-graph/keep-record-is-structurally-weighted.cp	check	next	pass	
 std-graph/keep-record-is-structurally-weighted.cp	run	canonical	pass	
 std-graph/keep-record-is-structurally-weighted.cp	run	cpp	pass	
