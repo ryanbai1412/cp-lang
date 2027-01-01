@@ -4052,7 +4052,7 @@ std-tree/kruskal-tree-up-matches-brute.cp	211	10	211
 std-tree/layers-below-and-events-match-brute.cp	255	13	255
 std-tree/lazy-euler-tour-to-array-matches-brute.cp	170	7	170
 std-tree/lazy-trees-take-stock-actions.cp	229	8	229
-std-tree/lca-table-and-jump-while-match-climbing.cp	163	10	163
+std-tree/lca-table-and-jump-while-match-climbing.cp	162	10	162
 std-tree/lift-chain.cp	103	4	103
 std-tree/lift-of-an-unannotated-lambda-takes-the-indexed-domain.cp	91	5	91
 std-tree/lift-of-takes-its-domain-from-the-lambda.cp	85	5	85
