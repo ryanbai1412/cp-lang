@@ -251,6 +251,7 @@ core-02/let-destructures-unwrapped-tuple.cp	42	2	42
 core-02/let-else-unwraps-into-a-tuple-pattern.cp	48	3	48
 core-02/let-keeps-range-fits.cp	29	1	29
 core-02/lift-add.cp	41	2	41
+core-02/list-counted-array-reads.cp	61	2	61
 core-02/list-of-a-converted-list-infers.cp	45	2	45
 core-02/list-of-str-is-chars.cp	39	2	39
 core-02/list-slice-keys.cp	53	3	53

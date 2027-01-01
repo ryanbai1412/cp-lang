@@ -1402,6 +1402,11 @@ core-02/lift-add.cp	run	engine	pass
 core-02/lift-add.cp	run	interp	pass	
 core-02/lifted-sum-is-optional.cp	check	next	pass	E0302: `a + 1` may be None: it is a `?Int`, and here the `Int` inside is needed
 core-02/lifted-sum-not-int.cp	check	next	pass	E0302: `a + 1` may be None: it is a `?Int`, and here the `Int` inside is needed
+core-02/list-counted-array-reads.cp	check	next	pass	
+core-02/list-counted-array-reads.cp	run	canonical	pass	
+core-02/list-counted-array-reads.cp	run	cpp	pass	
+core-02/list-counted-array-reads.cp	run	engine	pass	
+core-02/list-counted-array-reads.cp	run	interp	pass	
 core-02/list-of-a-converted-list-infers.cp	check	next	pass	
 core-02/list-of-a-converted-list-infers.cp	run	canonical	pass	
 core-02/list-of-a-converted-list-infers.cp	run	cpp	pass	

@@ -96,6 +96,18 @@ fn counted_array_list_reads_borrow_the_buffer() {
 }
 
 #[test]
+fn list_reads_through_a_counted_array_borrow_the_buffer() {
+    let bin = build("spec/conformance/core-02/list-counted-array-reads.cp");
+    for n in [256, 512, 1024] {
+        let sum = n * (n - 1) / 2;
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &sum.to_string());
+        assert_eq!(copied, 0, "n={n}");
+        // One geometrically grown list and decimal I/O.
+        assert!(allocated <= 2 * n * 8 + 64, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
 fn owned_array_list_grows_without_cloning_the_original() {
     let bin = build("spec/conformance/core-02/counted-array-owned-list.cp");
     for n in [0, 1, 65, 257] {

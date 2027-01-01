@@ -152,17 +152,17 @@ fn local_uses(n: usize, params: &[(usize, Mode)], body: &mut [Stmt<CTy>]) -> Vec
 }
 
 /// The pass runner of one instance: runs each pass, hands `keep` its output and verifies it.
-struct Runner<'r, 'a> {
+struct Runner<'r, 'a, K> {
     i: usize,
     canon: &'r Func<CTy>,
     v: &'r Inputs<'a>,
     log: Log<'r>,
-    keep: &'r mut dyn FnMut(&'static str, &Func<CTy>),
+    keep: K,
     proved: Vec<Proved>,
     faults: Vec<String>,
 }
 
-impl Runner<'_, '_> {
+impl<K: FnMut(&'static str, &Func<CTy>)> Runner<'_, '_, K> {
     /// Runs `run` on `f` when `on` and no pass before it broke the contract, then hands `keep`
     /// the result and verifies it; when the log wants it, says whether `run` changed `f`.
     fn pass(

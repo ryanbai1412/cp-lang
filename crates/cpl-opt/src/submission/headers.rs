@@ -3,23 +3,33 @@
 //! constructor remains available to callers that keep the result.
 use super::*;
 
-pub(super) struct Header<'a> {
-    constructor: &'a Func<CTy>,
-    fields: &'a [Expr<CTy>],
-    scalar: Option<(usize, &'a Expr<CTy>)>,
+pub(super) struct Header {
+    params: Vec<(usize, Mode)>,
+    source: usize,
+    fields: Vec<Expr<CTy>>,
+    scalar: Option<(usize, Expr<CTy>)>,
 }
 
-pub(super) fn constructors<'a>(
-    fs: &'a [Func<CTy>],
+pub(super) fn constructors(
+    fs: &[Func<CTy>],
     p: &Program,
     stack: &Stack,
-) -> BTreeMap<usize, Header<'a>> {
+) -> BTreeMap<usize, Header> {
     let mut headers = BTreeMap::new();
     for (i, f) in fs.iter().enumerate() {
-        let [(_, Mode::Read)] = f.params.as_slice() else {
+        let Some(source) = f.views.iter().position(|&view| view) else {
             continue;
         };
-        if f.views != [true] || f.fast.is_some() || f.region.is_some() || stack.checked(i) {
+        if f.fast.is_some()
+            || f.region.is_some()
+            || stack.checked(i)
+            || !f.drops.is_empty()
+            || !f
+                .params
+                .iter()
+                .enumerate()
+                .all(|(k, &(l, mode))| mode == Mode::Read && (k == source || scalar(&f.locals[l])))
+        {
             continue;
         }
         let Some((
@@ -44,7 +54,7 @@ pub(super) fn constructors<'a>(
             if !scalar(&v.ty) || !pure(v) {
                 continue;
             }
-            Some((*l, v))
+            Some((*l, v.clone()))
         } else if prefix.is_empty() {
             None
         } else {
@@ -53,8 +63,9 @@ pub(super) fn constructors<'a>(
         headers.insert(
             i,
             Header {
-                constructor: f,
-                fields,
+                params: f.params.clone(),
+                source,
+                fields: fields.clone(),
                 scalar,
             },
         );
@@ -62,21 +73,24 @@ pub(super) fn constructors<'a>(
     headers
 }
 
-impl Header<'_> {
+impl Header {
     // Borrow only direct buffer fields of the viewed argument. Scalar
     // metadata follows the same substitution rules as other leaf calls.
     fn at(&self, args: &[Arg<CTy>], site: Site) -> Option<EK<CTy>> {
-        let [Arg::View(source)] = args else {
+        let Arg::View(source) = args.get(self.source)? else {
             return None;
         };
-        let mut fields = self.fields.to_vec();
+        if !args.iter().all(|arg| leaves::direct(arg, &scalar)) {
+            return None;
+        }
+        let mut fields = self.fields.clone();
         for field in &mut fields {
             field.site = site;
             if matches!(field.ty, CTy::Raw(_)) {
                 let EK::Copy(Place::Field(base, _)) = &mut field.kind else {
                     return None;
                 };
-                if **base != Place::Local(self.constructor.params[0].0) {
+                if **base != Place::Local(self.params[self.source].0) {
                     return None;
                 }
                 **base = source.clone();
@@ -84,9 +98,10 @@ impl Header<'_> {
             }
             let input = self
                 .scalar
+                .as_ref()
                 .filter(|(l, _)| field.kind == EK::Copy(Place::Local(*l)))
                 .map_or(&*field, |(_, value)| value);
-            field.kind = leaves::scalar_expr(self.constructor, args, input)?;
+            field.kind = leaves::scalar_expr(&self.params, args, input)?;
         }
         Some(EK::MakeStruct(fields))
     }
@@ -163,7 +178,7 @@ pub(super) fn borrow(
             let Some(header) = headers.get(i) else {
                 continue;
             };
-            let [Arg::View(place @ Place::Local(source))] = &args[..] else {
+            let Some(Arg::View(place @ Place::Local(source))) = args.get(header.source) else {
                 continue;
             };
             if !single_use(*l) || !available[*source] {
@@ -223,11 +238,10 @@ mod tests {
             ty: CTy::Raw(Box::new(CTy::Int)),
             ..e(EK::Copy(Place::Field(Box::new(Place::Local(0)), 0)))
         }];
-        let mut constructor = func(vec![]);
-        constructor.params = vec![(0, Mode::Read)];
         let header = Header {
-            constructor: &constructor,
-            fields: &fields,
+            params: vec![(0, Mode::Read)],
+            source: 0,
+            fields: fields.to_vec(),
             scalar: None,
         };
         let headers = BTreeMap::from([(0, header)]);

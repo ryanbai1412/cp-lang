@@ -25,7 +25,7 @@ pub(super) fn inline(f: &mut Func<CTy>, fs: &[Func<CTy>], stack: &Stack, p: &Pro
 
 // A parameter can be repeated or unused. Even an unused argument must
 // have no effects, including a storage clone or an indexed access.
-fn direct(a: &Arg<CTy>, plain: &impl Fn(&CTy) -> bool) -> bool {
+pub(super) fn direct(a: &Arg<CTy>, plain: &impl Fn(&CTy) -> bool) -> bool {
     match a {
         Arg::View(p) => by_fields(p),
         Arg::Lend(_) => false,
@@ -39,7 +39,7 @@ fn direct(a: &Arg<CTy>, plain: &impl Fn(&CTy) -> bool) -> bool {
 }
 
 fn result(f: &Func<CTy>, args: &[Arg<CTy>], plain: impl Fn(&CTy) -> bool) -> Option<EK<CTy>> {
-    let [Stmt::Return(Some(value))] = f.body.as_slice() else {
+    let Some((Stmt::Return(Some(value)), prefix)) = f.body.split_last() else {
         return None;
     };
     if f.fast.is_some()
@@ -49,12 +49,33 @@ fn result(f: &Func<CTy>, args: &[Arg<CTy>], plain: impl Fn(&CTy) -> bool) -> Opt
     {
         return None;
     }
-    scalar_expr(f, args, value)
+    // A hidden scalar parameter may have been saved to a local before
+    // use. Substitute only an exact alias, never a computed operand.
+    if prefix.is_empty() {
+        return scalar_expr(&f.params, args, value);
+    }
+    let [Stmt::Let(l, input)] = prefix else {
+        return None;
+    };
+    let EK::Copy(Place::Local(param)) = input.kind else {
+        return None;
+    };
+    if !scalar(&input.ty) || f.locals[param] != input.ty || f.locals[*l] != input.ty {
+        return None;
+    }
+    let mut params = f.params.clone();
+    let k = params.iter().position(|&(p, _)| p == param)?;
+    params[k].0 = *l;
+    scalar_expr(&params, args, value)
 }
 
 /// Substitute direct arguments into a non-faulting scalar expression.
 /// The caller must rule out argument evaluation effects before substitution.
-pub(super) fn scalar_expr(f: &Func<CTy>, args: &[Arg<CTy>], value: &Expr<CTy>) -> Option<EK<CTy>> {
+pub(super) fn scalar_expr(
+    params: &[(usize, Mode)],
+    args: &[Arg<CTy>],
+    value: &Expr<CTy>,
+) -> Option<EK<CTy>> {
     if !operands::read(value, 2) {
         return None;
     }
@@ -64,15 +85,15 @@ pub(super) fn scalar_expr(f: &Func<CTy>, args: &[Arg<CTy>], value: &Expr<CTy>) -
             let Arg::Value(x) = input else {
                 return None;
             };
-            x.kind = atom(f, args, x)?;
+            x.kind = atom(params, args, x)?;
             x.site = 0;
         }
         return Some(EK::Intr(*op, inputs, 0));
     }
-    atom(f, args, value)
+    atom(params, args, value)
 }
 
-fn atom(f: &Func<CTy>, args: &[Arg<CTy>], x: &Expr<CTy>) -> Option<EK<CTy>> {
+fn atom(params: &[(usize, Mode)], args: &[Arg<CTy>], x: &Expr<CTy>) -> Option<EK<CTy>> {
     if matches!(x.kind, EK::Bool(_) | EK::Int(_)) {
         return Some(x.kind.clone());
     }
@@ -85,7 +106,7 @@ fn atom(f: &Func<CTy>, args: &[Arg<CTy>], x: &Expr<CTy>) -> Option<EK<CTy>> {
     let Some(l) = p.local() else {
         return Some(x.kind.clone());
     };
-    let k = f.params.iter().position(|&(param, _)| param == l)?;
+    let k = params.iter().position(|&(param, _)| param == l)?;
     let base = match args.get(k)? {
         Arg::View(place) => place,
         Arg::Value(e) => {

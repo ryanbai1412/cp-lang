@@ -279,22 +279,12 @@ impl Conditions<'_> {
 
 /// Calls to a shared body must all participate in the parameter proof. Compute
 /// the redirect map first, then join the arguments at their final targets.
-pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec<Func<CTy>> {
-    let to = targets(fs, &|t| p.plain(t), |i| stack.checked(i));
-    let constants: Vec<_> = fs
-        .iter()
-        .enumerate()
-        .map(|(i, f)| if stack.checked(i) { None } else { constant(f) })
-        .collect();
-    let globals = values::globals(fs, &fs[p.main].body, &p.consts, &constants);
+fn parameters(fs: &mut [Func<CTy>], to: &[usize]) -> Vec<Vec<Parameter>> {
     let mut parameters: Vec<_> = fs
         .iter()
         .map(|f| vec![Parameter::Unseen; f.params.len()])
         .collect();
-    let mut out = fs.to_vec();
-    let fields = fields::Fields::new(fs, &p.globals);
-    let headers = headers::constructors(fs, p, stack);
-    for f in &mut out {
+    for f in fs {
         visit_calls(&mut f.body, &mut |t, args| {
             if let Target::Inst(i) = t {
                 for (v, arg) in parameters[to[*i]].iter_mut().zip(args) {
@@ -303,7 +293,33 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
             }
         });
     }
+    parameters
+}
+
+/// Simplify scalar code first so storage decisions see all callees in
+/// the same state, regardless of instance order.
+pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec<Func<CTy>> {
+    let to = targets(fs, &|t| p.plain(t), |i| stack.checked(i));
+    let constants: Vec<_> = fs
+        .iter()
+        .enumerate()
+        .map(|(i, f)| if stack.checked(i) { None } else { constant(f) })
+        .collect();
+    let globals = values::globals(fs, &fs[p.main].body, &p.consts, &constants);
+    let mut out = fs.to_vec();
+    let fields = fields::Fields::new(fs, &p.globals);
+    let parameters = parameters(&mut out, &to);
     with_inputs(fs, p, |v| {
+        let runner = |i: usize, proved| Runner {
+            i,
+            canon: &fs[i],
+            v,
+            log: log.at(&fs[i].shown),
+            keep: |_: &'static str, _: &Func<CTy>| {},
+            proved,
+            faults: Vec::new(),
+        };
+        let mut proofs = Vec::with_capacity(fs.len());
         for (i, f) in out.iter_mut().enumerate() {
             let mut fixed = fields.of(f);
             for (&(l, mode), parameter) in f.params.iter().zip(&parameters[i]) {
@@ -316,15 +332,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
                     }
                 }
             }
-            let mut runner = Runner {
-                i,
-                canon: &fs[i],
-                v,
-                log: log.at(&fs[i].shown),
-                keep: &mut |_, _| {},
-                proved: Vec::new(),
-                faults: Vec::new(),
-            };
+            let mut runner = runner(i, Vec::new());
             runner.pass(true, "submission", f, |f, proved| {
                 visit_targets(&mut f.body, &mut |t| {
                     if let Target::Inst(j) = t {
@@ -342,13 +350,21 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
                 }
                 .function(&mut f.body, f.region.is_some());
             });
+            runner.pass(true, "leaves", f, |f, _| leaves::inline(f, fs, stack, p));
+            runner.pass(true, "operands", f, |f, _| operands::simplify(f, fs));
+            runner.pass(true, "unused", f, |f, _| operands::discard_unused(f));
+            assert!(runner.faults.is_empty(), "{:?}", runner.faults);
+            proofs.push(runner.proved);
+        }
+        // A removed check can leave scalar computations in a constructor.
+        // Discover headers only after eliminating those dead computations.
+        let headers = headers::constructors(&out, p, stack);
+        for (i, (f, proved)) in out.iter_mut().zip(proofs).enumerate() {
+            let mut runner = runner(i, proved);
             runner.pass(!f.drops.is_empty(), "storage", f, |f, _| {
                 headers::borrow(f, &headers, &|t| p.plain(t));
                 storage::simplify(f)
             });
-            runner.pass(true, "leaves", f, |f, _| leaves::inline(f, fs, stack, p));
-            runner.pass(true, "operands", f, |f, _| operands::simplify(f, fs));
-            runner.pass(true, "unused", f, |f, _| operands::discard_unused(f));
             assert!(runner.faults.is_empty(), "{:?}", runner.faults);
         }
     });
