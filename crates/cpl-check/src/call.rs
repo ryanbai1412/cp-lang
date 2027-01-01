@@ -753,7 +753,8 @@ impl Infer<'_> {
         let mut packed = match (tuple.is_empty(), record.is_empty()) {
             (_, true) => self.nest_parts(tuple, at),
             (true, false) => {
-                let names: Vec<&str> = record.iter().filter_map(|a| a.label.as_deref()).collect();
+                let names =
+                    crate::records::pack_labels(record.iter().filter_map(|a| a.label.as_deref()));
                 let callee = crate::records::name(&names);
                 self.call_named(CalleeName::unwritten(&callee), &[], &record, at, None)
             }

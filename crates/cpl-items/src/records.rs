@@ -166,12 +166,26 @@ pub fn variadic_fns(m: &crate::modules::Module) -> Vec<(String, Vec<String>)> {
             .flat_map(|l| l.params().collect::<Vec<_>>())
             .collect();
         if ps.last().is_some_and(|p| p.is_variadic()) {
-            let labels = (ps.iter()).filter_map(|p| p.label().or_else(|| p.name()));
+            let labels = ps[..ps.len() - 1]
+                .iter()
+                .filter_map(|p| p.label().or_else(|| p.name()));
             let name = f.name().map_or(String::new(), |n| n.text().to_string());
             out.push((name, labels.map(|t| t.text().to_string()).collect()));
         }
     }
     out
+}
+
+/// Keep one field per label in source order. The call still passes every argument,
+/// so ordinary argument binding diagnoses a duplicate at its second occurrence.
+pub fn pack_labels<S: AsRef<str>>(labels: impl Iterator<Item = S>) -> Vec<S> {
+    let mut fields = Vec::new();
+    for label in labels {
+        if !fields.iter().any(|f: &S| f.as_ref() == label.as_ref()) {
+            fields.push(label);
+        }
+    }
+    fields
 }
 
 /// What one walk of `mods`' trees, bodies too, finds: each record shape written as a type, a
@@ -230,14 +244,18 @@ pub fn written(mods: &[crate::modules::Module], variadics: &[(String, Vec<String
             if of_callee().next().is_none() {
                 continue;
             }
-            let fixed: Vec<&String> = of_callee().flat_map(|(_, l)| l).collect();
-            let named: Vec<String> = (c.args().iter().flat_map(|a| a.args().collect::<Vec<_>>()))
+            let labels: Vec<_> = c
+                .args()
+                .iter()
+                .flat_map(|a| a.args().collect::<Vec<_>>())
                 .filter_map(|a| a.label())
                 .map(|l| l.text().to_string())
-                .filter(|l| !fixed.contains(&l))
                 .collect();
-            if !named.is_empty() {
-                w.shapes.insert(named);
+            for (_, fixed) in of_callee() {
+                let named = pack_labels(labels.iter().filter(|l| !fixed.contains(l)).cloned());
+                if !named.is_empty() {
+                    w.shapes.insert(named);
+                }
             }
         }
     }

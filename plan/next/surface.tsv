@@ -844,6 +844,7 @@ crates/cpl-items/src/paths.rs	trait Paths
 crates/cpl-items/src/records.rs	fn derived
 crates/cpl-items/src/records.rs	fn domain_impls
 crates/cpl-items/src/records.rs	fn name
+crates/cpl-items/src/records.rs	fn pack_labels
 crates/cpl-items/src/records.rs	fn positions
 crates/cpl-items/src/records.rs	fn record_id
 crates/cpl-items/src/records.rs	fn record_item

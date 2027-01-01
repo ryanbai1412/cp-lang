@@ -170,7 +170,8 @@ impl Infer<'_> {
             let (Some(label), Some(at)) = (&a.label, a.label_id) else {
                 continue;
             };
-            let formal = formals.iter().find(|f| f.label == label);
+            // Named pack entries resolve to fields, even when a field shares the pack name.
+            let formal = formals.iter().find(|f| !f.variadic && f.label == label);
             if let Some(names) = formal.and_then(|f| f.names.clone()) {
                 self.resolve(at, names);
             }

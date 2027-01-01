@@ -6207,7 +6207,7 @@ core-06/value-if-joins-different-closures.cp	run	cpp	pass
 core-06/value-if-joins-different-closures.cp	run	engine	pass	
 core-06/value-if-joins-different-closures.cp	run	interp	pass	
 core-06/var-lambda-no-recursion.cp	check	next	wrong-error	wanted E0406 on line 3, got: check: program:3:47: E0201: no `f` in scope
-core-06/variadic-named-args-make-record.cp	check	next	wrong-reject	check: program:5:9: E0310: no `fn pack` takes `n:` and `s:`
+core-06/variadic-named-args-make-record.cp	check	next	wrong-reject	own: program:4:31: E0603: `pack` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-06/word-calls-constructor.cp	check	next	pass	
 core-06/word-calls-constructor.cp	run	canonical	pass	
 core-06/word-calls-constructor.cp	run	cpp	pass	
@@ -8900,7 +8900,7 @@ core-10/bad-token-trap.cp	run	canonical	pass
 core-10/bad-token-trap.cp	run	cpp	pass	
 core-10/bad-token-trap.cp	run	engine	pass	
 core-10/bad-token-trap.cp	run	interp	pass	
-core-10/bool-not-print.cp	check	next	pass	E0606: `Bool` does not implement `Show`
+core-10/bool-not-print.cp	check	next	pass	E0606: `Bool` does not implement `Show` = help: for a Boolean `b`, use `print(yes(b))` to output the answer word
 core-10/bool-var-not-print.cp	check	next	pass	E0606: `Bool` does not implement `Show`
 core-10/counted-domain-base.cp	check	next	pass	
 core-10/counted-domain-base.cp	run	canonical	pass	
@@ -9257,7 +9257,7 @@ core-10/range-field-in-variant-reads-two-ends.cp	run	cpp	pass
 core-10/range-field-in-variant-reads-two-ends.cp	run	engine	pass	
 core-10/range-field-in-variant-reads-two-ends.cp	run	interp	pass	
 core-10/rb1-q25-optional-not-print.cp	check	next	pass	E0606: `x` may be None: it is a `?Int`, and `print` needs the `Int` inside
-core-10/rb1-q39-bool-not-print.cp	check	next	pass	E0606: `Bool` does not implement `Show`
+core-10/rb1-q39-bool-not-print.cp	check	next	pass	E0606: `Bool` does not implement `Show` = help: for a Boolean `b`, use `print(yes(b))` to output the answer word
 core-10/read-after-read-all.cp	check	next	pass	
 core-10/read-after-read-all.cp	run	canonical	pass	
 core-10/read-after-read-all.cp	run	cpp	pass	
@@ -13988,8 +13988,8 @@ next/n_use_01_a_module_named_without_names.cp	run	cpp	pass
 next/n_use_01_a_module_named_without_names.cp	run	engine	pass	
 next/n_use_01_a_module_named_without_names.cp	run	interp	pass	
 next/n_use_two_imports_ambiguous.cp	check	next	pass	E0701: two `use` lines import `tot`, and neither is more specific = help: keep one `use` of `tot`, or call it by its module
-next/n_variadic_01_positional_and_named.cp	check	next	wrong-reject	check: program:8:9: E0310: no `fn pack` takes `n:` and `s:`
-next/n_variadic_02_mixed_args.cp	check	next	wrong-error	wanted E0303 on line 5, got: check: program:5:9: E0310: no `fn pack` takes `n:`
+next/n_variadic_01_positional_and_named.cp	check	next	wrong-reject	own: program:4:31: E0603: `pack` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+next/n_variadic_02_mixed_args.cp	check	next	pass	E0303: `..xs` takes positional or named arguments, not both
 next/n_variadic_03_min_max_of_values.cp	check	next	pass	
 next/n_variadic_03_min_max_of_values.cp	run	canonical	pass	
 next/n_variadic_03_min_max_of_values.cp	run	cpp	pass	
@@ -14420,11 +14420,23 @@ std-algebra/default-operator-argument.cp	run	canonical	pass
 std-algebra/default-operator-argument.cp	run	cpp	pass	
 std-algebra/default-operator-argument.cp	run	engine	pass	
 std-algebra/default-operator-argument.cp	run	interp	pass	
-std-algebra/each-fuses-ops-per-component.cp	check	next	wrong-reject	check: program:4:43: E0310: no `fn each` takes `n:` and `hi:`
-std-algebra/each-monoid-components.cp	check	next	wrong-reject	check: program:8:37: E0310: no `fn each` takes `n:` and `h:`
-std-algebra/each-named-components.cp	check	next	wrong-reject	check: program:5:18: E0310: no `fn each` takes `sum:` and `hi:`
-std-algebra/each-of-bare-operators.cp	check	next	wrong-reject	check: program:7:37: E0310: no `fn each` takes `s:` and `h:`
-std-algebra/each-of-bool-operators.cp	check	next	wrong-reject	check: program:5:38: E0310: no `fn each` takes `c:` and `t:`
+std-algebra/each-fuses-ops-per-component.cp	check	next	pass	
+std-algebra/each-fuses-ops-per-component.cp	run	canonical	pass	
+std-algebra/each-fuses-ops-per-component.cp	run	cpp	pass	
+std-algebra/each-fuses-ops-per-component.cp	run	engine	pass	
+std-algebra/each-fuses-ops-per-component.cp	run	interp	pass	
+std-algebra/each-monoid-components.cp	check	next	wrong-reject	check: program:10:26: E0606: `a field of T` does not implement `Mul`
+std-algebra/each-named-components.cp	check	next	wrong-reject	check: program:5:41: E0302: expected `?[_]_`, found `Mapped<[V]Int, Int, (sum: Int, hi: Int)>`
+std-algebra/each-of-bare-operators.cp	check	next	pass	
+std-algebra/each-of-bare-operators.cp	run	canonical	pass	
+std-algebra/each-of-bare-operators.cp	run	cpp	pass	
+std-algebra/each-of-bare-operators.cp	run	engine	pass	
+std-algebra/each-of-bare-operators.cp	run	interp	pass	
+std-algebra/each-of-bool-operators.cp	check	next	pass	
+std-algebra/each-of-bool-operators.cp	run	canonical	pass	
+std-algebra/each-of-bool-operators.cp	run	cpp	pass	
+std-algebra/each-of-bool-operators.cp	run	engine	pass	
+std-algebra/each-of-bool-operators.cp	run	interp	pass	
 std-algebra/each-positional-components.cp	check	next	wrong-reject	check: program:5:37: E0302: expected `?[_]_`, found `Mapped<[V]Int, Int, (Int, Int, Int)>`
 std-algebra/flip-action-composes-by-parity.cp	check	next	pass	
 std-algebra/flip-action-composes-by-parity.cp	run	canonical	pass	

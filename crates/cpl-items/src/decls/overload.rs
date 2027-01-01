@@ -33,6 +33,11 @@ pub fn takes_call(f: &FnDecl, n: usize, given: &[&str]) -> bool {
 }
 
 fn accepts_labels(f: &FnDecl, given: &[&str]) -> bool {
+    // A trailing ..xs packs extra labels into a record (R06.1.5). Parameters
+    // following a pack instead reserve labels for options, as in print.
+    if f.params.last().is_some_and(|p| p.variadic) {
+        return true;
+    }
     given
         .iter()
         .all(|label| f.params.iter().any(|p| p.label == *label))

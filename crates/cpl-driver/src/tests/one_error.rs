@@ -770,3 +770,15 @@ fn boolean_output_names_the_answer_words_for_the_call() {
         compile(&fixed, &Roots::std(), false, None, Checks::CHECKED).expect("suggestion compiles");
     }
 }
+
+#[test]
+fn a_repeated_variadic_label_is_one_error() {
+    let src = "fn pack<T>(var ..xs: T) -> T = xs\nlet p = pack(xs: 1, y: 2, xs: 3)\n";
+    let ds = diags(src);
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    assert!(
+        ds[0].to_string().contains("`xs` is given twice"),
+        "{}",
+        ds[0]
+    );
+}
