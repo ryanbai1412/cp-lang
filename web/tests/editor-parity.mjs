@@ -1,5 +1,6 @@
 // Enforces site/R23 (handbook/guidelines/site-checklist.md): a site editor
 // edits as VS Code does by default. One row per behaviour a learner reaches for.
+import AxeBuilder from "@axe-core/playwright";
 import { base, done, open, until } from "./browser.mjs";
 
 const { page, errors } = await open();
@@ -191,9 +192,34 @@ await rows.first().waitFor({ timeout: 5000 });
 // Find is the editor's, as in VS Code, not the browser's page search.
 await reset("let ab = 1\nprint(ab)");
 await page.keyboard.press("ControlOrMeta+f");
-await page.waitForTimeout(200);
-if (!(await page.locator(".cm-search").first().isVisible())) fails.push("find: Mod-f opens no editor search panel");
+const search = page.locator(".cm-search").first();
+await search.locator("[name=search]:focus").waitFor({ timeout: 5000 });
+await page.keyboard.type("ab");
+await page.keyboard.press("Enter");
+await editor.locator(".cm-searchMatch-selected").first().waitFor({ timeout: 5000 });
+const viewport = page.viewportSize();
+for (const [width, colorScheme] of [[1280, "dark"], [850, "light"], [390, "dark"]]) {
+  await page.setViewportSize({ ...viewport, width });
+  await page.emulateMedia({ colorScheme });
+  await page.waitForSelector(`html.${colorScheme}`);
+  const { violations } = await new AxeBuilder({ page }).include(".cm-search").withRules(["color-contrast"]).analyze();
+  for (const issue of violations) fails.push(`find (${colorScheme}): ${issue.nodes.map(n => n.failureSummary)}`);
+  const fits = await search.evaluate((panel) => {
+    const field = panel.querySelector("[name=search]").getBoundingClientRect();
+    const close = panel.querySelector("[name=close]").getBoundingClientRect();
+    return panel.scrollWidth <= panel.clientWidth && field.right <= close.left;
+  });
+  if (!fits) fails.push(`find: controls overlap or overflow at ${width}px`);
+  if (process.env.CARD_SHOTS) await search.screenshot({ path: `${process.env.CARD_SHOTS}/find-${width}.png` });
+}
+await page.setViewportSize(viewport);
+await search.locator("input[name=replace]").pressSequentially("cd");
+await search.locator("[name=replaceAll]").click();
+if (await text() !== "let cd = 1\nprint(cd)") fails.push("find: Replace All missed a match");
 await page.keyboard.press("Escape");
+await page.locator(".cm-content:focus").first().waitFor({ timeout: 2000 });
+await page.keyboard.press("ControlOrMeta+z");
+if (await text() !== "let ab = 1\nprint(ab)") fails.push("find: Replace All did not undo in one step");
 
 const xs = "var xs = [2, 1]\n";
 const accept = async (name, key = "Enter", left = 0, explicit = true) => {
