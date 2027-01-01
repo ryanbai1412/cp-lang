@@ -29,6 +29,22 @@ impl Shapes {
 }
 
 impl Linker<'_> {
+    /// A packed range changes buffer storage only. A direct field, including a
+    /// sum payload such as Some(D), holds an Int just like the scalar returned
+    /// by the Int trait implementation. Preserve the width inside containers.
+    pub(super) fn scalar_param(&self, id: cpl_ty::ty::StructId, index: usize) -> bool {
+        let mut nested = BTreeSet::new();
+        for field in std::iter::once(id)
+            .chain(self.v.decls.payloads(id))
+            .flat_map(self.v.structs)
+        {
+            if !matches!(field, Ty::Param(_)) {
+                cpl_ty::ty::params_in(&field, &mut nested);
+            }
+        }
+        !nested.contains(&index)
+    }
+
     /// A type argument as written: a constant range keeps its ends, so its instance is its own.
     pub(crate) fn targ(&mut self, t: &Ty, env: &Env) -> CTy {
         match t {

@@ -1754,6 +1754,7 @@ core-10/read-base-arg.cp	106	3	106
 core-10/read-base-one-array.cp	75	3	75
 core-10/read-base-one-counted.cp	58	2	58
 core-10/read-base-param-beats-io.cp	104	9	104
+core-10/read-capped-range-positions.cp	59	3	59
 core-10/read-char-skips-whitespace.cp	46	2	46
 core-10/read-count-is-an-expression.cp	61	2	61
 core-10/read-counted-rows-of-ranges.cp	74	3	74

@@ -451,6 +451,7 @@ impl Linker<'_> {
                 let held = held_params(self.v.decls, self.v.structs, *d);
                 let ts = (ts.iter().enumerate())
                     .map(|(i, t)| match self.targ(t, env) {
+                        CTy::Packed(_) if self.scalar_param(*d, i) => CTy::Int,
                         t if held.contains(&i) => t,
                         t => t.unlent().clone(),
                     })
