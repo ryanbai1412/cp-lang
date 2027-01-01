@@ -117,8 +117,11 @@ pub fn optimize_one(
     r.pass(main && runs(1), "localize", &mut f, |f, _| localize(f, v));
     let plain = |t: &CTy| (v.holds)(t) == Holds::Nothing;
     r.pass(runs(2), "borrow", &mut f, |f, _| borrow::borrow(f, &plain));
-    r.pass(runs(3), "last", &mut f, |f, _| last::last(f, v.callees));
     let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
+    // Replacing a copy with a move preserves the number of mentions.
+    r.pass(runs(3), "last", &mut f, |f, _| {
+        last::last(f, v.callees, &uses)
+    });
     let flags: Vec<bool> = (f.locals.iter().zip(&uses))
         .map(|(t, &n)| *t == CTy::Bool && n == 3)
         .collect();
