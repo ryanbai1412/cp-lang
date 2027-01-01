@@ -189,6 +189,14 @@ fn a_loop_counter_steps_with_no_overflow_check() {
     let plain = walk("s ^= p.ord");
     assert!(!plain.contains("cpl_add("), "{plain}");
     assert!(plain.contains("cpl_add_wrap("), "{plain}");
+    let skipping = walk("if s == 0: continue");
+    assert!(skipping.contains("continue;"), "{skipping}");
+    assert!(
+        skipping
+            .lines()
+            .any(|line| line.contains("for(") && line.contains("cpl_add_wrap(")),
+        "{skipping}"
+    );
     let summed = walk("s += p.ord");
     assert!(summed.contains("cpl_add("), "{summed}");
 }

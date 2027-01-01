@@ -1,11 +1,70 @@
-//! Generator and lender calls (`Stmt::Region`), including lenders that return a cell directly.
+//! Loops, generators and lenders, including jumps that cross callback boundaries.
 
-use crate::tokens::{c, joined, Name, C};
+use crate::tokens::{self, c, joined, Name, C};
 use crate::{Ctx, Emit, Inner, Leave};
 use cpl_ir::ir::*;
 use cpl_ir::prog::CTy;
 
 impl Emit<'_> {
+    /// The counter assignments of a range loop can go in the for header.
+    /// The built-in comma sequences them, including the end flag before
+    /// the wrapping increment of an inclusive range.
+    fn counter_step(&self, step: &[Stmt<CTy>]) -> Option<C> {
+        let mut updates = Vec::new();
+        for st in step {
+            let Stmt::Assign(p, e) = st else {
+                return None;
+            };
+            if !matches!(e.ty, CTy::Int | CTy::Bool)
+                || !matches!(e.kind, EK::Intr(..))
+                || self.trap_line(e) != 0
+            {
+                return None;
+            }
+            updates.push(c!("{} = {}", self.place(p), self.assigned(p, e)));
+        }
+        Some(joined(&updates, ","))
+    }
+
+    pub(super) fn loop_body(
+        &self,
+        mut body: &[Stmt<CTy>],
+        step: &[Stmt<CTy>],
+        s: &mut C,
+        label: &mut usize,
+        ctx: Ctx,
+    ) {
+        // Leading guards run in order on each turn, up to the first break.
+        // A guard needing a diagnostic line stays in the body.
+        let mut guards = Vec::new();
+        while let [Stmt::If(test, yes, no), rest @ ..] = body {
+            if !yes.is_empty()
+                || !matches!(no.as_slice(), [Stmt::Break])
+                || self.trap_line(test) != 0
+            {
+                break;
+            }
+            guards.push(self.expr(test));
+            body = rest;
+        }
+        let (update, jump) = match self.counter_step(step) {
+            Some(update) => (update, None),
+            None => {
+                *label += 1;
+                (C::default(), Some(*label))
+            }
+        };
+        stmt!(s, "for (; {}; {}) {{", joined(&guards, "&&"), update);
+        let inner = Inner::Loop(jump);
+        self.block(body, s, label, Ctx { inner, ..ctx });
+        if let Some(me) = jump {
+            stmt!(s, "{}:;", tokens::text(format!("next{me}")));
+            let inner = Inner::None;
+            self.block(step, s, label, Ctx { inner, ..ctx });
+        }
+        stmt!(s, "}}");
+    }
+
     /// A lender's `lend`: the caller's code runs on the cell, and a way it left is kept for
     /// after the lender's own code. A steered generator's item is its own place, which the
     /// loop writes in turn; the generator stops as soon as the loop leaves, as at a `yield`.

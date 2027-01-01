@@ -39,7 +39,8 @@ enum Leave {
 #[derive(Clone, Copy)]
 enum Inner {
     None,
-    Loop(usize),
+    /// A step that needs statements has a label. Otherwise C++ steps on continue.
+    Loop(Option<usize>),
     Region(bool),
 }
 
@@ -550,7 +551,8 @@ impl Emit<'_> {
         match (what, ctx.inner) {
             (Leave::Break, Inner::Loop(_)) => "break;".into(),
             (Leave::Break, Inner::Region(_)) => "return 1;".into(),
-            (Leave::Continue, Inner::Loop(l)) => tokens::text(format!("goto next{l};")),
+            (Leave::Continue, Inner::Loop(None)) => "continue;".into(),
+            (Leave::Continue, Inner::Loop(Some(l))) => tokens::text(format!("goto next{l};")),
             (Leave::Continue, Inner::Region(false)) => "return 0;".into(),
             (Leave::Continue, Inner::Region(true)) => "return 3;".into(),
             // A `return` that was carried out of a region body.
@@ -606,17 +608,7 @@ impl Emit<'_> {
                     }
                     stmt!(s, "}}");
                 }
-                Stmt::Loop(body, step, _) => {
-                    *label += 1;
-                    let me = *label;
-                    stmt!(s, "for (;;) {{");
-                    let inner = Inner::Loop(me);
-                    self.block(body, s, label, Ctx { inner, ..ctx });
-                    stmt!(s, "{}:;", tokens::text(format!("next{me}")));
-                    let inner = Inner::None;
-                    self.block(step, s, label, Ctx { inner, ..ctx });
-                    stmt!(s, "}}");
-                }
+                Stmt::Loop(body, step, _) => self.loop_body(body, step, s, label, ctx),
                 // Printed as a chain of tests, so a `break` inside an arm still leaves the loop around it.
                 Stmt::Switch(c, arms) => {
                     for (i, a) in arms.iter().enumerate() {
