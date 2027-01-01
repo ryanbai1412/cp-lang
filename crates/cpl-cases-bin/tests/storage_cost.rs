@@ -186,6 +186,21 @@ fn scalar_returns_borrow_the_projected_list() {
 }
 
 #[test]
+fn scalar_reads_and_walks_borrow_nested_lists() {
+    let bin = build("spec/conformance/core-05/nested-list-reads.cp");
+    for n in [256, 512, 1024] {
+        let total = n * n + n * (n + 1) / 2 + n + 3 * n;
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &total.to_string());
+        assert_eq!(copied, 0, "n={n}");
+        // Three growing lists, the outer table and decimal I/O.
+        assert!(
+            allocated <= 3 * 2 * n * 8 + 256,
+            "n={n}: allocated {allocated}"
+        );
+    }
+}
+
+#[test]
 fn walking_the_stored_tree_order_borrows_its_buffer() {
     let bin = build("corpus/problems/aac5p3/port.cp");
     // One skier visits every vertex of a chain in breadth-first order.

@@ -68,7 +68,7 @@ fn from_view(result: &Expr<CTy>, owner: usize, p: &Program) -> bool {
             .iter()
             .all(|e| p.plain(&e.ty) || matches!(&e.kind, EK::Copy(q) if q.local() == Some(owner)))
     } else {
-        matches!(&result.kind, EK::Copy(Place::Field(base, _)) if **base == Place::Local(owner))
+        matches!(&result.kind, EK::Copy(Place::Field(base, _)) if *storage::field_base(base) == Place::Local(owner))
     };
     borrowed
         && p.stores(&result.ty)
@@ -90,8 +90,9 @@ impl Header {
         let Arg::View(source) = args.get(self.source)? else {
             return None;
         };
-        let stable = matches!(source, Place::Local(l) if available[*l])
-            || matches!(source, Place::Global(g) if globals[*g].fixed());
+        let base = storage::field_base(source);
+        let stable = matches!(base, Place::Local(l) if available[*l])
+            || matches!(base, Place::Global(g) if globals[*g].fixed());
         stable.then_some(source)
     }
 
@@ -354,7 +355,8 @@ mod tests {
             result: e(EK::Copy(field(Place::Local(0)))),
             scalar: None,
         };
-        let args = [Arg::View(Place::Global(0))];
+        let receiver = field(Place::Global(0));
+        let args = [Arg::View(receiver.clone())];
         let mut row = GlobalRow {
             name: "record".into(),
             top: true,
@@ -363,11 +365,18 @@ mod tests {
             binds: None,
         };
         let source = |row| header.source(&args, &[], &[row]);
-        assert_eq!(source(row.clone()), Some(&Place::Global(0)));
+        assert_eq!(source(row.clone()), Some(&receiver));
         assert_eq!(
             header.at(&args, 0, &|_| false),
-            Some(EK::Copy(field(Place::Global(0))))
+            Some(EK::Copy(field(receiver.clone())))
         );
+        for indirect in [
+            Place::Through(Box::new(receiver.clone())),
+            Place::Slot(Box::new(receiver.clone()), 0),
+        ] {
+            let args = [Arg::View(field(indirect))];
+            assert_eq!(header.source(&args, &[], &[row.clone()]), None);
+        }
         row.mutable = true;
         assert_eq!(source(row.clone()), None);
         row.mutable = false;

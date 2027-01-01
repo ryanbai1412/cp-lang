@@ -12,12 +12,17 @@ fn source(e: &Expr<CTy>, available: &[bool]) -> Option<usize> {
     let mut owner = None;
     for arg in args {
         match arg {
-            Arg::View(Place::Local(l)) if available[*l] && owner.is_none() => owner = Some(*l),
+            Arg::View(place) if owner.is_none() => {
+                let Place::Local(l) = storage::field_base(place) else {
+                    return None;
+                };
+                owner = Some(*l);
+            }
             Arg::Value(v) if scalar(&v.ty) => {}
             Arg::View(_) | Arg::Value(_) | Arg::Lend(_) => return None,
         }
     }
-    owner
+    owner.filter(|&l| available[l])
 }
 
 pub(super) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {

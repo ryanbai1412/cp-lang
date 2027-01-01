@@ -2,6 +2,15 @@
 //! local empties it. Other engines can keep a holder until the next drop.
 use super::*;
 
+/// Peel only record fields. A pointer, index or variant would need
+/// a separate proof that the selected storage stays valid.
+pub(super) fn field_base(mut place: &Place) -> &Place {
+    while let Place::Field(base, _) = place {
+        place = base;
+    }
+    place
+}
+
 /// A walk consumes these views by the end of the region. Plain items
 /// cannot carry storage out. The caller must check the entire region
 /// (including the loop body) for writes to the backing owner.
