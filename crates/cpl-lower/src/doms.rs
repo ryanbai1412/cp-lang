@@ -50,6 +50,7 @@ pub fn lowered_dom(
     cpl_ir::whole::Dom {
         name: x.name.clone(),
         count: x.count,
+        start: x.start,
         len,
         lo,
         owner,

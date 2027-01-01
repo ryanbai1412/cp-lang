@@ -139,6 +139,12 @@ impl Linker<'_> {
             }
             // `Int`'s positions are its integers, each its own place: `Int.nth(k) == k`.
             (DomRead::Lo, CTy::Int) => EK::Int(0),
+            (DomRead::Lo, CTy::Dom(d)) => {
+                match self.cache.taken.domains.get(&d).and_then(|d| d.start) {
+                    Some(n) => EK::Int(n),
+                    None => EK::DomLo(CTy::Dom(d)),
+                }
+            }
             (DomRead::Lo, t) => EK::DomLo(t),
             (DomRead::Counted, CTy::Dom(d)) => {
                 EK::Bool(self.cache.taken.domains.get(&d).is_some_and(|d| d.counted))

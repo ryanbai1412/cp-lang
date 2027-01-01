@@ -183,6 +183,7 @@ impl Infer<'_> {
                 within: (None, None),
                 owner: None,
                 count: None,
+                start: None,
                 chars: false,
                 counted: false,
                 shown: Shown::Name,

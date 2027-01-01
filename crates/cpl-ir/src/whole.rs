@@ -25,6 +25,8 @@ pub struct Dom {
     pub name: String,
     /// The declared size when both ends are literals. Other sizes live in `len`.
     pub count: Option<i64>,
+    /// A literal lower end. Other starts live in `lo`.
+    pub start: Option<i64>,
     pub len: VarRef,
     pub lo: VarRef,
     /// The frame declaring these locals, including a lifted lambda. Globals have no owner.

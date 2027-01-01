@@ -205,8 +205,13 @@ impl Infer<'_> {
         span: Span,
         out: &mut Vec<TStmt>,
     ) -> DomInfo {
-        let count = match (&lo.kind, &end.kind) {
-            (TK::Int(a), TK::Int(b)) => Some((b - a).max(0)),
+        let start = if let TK::Int(n) = lo.kind {
+            Some(n)
+        } else {
+            None
+        };
+        let count = match (start, &end.kind) {
+            (Some(a), TK::Int(b)) => Some((b - a).max(0)),
             _ => None,
         };
         let first = self.slot(Ty::Int, "$lo");
@@ -253,6 +258,7 @@ impl Infer<'_> {
             name: name.to_string(),
             len,
             lo: first,
+            start,
             within,
             owner: self.b.decl,
             count,

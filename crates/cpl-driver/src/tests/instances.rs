@@ -315,6 +315,19 @@ fn a_session_build_makes_no_instance_a_run_build_made() {
     assert_eq!(n("threaded"), p.insts.len() - ran);
 }
 
+/// Count extra arguments per specialization, independent of link order.
+fn hidden_counts(c: &Compiled, name: &str) -> Vec<usize> {
+    let (p, fs) = c.form(Form::Raw);
+    let mut counts: Vec<_> = fs
+        .iter()
+        .enumerate()
+        .filter(|(_, f)| f.name == name)
+        .map(|(i, _)| p.hidden[i].len())
+        .collect();
+    counts.sort_unstable();
+    counts
+}
+
 /// Only a count that varies at run time needs to travel into a generic function.
 #[test]
 fn a_literal_domain_count_needs_no_hidden_parameter() {
@@ -327,16 +340,24 @@ fn sizes(n: Int) -> Int:
 print(sizes(6), sizes(4))
 ";
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
-    let (p, fs) = c.form(Form::Raw);
-    let mut hidden: Vec<_> = fs
-        .iter()
-        .enumerate()
-        .filter(|(_, f)| f.name == "size")
-        .map(|(i, _)| p.hidden[i].len())
-        .collect();
-    hidden.sort_unstable();
-    assert_eq!(hidden, [0, 0, 1]);
+    assert_eq!(hidden_counts(&c, "size"), [0, 0, 1]);
     assert_eq!(raw(&c).output, "503 501\n");
+}
+
+#[test]
+fn a_literal_start_needs_no_hidden_parameter_even_for_a_dynamic_count() {
+    let src = "fn position<D: Ordered>(x: Int) -> Int = if let i = D.at(x): i.ord else: -1
+fn check(n: 1..=9):
+    domain Fixed = 3..=7
+    domain FromLiteral = 3..n
+    domain FromInput = n..10
+    print(position<Fixed>(3), position<FromLiteral>(4), position<FromInput>(5))
+check(6)
+check(4)
+";
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    assert_eq!(hidden_counts(&c, "position"), [0, 1, 2]);
+    assert_eq!(raw(&c).output, "0 1 -1\n0 -1 1\n");
 }
 
 /// Threading a domain's size reads another instance only through its key's needs, so needs

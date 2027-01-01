@@ -11,6 +11,9 @@ pub struct DomInfo {
     pub len: VarRef,
     /// The variable that holds the integer of its first position.
     pub lo: VarRef,
+    /// The literal start, even when the other end is dynamic. A lower
+    /// bound from the start's type (`within`) is not an exact value.
+    pub start: Option<i64>,
     /// The least integer its first position can be and the greatest its last can be, when
     /// the types of its ends say: an integer literal outside these is never a position.
     pub within: (Option<i64>, Option<i64>),
@@ -140,6 +143,7 @@ static UNDECLARED: DomInfo = DomInfo {
     within: (None, None),
     owner: None,
     count: None,
+    start: None,
     chars: false,
     counted: false,
     shown: Shown::Name,
