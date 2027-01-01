@@ -815,11 +815,7 @@ impl<'a> Infer<'a> {
         }
         // A point of a table's point is `g[r, c]`, never `g[r][c]` (R01.8.5).
         if let Some((whole, j)) = again.filter(|_| point(key) && self.is_table(&b.ty)) {
-            let text = cpl_diag::msgs::check::REMOVED_SYNTAX_INDEXES_TWICE_0_3
-                .say(&[&self.text(span), &self.text(j)]);
-            let help = "all indices go in one pair of brackets: `g[r, c]`, never `g[r][c]`";
-            let code = cpl_diag::codes::REMOVED_SYNTAX;
-            let said = self.fail_help(whole, Msg::verdict(code, text), Some(help.to_string()));
+            let said = self.double_index(whole, span, j);
             return Self::error_said(span, said);
         }
         if let Ty::Raw(t) = self.shallow(&b.ty) {

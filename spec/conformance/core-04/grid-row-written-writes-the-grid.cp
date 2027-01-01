@@ -6,7 +6,7 @@ domain R = 0..3
 domain C = 0..4
 fn total(row: Row<R, C, Int>) -> Int = row.sum()
 var g: [R, C]Int = 0
-g[R(1)][C(2)] = 7
+g[R(1)].at(C(2)) = 7
 assert total(g[R(1)]) == 7
 print(g[R(1)])
 g[.., C(2)][R(0)] = 1
@@ -16,7 +16,7 @@ g[R(1), C(0)] = 5
 g[R(1), C(1)] = 9
 g[R(1), C(3)] = 4
 g[R(0), C(2)] = 0
-for c in C: g[R(2)][c] = 3 - Int(c)
+for c in C: g[R(2)].at(c) = 3 - Int(c)
 g[.., C(0)].sort()
 for r in R: print(g[r])
 print(g[R(0), C(0)], g[R(1), C(0)], g[R(2), C(0)])

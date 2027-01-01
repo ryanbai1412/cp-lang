@@ -954,16 +954,16 @@ fn count_end(
     Some((lo, d, m, k))
 }
 
-/// `[D]T`, `[R, C]T` (one array keyed by the product, R04.2.11), `[domain S]T` (owns a fresh
-/// domain), `[0..2]T` keyed by a constant range (R04.3.4).
 /// A counted array axis, `[3]T`, as the range it is, `[0..3]T` (R02.8.1).
-fn counted(t: &Type) -> Option<Ty> {
+pub fn counted_axis(t: &Type) -> Option<Ty> {
     match t {
         Type::Literal(l) => int_literal(l).map(|n| Ty::Range(0, n - 1)),
         _ => None,
     }
 }
 
+/// `[D]T`, `[R, C]T` (one array keyed by the product, R04.2.11), `[domain S]T` (owns a fresh
+/// domain), `[0..2]T` keyed by a constant range (R04.3.4).
 fn conv_array(cx: &mut TyCx, a: &next::ArrayType, errors: &mut Vec<Msg>) -> Ty {
     let dims: Vec<GenericArg> = a.dims().map(|d| d.args().collect()).unwrap_or_default();
     let Some(elem) = a.elem() else {
@@ -988,7 +988,7 @@ fn conv_array(cx: &mut TyCx, a: &next::ArrayType, errors: &mut Vec<Msg>) -> Ty {
         }
     }
     let i = match &axes[..] {
-        [i] => counted(i).unwrap_or_else(|| conv(cx, i, errors)),
+        [i] => counted_axis(i).unwrap_or_else(|| conv(cx, i, errors)),
         // `[R, C]T` is keyed by `(R, C)`, the `@role(tuple)` struct of its axes.
         is => {
             let Some(d) = cx.env.tuple(is.len()) else {
@@ -996,7 +996,7 @@ fn conv_array(cx: &mut TyCx, a: &next::ArrayType, errors: &mut Vec<Msg>) -> Ty {
             };
             let parts = is
                 .iter()
-                .map(|x| counted(x).unwrap_or_else(|| conv(cx, x, errors)))
+                .map(|x| counted_axis(x).unwrap_or_else(|| conv(cx, x, errors)))
                 .collect();
             let sets = (0..cx.env.n_sets(d)).map(|_| slot(cx)).collect();
             Ty::Struct(d, parts, sets)

@@ -773,6 +773,7 @@ crates/cpl-items/src/decls/structs.rs	fn owned_params
 crates/cpl-items/src/decls/structs.rs	fn sets_of
 crates/cpl-items/src/decls/tyconv.rs	fn alias_type
 crates/cpl-items/src/decls/tyconv.rs	fn body_type
+crates/cpl-items/src/decls/tyconv.rs	fn counted_axis
 crates/cpl-items/src/decls/tyconv.rs	fn prim_type
 crates/cpl-items/src/decls/tyconv.rs	fn range_type
 crates/cpl-items/src/decls/tyconv.rs	fn struct_args

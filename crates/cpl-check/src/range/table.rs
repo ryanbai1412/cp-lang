@@ -4,7 +4,7 @@ use super::*;
 impl Infer<'_> {
     /// The type of one of a table's `n` axes.
     fn table_axis(&mut self, ix: &next::Type, n: usize, pre: &mut Vec<TStmt>) -> Ty {
-        if let Some(ty) = self.array_axis(ix, pre) {
+        if let Some(ty) = decls::counted_axis(ix).or_else(|| self.array_axis(ix, pre)) {
             return ty;
         }
         let (ty, named) = self.trial(|cx| cx.body_ty(ix, pre));

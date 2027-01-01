@@ -6,6 +6,17 @@ use cpl_items::decls::Role;
 use std::collections::HashMap;
 
 impl Infer<'_> {
+    pub(super) fn double_index(&mut self, whole: Span, first: Span, key: Span) -> Cause {
+        let msg = cpl_diag::msgs::check::REMOVED_SYNTAX_INDEXES_TWICE_0_3;
+        let text = msg.say(&[&self.text(first), &self.text(key)]);
+        let help = "all indices go in one pair of brackets: `g[r, c]`, never `g[r][c]`";
+        self.fail_help(
+            whole,
+            Msg::verdict(msg.code(), text),
+            Some(help.to_string()),
+        )
+    }
+
     /// A table can hold arrays. Consume the table coordinates first,
     /// then index the resulting cell in the same brackets (R01.8.5).
     pub(super) fn read_indices(

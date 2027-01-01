@@ -234,6 +234,7 @@ core-02/counted-array-comprehension.cp	57	4	57
 core-02/counted-array-list-reads.cp	67	2	67
 core-02/counted-array-owned-list.cp	67	2	67
 core-02/counted-arrays-share-keys.cp	67	2	67
+core-02/counted-table-literal-axes.cp	55	3	55
 core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	35	2	35
 core-02/custom-constructor-takes-temporary.cp	174	10	174
 core-02/declared-new-wins.cp	39	2	39
@@ -2766,6 +2767,7 @@ next/n_struct_default_02_open_in_own_new.cp	48	4	48
 next/n_struct_default_03_open_without_default_arg.cp	37	2	37
 next/n_struct_default_type_arg.cp	37	2	37
 next/n_swap_01_swap_is_an_ordinary_fn.cp	47	4	47
+next/n_table_01_one_cell_per_position.cp	56	3	56
 next/n_table_01_over_a_domain_parameter.cp	85	3	85
 next/n_table_into_anon_range.cp	73	3	73
 next/n_targs_01_written.cp	47	5	47

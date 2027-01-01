@@ -326,7 +326,7 @@ core-01/doc-comment.cp	run	canonical	pass
 core-01/doc-comment.cp	run	cpp	pass	
 core-01/doc-comment.cp	run	engine	pass	
 core-01/doc-comment.cp	run	interp	pass	
-core-01/double-index.cp	check	next	unbuilt	check: program:3:10: slice: type Value
+core-01/double-index.cp	check	next	pass	E0503: `g[0][1]` indexes twice; 0.3 writes one index with commas = help: all indices go in one pair of brackets: `g[r, c]`, never `g[r][c]`
 core-01/elif-chain-picks-first.cp	check	next	pass	
 core-01/elif-chain-picks-first.cp	run	canonical	pass	
 core-01/elif-chain-picks-first.cp	run	cpp	pass	
@@ -1286,6 +1286,11 @@ core-02/counted-arrays-share-keys.cp	run	canonical	pass
 core-02/counted-arrays-share-keys.cp	run	cpp	pass	
 core-02/counted-arrays-share-keys.cp	run	engine	pass	
 core-02/counted-arrays-share-keys.cp	run	interp	pass	
+core-02/counted-table-literal-axes.cp	check	next	pass
+core-02/counted-table-literal-axes.cp	run	canonical	pass
+core-02/counted-table-literal-axes.cp	run	cpp	pass
+core-02/counted-table-literal-axes.cp	run	engine	pass
+core-02/counted-table-literal-axes.cp	run	interp	pass
 core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	check	next	pass	
 core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	run	canonical	pass	
 core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	run	cpp	pass	
@@ -13618,8 +13623,8 @@ next/n_domain_view_for.cp	run	canonical	pass
 next/n_domain_view_for.cp	run	cpp	pass	
 next/n_domain_view_for.cp	run	engine	pass	
 next/n_domain_view_for.cp	run	interp	pass	
-next/n_double_index.cp	check	next	unbuilt	check: program:6:10: slice: type Value
-next/n_double_index_store.cp	check	next	unbuilt	check: program:10:10: slice: type Value
+next/n_double_index.cp	check	next	pass	E0503: `t[V(1)][V(1)]` indexes twice; 0.3 writes one index with commas = help: all indices go in one pair of brackets: `g[r, c]`, never `g[r][c]`
+next/n_double_index_store.cp	check	next	pass	E0503: `g[i][1]` indexes twice; 0.3 writes one index with commas = help: all indices go in one pair of brackets: `g[r, c]`, never `g[r][c]`
 next/n_else_tail_inline_if_gives_its_value.cp	check	next	pass	
 next/n_else_tail_inline_if_gives_its_value.cp	run	canonical	pass	
 next/n_else_tail_inline_if_gives_its_value.cp	run	cpp	pass	
@@ -14710,7 +14715,11 @@ next/n_swap_01_swap_is_an_ordinary_fn.cp	run	canonical	pass
 next/n_swap_01_swap_is_an_ordinary_fn.cp	run	cpp	pass	
 next/n_swap_01_swap_is_an_ordinary_fn.cp	run	engine	pass	
 next/n_swap_01_swap_is_an_ordinary_fn.cp	run	interp	pass	
-next/n_table_01_one_cell_per_position.cp	check	next	unbuilt	check: program:8:10: slice: type Value
+next/n_table_01_one_cell_per_position.cp	check	next	pass
+next/n_table_01_one_cell_per_position.cp	run	canonical	pass
+next/n_table_01_one_cell_per_position.cp	run	cpp	pass
+next/n_table_01_one_cell_per_position.cp	run	engine	pass
+next/n_table_01_one_cell_per_position.cp	run	interp	pass
 next/n_table_01_over_a_domain_parameter.cp	check	next	pass	
 next/n_table_01_over_a_domain_parameter.cp	run	canonical	pass	
 next/n_table_01_over_a_domain_parameter.cp	run	cpp	pass	

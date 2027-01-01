@@ -118,6 +118,7 @@ impl Infer<'_> {
     /// `t[i][j] = v` with `t` a table is E0503: its cell is `t[i, j]` (R01.8.5).
     fn table_point_again(
         &mut self,
+        first: Span,
         t: &next::Expr,
         i: &next::Expr,
         j: &next::Expr,
@@ -131,12 +132,7 @@ impl Infer<'_> {
         if !self.is_table(&probe.ty) {
             return None;
         }
-        let first = format!("{}[{}]", self.text(self.at(t)), self.text(self.at(i)));
-        let text = cpl_diag::msgs::check::REMOVED_SYNTAX_INDEXES_TWICE_0_3
-            .say(&[&first, &self.text(self.at(j))]);
-        let help = "all indices go in one pair of brackets: `g[r, c]`, never `g[r][c]`";
-        let code = cpl_diag::codes::REMOVED_SYNTAX;
-        let said = self.fail_help(span, Msg::verdict(code, text), Some(help.to_string()));
+        let said = self.double_index(span, first, self.at(j));
         self.expr(j, None);
         Some(said)
     }
@@ -482,15 +478,20 @@ impl Infer<'_> {
         let idx: Vec<next::Expr> = target.indices().collect();
         let mut fields = Vec::new();
         let (root, mut keys) = match &base {
-            next::Expr::Index(_) if self.cuts_view(&base) => (self.place(&base), Vec::new()),
             next::Expr::Index(inner) => {
                 let i2: Vec<next::Expr> = inner.indices().collect();
                 if let (Some(t), [i2], [j]) = (inner.base(), &i2[..], &idx[..]) {
-                    if let Some(said) = self.table_point_again(&t, i2, j, span) {
+                    if let Some(said) = self.table_point_again(self.at(inner), &t, i2, j, span) {
                         return Err(said);
                     }
                 }
-                self.hoist_indices(inner, out)?
+                // A table row is itself a view. Check the spelling before
+                // taking the view path, just as for a read (R01.8.5).
+                if self.cuts_view(&base) {
+                    (self.place(&base), Vec::new())
+                } else {
+                    self.hoist_indices(inner, out)?
+                }
             }
             b => {
                 // `s[i].kid[j]`: `kid` is a field of the cell `s`'s `IndexedMut` lends.
