@@ -362,7 +362,7 @@ corpus/problems/cf2101f/dream.cp	check	next	pass
 corpus/problems/cf2101f/port.cp	check	next	pass		
 corpus/problems/cf2115a/dream.cp	check	next	pass		
 corpus/problems/cf2115a/port.cp	check	next	pass		
-corpus/problems/cf2115b/dream.cp	check	next	reject	E0501: a domain that is an operation `a + b`	3 E0501
+corpus/problems/cf2115b/dream.cp	check	next	pass
 corpus/problems/cf2115b/port.cp	check	next	pass		
 corpus/problems/cf2115c/dream.cp	check	next	reject	E0302: expected `[0..=shines, 0..n]F64`, found `[0..=shines, 0..n]F64`	8 E0301 E0302
 corpus/problems/cf2115c/port.cp	check	next	pass		

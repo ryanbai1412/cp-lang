@@ -9,6 +9,8 @@
 //     last one fixed equals `val(u)` (the minimum so far), forcing `val(w) = val(u)`.
 // Any initial slot left unconstrained after all constraints is set to `0`.
 
+use std.graph.directed_of_pairs
+
 @!multitest
 let (n, q): (1..=300_000, 0..=300_000) = read()
 domain Slot = 1..=n
@@ -28,7 +30,7 @@ for t in Step:
     edges.push((cur[op.y], v))
     cur[op.z] = v
 
-let g = Graph.directed(edges)
+let g = directed_of_pairs(edges)
 let rev = g.transpose()
 var indeg: [V]Int = [V] u => rev[u].len
 var val_of: [V]?Int = None
