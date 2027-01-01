@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import AxeBuilder from '@axe-core/playwright';
+import { expect } from '@playwright/test';
 import { base, done, open, until } from './browser.mjs';
 
 const { page, errors } = await open();
@@ -34,7 +35,9 @@ const replace = async (code) => {
 await replace(source);
 await gear.click();
 assert.equal(await field('Inlay type hints').isChecked(), false);
-const automaticHints = settings.getByRole('checkbox', { name: /^Automatic parameter hints/ });
+const automaticHints = field('Automatic parameter hints');
+await expect(automaticHints).toHaveAccessibleDescription('Ctrl+Shift+Space to show on demand');
+await expect(field('Keymap')).toHaveAccessibleDescription('Shift+F1 for documentation at the caret · Esc to return');
 assert.equal(await automaticHints.isChecked(), true);
 await automaticHints.uncheck();
 assert.equal(await field('Insert method parentheses').isChecked(), true);

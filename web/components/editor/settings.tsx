@@ -14,6 +14,11 @@ const labels = {
   methodParentheses: 'Insert method parentheses', formatOnSave: 'Format on Ctrl/⌘ + S',
 } satisfies Record<keyof Settings, string>;
 
+const shortcuts: Partial<Record<keyof Settings, string>> = {
+  keymap: 'Shift+F1 for documentation at the caret · Esc to return',
+  parameterHints: 'Ctrl+Shift+Space to show on demand',
+};
+
 const openEvent = 'cp-open-editor-settings';
 export function SettingsButton() {
   return (
@@ -130,16 +135,16 @@ export function EditorSettings() {
                     <label className="flex flex-1 items-center justify-between gap-2 text-sm">
                       <span>
                         {labels[k]}
-                        {k === 'keymap' && (
-                          <small className="block text-muted-foreground">Shift+F1 for documentation at the caret · Esc to return</small>
-                        )}
-                        {k === 'parameterHints' && (
-                          <small className="block text-muted-foreground">Ctrl+Shift+Space to show on demand</small>
+                        {shortcuts[k] && (
+                          <small id={`shortcut-${k}`} className="block text-muted-foreground">{shortcuts[k]}</small>
                         )}
                       </span>
                       {typeof values[k] === 'boolean'
-                        ? <input type="checkbox" checked={Boolean(values[k])} className="size-4" onChange={(e) => change({ [k]: e.target.checked })} />
+                        ? <input type="checkbox" checked={Boolean(values[k])} className="size-4"
+                            aria-label={labels[k]} aria-describedby={shortcuts[k] && `shortcut-${k}`}
+                            onChange={(e) => change({ [k]: e.target.checked })} />
                         : <select className={select} value={String(values[k])}
+                            aria-label={labels[k]} aria-describedby={shortcuts[k] && `shortcut-${k}`}
                             onChange={(e) => change({ [k]: choices[k][e.target.selectedIndex] })}>
                             {choices[k].map((v) => <option key={String(v)} value={String(v)}>{v === 'Emacs' ? 'Emacs-style' : String(v)}</option>)}
                           </select>}
