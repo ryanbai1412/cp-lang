@@ -75,7 +75,7 @@ impl Taken {
 
     /// Body `k` from the home, none where the home lacks it: a home without a top level lacks
     /// a body naming one of its values, as a copy checked by its key can.
-    fn read(&mut self, v: &Inputs, k: &FuncKey) -> Option<Arc<Reached>> {
+    pub(crate) fn read(&mut self, v: &Inputs, k: &FuncKey) -> Option<Arc<Reached>> {
         let r = (!v.bodies.lacks(k)).then(|| v.bodies.body(k));
         let lacked = match &r {
             None | Some(None) => true,

@@ -159,8 +159,61 @@ impl Linker<'_> {
     /// it adds (a search's callback set): its arguments read their own call's guess, grown
     /// from empty until it holds all of it.
     fn added_at(&mut self, c: AddedId, env: &Env) -> CSet {
+        if self.adds_nothing(c) {
+            return CSet::default();
+        }
         let at = Pend::Call(c, env.targs.to_vec(), env.sets.to_vec(), env.own);
         self.fix(at).pop().unwrap_or_default()
+    }
+
+    /// Direct calls that only forward a set to each other add nothing to it:
+    /// the least solution of a union with no source of members is empty.
+    /// Follow the body's summaries before constructing a key for every caller.
+    fn adds_nothing(&mut self, at: AddedId) -> bool {
+        let mut pending = vec![at];
+        let mut seen = BTreeSet::new();
+        while let Some(c) = pending.pop() {
+            if !seen.insert(c) {
+                continue;
+            }
+            // Inspect summaries without taking these bodies as reached by the
+            // caller. Normally only the growth query would read them.
+            let owner = taken::group(c.owner, c.copy);
+            let Some(body) = self.cache.taken.read(&self.v, &owner) else {
+                return false;
+            };
+            let Some((f, slot)) = body.adds.calls.get(&c) else {
+                return false;
+            };
+            // A trait call needs its concrete impl and that impl's slot numbers.
+            if self.v.decls.trait_of(f.decl).is_some() {
+                return false;
+            }
+            let func = taken::group(BodyOf::Fn(f.decl), f.ctx);
+            let Some(callee) = self.cache.taken.read(&self.v, &func) else {
+                return false;
+            };
+            match callee.adds.adds(f.decl, *slot) {
+                None => {}
+                Some(SetTy::AddedAt(next)) => pending.push(next),
+                Some(SetTy::Closed(members)) => {
+                    for member in members {
+                        let Member::Sub(SetTy::AddedAt(next)) = member else {
+                            return false;
+                        };
+                        pending.push(next);
+                    }
+                }
+                Some(
+                    SetTy::Param(_)
+                    | SetTy::Global(..)
+                    | SetTy::RetSlot(_)
+                    | SetTy::Var(_)
+                    | SetTy::Open,
+                ) => return false,
+            }
+        }
+        true
     }
     fn added_once(&mut self, c: AddedId, env: &Env) -> CSet {
         let Some((f, slot)) = self.cache.taken.added_at(&self.v, c) else {

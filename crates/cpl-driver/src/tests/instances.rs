@@ -255,13 +255,31 @@ fn a_second_link_of_a_build_marks_no_body_again() {
     assert_eq!(n("link_body"), 0);
 }
 
+/// A recursive call that only forwards its callback never adds a member.
+#[test]
+fn forwarding_a_callback_needs_no_growth_query() {
+    let src = "fn pick(n: Int, f: Int -> Int) -> Int:\n    if n == 0: return f(0)\n    pick(n - 1, f)\n\nprint(pick(3, (y: Int) => y + 1))\n";
+    let (db, root) = alone(src, &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    let f = crate::found::found(&db, &root, &build, Some(false)).unwrap();
+    let p = f.linked.expect("linked");
+    assert!(p.errors.is_empty(), "{:?}", p.errors);
+    assert!(p.index.keys().any(|k| !k.sets.is_empty()));
+    assert_eq!(db.computed().get("grown").copied().unwrap_or(0), 0);
+}
+
 /// A closure set is a `grown` answer: a second link of the same build grows none again.
 #[test]
 fn a_second_link_of_a_build_grows_no_closure_set_again() {
-    let src = "fn twice(f: Int -> Int, x: Int) -> Int:\n    f(f(x))\n\nlet k = 3\nprint(twice((y: Int) => y + k, 1))\n";
+    let src = "fn adder(k: Int) -> Int -> Int:\n    (y: Int) => y + k\n\nfn twice(f: Int -> Int, x: Int) -> Int:\n    f(f(x))\n\nprint(twice(adder(3), 1))\n";
     let (db, root) = alone(src, &Roots::std());
     let build = Build::program(None, Checks::CHECKED);
-    let _ = crate::found::found(&db, &root, &build, Some(false)).unwrap();
+    let first = crate::found::found(&db, &root, &build, Some(false)).unwrap();
+    let p = first.linked.expect("linked");
+    assert!(p.errors.is_empty(), "{:?}", p.errors);
+    // The set passed to twice must include the lambda returned by adder.
+    let mut members = p.index.keys().flat_map(|k| k.sets.iter().flatten());
+    assert!(members.any(|m| matches!(m.func, ir::FuncKey::Lambda(_))));
     let before = db.computed();
     let f = crate::found::found(&db, &root, &build, Some(true)).unwrap();
     assert!(f.linked.is_some_and(|p| p.errors.is_empty()));
