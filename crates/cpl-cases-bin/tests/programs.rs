@@ -10,7 +10,7 @@
 //! Each case's verdict is a row of `tests/status.tsv` at the repository root
 //! (`cpl_cases::status`): a run prints only the rows that changed, writes better ones back,
 //! and fails on a worse one. Shards only write their results under `target/cpl-driver/`
-//! unless explicitly blessed.
+//! unless explicitly blessed. Background runs always check both ledgers read-only.
 //!
 //! The runner itself is `cpl_cases::run`; these tests drive it and pin its behaviour.
 
@@ -49,8 +49,10 @@ fn all_cases() -> Vec<(String, PathBuf)> {
     run::all_cases(&cfg().root)
 }
 
-fn ledger(sharded: bool, bless: bool) -> Ledger {
-    if sharded && !bless {
+fn ledger(frozen: bool, sharded: bool, bless: bool) -> Ledger {
+    // A background compiler can be several revisions old when it finishes.
+    // Even an inherited CPL_BLESS must not let it overwrite a newer baseline.
+    if frozen || (sharded && !bless) {
         Ledger::Check
     } else {
         Ledger::recording(bless)
@@ -59,10 +61,19 @@ fn ledger(sharded: bool, bless: bool) -> Ledger {
 
 #[test]
 fn replaying_a_shard_checks_the_baseline_without_updating_it() {
-    assert_eq!(ledger(true, false), Ledger::Check);
-    assert_eq!(ledger(true, true), Ledger::Bless);
-    assert_eq!(ledger(false, false), Ledger::Record);
-    assert_eq!(ledger(false, true), Ledger::Bless);
+    assert_eq!(ledger(false, true, false), Ledger::Check);
+    assert_eq!(ledger(false, true, true), Ledger::Bless);
+    assert_eq!(ledger(false, false, false), Ledger::Record);
+    assert_eq!(ledger(false, false, true), Ledger::Bless);
+}
+
+#[test]
+fn background_runs_never_record_status_or_instance_counts() {
+    for sharded in [false, true] {
+        for bless in [false, true] {
+            assert_eq!(ledger(true, sharded, bless), Ledger::Check);
+        }
+    }
 }
 
 #[test]
@@ -73,7 +84,11 @@ fn every_case_has_its_recorded_status() {
         only: cpl_env::NEXT_ONLY.text(),
         listed: run::listed_cases(),
         shard,
-        ledger: ledger(shard.is_some(), cpl_env::BLESS.is_set()),
+        ledger: ledger(
+            std::env::var_os("CPL_HARNESS").is_some(),
+            shard.is_some(),
+            cpl_env::BLESS.is_set(),
+        ),
         focused: false,
     };
     if let Err(e) = run::record(&r) {
