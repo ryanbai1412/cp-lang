@@ -99,7 +99,7 @@ impl Infer<'_> {
         let tr = (core.into_iter().flatten())
             .find(|tr| self.items.t(*tr).methods.values().any(|&f| f == m))?;
         let fd = self.items.f(m);
-        if !super::member::takes(fd, call) || (call.is_none() && !fd.getter) {
+        if !super::member::takes(fd, call) {
             return None;
         }
         let Some(op) = fd.intrinsic else {

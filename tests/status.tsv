@@ -1405,7 +1405,11 @@ core-02/generated-ctor-clone-keeps.cp	run	cpp	pass
 core-02/generated-ctor-clone-keeps.cp	run	engine	pass	
 core-02/generated-ctor-clone-keeps.cp	run	interp	pass	
 core-02/generated-ctor-moves.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
-core-02/generic-bound-to-a-range-element-has-its-ends.cp	check	next	wrong-reject	check: program:4:43: E0203: `Range<T>` has no member `MIN`
+core-02/generic-bound-to-a-range-element-has-its-ends.cp	check	next	pass
+core-02/generic-bound-to-a-range-element-has-its-ends.cp	run	canonical	pass
+core-02/generic-bound-to-a-range-element-has-its-ends.cp	run	cpp	pass
+core-02/generic-bound-to-a-range-element-has-its-ends.cp	run	engine	pass
+core-02/generic-bound-to-a-range-element-has-its-ends.cp	run	interp	pass
 core-02/generic-enum-payload-binds-its-type-argument.cp	check	next	pass	
 core-02/generic-enum-payload-binds-its-type-argument.cp	run	canonical	pass	
 core-02/generic-enum-payload-binds-its-type-argument.cp	run	cpp	pass	
@@ -1658,7 +1662,11 @@ core-02/range-alias-ends-are-its-min-and-max.cp	run	canonical	pass
 core-02/range-alias-ends-are-its-min-and-max.cp	run	cpp	pass	
 core-02/range-alias-ends-are-its-min-and-max.cp	run	engine	pass	
 core-02/range-alias-ends-are-its-min-and-max.cp	run	interp	pass	
-core-02/range-alias-has-its-ranges-ends.cp	check	next	wrong-reject	check: program:5:21: E0701: `-10..=10` has `count` from `Domain` and from `Positions`: say which, as `Domain.count` (R08.1.4)
+core-02/range-alias-has-its-ranges-ends.cp	check	next	pass
+core-02/range-alias-has-its-ranges-ends.cp	run	canonical	pass
+core-02/range-alias-has-its-ranges-ends.cp	run	cpp	pass
+core-02/range-alias-has-its-ranges-ends.cp	run	engine	pass
+core-02/range-alias-has-its-ranges-ends.cp	run	interp	pass
 core-02/range-end-constant-names-a-constant.cp	check	next	pass	
 core-02/range-end-constant-names-a-constant.cp	run	canonical	pass	
 core-02/range-end-constant-names-a-constant.cp	run	cpp	pass	
@@ -8631,6 +8639,11 @@ core-08/static-fn-explicit-args.cp	run	cpp	pass
 core-08/static-fn-explicit-args.cp	run	engine	pass	
 core-08/static-fn-explicit-args.cp	run	interp	pass	
 core-08/static-fn-struct-generic-from-lambda-body.cp	check	next	wrong-reject	check: program:6:29: E0203: `V` has no member `idx`
+core-08/static-getter-beside-method.cp	check	next	pass
+core-08/static-getter-beside-method.cp	run	canonical	pass
+core-08/static-getter-beside-method.cp	run	cpp	pass
+core-08/static-getter-beside-method.cp	run	engine	pass
+core-08/static-getter-beside-method.cp	run	interp	pass
 core-08/struct-arg-reaches-new-bound-args.cp	check	next	wrong-reject	check: program:21:17: E0606: `E` does not implement `Clone`
 core-08/struct-bound-assoc-type-reaches-methods.cp	check	next	wrong-reject	check: program:11:16: E0606: `a function` does not implement `Op`
 core-08/struct-bound-checked-where-built.cp	check	next	pass	E0606: `Str` does not implement `Tg`

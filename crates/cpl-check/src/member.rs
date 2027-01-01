@@ -43,7 +43,7 @@ pub(super) fn bare_name(e: &next::Expr) -> Option<String> {
 }
 
 pub(super) fn takes(f: &decls::FnDecl, call: Option<&[CallArg]>) -> bool {
-    call.is_none_or(|args| args.len() <= f.params.len())
+    call.map_or(f.getter, |args| args.len() <= f.params.len())
 }
 
 impl<'a> Infer<'a> {
