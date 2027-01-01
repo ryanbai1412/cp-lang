@@ -5704,6 +5704,11 @@ core-06/multitest-above-a-const.cp	run	canonical	pass
 core-06/multitest-above-a-const.cp	run	cpp	pass	
 core-06/multitest-above-a-const.cp	run	engine	pass	
 core-06/multitest-above-a-const.cp	run	interp	pass	
+core-06/multitest-branch-array-size.cp	check	next	pass	
+core-06/multitest-branch-array-size.cp	run	canonical	pass	
+core-06/multitest-branch-array-size.cp	run	cpp	pass	
+core-06/multitest-branch-array-size.cp	run	engine	pass	
+core-06/multitest-branch-array-size.cp	run	interp	pass	
 core-06/multitest-call-before-capture.cp	check	next	wrong-accept	wanted E0205 on line 8, ran and printed: 
 core-06/multitest-capture-before-shadow.cp	check	next	pass	
 core-06/multitest-capture-before-shadow.cp	run	canonical	pass	

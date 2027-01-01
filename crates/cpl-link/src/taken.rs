@@ -60,9 +60,17 @@ impl Taken {
                 }
             }
         }
-        if self.ask(k) {
-            if let Some(r) = self.read(v, k) {
-                self.take(v, k, &r);
+        // A multitest case is lowered with main. Even when the fn is given,
+        // its block-local domains come from that group, so their sizes must
+        // be read inside the case, after it has initialized them.
+        let owner = if *k == FuncKey::Case {
+            &FuncKey::Main
+        } else {
+            k
+        };
+        if self.ask(owner) {
+            if let Some(r) = self.read(v, owner) {
+                self.take(v, owner, &r);
             }
         }
         if let Some(f) = given {
