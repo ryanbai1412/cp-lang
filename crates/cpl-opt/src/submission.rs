@@ -7,6 +7,7 @@ use cpl_ir::run::Stack;
 use std::collections::BTreeMap;
 
 mod fields;
+mod headers;
 mod leaves;
 mod operands;
 mod storage;
@@ -42,19 +43,31 @@ impl Parameter {
     }
 }
 
+/// Ownership can stage the result in an empty slot and immediately move it
+/// out. The slot owns nothing on entry or exit, including on a failed call.
+fn returned(f: &Func<CTy>) -> Option<&Expr<CTy>> {
+    if let [Stmt::Return(Some(value))] = &f.body[..] {
+        return f.drops.is_empty().then_some(value);
+    }
+    let [Stmt::Drop(Place::Local(l)), Stmt::Let(t, value), Stmt::Return(Some(ret))] = &f.body[..]
+    else {
+        return None;
+    };
+    (l == t
+        && f.drops == [*l]
+        && !f.params.iter().any(|(p, _)| p == l)
+        && ret.kind == EK::Move(Place::Local(*l)))
+    .then_some(value)
+}
+
 /// An unchecked wrapper may be bypassed if it forwards the exact incoming
 /// values, in order, with no site, copy, drop, callback or change of mode.
 fn forwards(f: &Func<CTy>, fs: &[Func<CTy>], plain: &dyn Fn(&CTy) -> bool) -> Option<usize> {
-    let [Stmt::Return(Some(Expr {
-        kind: EK::Call(Target::Inst(to), args, site),
-        ..
-    }))] = &f.body[..]
-    else {
+    let EK::Call(Target::Inst(to), args, site) = &returned(f)?.kind else {
         return None;
     };
     let g = &fs[*to];
     if f.origins[*site as usize] != 0
-        || !f.drops.is_empty()
         || f.views != g.views
         || f.ret != g.ret
         || g.fast.is_some()
@@ -280,6 +293,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
         .collect();
     let mut out = fs.to_vec();
     let fields = fields::Fields::new(fs, &p.globals);
+    let headers = headers::constructors(fs, p, stack);
     for f in &mut out {
         visit_calls(&mut f.body, &mut |t, args| {
             if let Target::Inst(i) = t {
@@ -329,6 +343,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
                 .function(&mut f.body, f.region.is_some());
             });
             runner.pass(!f.drops.is_empty(), "storage", f, |f, _| {
+                headers::borrow(f, &headers, &|t| p.plain(t));
                 storage::simplify(f)
             });
             runner.pass(true, "leaves", f, |f, _| leaves::inline(f, fs, stack, p));
@@ -385,7 +400,22 @@ mod tests {
         wrapper.drops.push(0);
         assert_eq!(forwards(&wrapper, fs, &|_| true), None);
         wrapper.drops.clear();
+        let direct = wrapper.body.pop().unwrap();
+        let Stmt::Return(Some(call)) = direct else {
+            unreachable!()
+        };
+        wrapper.locals.push(CTy::Bool);
+        wrapper.drops.push(1);
+        wrapper.body = vec![
+            Stmt::Drop(Place::Local(1)),
+            Stmt::Let(1, call),
+            Stmt::Return(Some(e(EK::Move(Place::Local(1))))),
+        ];
+        assert_eq!(forwards(&wrapper, fs, &|_| true), Some(0));
         wrapper.params[0].1 = Mode::Own;
+        assert_eq!(forwards(&wrapper, fs, &|_| true), None);
+        wrapper.params[0].1 = Mode::Read;
+        wrapper.body[2] = Stmt::Return(Some(e(EK::Copy(Place::Local(1)))));
         assert_eq!(forwards(&wrapper, fs, &|_| true), None);
     }
 

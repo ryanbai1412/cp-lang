@@ -9,7 +9,7 @@ const MAX_DEPTH: usize = 8;
 
 pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>]) {
     let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
-    borrow::rewrite_blocks(&mut f.body, &|block| {
+    borrow::rewrite_blocks(&mut f.body, &mut |block| {
         let mut out = Vec::with_capacity(block.len());
         for mut stmt in block.drain(..) {
             let (Stmt::Let(_, expr)

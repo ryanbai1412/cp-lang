@@ -81,6 +81,17 @@ fn computed_keys_never_copy_the_row() {
 }
 
 #[test]
+fn counted_array_list_reads_borrow_the_buffer() {
+    let bin = build("spec/conformance/core-02/counted-array-list-reads.cp");
+    for n in [256, 512, 1024] {
+        let sum = n * (n - 1) / 2;
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &sum.to_string());
+        assert_eq!(copied, 0, "n={n}");
+        assert!(allocated <= n * 8 + 64, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
 fn table_fills_allocate_once_per_buffer() {
     let bin = build("spec/conformance/core-04/table-fill-count.cp");
     for n in [0, 17, 33, 65] {

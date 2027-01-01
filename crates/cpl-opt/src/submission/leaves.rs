@@ -4,7 +4,7 @@
 use super::*;
 
 pub(super) fn inline(f: &mut Func<CTy>, fs: &[Func<CTy>], stack: &Stack, p: &Program) {
-    borrow::rewrite_blocks(&mut f.body, &|block| {
+    borrow::rewrite_blocks(&mut f.body, &mut |block| {
         for stmt in block {
             let (Stmt::Let(_, e) | Stmt::Assign(Place::Local(_), e) | Stmt::Return(Some(e))) = stmt
             else {
@@ -45,9 +45,17 @@ fn result(f: &Func<CTy>, args: &[Arg<CTy>], plain: impl Fn(&CTy) -> bool) -> Opt
     if f.fast.is_some()
         || f.region.is_some()
         || !f.drops.is_empty()
-        || !operands::read(value, 2)
         || !args.iter().all(|a| direct(a, &plain))
     {
+        return None;
+    }
+    scalar_expr(f, args, value)
+}
+
+/// Substitute direct arguments into a non-faulting scalar expression.
+/// The caller must rule out argument evaluation effects before substitution.
+pub(super) fn scalar_expr(f: &Func<CTy>, args: &[Arg<CTy>], value: &Expr<CTy>) -> Option<EK<CTy>> {
+    if !operands::read(value, 2) {
         return None;
     }
     if let EK::Intr(op, operands, _) = &value.kind {

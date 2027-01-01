@@ -38,7 +38,7 @@ pub(crate) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
 /// e.g. the container in `a[key(i)]`. A single view returning a plain
 /// result ends the borrow. Writes after that call (including a loop's
 /// next iteration) cannot affect it. Stay in the binding's basic block.
-fn read_before_write(
+pub(crate) fn read_before_write(
     tail: &[Stmt<CTy>],
     temp: usize,
     root: usize,
@@ -206,11 +206,11 @@ fn strip(b: &mut Vec<Stmt<CTy>>, l: usize) {
 
 /// `b` with only the statements `keep` keeps, at every depth.
 pub(crate) fn retain(b: &mut Vec<Stmt<CTy>>, keep: &dyn Fn(&Stmt<CTy>) -> bool) {
-    rewrite_blocks(b, &|block| block.retain(keep));
+    rewrite_blocks(b, &mut |block| block.retain(keep));
 }
 
 /// Rewrite each block before visiting its remaining nested blocks.
-pub(crate) fn rewrite_blocks(b: &mut Vec<Stmt<CTy>>, rewrite: &dyn Fn(&mut Vec<Stmt<CTy>>)) {
+pub(crate) fn rewrite_blocks(b: &mut Vec<Stmt<CTy>>, rewrite: &mut dyn FnMut(&mut Vec<Stmt<CTy>>)) {
     rewrite(b);
     for s in b {
         match s {

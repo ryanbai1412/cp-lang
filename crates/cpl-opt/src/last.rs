@@ -11,6 +11,14 @@ pub(crate) fn last(f: &mut Func<CTy>, callees: &[Callee], uses: &[usize]) {
     if f.drops.is_empty() {
         return;
     }
+    let owned = private_storage(f);
+    rewrite_blocks(&mut f.body, &mut |b| {
+        transfer_block(b, callees, uses, &owned)
+    });
+}
+
+/// Frame-owned locals without an outstanding address.
+pub(crate) fn private_storage(f: &Func<CTy>) -> Vec<bool> {
     let mut owned = vec![false; f.locals.len()];
     for &l in &f.drops {
         owned[l] = true;
@@ -24,7 +32,7 @@ pub(crate) fn last(f: &mut Func<CTy>, callees: &[Callee], uses: &[usize]) {
         }
         false
     });
-    rewrite_blocks(&mut f.body, &|b| transfer_block(b, callees, uses, &owned));
+    owned
 }
 
 /// Count from an unconditional initialization in this block, so each
