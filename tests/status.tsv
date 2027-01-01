@@ -2219,7 +2219,7 @@ core-03/locals-wide.cp	run	canonical	pass
 core-03/locals-wide.cp	run	cpp	pass	
 core-03/locals-wide.cp	run	engine	pass	
 core-03/locals-wide.cp	run	interp	pass	
-core-03/memory-over-profile.cp	check	next	pass	E0904: `a` takes 7629 MB at the input bounds, over the 256 MB limit on generic
+core-03/memory-over-profile.cp	check	next	pass	E0904: at the input bounds this takes 7630 MB, over the 256 MB limit on generic: `a` 7630 MB
 core-03/memory-within-profile.cp	check	next	pass	
 core-03/memory-within-profile.cp	run	canonical	pass	
 core-03/memory-within-profile.cp	run	cpp	pass	
@@ -13313,7 +13313,7 @@ next/n_jagged_params_traps.cp	run	canonical	pass
 next/n_jagged_params_traps.cp	run	cpp	pass	
 next/n_jagged_params_traps.cp	run	engine	pass	
 next/n_jagged_params_traps.cp	run	interp	pass	
-next/n_judge_01_array_past_the_judges_memory.cp	check	next	pass	E0904: `a` takes 762 MB at the input bounds, over the 256 MB limit on generic
+next/n_judge_01_array_past_the_judges_memory.cp	check	next	pass	E0904: at the input bounds this takes 763 MB, over the 256 MB limit on generic: `a` 763 MB
 next/n_keep_01_min_max_assign.cp	check	next	pass	
 next/n_keep_01_min_max_assign.cp	run	canonical	pass	
 next/n_keep_01_min_max_assign.cp	run	cpp	pass	
@@ -22607,7 +22607,9 @@ tools-judge/avx2-max-plus-row-agrees-with-the-loop.cp	run	cpp	pass
 tools-judge/avx2-max-plus-row-agrees-with-the-loop.cp	run	engine	pass	
 tools-judge/avx2-max-plus-row-agrees-with-the-loop.cp	run	interp	pass	
 tools-judge/avx2-max-plus-row-overflow-traps.cp	check	next	unbuilt	`cpl run --release --checks all {case}`: Unbuilt facade query, row 2 of migration.md's stage 5 table
-tools-judge/check-memory-over-the-judges-limit.cp	check	next	wrong-output	missing ["over the 1 MB limit on small: `a` 8 MB"]
+tools-judge/check-memory-exact-narrow-limit.cp	check	next	pass	
+tools-judge/check-memory-narrow-cells.cp	check	next	pass	
+tools-judge/check-memory-over-the-judges-limit.cp	check	next	pass	
 tools-judge/explain-checks-peak-memory-against-the-judge.cp	check	next	unbuilt	`cpl explain {case}`: Unbuilt facade query, row 4 of migration.md's stage 5 table
 tools-judge/i128-on-a-judge-with-int128-builds.cp	check	next	unbuilt	`cpl build --judge big -o /dev/null`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 tools-judge/i128-on-a-judge-without-int128-is-an-error.cp	check	next	unbuilt	`cpl build --judge cses -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table

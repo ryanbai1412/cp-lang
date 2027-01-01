@@ -1519,6 +1519,10 @@ impl<'a> Infer<'a> {
             _ => return,
         };
         let width: u128 = match self.shallow_ref(elem) {
+            Ty::Range(lo, hi) => {
+                cpl_ty::ty::IntCell::for_bounds(*lo, *hi).map_or(8, |cell| cell.bytes() as u128)
+            }
+            Ty::RangeOf(RangeRef::Body(id)) => id.cell.map_or(8, |cell| cell.bytes() as u128),
             Ty::I128 => 16,
             Ty::Int | Ty::U64 | Ty::Dom(_) => 8,
             Ty::Bool | Ty::Char => 1,
@@ -1527,7 +1531,7 @@ impl<'a> Infer<'a> {
         let (Some(lo), Some(hi)) = (lo, hi) else {
             return;
         };
-        let cells = u128::try_from(hi - lo + 1).unwrap_or(0);
+        let cells = u128::try_from(i128::from(hi) - i128::from(lo) + 1).unwrap_or(0);
         let at = self.b.item.at(span);
         if a == arr && !self.peaks.iter().any(|p| p.at == at) {
             let (name, bytes) = (name.to_string(), cells * width);

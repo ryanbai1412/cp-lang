@@ -82,14 +82,12 @@ impl BodyAnswer {
         let Some(judge) = judge else { return out };
         let (mb, limit) = (judge.memory_mb, u128::from(judge.memory_mb) << 20);
         for p in self.peaks.iter().filter(|p| p.bytes > limit) {
-            let text = format!(
-                "`{}` takes {} MB at the input bounds, over the {mb} MB limit on {}",
-                p.name,
-                p.bytes >> 20,
-                judge.name
-            );
-            let code = cpl_diag::codes::MEMORY_OVER_PROFILE;
-            out.push(Msg::at(p.at.clone(), Msg::verdict(code, text)));
+            // A peak one byte past the limit must not display as fitting it.
+            let size = format!("{} MB", p.bytes.div_ceil(1 << 20));
+            let array = format!("`{}` {size}", p.name);
+            let row = cpl_diag::msgs::check::MEMORY_OVER_PROFILE;
+            let text = row.say(&[&size, &mb, &judge.name, &array]);
+            out.push(Msg::at(p.at.clone(), Msg::verdict(row.code(), text)));
         }
         out
     }
