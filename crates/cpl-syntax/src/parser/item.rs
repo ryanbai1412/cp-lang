@@ -125,6 +125,14 @@ impl Parser<'_> {
         self.name("the domain's name");
         if self.want(T::Eq, "`=` and the domain's size") {
             self.expr();
+            if self.at(T::Comma) && self.nth(1) == T::Ident && self.nth(2) == T::Eq {
+                self.diagnostics.push(
+                    msgs::syntax::PLANNED_UNDESIGNED
+                        .error(self.span(), &[&"several domains on one line"])
+                        .with_help("write a separate `domain` declaration on each line"),
+                );
+                self.skip_line();
+            }
         }
         self.finish();
     }

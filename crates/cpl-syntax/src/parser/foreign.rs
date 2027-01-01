@@ -10,6 +10,21 @@ use cpl_diag::habits;
 mod signs;
 
 impl Parser<'_> {
+    pub(super) fn range_sign(&mut self, inclusive: bool) {
+        let foreign = !inclusive && self.nth(1) == T::Lt && self.glued(1);
+        self.bump();
+        if foreign {
+            let lt = self.span();
+            self.diagnostics
+                .push(msgs::syntax::HALF_OPEN_LT.error(lt, &[]).with_fix(
+                    "remove the extra `<`",
+                    lt,
+                    "",
+                ));
+            self.leaf(NodeKind::Error);
+        }
+    }
+
     /// A node holding the next token alone.
     pub(super) fn leaf(&mut self, kind: NodeKind) {
         self.start(kind);

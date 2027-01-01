@@ -260,7 +260,7 @@ impl Parser<'_> {
     /// written, and `by step`.
     fn range_rest(&mut self) {
         let inclusive = self.at(T::DotDotEq);
-        self.bump();
+        self.range_sign(inclusive);
         if begins_operand(self.peek()) {
             self.expr_at(Level::BitOr);
         } else if inclusive {

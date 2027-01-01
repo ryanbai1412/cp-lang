@@ -3256,7 +3256,7 @@ core-04/int-range-ends-are-int-cuts.cp	run	canonical	pass
 core-04/int-range-ends-are-int-cuts.cp	run	cpp	pass	
 core-04/int-range-ends-are-int-cuts.cp	run	engine	pass	
 core-04/int-range-ends-are-int-cuts.cp	run	interp	pass	
-core-04/int-range-generic-nth-is-the-int.cp	check	next	wrong-reject	check: program:7:12: E0302: expected `Int`, found `Cut<D>`
+core-04/int-range-generic-nth-is-the-int.cp	check	next	wrong-reject	check: program:7:12: E0207: `k` is private to module `std.domains`
 core-04/int-to-mod.cp	check	next	pass	
 core-04/int-to-mod.cp	run	canonical	pass	
 core-04/int-to-mod.cp	run	cpp	pass	
@@ -3746,7 +3746,7 @@ core-04/range-factor-product-domain.cp	run	canonical	pass
 core-04/range-factor-product-domain.cp	run	cpp	pass	
 core-04/range-factor-product-domain.cp	run	engine	pass	
 core-04/range-factor-product-domain.cp	run	interp	pass	
-core-04/range-generic-endpoints.cp	check	next	wrong-reject	check: program:5:43: E0203: `Cut<D>` has no member `idx`
+core-04/range-generic-endpoints.cp	check	next	wrong-reject	check: program:5:43: E0207: `k` is private to module `std.domains`
 core-04/range-generic-first-last.cp	check	next	pass	
 core-04/range-generic-first-last.cp	run	canonical	pass	
 core-04/range-generic-first-last.cp	run	cpp	pass	
@@ -8424,7 +8424,7 @@ core-08/no-higher-kinded.cp	check	next	pass	E0501: type parameter `F` can't take
 core-08/no-implicit-conversion.cp	check	next	pass	E0302: expected `F64`, found `Int`
 core-08/no-inheritance.cp	check	next	pass	E0501: `B` can't inherit from another struct: there is no inheritance (R08.5.1)
 core-08/no-macros.cp	check	next	pass	E0501: there are no macros (R08.5.4)
-core-08/no-orphan-impl-of-an-imported-trait.cp	check	next	wrong-error	wanted E0501 on line 5, got: decls: program:5:6: E0204: unknown trait `Monoid`
+core-08/no-orphan-impl-of-an-imported-trait.cp	check	next	pass	E0501: `Ones` and the type are both declared elsewhere: an impl lives with one of them
 core-08/no-orphan-impl.cp	check	next	pass	E0501: `Hash` and the type are both declared elsewhere: an impl lives with one of them
 core-08/no-record-subtyping.cp	check	next	pass	E0302: expected `(w: Int)`, found `(w: Int, u: Int)`
 core-08/none-into-a-fields-cell-takes-the-cell-type.cp	check	next	pass	
@@ -10435,7 +10435,7 @@ diagnostics/field-called-with-args-says-its-type.cp	check	next	pass	E0304: `dist
 diagnostics/fn-ends-without-a-value-if.cp	check	next	pass	E0409: this `if` has no `else`, and then `sign` ends without a value = help: give `sign` an Int on every path: an `else:` for the other case, or a value after t
 diagnostics/fn-ends-without-a-value-loop.cp	check	next	pass	E0409: this loop can end, and then `first_big` ends without a value = help: give `first_big` an Int for when the loop ends, after it; `todo` stands for a value 
 diagnostics/foreign-and-and.cp	check	next	pass	E0107: `&&` is `and` in CP Lang
-diagnostics/foreign-half-open-range.cp	check	next	wrong-error	wanted E0107 on line 3, got: check: program:3:14: E0302: expected `Range<Int>`, found `Int`
+diagnostics/foreign-half-open-range.cp	check	next	pass	E0107: `..<` is `..` in CP Lang
 diagnostics/foreign-let-mut.cp	check	next	pass	E0107: `let mut` is `var` in CP Lang
 diagnostics/foreign-or-or.cp	check	next	pass	E0107: `||` is `or` in CP Lang
 diagnostics/gen-filling-an-array-names-both-readings.cp	check	next	pass	E0501: `gen()` filling `[0..3]0..=9` reads two ways: one draw of the array, or one draw filling every cell = help: write which: `gen<[0..3]0..=9>()` draws the a
@@ -10460,7 +10460,7 @@ diagnostics/operator-impl-for-another-rhs.cp	check	next	pass	E0606: `P` does not
 diagnostics/pair-first-is-part-zero.cp	check	next	pass	E0203: a tuple has no `.second`: its parts have numbers = help: the parts of this tuple are `.0` to `.1`
 diagnostics/partition-point-fixes-to-bsearch.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 diagnostics/partition-point-names-a-users-bsearch.cp	check	next	pass	E0203: `Line` has no member `partition_point` = help: `partition_point` is spelled `bsearch`: `l.bsearch(x => x < 3)`
-diagnostics/planned-domain-list.cp	check	next	wrong-error	wanted E0504 on line 3, got: syntax: program:3:16: E0107: expected the end of the line, found `,`
+diagnostics/planned-domain-list.cp	check	next	pass	E0504: not implemented yet: several domains on one line (not in the design) = help: write a separate `domain` declaration on each line
 diagnostics/stepping-needs-ordered.cp	check	next	pass	E0203: `D` has no member `next` = help: `next` is `Ordered`'s: bound `D: Ordered`
 diagnostics/str-chain-method-names-free-chain.cp	check	next	pass	E0203: `Slice<Str>` has no member `chain` = help: `chain` is a free fn, not a method: `chain(s[2..], s[..2].rev)`
 diagnostics/str-of-a-number-is-its-show.cp	check	next	pass	E0302: expected `Str`, found `Int` = help: `Str(x)` makes a word of characters; the text of a `Int` is its `Show`, `"{x}"`
