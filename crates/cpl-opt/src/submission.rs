@@ -365,7 +365,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
             runner.pass(!f.drops.is_empty(), "storage", f, |f, _| {
                 headers::borrow(f, &headers, &|t| p.plain(t));
                 storage::simplify(f);
-                snapshots::borrow(f);
+                snapshots::borrow(f, &|t| p.plain(t));
             });
             assert!(runner.faults.is_empty(), "{:?}", runner.faults);
         }

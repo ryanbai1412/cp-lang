@@ -187,6 +187,20 @@ fn forwarded_predicates_borrow_the_captured_list() {
 }
 
 #[test]
+fn searches_between_row_replacements_borrow_the_row() {
+    let bin = build("spec/conformance/core-05/indexed-row-between-writes.cp");
+    for n in [256, 512, 1024] {
+        let expected = format!("{} 1\n12 2", n * (n - 1));
+        let (allocated, copied) = work(&bin, &format!("2\n{n}\n4\n"), &expected);
+        // Each case builds two rows. Allow one copy per replacement,
+        // regardless of the number of searches between writes.
+        let rows = 2 * (n + 4) * 8;
+        assert!(copied <= rows, "n={n}: copied {copied}");
+        assert!(allocated <= 3 * rows + 512, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
 fn indexed_rows_are_borrowed_for_bindings_and_method_calls() {
     for (case, rows) in [
         ("let-heap-element-lends-no-copy", 1),

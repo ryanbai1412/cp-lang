@@ -1,132 +1,168 @@
-//! Localization can expose an immutable owner after ownership has
-//! materialized a snapshot of a lent result. Keep that result borrowed
-//! through the moves that stage a read-only binding.
+//! Localization can expose the frame owner of an indexed result after
+//! ownership has materialized a snapshot. Borrow through the last read,
+//! including any intermediate slots used to stage the receiver.
 use super::*;
 
-/// Count only reads which cannot move, mutate or take an address.
-/// A repacked header reads the same fields as the original view.
-fn reads(f: &Func<CTy>) -> Vec<usize> {
-    let mut reads = vec![0; f.locals.len()];
-    borrow::any_expr(&f.body, &mut |e| {
-        if let EK::Call(Target::Inst(_), args, _) = &e.kind {
-            for arg in args {
-                if let Arg::View(Place::Local(l)) = arg {
-                    reads[*l] += 1;
-                }
-            }
-        }
-        if let EK::Copy(Place::Field(base, _)) = &e.kind {
-            if let Place::Local(l) = **base {
-                reads[l] += 1;
-            }
-        }
-        false
-    });
-    reads
-}
-
-/// A frame owner initialized outside loops, with no other mentions
-/// except reads, stays alive until the frame exits. Count drops here:
-/// storage simplification has already removed empty initial drops.
-fn stable_owners(f: &Func<CTy>, uses: &[usize], reads: &[usize]) -> Vec<bool> {
-    let mut owners = vec![false; f.locals.len()];
-    for s in &f.body {
-        if let Stmt::Let(l, _) | Stmt::Assign(Place::Local(l), _) = s {
-            owners[*l] = uses[*l] == 1 + reads[*l];
-        }
-    }
-    let mut stable = vec![false; f.locals.len()];
-    for &l in &f.drops {
-        stable[l] = owners[l];
-    }
-    stable
-}
-
-/// A lent result can refer to any viewed argument. Require every
-/// possible source to survive the frame and exclude mutable loans.
-fn stable_result(e: &Expr<CTy>, owners: &[bool]) -> bool {
+/// A lending call with one possible source. The owner may change on
+/// the next loop turn, but must have no outstanding address or loan.
+fn source(e: &Expr<CTy>, available: &[bool]) -> Option<usize> {
     let (CTy::Lent(_), EK::Call(Target::Inst(_), args, _)) = (&e.ty, &e.kind) else {
-        return false;
+        return None;
     };
-    args.iter().any(|a| matches!(a, Arg::View(_)))
-        && args.iter().all(|a| match a {
-            Arg::View(p) => matches!(p, Place::Local(owner) if owners[*owner]),
-            Arg::Value(v) => scalar(&v.ty),
-            Arg::Lend(_) => false,
-        })
+    let mut owner = None;
+    for arg in args {
+        match arg {
+            Arg::View(Place::Local(l)) if available[*l] && owner.is_none() => owner = Some(*l),
+            Arg::Value(v) if scalar(&v.ty) => {}
+            Arg::View(_) | Arg::Value(_) | Arg::Lend(_) => return None,
+        }
+    }
+    owner
 }
 
-pub(super) fn borrow(f: &mut Func<CTy>) {
+pub(super) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
     if !f.locals.iter().any(|t| matches!(t, CTy::Lent(_))) {
         return;
     }
-    let mut uses = local_uses(f.locals.len(), &f.params, &mut f.body);
-    let reads = reads(f);
-    let owners = stable_owners(f, &uses, &reads);
-    let mut pointers = vec![false; f.locals.len()];
-    // Drops of the snapshot itself will disappear. Its source has
-    // already been checked with every drop still counted.
+    let mut available = borrow::unaddressed(f, f.drops.iter().copied());
+    // A lender's binding can name someone else's storage.
     borrow::any_stmt(&f.body, &mut |s| {
-        if let Stmt::Drop(Place::Local(l)) = s {
-            uses[*l] -= 1;
-        }
-        if let Stmt::Let(l, e) = s {
-            pointers[*l] = stable_result(e, &owners);
+        if let Stmt::Region { var, .. } = s {
+            available[*var] = false;
         }
         false
     });
+    let uses = storage::uses(f);
     let mut lent = BTreeSet::new();
     borrow::rewrite_blocks(&mut f.body, &mut |block| {
-        for i in 0..block.len() {
-            let (Stmt::Let(slot, value) | Stmt::Assign(Place::Local(slot), value)) = &block[i]
-            else {
+        let mut tail = block.as_mut_slice();
+        while let Some((stmt, rest)) = tail.split_first_mut() {
+            tail = rest;
+            let Stmt::Let(pointer, call) = stmt else {
                 continue;
             };
-            let EK::Copy(Place::Through(base)) = &value.kind else {
+            let Some(owner) = source(call, &available) else {
                 continue;
             };
-            let Place::Local(pointer) = **base else {
-                continue;
-            };
-            if pointers[pointer] && uses[pointer] == 2 {
-                forward(*slot, &mut block[i + 1..], &uses, &reads, &mut lent);
+            if uses[*pointer] == 2 {
+                forward(*pointer, owner, tail, &uses, plain, &mut lent);
             }
         }
     });
     storage::mark_lent(f, &lent);
 }
 
-/// Intermediate slots have one definition and one immediate move.
-/// The last has one definition and only reads. Commit the whole chain
-/// together: a move out of any borrowed slot would steal the buffer.
+fn binding(s: &Stmt<CTy>) -> Option<(usize, &EK<CTy>)> {
+    if let Stmt::Let(l, e) | Stmt::Assign(Place::Local(l), e) = s {
+        return Some((*l, &e.kind));
+    }
+    None
+}
+
+/// Accept a single dereference followed by immediate moves. Commit the
+/// chain together: a move out of any borrowed slot would steal the buffer.
 fn forward(
-    mut slot: usize,
+    pointer: usize,
+    owner: usize,
     tail: &mut [Stmt<CTy>],
     uses: &[usize],
-    reads: &[usize],
+    plain: &dyn Fn(&CTy) -> bool,
     lent: &mut BTreeSet<usize>,
 ) {
-    let mut transfers = Vec::new();
-    for stmt in tail {
-        if matches!(stmt, Stmt::Drop(Place::Local(_))) {
-            continue;
-        }
-        let (Stmt::Let(next, e) | Stmt::Assign(Place::Local(next), e)) = stmt else {
+    let mut slot = pointer;
+    let mut end = 0;
+    for stmt in tail.iter() {
+        if let Stmt::Drop(Place::Local(l)) = stmt {
+            if *l == owner {
+                break;
+            }
+        } else if let Some((next, value)) = binding(stmt) {
+            let handoff = if slot == pointer {
+                matches!(value, EK::Copy(Place::Through(p)) if **p == Place::Local(pointer))
+            } else {
+                uses[slot] == 2 && *value == EK::Move(Place::Local(slot))
+            };
+            if !handoff || next == owner {
+                break;
+            }
+            slot = next;
+        } else {
             break;
-        };
-        if uses[slot] != 2 || e.kind != EK::Move(Place::Local(slot)) {
-            break;
         }
-        transfers.push((slot, e));
-        slot = *next;
+        end += 1;
     }
-    if uses[slot] == 1 + reads[slot] {
-        lent.insert(slot);
-        for (source, e) in transfers {
-            e.kind = EK::Copy(Place::Local(source));
-            lent.insert(source);
+    if slot == pointer || !reads_finish(&tail[end..], slot, owner, uses, plain) {
+        return;
+    }
+    lent.insert(slot);
+    for stmt in &mut tail[..end] {
+        if let Stmt::Let(_, e) | Stmt::Assign(_, e) = stmt {
+            if let EK::Move(Place::Local(source)) = e.kind {
+                e.kind = EK::Copy(Place::Local(source));
+                lent.insert(source);
+            }
         }
     }
+}
+
+/// A repacked header may still point into the row. Count its field
+/// reads only if its single consumer also finishes before a write.
+fn header_reads(
+    stmt: &Stmt<CTy>,
+    rest: &[Stmt<CTy>],
+    slot: usize,
+    owner: usize,
+    uses: &[usize],
+    plain: &dyn Fn(&CTy) -> bool,
+) -> usize {
+    let Some((header, EK::MakeStruct(fields))) = binding(stmt) else {
+        return 0;
+    };
+    let reads = fields.iter().filter(|field| {
+        matches!(&field.kind, EK::Copy(Place::Field(p, _)) if **p == Place::Local(slot))
+    }).count();
+    if reads > 0
+        && uses[header] == 2
+        && borrow::read_before_write(rest, header, owner, &Place::Local(owner), plain)
+    {
+        return reads;
+    }
+    0
+}
+
+/// Every mention except the definition must be accounted for before the
+/// first possible write. Count nested reads only when the whole statement
+/// preserves the owner, so branches and loop backedges are safe.
+fn reads_finish(
+    tail: &[Stmt<CTy>],
+    slot: usize,
+    owner: usize,
+    uses: &[usize],
+    plain: &dyn Fn(&CTy) -> bool,
+) -> bool {
+    let place = Place::Local(owner);
+    let mut seen = 1;
+    for (i, stmt) in tail.iter().enumerate() {
+        let one = std::slice::from_ref(stmt);
+        if borrow::written(one, owner, &place) {
+            return false;
+        }
+        borrow::any_expr(one, &mut |e| {
+            if let EK::Call(Target::Inst(_), args, _) = &e.kind {
+                for arg in args {
+                    if matches!(arg, Arg::View(Place::Local(l)) if *l == slot) && plain(&e.ty) {
+                        seen += 1;
+                    }
+                }
+            }
+            false
+        });
+        seen += header_reads(stmt, &tail[i + 1..], slot, owner, uses, plain);
+        if seen == uses[slot] {
+            return true;
+        }
+    }
+    false
 }
 
 #[cfg(test)]
@@ -134,8 +170,7 @@ mod tests {
     use super::*;
     use crate::tests::{e, func};
 
-    #[test]
-    fn a_snapshot_requires_a_stable_owner_and_read_only_destination() {
+    fn staged_row() -> Func<CTy> {
         let row = CTy::Raw(Box::new(CTy::Int));
         let rows = CTy::Raw(Box::new(row.clone()));
         let pointer = CTy::Lent(Box::new(row.clone()));
@@ -176,26 +211,79 @@ mod tests {
         ]);
         f.locals = vec![rows, pointer, row.clone(), row];
         f.drops = vec![0, 2, 3];
+        f
+    }
+
+    fn mutate(l: usize) -> Stmt<CTy> {
+        Stmt::Expr(e(EK::Call(
+            Target::Inst(3),
+            vec![Arg::Lend(Place::Local(l))],
+            0,
+        )))
+    }
+
+    #[test]
+    fn a_snapshot_requires_a_stable_owner_and_read_only_destination() {
+        let f = staged_row();
         let mut borrowed = f.clone();
-        borrow(&mut borrowed);
+        borrow(&mut borrowed, &scalar);
         assert_eq!(borrowed.drops, [0]);
         assert!(borrowed.is_lent(2) && borrowed.is_lent(3));
         assert_eq!(borrowed.body.len(), 5);
         assert!(matches!(&borrowed.body[3], Stmt::Assign(_, v)
             if v.kind == EK::Copy(Place::Local(2))));
 
-        for place in [owner, dest] {
+        for l in [0, 3] {
+            let place = Place::Local(l);
             for hazard in [
-                Stmt::Expr(call(3, vec![Arg::Lend(place.clone())])),
+                mutate(l),
                 Stmt::Expr(e(EK::AddrOf(place.clone()))),
                 Stmt::Expr(e(EK::Move(place.clone()))),
             ] {
                 let mut candidate = f.clone();
                 candidate.body.insert(5, hazard);
                 let before = candidate.clone();
-                borrow(&mut candidate);
+                borrow(&mut candidate, &scalar);
                 assert_eq!(candidate, before);
             }
         }
+    }
+
+    #[test]
+    fn a_write_can_follow_the_last_read_but_cannot_split_two_reads() {
+        let mut f = staged_row();
+        let read = f.body.last().unwrap().clone();
+        f.body.push(mutate(0));
+        let mut split = f.clone();
+        split
+            .body
+            .push(Stmt::If(e(EK::Bool(true)), vec![read], vec![]));
+        borrow(&mut split, &scalar);
+        assert_eq!(split.drops, [0, 2, 3]);
+        borrow(&mut f, &scalar);
+        assert_eq!(f.drops, [0]);
+    }
+
+    #[test]
+    fn a_repacked_header_extends_the_loan_to_its_consumer() {
+        let mut f = staged_row();
+        f.locals.extend([f.locals[3].clone(), CTy::Bool]);
+        let field = Place::Field(Box::new(Place::Local(3)), 0);
+        f.body
+            .push(Stmt::Let(4, e(EK::MakeStruct(vec![e(EK::Copy(field))]))));
+        f.body.push(Stmt::Let(
+            5,
+            e(EK::Call(
+                Target::Inst(4),
+                vec![Arg::View(Place::Local(4))],
+                0,
+            )),
+        ));
+        let mut split = f.clone();
+        split.body.insert(split.body.len() - 1, mutate(0));
+        borrow(&mut split, &scalar);
+        assert_eq!(split.drops, [0, 2, 3]);
+        borrow(&mut f, &scalar);
+        assert_eq!(f.drops, [0]);
     }
 }

@@ -148,15 +148,7 @@ pub(super) fn borrow(
     {
         return;
     }
-    // Count definitions and reads across every path. Only whole-slot drops
-    // can disappear along with the temporary's ownership.
-    let mut uses = local_uses(f.locals.len(), &f.params, &mut f.body);
-    borrow::any_stmt(&f.body, &mut |s| {
-        if let Stmt::Drop(Place::Local(l)) = s {
-            uses[*l] -= 1;
-        }
-        false
-    });
+    let uses = storage::uses(f);
     // A viewed parameter stays stable throughout the call (R4).
     // local_uses excludes parameters as destinations.
     let views = f

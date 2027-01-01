@@ -2,6 +2,19 @@
 //! local empties it. Other engines can keep a holder until the next drop.
 use super::*;
 
+/// Count each definition and use across all paths. Whole-slot drops
+/// disappear with ownership, but projected drops still require it.
+pub(super) fn uses(f: &mut Func<CTy>) -> Vec<usize> {
+    let mut uses = local_uses(f.locals.len(), &f.params, &mut f.body);
+    borrow::any_stmt(&f.body, &mut |s| {
+        if let Stmt::Drop(Place::Local(l)) = s {
+            uses[*l] -= 1;
+        }
+        false
+    });
+    uses
+}
+
 /// Borrowed bindings copy the owner's bits. Neither an overwrite nor
 /// frame cleanup may release the buffers they point to.
 pub(super) fn mark_lent(f: &mut Func<CTy>, lent: &BTreeSet<usize>) {

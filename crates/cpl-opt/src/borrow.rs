@@ -110,7 +110,7 @@ fn next<'a>(
 
 /// Whether `b` binds local `root` or writes, moves, drops or lends out a part of it that may
 /// overlap `p`.
-fn written(b: &[Stmt<CTy>], root: usize, p: &Place<CTy>) -> bool {
+pub(crate) fn written(b: &[Stmt<CTy>], root: usize, p: &Place<CTy>) -> bool {
     let hit = |q: &Place<CTy>| q.local() == Some(root) && !apart(q, p);
     let lends = |xs: &[Arg<CTy>]| xs.iter().any(|a| matches!(a, Arg::Lend(q) if hit(q)));
     any_stmt(b, &mut |s| {
