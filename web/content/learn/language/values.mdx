@@ -135,7 +135,7 @@ print(best ?? 0)
 ## Why it's designed this way
 
 **`var` fields.** <Decision n={136} /> mirrors `let` and `var` on fields, so a reader sees which
-parts of a struct can change, and `cpl fix` adds `var` to every field a program assigns. The
+parts of a struct can change. Mark each field you assign with `var`. The
 alternative, every field mutable, hides which state a struct's methods maintain.
 
 **Patterns match only the stored shape.** <Decision n={132} /> rejected user-defined patterns

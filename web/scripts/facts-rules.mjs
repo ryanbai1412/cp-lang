@@ -18,3 +18,16 @@ export function contradictions(text, facts) {
   });
   return out;
 }
+
+// Check command examples in inline code, shell blocks and setup instructions.
+// Old release notes document the command set that shipped at the time.
+export function unknownCommands(text, commands) {
+  const names = new Set(commands.map((c) => c.name));
+  const errors = [];
+  text.split('\n').forEach((line, i) => {
+    for (const [, name] of line.matchAll(/(?:^\s*|`|<code>|[|]\s*|\\n|")cpl ([a-z][a-z-]*)\b/g)) {
+      if (!names.has(name)) errors.push({ line: i + 1, msg: `unknown command: cpl ${name}` });
+    }
+  });
+  return errors;
+}

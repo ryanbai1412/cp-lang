@@ -62,8 +62,7 @@ xs.sort_by(x => abs(x))
 print(xs)
 ```
 
-`cpl lint --fix` rewrites a `_by` call into the base call with `by:`, so code written from habit
-converts in one step. `.items` is the one way to walk keys with values: it gives the keys a
+To write the last sort with a named key, use `xs.sort(by: x => abs(x))`. `.items` is the one way to walk keys with values: it gives the keys a
 sequence already has, so an index found in a slice is valid on the source.
 
 ## Costs are visible

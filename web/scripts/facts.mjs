@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const web = dirname(dirname(fileURLToPath(import.meta.url)));
 const root = dirname(web);
-import { contradictions } from './facts-rules.mjs';
+import { contradictions, unknownCommands } from './facts-rules.mjs';
 const facts = JSON.parse(readFileSync(join(web, 'lib/facts.json'), 'utf8'));
 const problems = [];
 const say = (file, line, msg) => problems.push(`${relative(root, file)}:${line}: ${msg}`);
@@ -30,8 +30,15 @@ const files = [
   join(root, 'CHANGELOG.md'),
 ];
 
-for (const file of files)
-  for (const { line, msg } of contradictions(readFileSync(file, 'utf8'), facts)) say(file, line, msg);
+const { commands } = JSON.parse(readFileSync(join(web, 'content/generated/cli.json'), 'utf8'));
+for (const file of files) {
+  const text = readFileSync(file, 'utf8');
+  for (const { line, msg } of contradictions(text, facts)) say(file, line, msg);
+  const lesson = file.endsWith('.mdx') && file !== join(web, 'content/docs/releases.mdx');
+  if (lesson || file.startsWith(join(web, 'app/setup/'))) {
+    for (const { line, msg } of unknownCommands(text, commands)) say(file, line, msg);
+  }
+}
 
 // The stdlib guide's module table names only documented items.
 const refDir = join(web, 'content/docs/ref/std');

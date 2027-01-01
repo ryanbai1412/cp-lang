@@ -3,7 +3,7 @@ title: "From C++17 & performance"
 description: "Convert C++ solutions to CP Lang: a C++17 translation guide, emitted memory layouts, and zero-overhead escape hatches."
 ---
 
-If you already solve contest problems in C++17, you already know every algorithm you need. This guide shows how to **rethink** C++17 contest solutions into idiomatic CP Lang — at the gold standard of `design/EXEMPLARS-PORTS.md` — where the editorial invariant reads top-to-bottom, each bound and modulus is written once, and `cpl build` emits fast, judge-ready C++17.
+Start with the invariant in your C++ solution. Give each index space a domain, state each bound once and use the library operations that express the invariant. Then inspect the generated loop and measure it on the same inputs as your C++.
 
 ## Rethink, don't translate
 
@@ -103,50 +103,22 @@ let y = combine(x, Seg(4, 4, 4, 4))
 print(y.best)
 ```
 
-## What `cpl build` emits
+## Inspect the generated C++
 
-`cpl build solve.cp -o solve.cpp` produces a single, self-contained, human-readable C++17 file for the target judge profile:
+In the [Playground](/play), run the samples and choose **Copy C++**. The result is one C++17 file. Save it as `solve.cpp` and check the exact file you plan to submit.
 
-- **Original `.cp` source included as a header comment** at the top of the `.cpp` file so judges and reviewers always see the clean source.
-- **Tree-shaken standard and local libraries:** only reachable data structures and helpers are emitted; `@alt`, `@check`, `@interactor`, `@gen`, `@test`, and `@law` blocks are stripped so submissions stay well under 64 KB.
-- **Zero-cost domains and indices:** `domain V = 1..=n` erases to a plain `int32_t` index; `[V]T` lowers to a contiguous flat `std::vector<T>` with zero bounds checks on valid `V` accesses.
-- **Niche-packed optionals:** `?Int` (`INT64_MIN`), `?F64` (quiet `NaN`), `?V`, `?Bool`, `?Char`, and `?Enum` take zero extra bytes — no `std::optional` padding overhead.
-- **Compact `Mod<P>`:** stored as a 4-byte `uint32_t` with compile-time modulus reduction when `P` is `const`.
-- **Flat CSR graphs:** `Graph<V>` packs adjacency lists into two contiguous arrays (`head` + `edges`) rather than `vector<vector<...>>`, avoiding heap fragmentation and pointer chasing.
-- **Salted hash maps:** `HashMap` uses splitmix64 with a runtime-seeded salt to resist predictable anti-hash tests.
-- **Smart `@memo` lowering:** state spaces up to `2^24` entries lower to a flat contiguous table; larger spaces fall back automatically to a salted hash map.
-
-## Judge profiles
-
-`cpl build` targets one named judge profile: `generic` (default), `codeforces`, `atcoder`, `cses`, `icpc` (DOMjudge), `kattis`, or `dmoj`. Each profile fixes compiler flags, platform, stack size, and source-size limit. `cpl judges` lists all profiles and marks the active one.
-
-Selection order (first match wins):
-
-- `cpl build a.cp --judge atcoder`
-- a `// judge: atcoder` comment in the file
-- `judge = "atcoder"` under `[judge]` in the nearest `cp.toml`
-
-Custom profiles in `cp.toml` can extend a built-in judge:
-
-```toml
-[judge]
-judge = "school"
-
-[judge.school]
-extends = "icpc"
-stack_mb = 64              # or "unlimited"
-source_kb = 100
-flags = ["-std=c++17", "-O2"]
-int128 = false             # `I128` becomes a build error naming the judge
+```sh
+g++ -std=gnu++17 -O2 solve.cpp -o solve
+./solve < sample.in
 ```
 
-What the profile changes in the file: the header names the judge and its command; the program runs on a thread with the profile's thread stack (1 GB unless `thread_stack_mb` says otherwise; with `thread_stack_mb = 0`, for a judge that allows no threads, `main` runs it and `cpl build` warns); the source limit is the judge's, with a warning past 32 KB, or past half of a smaller limit, and the C++'s own comments left out (then the source header, then half the indentation) only when the file would not fit otherwise. `cpl build` prints the file's size as a share of that limit.
+For a DP, check the shape of the innermost loop. An indexed read should load an element. Copying a row or rebuilding a collection inside that loop can change the running time by a factor of the row length. A lazy `map` recomputes on each read, so use `.collect()` once if you need to reuse expensive results.
 
-To [stress test the algorithm](/docs/guides/stress), use a separate CP Lang program with a small input generator. This checks answers, not the time or stack limits of the judge.
+[Stress](/docs/guides/stress) finds small inputs where your answers disagree. For a time limit, [measure the generated program](/learn/language/cpp-and-the-judge) on a large input with the judge’s compiler flags.
 
 ## Performance controls and escape hatches
 
-Clean high-level CP Lang matches hand-written `g++ -O2` C++17 within a narrow margin, and provides explicit escape hatches whenever a tight time limit demands raw control:
+When a measurement points to a particular loop, change one thing and rerun the same input.
 
 - **Plain integer indexing:** use structural range arrays such as `[0..n]Int` when an algorithm needs numeric offsets.
 - **`unchecked:` block:** opt out of local overflow and bounds checks inside an inner hot loop you have already proved safe:
@@ -164,4 +136,3 @@ print(acc)
 
 - **`O(1)` cleared arrays (`std.marks.Marks<D>`):** in multi-query algorithms where each query touches a few indices, use `Marks<D>` (32-bit generation stamp) or a touched-list instead of `a.fill(false)`.
 - **Explicit iterative DP:** when a tight 2D DP needs a rolling 1D buffer for cache locality or memory limits, write the iterative loop directly with `[0..=cap]Int` — `@memo` is optional.
-- **Inspect the C++17 anytime:** click **C++17** in the [playground](/play) or run `cpl build solve.cp` locally to verify the exact loop and memory layout `g++ -O2` will compile.

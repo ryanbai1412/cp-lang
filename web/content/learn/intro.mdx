@@ -311,16 +311,9 @@ shows how to find cases like this with a random generator.
 
 ## 12. Submitting
 
-The judge runs C++, so `cpl build` writes one self-contained, readable C++17 file you
-submit as GNU C++17:
+Open your solution in the [Playground](/play), paste the sample into **Tests** and click **Run**. Check the answer, then choose **Copy C++** and paste the complete file into the judge’s GNU C++17 editor. After a fix, copy again to include your latest edit.
 
-```sh
-cpl run a.cp < in.txt                        # run with the interpreter
-cpl build a.cp --judge codeforces -o a.cpp   # the file you submit
-```
-
-`--judge atcoder` targets AtCoder. In the playground, the **C++17** tab shows the same
-file. [Install `cpl`](/setup) and the VS Code extension to work locally.
+Working locally? Run `cpl run a.cp in.txt` to check the sample. The [judge walkthrough](/learn/language/cpp-and-the-judge) shows how to compile and time the generated C++.
 
 ## Next
 

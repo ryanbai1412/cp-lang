@@ -5,7 +5,7 @@ description: "Overview of all std modules plus local library packaging and recip
 
 The standard library is written in ordinary CP Lang rather than hardwired into the compiler. Every container shares one uniform vocabulary — `.len`, `.is_empty`, `.clear()`, `.take()` (an `O(1)` move-out leaving the container empty) — and compiles down to flat, tree-shaken C++17.
 
-The prelude auto-imports common types and helpers (capped at 80 names), including `bfs`, `topo` and `peel`; the examples below need no imports for those names.
+The prelude auto-imports common types and helpers, including `bfs`, `topo` and `peel`; the examples below need no imports for those names.
 
 ## Standard library modules
 
@@ -160,30 +160,36 @@ type DynamicZ = Mod<p>
 - **Matrices & XOR basis (`std.matrix`):** `Mat<T>` (`+`, `-`, `*`, `.pow(e)`, `.mul_vec(v)`, `.transpose()`, `.product(n)`, field elimination `.det()`, `.rank()`, `.solve(b)`, `.solve_space(b)`, `.inverse()`, exact over `Mod<P>` and pivoted by `abs` within `eps:` over `F64`), and `XorBasis` (`.add`, `.reduce`, `.contains`, `.max_xor`, `.min_xor`, `.kth`, `.merge`, `.monoid`).
 - **Exact geometry (`std.geometry`):** `Pt<T = Int>` with `.dot`, `.cross`, `.norm2`, `orient(a, b, c)` (`-1 | 0 | 1`), `turn`, `turn_eps`, and `ByAngle` for exact integer angular sorting.
 
-## Local libraries & advanced contest structures
+## Starting your own local library
 
-Core `std` is intentionally small enough to memorize. Specialized algorithms live in **local libraries** — regular folders of `.cp` files with a `lib.toml` manifest that compile and tree-shake identically to `std`.
+When you reuse a helper across solutions, give it a module. In a project folder, create a directory called `kit`. Save these three files relative to the project folder.
 
-The repository includes a full sample library (`examples/local-lib/`) covering advanced contest topics:
+`cp.toml` maps the import name on the left to the directory on the right.
 
-- **Data structures (`ds/`):** `MonoDeque`, `Steps`, `Rope` (implicit treap), `RangeKth` (persistent segtree), `LiChao` & `LiChaoArena`, `Tri<D>` (triangular interval index), `PotentialDsu`, `Cover` (union-of-intervals), `TwoStackFold`, `mo_order`, `XorBasis`, `Interner`, and `RollbackArray`.
-- **Math & polynomials (`math/`):** `Frac`, `Fixed<D>`, `Congruence` (general CRT), `Hom` / `BothWays`, `Mat<P>` (Gaussian elimination / `det` / `rank`), `Poly` / NTT / 3-prime MTT / Lagrange interpolation, `Powers`, SOS DP (`sos_sub`/`sos_sup`), Miller-Rabin + Pollard's rho (`primes`), and `floor_sum`.
-- **Graphs & DP (`graph/`, `dp/`, `geom/`, `str/`, `seq/`):** `TwoSat`, `Functional` graphs, `KruskalTree`, `mst`, `shortest`/`walk_back`, `convex_hull`, `Dir8`, divide-and-conquer DP (`dnc_opt`), Knuth DP (`knuth`), `palindromes` (Manacher), `Trie`, `SuffixAutomaton`, `AhoCorasick`, `Hash2D`, `lis`, and `fold_others`.
-
-### Starting your own local library
-
-Create a directory with a `lib.toml` manifest and register it in your workspace's `cp.toml`:
-
-```toml cp.toml
+```toml title="cp.toml"
 [libs]
-lib = "../my-cp-lib"
+kit = "kit"
 ```
 
-Then import modules directly from any solution:
+`kit/points.cp` exports a squared distance. A library module must import the standard library helpers it uses explicitly.
 
-```text
-use lib.ds.li_chao.{LiChao, Line}
-use lib.graph.two_sat.{TwoSat}
+```text title="kit/points.cp"
+pub fn dist2(x: Int, y: Int) -> Int = x * x + y * y
 ```
 
-Only `pub` declarations are exported, `@test` blocks live beside each module for `cpl test`, and `cpl build` inlines and tree-shakes only the functions your solution actually calls into the single submitted `.cpp` file.
+`main.cp` imports the function by module name.
+
+```text title="main.cp"
+use kit.points.{dist2}
+print(dist2(3, 4))
+```
+
+From the project folder, run `cpl check main.cp`. Save an empty file as `empty.in` and run `cpl run main.cp empty.in`. The answer is `25`. If the import fails, check that the directory is next to `cp.toml`, the filename matches `points` and the function is public.
+
+For the [Playground](/play), put the helper in the same file as the solution. An [inline module](/learn/language/modules-and-prelude) keeps the names grouped.
+
+```cp
+mod points:
+    pub fn dist2(x: Int, y: Int) -> Int = x * x + y * y
+print(points.dist2(3, 4))
+```

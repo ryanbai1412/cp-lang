@@ -85,7 +85,7 @@ Open **Stress** in the [Playground](/play). Keep your submission in the editor, 
 
 For tasks with several valid answers, check the properties that make an answer valid. A difference between two valid outputs will also stop the comparison.
 
-## Pattern and DP structure discovery (`std.spec`)
+## Check a DP recurrence
 
 With a slow reference solution, test a suspected recurrence on small inputs before writing the fast algorithm:
 
@@ -103,19 +103,8 @@ for n in 4..12:
 print("a[n] = 4 a[n-2] - a[n-4] holds on 0..12")
 ```
 
-## Profiling with `cpl profile`
+## Check the cases your samples missed
 
-`cpl profile a.cp input.txt` runs the program and prints every source line with how many times it ran and its share of the time:
+For the recurrence above, try `n = 0`, `1`, `2` and `4`. These reach the empty case, the odd case, the second base case and the recursive step. The answers are `1`, `0`, `3` and `11`. When you find a counterexample in Stress, use **Add as test** so you can rerun it after every edit.
 
-```text
-profile of a.cp (interpreter): 1.2 ms
- line         hits       time    %
-    3            1     2.1 us   0%  for i in 0..n:
-    4      1000000   612.0 us  51%      s += i
-```
-
-Time spent in library code is charged to the line that called it. `--native` profiles the C++ of `cpl build` instead, compiled with `g++ -O2` and a counter at each statement: the hit counts are the interpreter's, and the times are what the judge sees. `--format json` gives the same numbers to scripts.
-
-## Coverage with `cpl cover`
-
-`cpl cover a.cp` runs the program on every case in `a.tests/` (or the inputs you name; a directory stands for its `.in` files) and lists the lines no input reached and every `if` that went only one way. A sample set that never takes a branch is a test set that cannot catch a bug there.
+For a time limit, [time the generated C++](/learn/language/cpp-and-the-judge) on a large case. The Playground’s execution time measures the interpreter.

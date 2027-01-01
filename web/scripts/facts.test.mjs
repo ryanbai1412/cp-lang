@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { contradictions } from './facts-rules.mjs';
+import { contradictions, unknownCommands } from './facts-rules.mjs';
 
 const facts = JSON.parse(readFileSync(new URL('../lib/facts.json', import.meta.url), 'utf8'));
 const bad = (text) => contradictions(text, facts).map((c) => c.msg.split(' `')[0]);
@@ -25,4 +25,12 @@ describe('facts gate', () => {
 it('prose naming a retired domain method is a contradiction', () => {
   expect(contradictions('convert with `v.to_idx` or `V.from_idx(i)`', facts).length).toBe(2);
   expect(contradictions('convert with `v.ord` or `V.try_at(i)`', facts)).toEqual([]);
+});
+
+it('checks command examples against CLI help without treating prose as commands', () => {
+  const examples = 'Install cpl locally. Run `cpl check a.cp` or `cpl build a.cp`.\n  cpl lint a.cp\n<code>cpl --help</code>';
+  expect(unknownCommands(examples, [{ name: 'check' }])).toEqual([
+    { line: 1, msg: 'unknown command: cpl build' },
+    { line: 2, msg: 'unknown command: cpl lint' },
+  ]);
 });

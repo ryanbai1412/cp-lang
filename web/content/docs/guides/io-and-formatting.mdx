@@ -171,11 +171,9 @@ let ans = (1..=1_000_000_000).first_true(at_least)!
 print("!", ans)
 ```
 
-Passing an optional `limit:` lets the co-located `@interactor` enforce your query budget locally and print the exact failing transcript if you exceed it.
-
 ## IOI / function-only graders (`@grader`)
 
-For IOI-style problems where the judge supplies `main()` and calls your functions (while exposing grader callbacks), mark extern and entry functions with `@grader`:
+The current Playground generates a standalone program with `main()`. For a judge that calls your functions, test the algorithm with an ordinary driver that reads the arguments and prints the result. Use the judge’s required signatures and supplied header for the actual submission. The following `@grader` syntax is planned.
 
 ```cp unbuilt="stress decorators"
 @grader
@@ -185,5 +183,3 @@ fn query(l: Int, r: Int) -> Int
 fn solve(n: Int) -> Int:
     query(0, n - 1)
 ```
-
-When compiling with `cpl build`, CP Lang emits the exact C++ function signatures expected by the judge header instead of generating a `main()` function.

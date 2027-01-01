@@ -32,9 +32,7 @@ print(geo.dist2(3, 4))
 
 ## `use` names modules
 
-Paths are module names, not files on a search path: `std` is the pinned standard library, and `lib`
-is your own library root, named in `cp.toml`. A plain `use std.segtree` brings in the module,
-`use std.graph.{dijkstra, Paths}` brings in names:
+A path starts with `std` or a [local library name](/docs/guides/stdlib#starting-your-own-local-library) you chose in `cp.toml`. Use `use std.graph.{dijkstra, Paths}` to import particular names. To import a module and qualify its names, write `use std.segtree`.
 
 ```cp run
 use std.segtree
@@ -64,12 +62,9 @@ type came from. For a std name outside the prelude, the LSP offers the `use` as 
 
 ## Versions and the submission
 
-The formatter stamps a solution's first line with the compiler version (`// cpl 0.3.0`), and
-`cp.toml` pins the standard library and each library root by content hash, so an old solution
-rebuilds byte for byte. A breaking std change ships a codemod, `cpl migrate`, and a renamed API
-keeps a deprecated alias for one minor version. `cpl submit` writes one C++17 file with the program,
-the library code it reaches and the stamp, and drops tests, brutes, generators, checkers and
-`debug(...)` calls (<Spec file="core/11-modules-prelude" section="11.5 What the submission contains">§11.5</Spec>).
+Check your local compiler with `cpl --version`. For [submission](/learn/language/cpp-and-the-judge), put your solution and any personal helpers in the same Playground file. Use an inline module like `geo` above to group helpers. The browser has the standard library and the contents of the editor, so it cannot resolve a directory on your machine.
+
+Run the samples, then choose **Copy C++**. The generated file includes the compiler version and your source in a comment. Keep it with the input when you report a difference between the interpreter and the judge. See <Spec file="core/11-modules-prelude" section="11.5 What the submission contains">§11.5</Spec>.
 
 ## Why it's designed this way
 
@@ -86,6 +81,3 @@ prelude, since they are part of it.
 to accept several files, and none does; pasting a template by hand drifts from its source. One
 output file is what every judge accepts, so the bundler inlines and tree-shakes instead of linking; personal libraries get the standard library's speed because they
 are specialized at the use site the same way.
-
-**Pins and codemods.** Old code should keep paying off. A content-hash pin makes rebuilds exact,
-and a codemod turns a breaking change into a reviewed diff instead of a broken archive.

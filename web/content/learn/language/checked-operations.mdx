@@ -13,8 +13,8 @@ with the overflow cases in <Spec file="core/03-numbers-layout" section="4. Overf
 
 | Build | Used by | An unproven check |
 |---|---|---|
-| checked | `cpl run`, the playground, C++ with `-DLOCAL` | traps, naming the values |
-| release | `cpl build` and the file you submit | is not checked |
+| checked | `cpl run`, Playground Run, Stress and Debug | traps, naming the values |
+| release | the file from **Copy C++** | is not checked |
 
 A valid program, one that never traps, behaves the same in both builds and in the interpreter.
 A program that would trap is a bug, and the checked build is where you find it: every test, stress
@@ -62,21 +62,15 @@ range, so a misread format shows up on the first sample.
 
 ## Release on the judge
 
-The release build optimizes for valid programs: it runs no checks unless you opt in. Unproven
-`Int` arithmetic wraps, a range store truncates to its width, an `assert` is skipped. Where
-avoiding C++ undefined behaviour is free, the lowering still does: arithmetic wraps through
-unsigned casts, which compile to the same instructions, so `-O2` can't miscompile the valid code
-around a bug. To keep a check on the judge, opt in for a block or file, or for a whole submission
-in the judge profile:
+To reproduce a wrong answer, run the same input through `cpl run` or Playground **Debug**.
+For the multiplication above, both operands are `4000000000`. The interpreter reports
+[R0202](/errors/R0202) on the multiplication. The C++ from **Copy C++** prints
+`-2446744073709551616` with GCC, even with `-DLOCAL`. Fix the overflow in your solution
+before comparing the outputs.
 
-```
-with checks(ranges: on, overflow: on, bounds: on):   // kept in release too
-    ...
-```
-
-The opposite also exists. `with checks(overflow: off)` removes a check in the checked build too,
-for a hot loop whose stress runs are too slow, and `unchecked:` turns every check off in every
-build. Both are greppable. (<Spec file="core/09-contexts-checks" section="9.4 Turning checks on and off" />)
+If you want wrapping arithmetic, you can turn off overflow checks for just that block.
+Use `unchecked:` only when you intend to disable every check in the block.
+See <Spec file="core/09-contexts-checks" section="9.4 Turning checks on and off" />.
 
 ```cp run input="4000000000 4000000000\n"
 let a: Int = read()
@@ -91,8 +85,7 @@ with checks(overflow: off):
 wrong program fails whether it gives a wrong answer or a crash. So release pays nothing for checks,
 and the checked build, which every local run uses, catches the bug before submission. The rejected
 alternative, keeping every check in release, costs hot-loop time on every accepted solution to
-turn one kind of failing verdict into another. The reversal is one line: default
-`release_checks` to the checked set.
+turn one kind of failing verdict into another.
 
 **Proofs, not annotations.** The alternatives were C++'s, where you pick `int` or `long long` by
 hand and an overflow is silent, and Rust's, where every operation is checked in debug builds and
@@ -105,6 +98,3 @@ build, which is why the zero-cost forms exist for every check.
 user functions, closures and input that release makes, in the same order. A check only inspects
 values the program already computed, so an interactive query, a counter in a closure or a cached
 function sees the same history in both builds, and "passes locally" means the same program.
-
-**Still open.** Whether a bad index, `/ 0` and a failed `assert` should trap on the judge too,
-rather than run unchecked, is one of the calls with Ryan. This chapter describes the current rule.

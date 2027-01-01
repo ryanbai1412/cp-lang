@@ -2,7 +2,7 @@
 // The snippet gate: every CP Lang program on the site gets its status from
 // `cpl check` and `cpl run`, never by hand. Both are asked of long-lived `cpl lsp`
 // servers (`cpl/run` checks, then runs), which check std once where each process
-// would check it again; a fence that uses a cp.toml library runs the CLI. `runs`: it checks and `cpl run`
+// would check it again; the local library walkthrough runs through the CLI. `runs`: it checks and `cpl run`
 // runs it (matching `.out` when given). `checks`: it passes the checker but
 // does not run yet. There is no spec status: a program the compiler doesn't
 // accept yet is a checker or std bug to fix, not a page to publish, so a
@@ -19,7 +19,7 @@
 // an unbuilt code (cpl-diag's UNBUILT) and an unexpired tests/debt.toml row names
 // `site: release 2: stress decorators`; once it runs, the attribute must go.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { availableParallelism, tmpdir } from 'node:os';
@@ -105,7 +105,8 @@ walk(join(web, 'content'), (p) => {
   }
 });
 
-const tmp = join(tmpdir(), 'cp-gate');
+const tmp = mkdtempSync(join(tmpdir(), 'cp-gate-'));
+process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 // `sh` without blocking, so snippets run on every core.
 const shAsync = (args, input = '', ms = 20000) =>
   new Promise((resolve) => {
@@ -137,32 +138,43 @@ const asCli = (r) => {
   const check = { status: 1, stdout: '', stderr: errors.join('\n') + '\n' };
   return { check, run: check };
 };
+// The three files in the library walkthrough form one project. Compile the
+// published text together, including the relative path in its manifest.
+async function checkLibrary() {
+  const guide = readFileSync(join(web, 'content/docs/guides/stdlib.mdx'), 'utf8');
+  const files = new Map();
+  for (const [, name, body] of guide.matchAll(/^```(?:toml|text) title="([^"]+)"\n([\s\S]*?)^```/gm)) {
+    files.set(name, body);
+  }
+  const dir = join(tmp, 'library');
+  mkdirSync(join(dir, 'kit'), { recursive: true });
+  for (const name of ['cp.toml', 'kit/points.cp', 'main.cp']) {
+    if (!files.has(name)) throw new Error(`stdlib walkthrough lacks ${name}`);
+    writeFileSync(join(dir, name), files.get(name));
+  }
+  for (const command of ['check', 'run']) {
+    const result = await shAsync([command, join(dir, 'main.cp')]);
+    if (result.status !== 0 || (command === 'run' && result.stdout.trim() !== '25'))
+      throw new Error(`stdlib walkthrough: cpl ${command} failed: ${result.stderr || result.stdout}`);
+  }
+}
+await checkLibrary();
 const pool = lspPool(availableParallelism());
-const usesLib = (source) => /^\s*use lib\b/m.test(source);
-// Each program's `cpl/run` on its own input, and `cpl check` on every program that
-// `cpl/run` refuses or that uses a local library, both made before the gate below.
 const ranFirst = new Map();
 const checked = new Map();
 const refused = (r) => r.check.status !== 0 && r.check.stderr.startsWith('error[');
-async function checkRun(s, k, file) {
-  if (!usesLib(s.source)) {
-    const r = ranFirst.get(k);
-    // `cpl/run` refuses what fails to build; `cpl check` stops before the build, so the
-    // few refused programs ask it whether they check.
-    if (!refused(r)) return r;
-    const check = checked.get(k) ?? (await shAsync(['check', file]));
-    return { check, run: check.status === 0 ? r.run : check };
-  }
+async function checkRun(k, file) {
+  const r = ranFirst.get(k);
+  // cpl/run refuses what fails to build. Ask cpl check whether those programs type-check.
+  if (!refused(r)) return r;
   const check = checked.get(k) ?? (await shAsync(['check', file]));
-  return { check, run: check.status === 0 ? await shAsync(['run', file], s.stdin) : check };
+  return { check, run: check.status === 0 ? r.run : check };
 }
 // `cpl check` takes many files and loads std once per call, so the refused programs
 // are checked a batch per core instead of a process each.
 async function checkBatches(ks) {
   const dir = join(tmp, 'batch');
-  rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'cp.toml'), `[libs]\nlib = "${join(repo, 'examples/local-lib')}"\n`);
   const file = (k) => join(dir, `f${k}.cp`);
   for (const k of ks) writeFileSync(file(k), snippets[k].source);
   const n = Math.min(availableParallelism(), ks.length);
@@ -221,7 +233,7 @@ async function gate(k, dir) {
   const file = join(dir, 'main.cp');
   writeFileSync(file, s.source);
   const first = (r) => (r.stderr || r.stdout).split('\n').find((l) => l.startsWith('error')) ?? '';
-  const { check, run } = await checkRun(s, k, file);
+  const { check, run } = await checkRun(k, file);
   // A fence written ```cp rejects=E0602 shows a mistake: it must fail `cpl check` with that code.
   // rejects=R0202 shows a trap: it checks, and `cpl run` on its input stops with that code.
   if (s.rejects) {
@@ -263,17 +275,16 @@ await Promise.all(
   Array.from({ length: Math.min(availableParallelism(), snippets.length) }, async () => {
     while (next < snippets.length) {
       const k = next++;
-      if (!usesLib(snippets[k].source)) ranFirst.set(k, asCli(await pool.run(snippets[k].source, snippets[k].stdin, 20000)));
+      ranFirst.set(k, asCli(await pool.run(snippets[k].source, snippets[k].stdin, 20000)));
     }
   }),
 );
-await checkBatches(snippets.map((s, k) => k).filter((k) => usesLib(snippets[k].source) || refused(ranFirst.get(k))));
+await checkBatches(snippets.map((s, k) => k).filter((k) => refused(ranFirst.get(k))));
 next = 0;
 await Promise.all(
   Array.from({ length: Math.min(availableParallelism(), snippets.length) }, async (_, w) => {
     const dir = join(tmp, `w${w}`);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'cp.toml'), `[libs]\nlib = "${join(repo, 'examples/local-lib')}"\n`);
     while (next < snippets.length) await gate(next++, dir);
   }),
 );
@@ -312,7 +323,7 @@ const wasmDir = browserBuild();
 if (!wasmDir) console.log('gate: no browser build (scripts/build-wasm.sh); skipping the browser differential');
 else {
   const started = Date.now();
-  const todo = snippets.map((s, k) => k).filter((k) => cli[k] && slots[k]?.status === 'runs' && !usesLib(snippets[k].source));
+  const todo = snippets.map((s, k) => k).filter((k) => cli[k] && slots[k]?.status === 'runs');
   const spawnWorker = () => new Worker(join(web, 'scripts/wasm-worker.mjs'), { workerData: { dir: wasmDir } });
   // A worker that gives no answer in 20 s is replaced, and the program counts
   // as too slow for the browser.

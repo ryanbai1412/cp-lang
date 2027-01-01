@@ -1,21 +1,11 @@
 ---
 title: "C++ and the judge model"
-description: "What cpl build writes, how judge profiles fix compiler, flags and stack, and why what passed locally passes on the judge."
+description: "Run a sample, copy the generated C++17, and check the file you will submit."
 ---
 
-Judges run C++. CP Lang never asks a judge to run anything else: `cpl build` writes one C++ file,
-and that file is what you submit. This chapter covers what is in the file, how a judge profile
-decides how it is built, and what keeps local runs and the judge in agreement. The normative rules
-are <Spec file="core/13-lowering" section="13.1 The output file">lowering §13.1</Spec> and
-<Spec file="tools/judge-profiles">judge profiles</Spec>.
+## From a sample to a submission
 
-## One file, deterministic
-
-Every program becomes **one deterministic C++17 file**: a header stamp, the runtime pieces the
-program uses, the library instances it uses, and `main`. The same source and the same library pins
-give the same bytes. The target is under 32 KB for every solution; above 32 KB the build warns,
-and at the profile's source limit (64 KB on Codeforces) it fails, so the size is never a surprise
-at submission.
+Try this program in the [Playground](/play). It reads a length and a row of integers.
 
 ```cp run input="3\n5 6 7\n"
 let n: 1..=2e5 = read()
@@ -24,64 +14,40 @@ let a: [V]0..=1e9 = read()
 print(a.sum())
 ```
 
-`cpl build --judge codeforces` turns this into a file of about 5 KB. Its first lines quote the
-source, and the second line says how the file must be compiled:
+In **Tests**, enter the two lines below as input and `18` as the expected output. Choose **Run**.
 
 ```text
-// For judge `codeforces`: g++ -std=c++20 -O2 -DONLINE_JUDGE -static -Wl,--stack=268435456; 256 MB stack.
+3
+5 6 7
 ```
 
-Input is one bulk read and a hand-written parser, output is one buffer, and `main` runs the
-program on a thread with a large stack, so deep recursion (a DFS on a 2e5-vertex path) doesn't
-overflow the judge's default stack.
+Choose **Copy C++**. If the browser blocks clipboard access, expand the generated code and copy it manually. Paste the whole file into the judge and select GNU C++17. The opening comment contains the CP Lang source. Check it against your last edit, especially after fixing a wrong answer.
 
-## Judge profiles
+## Check the submitted file locally
 
-A **profile** fixes everything that differs between judges: compiler and flags, OS, the stack,
-the source limit, `__int128`, the usual time and memory limits, and which checks stay in release.
-The built-in profiles include `generic` (the default), `codeforces`, `atcoder`, `cses`, `icpc`,
-`kattis` and `dmoj`; `cpl judges` lists them with their commands and where each fact comes from.
+Save the copied text as `sum.cpp` and the sample input as `sample.in`. With GCC installed, run these commands in a Unix shell.
 
-A profile is chosen by `--judge`, else a `// judge: name` line in the source, else `cp.toml`. A
-`[judge.<name>]` table in `cp.toml` can change a built-in's fields or extend one, so a school or
-course judge needs no code. Local release runs use the profile's command, as far as the compiler
-installed here accepts it, and report any flag they had to drop.
+```sh
+g++ -std=gnu++17 -O2 sum.cpp -o sum
+./sum < sample.in
+```
 
-## Same program, same answer
+You should see `18`. Change the input to a length of `1` followed by a single `0`. The answer should now be `0`. If you saved the original program as `sum.cp`, compare with `cpl run sum.cp sample.in` on the same input.
 
-Three things keep "passed locally" meaning "passes on the judge":
+## Investigate a time limit
 
-- **The interpreter and the C++ agree** on every valid program, including on input they reject.
-  `cpl run` and the playground use the interpreter; the judge runs the C++.
-- **Valid programs behave the same in every build.** The checked build used by `cpl run`, tests and
-  stress traps where release would go wrong; see [checked operations](/learn/language/checked-operations).
-- **The lowering adds no undefined behaviour to valid programs**, and avoids it wherever that is
-  free: arithmetic that may overflow goes through unsigned and back, shifts are masked, and every
-  array is filled at construction. So `-O2` can't miscompile the valid code around a bug.
+The Playground and `cpl run` use the interpreter. To measure the submitted program, generate a large valid case once, then use the same input file and compiler flags for every version. Redirect output to a file so terminal rendering stays out of the timing.
 
-Every construct has a stated C++ shape and cost: a domain index is a plain array access, an
-optional with a niche is the value itself, an operation value is inlined. The cost tables are in
-<Spec file="core/13-lowering" section="13.8 Cost model tables (migrated from design/COST.md)">lowering §13.8</Spec>.
+```sh
+time ./sum < large.in > answer.txt
+```
 
-## Why it's designed this way
+Check the answer before comparing times. If a change helps only on small cases, double the input size and look at how the time grows. For a hot loop, inspect the generated code for repeated allocations or a copy of an entire row where you expected an indexed read. The [C++ guide](/docs/guides/cpp-guide) shows how to choose a different representation.
 
-**Submit C++, not a runtime.** Every judge accepts C++, and its speed is the standard the
-time limits are set against. Writing one readable file, with the source quoted at the top, means a
-submission works on any judge that takes C++ and can be read by anyone looking at it. The
-rejected alternatives, an interpreter or a bundled runtime, would depend on each judge's
-languages and run slower than the solutions the limits were set for.
+## What to check on the judge
 
-**A judge is a profile in its own crate.** <Decision n={34} />: the CLI, the playground and the
-stress tools share one profile type, and the code generator only knows a target (a header stamp and
-the stack it may assume), never a judge by name. The flag beats the source line, which beats the
-project, which beats `generic`, so the most local statement wins. A profile records the judge's
-real command and marks any fact that couldn't be read from a public source as unconfirmed.
+Check the judge’s compiler version, accepted languages, stack and source size limits. A recursive traversal that works on a small tree may exhaust the stack on a long path. Test that shape separately.
 
-**No checks on the judge by default.** On the judge only the verdict matters: a program that would
-trap is wrong either way, and a trap would only turn wrong answer into runtime error. Keeping every
-bounds, overflow and range check in release, as a Rust debug build would, costs hot-loop time on
-every accepted program to change the label on a rejected one. Plain C++ goes the other way and
-leaves the bug as undefined behaviour. <Decision n={148} /> sits between them: the checked build
-(`cpl run`, stress, the browser) traps with values, and release drops the checks but never
-produces undefined behaviour, so a bug is a wrong answer. A profile can keep checks with
-`release_checks:` when a judge's limits leave room for them.
+Use [checked operations](/learn/language/checked-operations) to catch an invalid index or a range violation before submission. A valid program should give the same answer in both versions. If you find a difference, keep the exact source and input that reproduce it.
+
+The language specification describes the cost model and planned judge profiles. See <Spec file="core/13-lowering" section="13.1 The output file">lowering §13.1</Spec> and <Spec file="tools/judge-profiles">judge profiles</Spec>.
