@@ -40,14 +40,9 @@ impl Types<'_> {
     }
 }
 
-/// A lending call with one possible source. The owner may change on
-/// the next loop turn, but must have no outstanding address or loan.
-fn source<'a>(
-    e: &'a Expr<CTy>,
-    available: &[bool],
-    globals: &[GlobalRow],
-    plain: &dyn Fn(&CTy) -> bool,
-) -> Option<&'a Place> {
+/// Identify the only possible source of a lending call. Each consumer
+/// must separately prove that the source outlives its use.
+fn source<'a>(e: &'a Expr<CTy>, plain: &dyn Fn(&CTy) -> bool) -> Option<&'a Place> {
     let (CTy::Lent(_), EK::Call(Target::Inst(_), args, _)) = (&e.ty, &e.kind) else {
         return None;
     };
@@ -55,7 +50,7 @@ fn source<'a>(
     for arg in args {
         match arg {
             Arg::View(place) if owner.is_none() => {
-                owner = Some(storage::stable_base(place, available, globals)?);
+                owner = Some(place);
             }
             // A plain key (including a tuple of indices) cannot supply the loan.
             Arg::Value(v) if plain(&v.ty) => {}
@@ -95,6 +90,33 @@ pub(super) fn simplify(f: &mut Func<CTy>, readers: &[bool], p: &Program) {
     borrow(f, readers, &p.global_rows, &types);
 }
 
+/// During a lent walk the caller keeps the viewed source alive. A row
+/// staged only to pack the next item can share that storage for the
+/// consumer's turn. Reject calls and moves even in sibling fields.
+fn yielded_row(pointer: usize, tail: &[Stmt<CTy>], uses: &[usize]) -> Option<usize> {
+    let mut rest = tail
+        .iter()
+        .skip_while(|s| matches!(s, Stmt::Drop(Place::Local(_))));
+    let (slot, EK::Copy(Place::Through(p))) = binding(rest.next()?)? else {
+        return None;
+    };
+    let Stmt::Yield(item) = rest.next()? else {
+        return None;
+    };
+    if **p != Place::Local(pointer) {
+        return None;
+    }
+    let mut reads = 0;
+    let unsupported = borrow::any_in(item, &mut |e| {
+        if let EK::Copy(Place::Local(l)) = &e.kind {
+            reads += usize::from(*l == slot);
+            return false;
+        }
+        !matches!(e.kind, EK::MakeStruct(_))
+    });
+    (!unsupported && reads > 0 && reads + 1 == uses[slot]).then_some(slot)
+}
+
 fn borrow(f: &mut Func<CTy>, readers: &[bool], globals: &[GlobalRow], types: &Types<'_>) {
     if !f.locals.iter().any(|t| matches!(t, CTy::Lent(_))) {
         return;
@@ -114,6 +136,13 @@ fn borrow(f: &mut Func<CTy>, readers: &[bool], globals: &[GlobalRow], types: &Ty
         false
     });
     let uses = storage::uses(f);
+    let lends_items = matches!(f.region, Some((Hands::Lent, _)));
+    let viewed = |place: &Place| {
+        f.params
+            .iter()
+            .zip(&f.views)
+            .any(|(&(l, _), &view)| view && *place == Place::Local(l))
+    };
     let mut lent = BTreeSet::new();
     borrow::rewrite_blocks(&mut f.body, &mut |block| {
         let mut tail = block.as_mut_slice();
@@ -133,11 +162,16 @@ fn borrow(f: &mut Func<CTy>, readers: &[bool], globals: &[GlobalRow], types: &Ty
             let Stmt::Let(pointer, call) = stmt else {
                 continue;
             };
-            let Some(owner) = source(call, &available, globals, types.plain) else {
+            if uses[*pointer] != 2 {
+                continue;
+            }
+            let Some(place) = source(call, types.plain) else {
                 continue;
             };
-            if uses[*pointer] == 2 {
+            if let Some(owner) = storage::stable_base(place, &available, globals) {
                 forward(*pointer, owner, tail, &uses, &f.locals, types, &mut lent);
+            } else if lends_items && viewed(place) {
+                lent.extend(yielded_row(*pointer, tail, &uses));
             }
         }
     });
@@ -305,6 +339,35 @@ mod tests {
         f.locals = vec![rows, pointer, row.clone(), row];
         f.drops = vec![0, 2, 3];
         f
+    }
+
+    #[test]
+    fn a_staged_row_can_only_lend_for_one_read_only_turn() {
+        let mut walk = staged_row();
+        walk.params = vec![(0, Mode::Read)];
+        walk.views = vec![true];
+        walk.drops = vec![2];
+        walk.body = walk.body[1..3].to_vec();
+        let row = e(EK::Copy(Place::Local(2)));
+        walk.body.push(Stmt::Yield(row.clone()));
+        walk.region = Some((Hands::Lent, walk.locals[2].clone()));
+        let borrows = |mut f: Func<CTy>| {
+            borrow(&mut f, NO_READERS, &[], &TYPES);
+            f.is_lent(2)
+        };
+        assert!(borrows(walk.clone()));
+
+        let mut owned = walk.clone();
+        owned.region = Some((Hands::Owned, owned.locals[2].clone()));
+        assert!(!borrows(owned));
+
+        let mut retained = walk.clone();
+        retained.body.push(Stmt::Expr(row.clone()));
+        assert!(!borrows(retained));
+
+        let call = e(EK::Call(Target::Inst(3), vec![], 0));
+        *walk.body.last_mut().unwrap() = Stmt::Yield(e(EK::MakeStruct(vec![row, call])));
+        assert!(!borrows(walk));
     }
 
     fn mutate(l: usize) -> Stmt<CTy> {
