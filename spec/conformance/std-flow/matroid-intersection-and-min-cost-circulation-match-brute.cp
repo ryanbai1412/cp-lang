@@ -13,17 +13,20 @@ fn matroid_intersections_match_brute_force():
         var best_n = -1
         var best_w = 0
         for mask in 0..1 << E.count:
-            let s: [E]Bool = [E] e => (mask >> e.ord) & 1 == 1
             var d = Dsu<V>()
             var used: [C]Int = 0
             var ok = true
             var n = 0
             var tw = 0
             for e in E:
-                if not s[e]: continue
-                if not d.unite(es[e].u, es[e].v): ok = false
+                if (mask >> e.ord) & 1 == 0: continue
+                if not d.unite(es[e].u, es[e].v):
+                    ok = false
+                    break
                 used[col[e]] += 1
-                if used[col[e]] > lim[col[e]]: ok = false
+                if used[col[e]] > lim[col[e]]:
+                    ok = false
+                    break
                 n += 1
                 tw += wt[e]
             if not ok: continue
@@ -65,15 +68,19 @@ fn min_cost_circulations_match_brute_force():
             )
         var best: ?Int = None
         var f: [E]Int = 0
-        for code in 0..3 ** E.count:
-            var ok = true
+        // Mixed radix enumerates exactly the flows allowed by each edge.
+        let choices = [E] e => es[e].hi - es[e].lo + 1
+        var total = 1
+        for e in E: total *= choices[e]
+        for code in 0..total:
+            var rest = code
             var net: [V]Int = 0
             for e in E:
-                f[e] = es[e].lo + code / 3 ** e.ord % 3
-                if f[e] > es[e].hi: ok = false
+                f[e] = es[e].lo + rest % choices[e]
+                rest /= choices[e]
                 net[es[e].u] -= f[e]
                 net[es[e].v] += f[e]
-            if not ok or [v for v in V if net[v] != 0].len > 0: continue
+            if [v for v in V if net[v] != 0].len > 0: continue
             var c = 0
             for e in E: c += f[e] * es[e].cost
             if best == None or c < best!: best = Some(c)

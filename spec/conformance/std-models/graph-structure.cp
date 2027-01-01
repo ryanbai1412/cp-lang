@@ -41,17 +41,32 @@ fn bdfs(adj: List<List<Int>>, u: Int, via: Int, mut seen: List<Bool>, mut ev: Li
         else: bdfs(adj, v, v, mut seen, mut ev)
     ev.push((1, u, via))
 // reach[u][v]: a path of one or more arcs from u to v, with `skip` removed
-fn reach_of(adj: List<List<Int>>, skip: Int) -> List<List<Bool>>:
+fn reach_of(adj: List<List<Int>>) -> List<List<Bool>>:
     var r = [[false for _ in 0..6] for _ in 0..6]
     for u in 0..6:
         for v in adj[u]:
-            if u != skip and v != skip: r[u][v] = true
+            r[u][v] = true
     for w in 0..6:
         for u in 0..6:
             if r[u][w]:
                 for v in 0..6:
                     if r[w][v]: r[u][v] = true
     r
+// Distances from start with one vertex removed (6 removes none).
+fn distances(adj: List<List<Int>>, start: Int, skip: Int) -> List<Int>:
+    var d = List.filled(6, -1)
+    if start == skip: return d
+    d[start] = 0
+    var queue = [start]
+    var i = 0
+    while i < queue.len:
+        let u = queue[i]
+        i += 1
+        for v in adj[u]:
+            if d[v] < 0 and v != skip:
+                d[v] = d[u] + 1
+                queue.push(v)
+    d
 fn kahn(adj: List<List<Int>>, least: Bool) -> List<Int>:
     var indeg = List.filled(6, 0)
     for u in 0..6:
@@ -93,6 +108,7 @@ for k in 0..n:
     let only = g.only(keep: v => v.ord != ban)
     let missing = complement(g.clone())
     let reversed = gg.transpose()
+    let lists = gg.lists()
     for u in V:
         let want = [V(v) for v in adj[u.ord]]
         var und = List<V>()
@@ -108,7 +124,7 @@ for k in 0..n:
         if g[u] != want or ad[u] != want or g.next(u).collect() != want or g.deg(u) != want.len: bad = "op {k}: directed {u}"
         elif gus != und: bad = "op {k}: undirected {u}"
         elif gt[u] != tws: bad = "op {k}: transpose {u}"
-        elif gg.next(u).collect() != want or gg.deg(u) != want.len or gg[u].len != want.len or gg.lists()[u] != want: bad = "op {k}: Graph.of {u}"
+        elif gg.next(u).collect() != want or gg.deg(u) != want.len or gg[u].len != want.len or lists[u] != want: bad = "op {k}: Graph.of {u}"
         elif reversed.next(u).collect().len != tw.len: bad = "op {k}: Graph.transpose {u}"
         elif V.any(v => gg.contains(u, v) != want.contains(v)): bad = "op {k}: contains {u}"
         let ow = if u.ord == ban: List<V>() else: [v for v in want if v.ord != ban]
@@ -129,24 +145,19 @@ for k in 0..n:
         if arc_len(u) != 1: bad = "op {k}: arc_len"
         let deg = E.count(e => es[e].u == u) + E.count(e => es[e].v == u)
         if gn.deg(u) != deg or gn.out(u).count() != deg: bad = "op {k}: Graph.undirected deg {u}"
-    // hops: BFS distances on the undirected edge graph, when connected
-    var hd: List<List<Int>> = []
-    for a in V:
-        var d = List.filled(6, -1)
-        d[a.ord] = 0
-        for _ in 0..6:
-            for e in E:
-                let (x, y) = (es[e].u.ord, es[e].v.ord)
-                if d[x] >= 0 and (d[y] < 0 or d[x] + 1 < d[y]): d[y] = d[x] + 1
-                if d[y] >= 0 and (d[x] < 0 or d[y] + 1 < d[x]): d[x] = d[y] + 1
-        hd.push(d)
+    // BFS distances on the undirected edge graph, when connected.
+    var neighbors = [List<Int>() for _ in 0..6]
+    for e in E:
+        neighbors[es[e].u.ord].push(es[e].v.ord)
+        neighbors[es[e].v.ord].push(es[e].u.ord)
+    let hd = [distances(neighbors, a, 6) for a in 0..6]
     if hd.all(d => d.all(x => x >= 0)):
         let h = gn.hops()
         for a in V:
             for b in V:
                 if h[a, b] != hd[a.ord][b.ord]: bad = "op {k}: hops {a} {b}"
     // orders
-    let r = reach_of(adj, 6)
+    let r = reach_of(adj)
     let cyclic = (0..6).any(u => r[u][u])
     let fifo = kahn(adj, false)
     if peel(g) != [V(x) for x in fifo] or gg.peel() != [V(x) for x in fifo]: bad = "op {k}: peel"
@@ -189,7 +200,7 @@ for k in 0..n:
     var cr = reachable(missing, from: [V(s)]).collect()
     cr.sort()
     var cadj = [[v for v in 0..6 if v != u and not adj[u].contains(v)] for u in 0..6]
-    let crr = reach_of(cadj, 6)
+    let crr = reach_of(cadj)
     if cr != [v for v in V if v.ord == s or crr[s][v.ord]]: bad = "op {k}: reachable complement"
     // DAG folds: longest paths and path counts by layers of exactly L arcs
     if not cyclic:
@@ -211,13 +222,13 @@ for k in 0..n:
         if count_paths<Int>(g, from: [V(s)]) != Some([V] v => cnt[v.ord]): bad = "op {k}: count_paths"
     elif dag_fold(g, init: v => 0, step: (x, a) => x + 1, op: max) != None or count_paths<Int>(g, from: [V(s)]) != None: bad = "op {k}: dag fold on a cycle"
     // dominators: d dominates v when cutting d makes v unreachable from s
-    let rr = [reach_of(adj, d)[s].clone() for d in 0..6]
+    let rr = [distances(adj, s, d) for d in 0..6]
     let reach_s = [x == s or r[s][x] for x in 0..6]
     var doms = [List<Int>() for _ in 0..6]
     for v in 0..6:
         if reach_s[v]:
             for d in 0..6:
-                if d == v or d == s or (v != s and not rr[d][v]): doms[v].push(d)
+                if d == v or d == s or rr[d][v] < 0: doms[v].push(d)
     let dm = dominators(g, root: V(s))
     for v in 0..6:
         var want: ?V = None

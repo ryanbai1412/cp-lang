@@ -3566,7 +3566,7 @@ std-models/geometry-planar.cp	573	23	573
 std-models/graph-cuts.cp	547	23	547
 std-models/graph-misc.cp	290	12	290
 std-models/graph-paths.cp	471	17	471
-std-models/graph-structure.cp	564	23	564
+std-models/graph-structure.cp	562	23	562
 std-models/graph-trees.cp	292	13	292
 std-models/graph-undirected.cp	269	11	269
 std-models/grid.cp	231	7	231
