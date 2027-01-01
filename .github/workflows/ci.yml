@@ -104,6 +104,19 @@ jobs:
         with:
           tools: cargo-nextest@0.9.152
       - run: python3 scripts/test_map.py --build-archive "$ARCHIVE"
+      # Package the two already-built corpus tests separately. Each of the
+      # fifteen runners needs about a quarter of the full harness archive.
+      - if: env.ARCHIVE == 'harness'
+        run: cargo nextest archive -p cpl-cases-bin --test programs --test diag_spans --archive-file broad.tar.zst --zstd-level 1
+      - if: env.ARCHIVE == 'harness'
+        uses: actions/upload-artifact@v4
+        with:
+          name: broad-binaries
+          path: broad.tar.zst
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         with:
           name: binaries-${{ env.ARCHIVE }}
@@ -170,11 +183,13 @@ jobs:
       - uses: actions/checkout@v4
       - if: matrix.group == 'recovery'
         uses: ./.github/actions/fetch-mutations-pin
-      - uses: ./.github/actions/setup-rust
+      - &archive-rust
+        uses: ./.github/actions/setup-rust
         with:
           cache: false
           just: false
-      - uses: ./.github/actions/install-tools
+      - &archive-nextest
+        uses: ./.github/actions/install-tools
         with:
           tools: cargo-nextest@0.9.152
       - uses: actions/download-artifact@v4
@@ -218,6 +233,8 @@ jobs:
     steps: *run-archive
 
   broad:
+    needs: build-harness
+    if: ${{ !cancelled() && needs.build-harness.outputs.tests != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -228,16 +245,15 @@ jobs:
       CPL_NEXT_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-rust
+      - *archive-rust
+      - *archive-nextest
+      - &broad-binaries
+        uses: actions/download-artifact@v4
         with:
-          shared-key: ci-test
-          save-if: false
-      - uses: ./.github/actions/install-tools
-        with:
-          tools: cargo-nextest@0.9.152
-      - run: cargo xtask tests --ci cases
+          name: broad-binaries
+      - run: cargo xtask tests --ci cases --archive-file broad.tar.zst
       - if: ${{ !cancelled() }}
-        run: cargo xtask tests --ci editor
+        run: cargo xtask tests --ci editor --archive-file broad.tar.zst
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
@@ -249,18 +265,16 @@ jobs:
           retention-days: 7
 
   cxx:
+    needs: build-harness
+    if: ${{ !cancelled() && needs.build-harness.outputs.tests != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-rust
-        with:
-          shared-key: ci-test
-          save-if: false
-      - uses: ./.github/actions/install-tools
-        with:
-          tools: cargo-nextest@0.9.152
-      - run: cargo xtask tests --ci cases
+      - *archive-rust
+      - *archive-nextest
+      - *broad-binaries
+      - run: cargo xtask tests --ci cases --archive-file broad.tar.zst
         env:
           CPL_NEXT_SHARD: 1/1
           CPL_NEXT_CASES: tests/cxx-smoke.txt

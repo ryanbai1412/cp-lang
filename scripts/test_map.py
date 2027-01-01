@@ -441,8 +441,8 @@ def main():
             sys.exit(subprocess.call(["cargo", "xtask", "cases", "--check", *models]))
         print("No additional models match the edited modules.")
         return
-    if args.archive_file and args.ci not in ("cases", "main"):
-        parser.error("--archive-file requires --ci cases or --ci main")
+    if args.archive_file and args.ci not in ("cases", "editor", "main"):
+        parser.error("--archive-file requires --ci cases, editor or main")
     if args.archive_dir and not args.audit:
         parser.error("--archive-dir requires --audit")
     if args.build_archive:
