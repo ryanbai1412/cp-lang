@@ -72,12 +72,15 @@ pub fn mark_top(
 }
 
 /// Fn body `funcs` as the copy `key` whose read params take the lent marks `shapes` gives them
-/// (ownership.md 3b.1); `None` where the body makes a lambda, whose key is its maker's.
+/// (ownership.md 3b.1). A captureless lambda (including a default argument)
+/// has the same layout in every copy and link can reach it through its maker.
+/// A capture can depend on the parameter marks and needs its own lambda key.
 pub fn lent_copy(funcs: &[Func<Ty>], key: &FuncKey, shapes: &[Option<Ty>]) -> Option<Func<Ty>> {
-    let [f] = funcs else {
+    if funcs.iter().any(|f| f.n_captures != 0) {
         return None;
     };
-    let mut f = f.clone();
+    let original = FuncKey::Decl(key.decl()?);
+    let mut f = funcs.iter().find(|f| f.key == original)?.clone();
     f.key = key.clone();
     for ((local, _), s) in f.params.iter().zip(shapes) {
         if let Some(s) = s {
