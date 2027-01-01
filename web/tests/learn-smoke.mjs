@@ -113,7 +113,8 @@ const input = page.getByLabel('Input', { exact: true });
 await input.fill('2');
 await page.getByLabel('Expected output', { exact: true }).fill('');
 const bump = `var total = 0
-fn add(x: Int) -> Int = x + 1
+fn add(x: Int) -> Int:
+    x + 1
 fn bump(k: Int):
     total = total + add(k)
 let n: Int = read()
@@ -122,6 +123,16 @@ for i in 0..n:
 print(total)
 `;
 await replace(editor, bump);
+// The fold marker should appear as soon as the server returns ranges,
+// without scrolling or editing again. Debug must reveal a hidden write.
+const fold = page.locator('.cm-foldGutter').first().getByTitle('Fold line', { exact: true });
+await fold.nth(2).waitFor({ timeout: 8000 });
+await page.keyboard.insertText('\n');
+assert.equal(await fold.count(), 3, 'typing below the loop keeps the fold controls in place');
+await fold.first().click();
+await fold.first().click();
+assert.equal(await editor.locator('.cm-foldPlaceholder').count(), 2);
+assert.doesNotMatch(await editor.innerText(), /total = total/);
 await button('Debug').click();
 const history = debug.getByRole('combobox', { name: 'History' });
 await history.selectOption({ label: 'total (3)' });
@@ -129,6 +140,10 @@ const event = debug.getByRole('status').filter({ hasText: 'total =' });
 await event.getByText('total = 1 → 3').waitFor();
 assert.match(await event.innerText(), /bump\(1\)/);
 await editor.locator('.cm-recordedLine').filter({ hasText: 'total = total + add(k)' }).waitFor();
+await editor.locator('.cm-line').filter({ hasText: 'fn add' }).locator('.cm-foldPlaceholder').waitFor();
+await editor.focus();
+assert.ok(await editor.locator('.cm-line').last().evaluate(line => line.contains(getSelection().anchorNode)),
+  'following a write leaves the caret at the end of the program');
 if (process.env.LEARN_SHOTS) await page.screenshot({ path: `${process.env.LEARN_SHOTS}/debug.png` });
 await button('Previous event').click();
 await event.getByText('total = 0 → 1').waitFor();
@@ -140,7 +155,7 @@ await event.getByText('total = 0 → 1').waitFor();
 await editor.locator('.cm-recordedLine').filter({ hasText: 'total = total + add(k)' }).waitFor();
 await debug.getByRole('slider').press('ArrowRight');
 await event.getByText('total = 1 → 3').waitFor();
-await button('Line 4 history').click();
+await button('Line 5 history').click();
 await event.getByText('total = 1 → 3').waitFor();
 await button('Entry').click();
 await debug.getByRole('status').getByText('bump(1)', { exact: true }).waitFor();

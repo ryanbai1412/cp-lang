@@ -381,7 +381,15 @@ export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: Edit
     create: () => new Map(),
     update: (folds, tr) => {
       for (const e of tr.effects) if (e.is(setFolds)) return e.value;
-      return tr.docChanged ? new Map() : folds;
+      if (!tr.docChanged) return folds;
+      // Keep untouched blocks available while the server checks an edit.
+      const kept = new Map<number, number>();
+      for (const [from, to] of folds) {
+        if (!tr.changes.touchesRange(from, to)) {
+          kept.set(tr.changes.mapPos(from), tr.changes.mapPos(to));
+        }
+      }
+      return kept;
     },
   });
   const folds = onDocument(
@@ -452,7 +460,11 @@ export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: Edit
     folds,
     foldsField,
     fold,
-    lsp.editable ? foldGutter() : [],
+    // The LSP sends ranges after the edit. At that point neither the
+    // viewport nor the syntax tree needs to change to refresh the gutter.
+    lsp.editable ? foldGutter({
+      foldingChanged: ({ startState, state }) => startState.field(foldsField) !== state.field(foldsField),
+    }) : [],
     tokens.field,
     tokenPlugin,
     typeHints(lsp),

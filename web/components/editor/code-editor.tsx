@@ -2,7 +2,7 @@
 
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } from '@codemirror/commands';
-import { bracketMatching, indentOnInput, syntaxHighlighting } from '@codemirror/language';
+import { bracketMatching, foldedRanges, indentOnInput, syntaxHighlighting, unfoldEffect } from '@codemirror/language';
 import { blockIndent, typedIndent } from './indent';
 import { diagnosticCard, diagnosticCardTheme } from './diagnostic-card';
 import { type Diagnostic as CmDiagnostic, lintGutter, setDiagnostics } from '@codemirror/lint';
@@ -111,6 +111,11 @@ const theme = EditorView.theme({
   '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--cp-cursor)' },
   '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6' },
   '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: 'var(--muted-foreground)' },
+  '.cm-foldGutter span': {
+    display: 'inline-block', minWidth: '1.3em', textAlign: 'center', borderRadius: '4px',
+    '&:hover': { backgroundColor: 'var(--accent)', color: 'var(--accent-foreground)' },
+  },
+  '.cm-foldPlaceholder': { backgroundColor: 'var(--muted)', borderColor: 'var(--border)', color: 'var(--foreground)' },
   '.cm-content .cm-recordedLine': {
     backgroundColor: 'color-mix(in oklab, var(--cp-type) 15%, transparent)',
     boxShadow: 'inset 3px 0 var(--cp-type)',
@@ -286,7 +291,12 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
       return;
     }
     const { from } = v.state.doc.line(recorded);
-    v.dispatch({ effects: [showLine.of(from), EditorView.scrollIntoView(from)] });
+    // Reveal the recorded line without moving the caret or opening unrelated folds.
+    const effects: StateEffect<unknown>[] = [showLine.of(from), EditorView.scrollIntoView(from)];
+    foldedRanges(v.state).between(from, from, (start, end) => {
+      if (start < from && from <= end) effects.push(unfoldEffect.of({ from: start, to: end }));
+    });
+    v.dispatch({ effects });
   }, [recorded]);
 
   return <>
