@@ -91,6 +91,14 @@ impl FileApi<'_> {
                         .map(|s| unknown_lint(&s.name, s.label)),
                 );
             }
+            let config = self.snapshot.config();
+            let comparisons = self.snapshot.ask(|db| {
+                host::float_comparisons(db, self.id, config.judge.clone(), config.checks)
+            })?;
+            let comparisons = comparisons.unwrap_or_else(|e| {
+                diagnostics.push(host::internal(&e));
+                Vec::new()
+            });
             let mut report = |rule: &Rule, mut warning: Diagnostic| {
                 let level = scopes
                     .iter()
@@ -111,6 +119,11 @@ impl FileApi<'_> {
                 }
                 diagnostics.push(warning);
             };
+            let rule = &cpl_diag::lint::FLOAT_EQUALITY;
+            for span in comparisons {
+                report(rule, Diagnostic::warning(rule.code, span, "this comparison tests floats for exact equality")
+                    .with_help("compare the absolute difference with a tolerance appropriate for the problem"));
+            }
             for span in cpl_ide::discarded_calls(&tree, names, self.id) {
                 let rule = &cpl_diag::lint::DISCARDED_RESULT;
                 report(

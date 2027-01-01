@@ -60,13 +60,7 @@ pub(crate) fn check_only(db: &Db, root: &FileId, build: &Build) -> Result<CheckO
         .get::<crate::linked::Top>(&(root.clone(), build.clone()))?
         .0;
     said.extend(staged(Stage::Check, &top.said(judge.as_ref())));
-    let alone: Vec<ty::FnId> = (d.fns.ids())
-        .filter(|&id| d.of_program(d.f(id).module) && crate::answered_alone(&*d, id))
-        .collect();
-    keyed.check_bodies(build, &alone);
-    let answers: Vec<_> = (alone.iter())
-        .filter_map(|&f| Some((f, keyed.body_answer(build, f)?)))
-        .collect();
+    let answers = program_bodies(&keyed, build, &*d, d.fns.ids());
     let domains: BTreeMap<ty::DomId, String> = (top.domains.iter())
         .chain(answers.iter().flat_map(|(_, a)| &a.domains))
         .map(|(i, info)| (i.clone(), info.shown()))
@@ -118,6 +112,65 @@ pub(crate) fn check_only(db: &Db, root: &FileId, build: &Build) -> Result<CheckO
         diagnostics: in_program(&said),
         bodies,
     })
+}
+
+fn program_bodies(
+    keyed: &crate::linked::DbKeyed<'_>,
+    build: &Build,
+    d: &(impl cpl_items::views::Items + cpl_items::views::Names),
+    ids: impl Iterator<Item = ty::FnId>,
+) -> Vec<(ty::FnId, std::sync::Arc<crate::check::BodyAnswer>)> {
+    let alone: Vec<ty::FnId> = ids
+        .filter(|&id| d.of_program(d.f(id).module) && crate::answered_alone(d, id))
+        .collect();
+    keyed.check_bodies(build, &alone);
+    (alone.iter())
+        .filter_map(|&f| Some((f, keyed.body_answer(build, f)?)))
+        .collect()
+}
+
+/// Map checked comparisons to source only for bodies with a match.
+pub(crate) fn float_comparisons(
+    db: &Db,
+    root: &FileId,
+    build: &Build,
+) -> Result<Vec<Span>, DbError> {
+    use cpl_base::ops::CmpOp;
+    let build = &build.checking();
+    let d = db.get::<crate::linked::Declared>(root)?.0;
+    let top = db
+        .get::<crate::linked::Top>(&(root.clone(), build.clone()))?
+        .0;
+    let keyed = crate::linked::DbKeyed::program(db, root, build);
+    let mut hits = Vec::new();
+    let mut collect = |body: &TExpr, item: Option<&ItemId>| -> Result<(), DbError> {
+        let mut comparisons = Vec::new();
+        body.each(&mut |expr| {
+            if matches!(&expr.kind, TK::Cmp(CmpOp::Eq | CmpOp::Ne, lhs, _) if lhs.ty == Ty::F64) {
+                comparisons.push(expr);
+            }
+        });
+        if comparisons.is_empty() {
+            return Ok(());
+        }
+        let owners = owners(body, item);
+        for expr in comparisons {
+            let Some(item) = owners.get(&(expr as *const TExpr)) else {
+                continue;
+            };
+            if &*item.module == PROGRAM {
+                if let Some(start) = db.get::<crate::front::items::ItemAt>(item)? {
+                    hits.push(Span::new(start + expr.span.start, start + expr.span.end));
+                }
+            }
+        }
+        Ok(())
+    };
+    collect(&top.typed.body, None)?;
+    for (f, answer) in program_bodies(&keyed, build, &*d, d.fns.ids()) {
+        collect(&answer.typed.body, Some(&d.f(f).item))?;
+    }
+    Ok(hits)
 }
 
 /// The item whose text each node of a body lies in, its span counted from that item's start.

@@ -50,6 +50,11 @@ pub const IS_IN_COND_HEADER: Rule = Rule {
     name: "is_in_cond_header",
     group: "style",
 };
+pub const FLOAT_EQUALITY: Rule = Rule {
+    code: Code("L0301"),
+    name: "float_equality",
+    group: "correctness",
+};
 pub const DISCARDED_RESULT: Rule = Rule {
     code: Code("L0502"),
     name: "discarded_result",
@@ -61,6 +66,7 @@ pub const BUILT: &[Rule] = &[
     SHADOWS_TOP_LEVEL,
     IS_IN_COND_HEADER,
     REDUNDANT_ARG_NAME,
+    FLOAT_EQUALITY,
     DISCARDED_RESULT,
 ];
 

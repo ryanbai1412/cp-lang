@@ -210,6 +210,16 @@ pub fn checked(
     said(crate::front(db, root, &build, None).as_ref())
 }
 
+/// Exact float equality tests in program source, after type inference.
+pub fn float_comparisons(
+    db: &Db,
+    root: &FileId,
+    judge: Option<Judge>,
+    checks: Checks,
+) -> Result<Vec<Span>, DbError> {
+    crate::check_only::float_comparisons(db, root, &Build::program(judge, checks))
+}
+
 /// The root of `file`'s memoized parse, which a cursor's syntax is read from; `None` for a file
 /// the database does not hold.
 pub fn tree(db: &Db, file: &FileId) -> Option<cpl_syntax::SyntaxNode> {

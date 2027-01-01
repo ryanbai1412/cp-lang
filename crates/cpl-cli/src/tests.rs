@@ -986,3 +986,23 @@ fn library_lint_names_are_valid_for_scopes_and_project_settings() {
     assert_eq!(errors.len(), 1);
     assert_eq!(text(&errors[0], "code"), "L0001");
 }
+
+#[test]
+fn float_equality_uses_inferred_operand_types_and_scoped_levels() {
+    let d = dir("float-equality");
+    file(&d, "cp.toml", b"[lints]\nfloat_equality = \"deny\"\n");
+    let path = file(&d, "main.cp", b"fn value() -> F64 = 1.25\nfn differs(x: F64) -> Bool = x != value()\nprint(yes(value() == value()))\nprint(yes(1 == 2), yes(value() < 2.0))\nwith lint(float_equality: allow):\n    print(yes(1.0 != value()))\n");
+    let report = cpl(&["lint", "--json", &path], "");
+    assert_eq!(report.exit(), Exit::Errors);
+    let ds = list(&list(report.json(), "files")[0], "diagnostics");
+    assert_eq!(ds.len(), 2, "{ds:?}");
+    for (diag, line) in ds.iter().zip([2, 3]) {
+        assert_eq!(text(diag, "code"), "L0301", "{diag:?}");
+        assert_eq!(text(diag, "severity"), "error");
+        assert_eq!(
+            diag.get("start").unwrap().get("line").unwrap().as_usize(),
+            Some(line)
+        );
+        assert!(list(diag, "fixes").is_empty());
+    }
+}

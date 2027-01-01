@@ -9263,7 +9263,7 @@ core-09/lint-allowed.cp	run	canonical	pass
 core-09/lint-allowed.cp	run	cpp	pass
 core-09/lint-allowed.cp	run	engine	pass
 core-09/lint-allowed.cp	run	interp	pass
-core-09/lint-fires.cp	check	next	unbuilt	a lint
+core-09/lint-fires.cp	check	next	pass
 core-09/ln-of-a-negative-traps.cp	check	next	pass	
 core-09/ln-of-a-negative-traps.cp	run	canonical	pass	
 core-09/ln-of-a-negative-traps.cp	run	cpp	pass	

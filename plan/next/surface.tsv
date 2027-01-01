@@ -250,6 +250,7 @@ crates/cpl-driver/src/host.rs	fn computed
 crates/cpl-driver/src/host.rs	fn db
 crates/cpl-driver/src/host.rs	fn db_with
 crates/cpl-driver/src/host.rs	fn file_roots
+crates/cpl-driver/src/host.rs	fn float_comparisons
 crates/cpl-driver/src/host.rs	fn interactor
 crates/cpl-driver/src/host.rs	fn internal
 crates/cpl-driver/src/host.rs	fn is_name
