@@ -2,7 +2,6 @@
 //! impl, and meeting it fixes the trait's arguments, so `sorted<S: Seq<T>, T>` learns `T`.
 use super::*;
 use cpl_base::ids::SourceId;
-use cpl_base::unbuilt::Unbuilt;
 use cpl_items::decls::ImplIdx;
 use cpl_items::decls::Role;
 use cpl_items::solve;
@@ -324,10 +323,6 @@ impl Infer<'_> {
                 self.show(&ft)
             );
             return self.say(span, msg, Some(help));
-        }
-        if matches!(&t, Ty::Struct(d, ..) if self.items.s(*d).record) {
-            let msg = Unbuilt::FieldwiseTrait { ty: shown, tr };
-            return self.say(span, msg, None);
         }
         // A type no impl converts to has no `T(x)` at all; one some impl converts to
         // takes only what converts (`List(5)` is a mismatch, `Deque(xs)` is not a call).

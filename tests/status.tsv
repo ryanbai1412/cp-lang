@@ -11271,7 +11271,7 @@ diagnostics/foreign-half-open-range.cp	check	next	pass	E0107: `..<` is `..` in C
 diagnostics/foreign-let-mut.cp	check	next	pass	E0107: `let mut` is `var` in CP Lang
 diagnostics/foreign-or-or.cp	check	next	pass	E0107: `||` is `or` in CP Lang
 diagnostics/gen-filling-an-array-names-both-readings.cp	check	next	pass	E0501: `gen()` filling `[0..3]0..=9` reads two ways: one draw of the array, or one draw filling every cell = help: write which: `gen<[0..3]0..=9>()` draws the a
-diagnostics/graph-edge-field-names.cp	check	next	unbuilt	check: program:6:9: E0704: `(u:, v:, ..)` needs a record with `u`, but `(a: V, b: V, c: 1..=1000000000)` has no `u`
+diagnostics/graph-edge-field-names.cp	check	next	pass	E0704: `(u:, v:, ..)` needs a record with `u`, but `(a: V, b: V, c: 1..=1000000000)` has no `u`
 diagnostics/in-asks-of-the-needle-as-solved.cp	check	next	pass	E0606: `Set<(w: Int, h: Int)>` does not implement `Contains` = help: `in` is for sets, maps and ranges, where it is fast; a list or other sequence is scanned in
 diagnostics/in-on-a-list-is-a-scan.cp	check	next	pass	E0606: `List<Int>` does not implement `Contains` = help: `in` is for sets, maps and ranges, where it is fast; a list or other sequence is scanned in O(n) with `
 diagnostics/index-impl-old-names.cp	check	next	pass	E0605: `impl Index` names this member `count`; `K` was its old name
@@ -15401,7 +15401,7 @@ std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	run	cpp	pass
 std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	run	engine	pass	
 std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	run	interp	pass	
 std-algebra/a-summary-type-is-not-a-fold-op.cp	check	next	pass	E0201: `MaxSub` is a type, not a value = help: make a value with its constructor: `MaxSub(..)`
-std-algebra/a-tuple-or-record-is-not-its-own-reverse.cp	check	next	unbuilt	check: program:5:9: slice: `(x: Int)` meeting `Bidir` by its fields
+std-algebra/a-tuple-or-record-is-not-its-own-reverse.cp	check	next	pass	E0606: `(x: Int)` does not implement `Reversible` = help: `reverse`'s parameter `x` is `T`, where `T: Reversible`
 std-algebra/action-compose-new-on-old.cp	check	next	pass	
 std-algebra/action-compose-new-on-old.cp	run	canonical	pass	
 std-algebra/action-compose-new-on-old.cp	run	cpp	pass	

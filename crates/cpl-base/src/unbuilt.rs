@@ -73,10 +73,6 @@ pub enum Unbuilt {
         tr: String,
         ty: String,
     },
-    FieldwiseTrait {
-        ty: String,
-        tr: String,
-    },
     ConversionWithoutConvert,
     TraitIntrinsic {
         op: String,
@@ -172,7 +168,6 @@ cpl_persist::persist!(
         TypeArgsValue,
         AliasCall { name },
         Derived { tr, ty },
-        FieldwiseTrait { ty, tr },
         ConversionWithoutConvert,
         TraitIntrinsic { op },
         Intrinsic { name },
@@ -251,7 +246,6 @@ impl fmt::Display for Unbuilt {
             TypeArgsValue => write!(f, "a type with type arguments used as a value"),
             AliasCall { name } => write!(f, "building a value by calling the alias `{name}`"),
             Derived { tr, ty } => write!(f, "derived `{tr}` for `{ty}`"),
-            FieldwiseTrait { ty, tr } => write!(f, "`{ty}` meeting `{tr}` by its fields"),
             ConversionWithoutConvert => write!(f, "a conversion without the `@role(convert)` trait"),
             TraitIntrinsic { op } => write!(f, "intrinsic `{op}` of a trait"),
             Intrinsic { name } => write!(f, "intrinsic `{name}`"),
