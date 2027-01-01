@@ -13,6 +13,7 @@ core-01/an-arm-of-a-whole-value-leaves.cp	49	8	49
 core-01/and-as-a-value-is-an-eager-fn.cp	42	3	42
 core-01/and-or-short-circuit.cp	35	2	35
 core-01/and-skips-the-check-on-its-right.cp	42	3	42
+core-01/argmax-names-the-position.cp	70	5	70
 core-01/assert-holds.cp	39	2	39
 core-01/assert-message-shows-its-holes.cp	57	2	57
 core-01/assert-message.cp	29	2	29
@@ -284,6 +285,7 @@ core-02/literal-union-read.cp	75	2	75
 core-02/local-range-type-runtime-bound.cp	48	1	48
 core-02/long-str-literal-is-shared-and-copied-on-write.cp	52	7	52
 core-02/lowercase-none-local-beside-none-named-arg.cp	39	2	39
+core-02/min-as-a-value-keeps-none-identity.cp	107	6	107
 core-02/min-assign-none-identity.cp	31	1	31
 core-02/min-assign-none.cp	29	1	29
 core-02/min-max-call-optional-identity.cp	60	4	60

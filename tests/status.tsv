@@ -79,7 +79,11 @@ core-01/and-skips-the-check-on-its-right.cp	run	canonical	pass
 core-01/and-skips-the-check-on-its-right.cp	run	cpp	pass	
 core-01/and-skips-the-check-on-its-right.cp	run	engine	pass	
 core-01/and-skips-the-check-on-its-right.cp	run	interp	pass	
-core-01/argmax-names-the-position.cp	check	next	wrong-reject	check: program:5:13: E0201: no `argmax` in scope
+core-01/argmax-names-the-position.cp	check	next	pass
+core-01/argmax-names-the-position.cp	run	canonical	pass
+core-01/argmax-names-the-position.cp	run	cpp	pass
+core-01/argmax-names-the-position.cp	run	engine	pass
+core-01/argmax-names-the-position.cp	run	interp	pass
 core-01/assert-holds.cp	check	next	pass	
 core-01/assert-holds.cp	run	canonical	pass	
 core-01/assert-holds.cp	run	cpp	pass	
@@ -1563,7 +1567,11 @@ core-02/lowercase-none-local-beside-none-named-arg.cp	run	canonical	pass
 core-02/lowercase-none-local-beside-none-named-arg.cp	run	cpp	pass	
 core-02/lowercase-none-local-beside-none-named-arg.cp	run	engine	pass	
 core-02/lowercase-none-local-beside-none-named-arg.cp	run	interp	pass	
-core-02/min-as-a-value-keeps-none-identity.cp	check	next	wrong-reject	check: program:10:49: E0606: `F64` does not implement `Bounded`
+core-02/min-as-a-value-keeps-none-identity.cp	check	next	pass
+core-02/min-as-a-value-keeps-none-identity.cp	run	canonical	pass
+core-02/min-as-a-value-keeps-none-identity.cp	run	cpp	pass
+core-02/min-as-a-value-keeps-none-identity.cp	run	engine	pass
+core-02/min-as-a-value-keeps-none-identity.cp	run	interp	pass
 core-02/min-assign-none-identity.cp	check	next	pass	
 core-02/min-assign-none-identity.cp	run	canonical	pass	
 core-02/min-assign-none-identity.cp	run	cpp	pass	
