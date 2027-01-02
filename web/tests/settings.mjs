@@ -49,6 +49,12 @@ await page.getByRole('button', { name: 'Restore playground' }).click();
 await gear.click();
 await field('Show format width guide').uncheck();
 await button('Close settings').click();
+await expect(gear).toHaveCSS('cursor', 'pointer');
+await expect(editor).not.toHaveCSS('cursor', 'pointer');
+await expect(page.getByLabel('Resize editor and tests')).not.toHaveCSS('cursor', 'pointer');
+await page.getByRole('button', { name: 'Load an example' }).click();
+await expect(page.getByRole('menuitem').first()).toHaveCSS('cursor', 'pointer');
+await page.keyboard.press('Escape');
 const hints = editor.locator('.cm-type-hint');
 const checkHintContrast = async () => {
   const { violations } = await new AxeBuilder({ page }).include('.cm-type-hint').withRules(['color-contrast']).analyze();
@@ -64,6 +70,9 @@ await replace(source);
 await gear.click();
 assert.equal(await field('Inlay type hints').isChecked(), false);
 const automaticHints = field('Automatic parameter hints');
+await expect(automaticHints).toHaveCSS('cursor', 'pointer');
+await expect(field('Keymap')).toHaveCSS('cursor', 'pointer');
+await expect(field('Find a setting')).not.toHaveCSS('cursor', 'pointer');
 await expect(automaticHints).toHaveAccessibleDescription('Ctrl+Shift+Space to show on demand');
 await expect(field('Keymap')).toHaveAccessibleDescription('Shift+F1 for documentation at the caret · Esc to return');
 assert.equal(await automaticHints.isChecked(), true);
@@ -124,6 +133,7 @@ assert.equal(await field('Keymap').count(), 0);
 await field('Find a setting').clear();
 async function choose(name, option) {
   await field(name).click();
+  await expect(page.getByRole('option', { name: option, exact: true })).toHaveCSS('cursor', 'pointer');
   await page.getByRole('option', { name: option, exact: true }).click();
 }
 await choose('Font size', '18');

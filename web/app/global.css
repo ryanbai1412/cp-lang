@@ -108,6 +108,16 @@
   body {
     @apply bg-background text-foreground;
   }
+  :where(
+    button, summary, select, input[type="checkbox"], input[type="radio"],
+    [role="button"], [role="tab"], [role="switch"], [role="option"],
+    [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]
+  ):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: pointer;
+  }
+  label:has(> :is(select, input[type="checkbox"], input[type="radio"]):enabled) {
+    cursor: pointer;
+  }
 }
 
 /* Editor colours: GitHub's light and dark syntax palettes, matching the Shiki themes used in the docs. */
