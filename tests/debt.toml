@@ -120,3 +120,10 @@ reason = "cpl stress now runs @gen, so these report the checker's false rejectio
 opened = "2027-01-01"
 expires = "2027-01-15"
 renewals = 0
+
+[[debt]]
+item = "status: core-10/grader-crosses-in-declared-width.cp check next"
+reason = "@grader and extern fn now check, so its C++ build runs; that build still emits a plain main, not the grader's entry fns and crossing declarations (R10.1.4)"
+opened = "2027-01-01"
+expires = "2027-01-15"
+renewals = 0

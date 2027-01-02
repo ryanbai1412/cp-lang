@@ -1895,6 +1895,7 @@ core-10/f64-read-takes-a-sign-and-a-bare-point.cp	72	5	72
 core-10/float-precision.cp	55	2	55
 core-10/flush-keeps-the-output-bytes.cp	34	2	34
 core-10/fn-below-divider-captures-case-names.cp	50	1	50
+core-10/grader-entry.cp	1	1	1
 core-10/graph-from-edge-records.cp	113	4	113
 core-10/grid-first-factor-is-row.cp	50	2	50
 core-10/grid-int-read-row-major.cp	51	2	51

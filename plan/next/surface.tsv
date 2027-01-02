@@ -676,6 +676,7 @@ crates/cpl-items/src/decls/attr_rules.rs	fn check_form
 crates/cpl-items/src/decls/attr_rules.rs	fn check_takes_nothing
 crates/cpl-items/src/decls/attr_rules.rs	fn form_lints
 crates/cpl-items/src/decls/attr_rules.rs	fn free_form_misplaced
+crates/cpl-items/src/decls/attr_rules.rs	fn grader_crossings
 crates/cpl-items/src/decls/attr_rules.rs	fn lint
 crates/cpl-items/src/decls/attr_rules.rs	fn module_lints
 crates/cpl-items/src/decls/attr_rules.rs	fn unknown

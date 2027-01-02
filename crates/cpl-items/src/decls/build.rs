@@ -669,6 +669,7 @@ pub(super) fn add_fn(
         }
     }
     let has = |a: Decorator| f.attrs.iter().any(|x| x.attr == a);
+    attr_rules::grader_crossings(f, &params, &ret, &item, &mut errors);
     // A getter is read like a field, so nothing but `self` may need an argument (R02.6.6).
     let getter = has(Decorator::Get);
     let words = |a: Decorator| decorated::words(&f.attrs, a);
@@ -774,7 +775,11 @@ impl BodyForm {
     pub fn written_expr(&self) -> Option<&cpl_syntax::ast::Expr> {
         match self {
             BodyForm::Written(Some(cpl_syntax::ast::FnBody::Expr(e))) => Some(e),
-            BodyForm::Written(_) | BodyForm::Value(_) | BodyForm::Synth(_) | BodyForm::None => None,
+            BodyForm::Written(_)
+            | BodyForm::Value(_)
+            | BodyForm::Synth(_)
+            | BodyForm::None
+            | BodyForm::Extern => None,
         }
     }
 }

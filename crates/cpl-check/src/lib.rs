@@ -1494,7 +1494,7 @@ impl<'a> Infer<'a> {
             decls::Body::Written | decls::Body::Value => {
                 (self.bodies.item(&f.item)).and_then(|it| decls::body_of(d, id, &it))
             }
-            decls::Body::Synth(_) | decls::Body::None => None,
+            decls::Body::Synth(_) | decls::Body::None | decls::Body::Extern => None,
         };
         let pre = self.bind_header(id, &params, syntax.as_ref());
         match &syntax {
@@ -1515,6 +1515,7 @@ impl<'a> Infer<'a> {
                 cpp = self.cpp_body(e, &params);
                 foreign::cpp_trap(self.at(e), ret.clone())
             }
+            None if f.body == decls::Body::Extern => foreign::extern_body(f, &ret, &mut cpp),
             Some(next::FnBody::Block(b)) if falls => self.block(b, Some(Want::UNIT)),
             Some(next::FnBody::Expr(e)) if falls => self.tail_block(&[], Some(e), Some(Want::UNIT)),
             // A trait's fn whose body is an operation on `Self`, as `Domain`'s are.

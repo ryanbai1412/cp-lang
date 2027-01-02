@@ -31,3 +31,24 @@ pub(super) fn cpp_trap(span: Span, ty: Ty) -> TExpr {
         cpl_diag::msgs::interp::CPP_ONLY.say(&[]),
     )
 }
+
+/// A fn the judge's grader provides (R10.1.3): in C++ the call of the grader's own fn by its
+/// name, and in a CP backend the trap that says only the C++ build runs it.
+pub(super) fn extern_body(
+    f: &cpl_items::decls::FnDecl,
+    ret: &Ty,
+    cpp: &mut Option<cpl_ty::intr::CppBody>,
+) -> TExpr {
+    let args: Vec<&str> = f.params.iter().map(|p| p.name.as_str()).collect();
+    let call = format!("::{}({});", f.name, args.join(", "));
+    let text = if *ret == Ty::Unit {
+        call
+    } else {
+        format!("return {call}")
+    };
+    *cpp = Some(cpl_ty::intr::CppBody {
+        text,
+        lists: Vec::new(),
+    });
+    cpp_trap(Span::new(0, 0), ret.clone())
+}

@@ -80,6 +80,7 @@ pub fn built(a: Decorator) -> bool {
             | Decorator::OnDestructure
             | Decorator::Memo
             | Decorator::FreeForm
+            | Decorator::Grader
     )
 }
 
@@ -560,6 +561,53 @@ pub(crate) fn form_role(x: &AttrForm) -> Option<Role> {
 /// Whether a declaration with these attributes fills role `r`.
 pub(crate) fn form_fills(attrs: &[AttrForm], r: Role) -> bool {
     attrs.iter().any(|x| form_role(x) == Some(r))
+}
+
+/// A `@grader` fn's crossings (E0501, R10.1.4): each parameter and the result cross to the
+/// judge's grader as a C++ integer, so a range with an open end has none to cross in.
+pub fn grader_crossings(
+    f: &super::forms::FnForm,
+    params: &[super::Param],
+    ret: &cpl_ty::ty::Ty,
+    item: &ItemId,
+    errors: &mut Vec<Msg>,
+) {
+    if !f.attrs.iter().any(|x| x.attr == Decorator::Grader) {
+        return;
+    }
+    let open = |what: String| {
+        Msg {
+        help: Some("give the range both ends, as `0..=1e9`".to_string()),
+        ..Msg::verdict(
+            codes::UNSUPPORTED,
+            format!("{what} crosses to the judge's grader in a range with an open end, which no C++ integer holds"),
+        )
+    }
+    };
+    for (p, form) in params.iter().zip(&f.params) {
+        if open_ended(&p.ty) {
+            let what = format!("parameter `{}`", p.name);
+            errors.push(Msg::at(item.at(form.name_span), open(what)));
+        }
+    }
+    if open_ended(ret) {
+        errors.push(Msg::at(item.at(f.span), open("the result".to_string())));
+    }
+}
+
+/// Whether `t` holds a range with an open end (`0..`), whose values no fixed width holds.
+fn open_ended(t: &cpl_ty::ty::Ty) -> bool {
+    use cpl_ty::ty::Ty;
+    if let Ty::Range(lo, hi) = t {
+        return *hi == i64::MAX || *lo == i64::MIN + 1;
+    }
+    if let Ty::Struct(_, args, _) = t {
+        return args.iter().any(open_ended);
+    }
+    if let Ty::Raw(t) | Ty::Ref(t) | Ty::Lent(t) | Ty::Mut(t) | Ty::Lends(t) = t {
+        return open_ended(t);
+    }
+    false
 }
 
 #[cfg(test)]

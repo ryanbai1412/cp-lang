@@ -39,6 +39,7 @@ persist!(
         Value,
         Synth(a),
         None,
+        Extern,
     }
 );
 persist!(

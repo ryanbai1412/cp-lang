@@ -124,6 +124,8 @@ pub enum Body {
     Synth(crate::synth::SynthBody),
     /// A trait's member with no default.
     None,
+    /// A fn the judge's grader provides (R10.1.3): C++ calls it, no CP backend can.
+    Extern,
 }
 
 pub use bounds::FieldBound;

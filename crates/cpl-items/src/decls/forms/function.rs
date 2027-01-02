@@ -50,9 +50,14 @@ impl Reader<'_> {
         let uses = (f.uses().iter().flat_map(|u| u.contexts()))
             .map(|t| self.sym(Some(t)))
             .collect();
-        let body = f.body().map_or(BodyForm::None, |b| {
-            BodyForm::Written(self.body_read(&attrs, b))
-        });
+        let graded = attrs
+            .iter()
+            .any(|a| a.attr == crate::attrs::Decorator::Grader);
+        let body = match f.body() {
+            Some(b) => BodyForm::Written(self.body_read(&attrs, b)),
+            None if graded => BodyForm::Extern,
+            None => BodyForm::None,
+        };
         FnForm {
             name: self.sym(f.name()),
             public: f.is_pub(),
@@ -68,6 +73,35 @@ impl Reader<'_> {
             uses,
             body,
             span: f.signature_span(),
+        }
+    }
+
+    /// `extern fn name(params) -> R`: a fn the judge's grader provides (R10.1.3).
+    pub(super) fn extern_fn(
+        &mut self,
+        it: &ast::Item,
+        e: &ast::ExternDecl,
+        attrs: Vec<AttrForm>,
+    ) -> FnForm {
+        use cpl_syntax::ast::AstNode;
+        let params = (e.params().iter().flat_map(|l| l.params()))
+            .map(|p| self.param(&p))
+            .collect();
+        FnForm {
+            name: self.sym(it.name()),
+            public: it.is_pub(),
+            attrs,
+            generics: Vec::new(),
+            value_params: Vec::new(),
+            bounds: Vec::new(),
+            field_bounds: Vec::new(),
+            params,
+            ret: e.ret().and_then(|r| self.ty(r.ty())),
+            yields: false,
+            lends: None,
+            uses: Vec::new(),
+            body: BodyForm::Extern,
+            span: e.syntax().span(),
         }
     }
 

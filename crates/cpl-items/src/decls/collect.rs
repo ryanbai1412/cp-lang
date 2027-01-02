@@ -1354,7 +1354,7 @@ pub fn body_of(
                 .and_then(|l| l.value())
                 .map(next::FnBody::Expr)
         }
-        Body::Synth(_) | Body::None => None,
+        Body::Synth(_) | Body::None | Body::Extern => None,
     }
 }
 

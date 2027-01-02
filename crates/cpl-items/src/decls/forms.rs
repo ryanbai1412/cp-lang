@@ -113,6 +113,9 @@ pub enum BodyForm {
     Synth(SynthBody),
     /// A trait's member with no default.
     None,
+    /// A fn the judge's grader provides: an `extern fn`, or a `@grader fn` written without a
+    /// body (R10.1.3).
+    Extern,
 }
 
 impl BodyForm {
@@ -123,6 +126,7 @@ impl BodyForm {
             BodyForm::Value(_) => super::Body::Value,
             BodyForm::Synth(b) => super::Body::Synth(b.clone()),
             BodyForm::None => super::Body::None,
+            BodyForm::Extern => super::Body::Extern,
         }
     }
 }
@@ -737,7 +741,8 @@ impl Reader<'_> {
             },
             Some(D::Domain(dd)) => Form::Domain(dd),
             Some(D::Use(u)) => Form::Use(UseForm::read(it.is_pub(), &u)),
-            Some(D::Mod(_) | D::Extern(_)) => Form::Other(it.clone()),
+            Some(D::Extern(e)) => Form::Fn(self.extern_fn(it, &e, attrs)),
+            Some(D::Mod(_)) => Form::Other(it.clone()),
             None => match it.stmt() {
                 Some(s) => Form::Stmt(s),
                 None => Form::Other(it.clone()),
