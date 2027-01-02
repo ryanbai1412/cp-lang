@@ -123,17 +123,16 @@ change shape.
 | P0 | landed | 22add4620b |
 | P1 | done | 7753bc7242, 24038626cd, 844ea46135, 81b3b77c70, 03161810ca; what stays hand-written and why is in `steps/P1.md` |
 | P2 | done, including argument modes through generic IR | `steps/P2.md` |
-| P3 | verifying receiver selection and argument order across the full suite | `steps/P3.md` |
+| P3 | done, 119 remaining temporary sites classified | `steps/P3.md` |
 | P4 | design complete | `steps/P4.md` |
 | P5 to P6 | not started | page written when the step before it lands |
 | P7 to P12 | not started | |
 
 ## Next action
 
-P3: verify all conformance chapters and land the batch. The 119
-remaining sites are classified in `steps/P3.md`. R3 records the packed
-arguments and the closure join bug. Start P4 with shared projection
-construction after P3 lands.
+P4 starts with shared projection construction. R3 records the packed
+arguments and the closure join bug. Keep the diagnostics and decision
+events from the P3 tree as the baseline for behaviour-neutral changes.
 
 Carry the R1 counterexamples into the following gates:
 
