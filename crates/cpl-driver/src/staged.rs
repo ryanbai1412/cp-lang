@@ -5,6 +5,9 @@ use crate::{canonical, diag, dump, inst, ir, tables, Build, Compiled, Db, Diag, 
 use crate::{Limits, Stage};
 use std::sync::Arc;
 
+#[cfg(test)]
+mod differential_tests;
+
 /// A program linked and verified, with the front end the stages after it read: the `link`
 /// query's answer.
 pub(crate) struct Linkage {

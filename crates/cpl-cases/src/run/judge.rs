@@ -299,7 +299,18 @@ pub(super) fn with_files<T>(
     text: &str,
     f: impl FnOnce(&Path) -> T,
 ) -> Result<T, Said> {
-    let scratch = beside_its_files(path, text).map_err(|e| check("bad-header", e))?;
+    with_files_in(&cfg().root, path, text, f)
+}
+
+/// Run a case beside its companion files, also for in-process tests that
+/// have a checkout root but no harness binary or worker configuration.
+pub fn with_files_in<T>(
+    root: &Path,
+    path: &Path,
+    text: &str,
+    f: impl FnOnce(&Path) -> T,
+) -> Result<T, Said> {
+    let scratch = scratch_dir(root, path, text).map_err(|e| check("bad-header", e))?;
     let run_at = scratch
         .as_ref()
         .map_or(path.to_path_buf(), |d| d.join(path.file_name().unwrap()));
@@ -367,6 +378,10 @@ pub fn is_lint(code: &str) -> bool {
 /// A case with `// file: PATH "TEXT"` lines runs from a scratch folder holding a copy of it
 /// and those files, which its `cp.toml` and library modules are read from.
 pub fn beside_its_files(path: &Path, text: &str) -> Result<Option<PathBuf>, String> {
+    scratch_dir(&cfg().root, path, text)
+}
+
+fn scratch_dir(root: &Path, path: &Path, text: &str) -> Result<Option<PathBuf>, String> {
     let files = header_values(text, "file:");
     // A JSON build writes beside its input, and fix rewrites the input itself.
     if files.is_empty()
@@ -383,8 +398,7 @@ pub fn beside_its_files(path: &Path, text: &str) -> Result<Option<PathBuf>, Stri
         .map(|c| c.as_os_str().to_string_lossy().into_owned())
         .collect::<Vec<_>>()
         .join("-");
-    let dir = cfg()
-        .root
+    let dir = root
         .join("target/cpl-driver/scratch")
         .join(format!("{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

@@ -25,7 +25,7 @@ fn alone(src: &str, roots: &Roots) -> (Db, FileId) {
 }
 
 /// `src` as the program in `db`, with the libraries `roots` names: std's answers stay.
-fn program(db: &Db, src: &str, roots: &Roots) -> FileId {
+pub(crate) fn program(db: &Db, src: &str, roots: &Roots) -> FileId {
     let root = FileId::new(PROGRAM);
     db.set::<Source>(root.clone(), src.into()).unwrap();
     (db.set::<crate::front::items::Libraries>(root.clone(), roots.libraries())).unwrap();

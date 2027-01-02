@@ -41,7 +41,7 @@ first.
 
 | Step | State | Notes |
 |---|---|---|
-| L0 gates | ready, not started | `steps/L0.md` |
+| L0 gates | in progress | Link path equality and repeated std work measured. See `steps/L0.md` for the remaining gates. |
 | L1 one pipeline | draft page | `steps/L1.md`; correct it from a full read of `staged.rs` and `events.rs` at the time |
 | L2 job-free keys | blocked | declarations S4b and S5 |
 | L3 symbolic references | needs research | Q: every backend, verifier and tool entry that takes a `Program` and reads a function index or global slot |

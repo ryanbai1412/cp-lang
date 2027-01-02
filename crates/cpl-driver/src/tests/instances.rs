@@ -2,6 +2,49 @@
 
 use super::*;
 
+/// W3: a std fn's body is std's own answer, so a second program that calls it, or a test build
+/// of it, checks only its own bodies, and a program checks only the std bodies it reaches.
+#[test]
+fn a_second_program_checks_no_std_body_again() {
+    let db = warm();
+    use cpl_base::build::Entry;
+    let compiled = |path: &str, src: &str, entry: Entry| {
+        let root = FileId::new(path);
+        db.set::<Source>(root.clone(), src.into()).unwrap();
+        (db.set::<crate::front::items::Libraries>(root.clone(), Roots::std().libraries())).unwrap();
+        let build = Build {
+            entry,
+            ..Build::program(None, Checks::CHECKED)
+        };
+        let before = db.computed();
+        crate::compile(&db, &root, false, &build, None).expect("sort program must build");
+        let after = db.computed();
+        let n = |q: &str| after.get(q).copied().unwrap_or(0) - before.get(q).copied().unwrap_or(0);
+        (n("body"), n("instance"), n("optimized_instance"))
+    };
+    let (first, _, _) = compiled(
+        "a.cp",
+        "var xs = [3, 1, 2]\nxs.sort()\nprint(xs[0])\n",
+        Entry::Program,
+    );
+    assert!(
+        first < 400,
+        "a program reaching `sort` checked {first} bodies"
+    );
+    let src = "@test\nfn t(): assert(k(1) == 1)\n\nfn k(a: Int) -> Int:\n    a\n\nvar ys = [5, 4]\nys.sort()\nprint(k(ys[0]))\n";
+    let (second, made, optimized) = compiled("b.cp", src, Entry::Program);
+    assert!(second <= 3, "the second program checked {second} bodies");
+    // The shared link context still carries the program root. Count the
+    // repeated work until std instances can be shared across roots too.
+    assert!(made <= 52, "the second program made {made} instances");
+    assert!(
+        optimized <= 48,
+        "the second program optimized {optimized} instances"
+    );
+    let (test, _, _) = compiled("b.cp", src, Entry::Test("t".into()));
+    assert!(test <= 3, "its test build checked {test} bodies");
+}
+
 /// A closure passed as X is a type argument of identity, even though
 /// identity never calls it. Its empty capture list makes X plain.
 #[test]
