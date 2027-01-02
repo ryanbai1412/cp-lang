@@ -55,13 +55,8 @@ export function Playground({ examples, generator }: { examples: Example[]; gener
   }, [examples]);
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-3 sm:py-6">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-4 sm:items-end">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Playground</h1>
-          <p className="mt-1 hidden text-sm text-muted-foreground sm:block">
-            The real compiler, running in your browser.
-          </p>
-        </div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Playground</h1>
         <DropdownMenu>
           <DropdownMenuTrigger asChild disabled={!initial}>
             <Button variant="outline" size="sm">

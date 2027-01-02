@@ -725,15 +725,10 @@ if (!await input.evaluate(field => field === document.activeElement)) fail("clos
 await input.fill("sample123");
 await page.keyboard.press("Alt+Shift+KeyR");
 if (await report.isVisible()) fail("editor shortcut stole a key from the input field");
-const reportButton = page.getByRole("button", { name: "Report editor issue" });
+await page.getByRole("button", { name: "More actions" }).click();
+const reportButton = page.getByRole("menuitem", { name: /Report editor issue/ });
 const shortcut = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.platform) ? "Shift+Option+R" : "Shift+Alt+R");
-const reportTip = page.getByRole("tooltip").filter({ hasText: shortcut });
-await reportButton.hover();
-await reportTip.waitFor({ timeout: 3000 });
-await page.mouse.move(0, 0, { steps: 10 });
-await reportTip.waitFor({ state: "hidden", timeout: 3000 });
-await reportButton.focus();
-await reportTip.waitFor({ timeout: 3000 });
+if (!(await reportButton.innerText()).includes(shortcut)) fail("missing report shortcut");
 await reportButton.click();
 const fromButton = await details.inputValue();
 if (!fromButton.includes("error 1:1") || !fromButton.includes("Input:\nsample123") || !fromButton.includes("Source:\nprnt(42)"))

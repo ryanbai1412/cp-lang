@@ -11,6 +11,10 @@ const fail = (what) => {
 const editor = () => page.locator(".cm-content").first();
 const text = () => editor().evaluate((e) => e.cmView?.view?.state.doc.toString() ?? e.innerText);
 const mark = "// kept after reload";
+async function resetPlayground() {
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Reset code and cases' }).click();
+}
 
 for (const path of ["/play", "/learn/practice/prime-count"]) {
   await page.goto(base + path, { waitUntil: "networkidle" });
@@ -30,7 +34,7 @@ for (const path of ["/play", "/learn/practice/prime-count"]) {
     await page.reload({ waitUntil: "networkidle" });
     await until(async () => (await text()) === "print(123)");
     if (await text() !== "print(123)" || await input.inputValue() !== "legacy input") fail("legacy draft lost");
-    await page.getByRole('button', { name: 'Reset the code and cases' }).click();
+    await resetPlayground();
     await page.reload({ waitUntil: "networkidle" });
     if (await input.inputValue() !== stdin) fail("Reset brought back old stdin");
   }
@@ -41,14 +45,12 @@ for (const path of ["/play", "/learn/practice/prime-count"]) {
   await page.reload({ waitUntil: "networkidle" });
   await until(async () => (await text()).includes(mark));
   if (!(await text()).includes(mark)) fail(`${path}: the edit is gone after a reload`);
-  const reset = page.getByRole('button', { name: 'Reset the code and cases' }).first();
-  if (await reset.count()) {
-    await reset.click();
-    await page.reload({ waitUntil: "networkidle" });
-    await until(async () => (await text()).trimEnd() === before.trimEnd());
-    if ((await text()).includes(mark)) fail(`${path}: Reset did not forget the edit`);
-    if ((await text()).trimEnd() !== before.trimEnd()) fail(`${path}: Reset did not bring back the starting text`);
-  }
+  if (path === "/play") await resetPlayground();
+  else await page.getByTitle('Reset', { exact: true }).click();
+  await page.reload({ waitUntil: "networkidle" });
+  await until(async () => (await text()).trimEnd() === before.trimEnd());
+  if ((await text()).includes(mark)) fail(`${path}: Reset did not forget the edit`);
+  if ((await text()).trimEnd() !== before.trimEnd()) fail(`${path}: Reset did not bring back the starting text`);
 }
 if (errors.length) fail(`page errors: ${errors.join("; ")}`);
 console.log("drafts: edits survive a reload on /play and a practice problem; Reset forgets them");

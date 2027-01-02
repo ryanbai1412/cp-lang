@@ -13,7 +13,8 @@ export async function open() {
     : process.env.CDP
       ? await chromium.connectOverCDP(process.env.CDP)
       : await chromium.launch();
-  const context = (!process.env.PW_WS && browser.contexts()[0]) || (await browser.newContext());
+  // A connected desktop browser may already have drafts and editor preferences.
+  const context = await browser.newContext();
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

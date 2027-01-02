@@ -26,9 +26,16 @@ if (!await restore.evaluate(el => {
   return !document.fullscreenElement && rect.width > innerWidth * .9 && rect.height > innerHeight * .9;
 })) fail('Expand should fill the tab without browser full screen');
 await restore.click();
-const initialViewport = page.viewportSize();
+const initialViewport = page.viewportSize() ?? await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
 for (const width of [390, 720, 1280]) {
   await page.setViewportSize({ ...initialViewport, width });
+  const toolbar = await page.getByRole('button', { name: 'Format', exact: true }).evaluate(el =>
+    [...el.parentElement.querySelectorAll('button')].map(button => ({
+      name: button.ariaLabel || button.innerText.trim(), top: button.offsetTop,
+    })));
+  if (new Set(toolbar.map(b => b.top)).size !== 1 ||
+      toolbar.map(b => b.name).join('|') !== 'Run|Copy C++|Format|Editor settings|More actions|Share|Expand playground')
+    fail(`toolbar at ${width}: ${JSON.stringify(toolbar)}`);
   const sizes = await page.locator('section[aria-label="Tests"] :is(textarea, pre)').evaluateAll(
     fields => fields.map(field => getComputedStyle(field).fontSize));
   if (sizes.length !== 3 || new Set(sizes).size !== 1) fail(`sample fonts at ${width}: ${sizes}`);

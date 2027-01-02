@@ -1,6 +1,6 @@
 'use client';
 
-import { AlignLeft, Check, Copy, Loader2, Maximize2, Minimize2, Play, RotateCcw, Share2, Square } from 'lucide-react';
+import { AlignLeft, Bug, Check, Copy, Ellipsis, Loader2, Maximize2, Minimize2, Play, RotateCcw, Share2, Square } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import type { Recording } from './debug-panel';
 import { DiagnosticText } from './diagnostic-text';
@@ -8,18 +8,19 @@ import { usePlayTools } from './use-play-tools';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
 import { SettingsButton } from '@/components/editor/settings';
-import { ReportButton } from '@/components/editor/report-dialog';
 import { PlaygroundSplit, SamplePanel, sampleText } from '@/components/sample-panel';
 import { useSamples } from '@/components/use-samples';
 import { type Status, StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
-import { Hint } from '@/components/hint';
+import { Hint, keys } from '@/components/hint';
 import { useDraft } from '@/lib/draft';
 import { defaults } from '@/lib/editor-settings';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
@@ -207,38 +208,53 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
       <div className={cn('flex flex-wrap items-center gap-1 border-b p-2 sm:gap-2 sm:px-3',
         cases && 'max-sm:gap-0.5 max-sm:px-1 max-sm:[&>button]:px-1 max-sm:[&>button[aria-label]]:w-7')}>
         {runnable && (
-          <Hint label={samples.cases.length > 1 ? 'Run every case' : 'Run'} shortcut="Mod+Enter">
-            <Button size="sm" onClick={() => run()} disabled={unavailable || panel.busy}>
-              {running !== null ? <Loader2 className="animate-spin" /> : <Play className={cases && 'max-sm:hidden'} />}
-              {samples.cases.length > 1 ? 'Run all' : 'Run'}
+          <Hint label={running !== null ? 'Stop' : samples.cases.length > 1 ? 'Run every case' : 'Run'}
+            shortcut={running === null ? 'Mod+Enter' : undefined}>
+            <Button size="sm" onClick={() => running === null ? run() : samples.stop()}
+              disabled={running === null && (unavailable || panel.busy)}
+              variant={running === null ? 'default' : 'destructive'}>
+              {running !== null ? <Square className={cases && 'max-sm:hidden'} /> : <Play className={cases && 'max-sm:hidden'} />}
+              <span className="grid">
+                <span className={cn('col-start-1 row-start-1', running !== null && 'invisible')}>{samples.cases.length > 1 ? 'Run all' : 'Run'}</span>
+                <span className={cn('col-start-1 row-start-1', running === null && 'invisible')}>Stop</span>
+              </span>
             </Button>
           </Hint>
         )}
         {buildable && (
           <Hint label="Build the C++ a judge takes and copy it">
-            <Button size="sm" variant="outline" onClick={copyCpp} disabled={unavailable || panel.busy}>
+            <Button size="sm" variant="ghost" onClick={copyCpp} disabled={unavailable || panel.busy}>
               {built.kind === 'building' ? <Loader2 className="animate-spin" /> : built.kind === 'built' && built.copied && built.source === program ? <Check className={cases && 'max-sm:hidden'} /> : <Copy className={cases && 'max-sm:hidden'} />}
               Copy C++
             </Button>
           </Hint>
-        )}
-        {running !== null && (
-          <Button size="sm" variant="ghost" onClick={samples.stop}>
-            <Square /> Stop
-          </Button>
         )}
         <Hint label="Format" shortcut="Shift+Alt+F">
           <Button size="icon-sm" variant="ghost" onClick={() => format.current?.()} aria-label="Format">
             <AlignLeft />
           </Button>
         </Hint>
-        <Hint label="Reset the code and cases">
-          <Button size="icon-sm" variant="ghost" onClick={() => { panel.select('Tests'); setSource(initial); samples.reset(); }} aria-label="Reset the code and cases">
-            <RotateCcw />
-          </Button>
-        </Hint>
+        <div className="ml-auto" />
         <SettingsButton />
-        <ReportButton command={report} />
+        <DropdownMenu>
+          <Hint label="More actions">
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-sm" variant="ghost" aria-label="More actions"><Ellipsis /></Button>
+            </DropdownMenuTrigger>
+          </Hint>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => report.current?.()} aria-keyshortcuts="Alt+Shift+R">
+              <Bug /> Report editor issue
+              <DropdownMenuShortcut>{keys('Shift+Alt+R')}</DropdownMenuShortcut>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={() => { panel.select('Tests'); setSource(initial); samples.reset(); }}>
+              <RotateCcw /> Reset code and cases
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {status && <StatusBadge status={status} />}
+        {shareMenu && <ShareMenu source={program} stdin={stdin} cases={cases && samples.cases} />}
         {cases && (
           <Hint label={expandLabel}>
             <Button size="icon-sm" variant="ghost" onClick={() => setExpanded(!expanded)} aria-pressed={expanded}
@@ -247,15 +263,11 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
             </Button>
           </Hint>
         )}
-        <div className="ml-auto flex items-center gap-2">
-          {status && <StatusBadge status={status} />}
-          {shareMenu && <ShareMenu source={program} stdin={stdin} cases={cases && samples.cases} />}
-          {playgroundLink && (
-            <Button size="sm" variant="outline" asChild>
-              <a href={`/play#${share}`} suppressHydrationWarning>Open in playground</a>
-            </Button>
-          )}
-        </div>
+        {playgroundLink && (
+          <Button size="sm" variant="outline" asChild>
+            <a href={`/play#${share}`} suppressHydrationWarning>Open in playground</a>
+          </Button>
+        )}
       </div>
       {buildable && <Cpp built={built} source={program} />}
       {setup && (

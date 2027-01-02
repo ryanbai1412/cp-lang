@@ -317,7 +317,7 @@ for (const id of ['halving-game', 'leaderboard', 'late-bus', 'scoreboard', 'echo
   await submit.click();
   await page.getByText('All tests pass').waitFor({ timeout: 30000 });
   await page.getByText('Accepted', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Reset the code and cases' }).click();
+  await page.getByTitle('Reset', { exact: true }).click();
   await page.getByText('Solved previously').waitFor();
   assert.equal(await page.getByText('All tests pass').count(), 0);
   console.log(`${id}: starter rejected, reference accepted`);
