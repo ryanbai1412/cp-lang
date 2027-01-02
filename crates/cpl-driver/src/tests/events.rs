@@ -128,7 +128,7 @@ fn an_event_shows_a_bool_and_an_option() {
         );
     }
     let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
+        c.cpp().unwrap().as_bytes(),
         &["-std=c++17", "-O1", "-w", "-x", "c++"],
     )
     .expect("g++ builds it");
@@ -156,7 +156,7 @@ fn an_event_shows_a_hash_map_and_set() {
         );
     }
     let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
+        c.cpp().unwrap().as_bytes(),
         &["-std=c++17", "-O1", "-w", "-x", "c++"],
     )
     .expect("g++ builds it");
@@ -202,7 +202,7 @@ return [n, p.x]\nbest = f(3, P(x: 4), true)\nprint(best.len)\n";
         assert_eq!(shown(&o), want);
     }
     let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
+        c.cpp().unwrap().as_bytes(),
         &["-std=c++17", "-O1", "-w", "-x", "c++"],
     )
     .expect("g++ builds it");
@@ -247,7 +247,7 @@ let a: [V]Int = 2\n    keep(a)\nprint(go(3))\n";
         assert_eq!(shown(&o), want);
     }
     let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
+        c.cpp().unwrap().as_bytes(),
         &["-std=c++17", "-O1", "-w", "-x", "c++"],
     )
     .expect("g++ builds it");
@@ -275,7 +275,7 @@ let m = [1, 2, 3, 4].map(f)\nlet n = m.drop(1).len\nprint(n, calls)\n";
         );
     }
     let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
+        c.cpp().unwrap().as_bytes(),
         &["-std=c++17", "-O1", "-w", "-x", "c++"],
     )
     .expect("g++ builds it");

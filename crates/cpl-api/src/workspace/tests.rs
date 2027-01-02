@@ -2449,7 +2449,7 @@ fn a_judge_build_drops_debug_lines() {
     let s = ws.snapshot();
     let generic = crate::judge_of("print(1)\n").unwrap();
     let judge = s.emit_cpp(&f, &generic).unwrap().unwrap().text;
-    let checked = s.program(&f).unwrap().unwrap().program.cpp();
+    let checked = s.program(&f).unwrap().unwrap().program.cpp().unwrap();
     // The compiler supplies this label, so it cannot match the source header.
     let label = "[line ";
     assert!(
@@ -2513,7 +2513,10 @@ fn array_input_keeps_declarations_on_their_side_of_a_branch() {
         .emit_cpp(&f, &crate::judge_of(source).unwrap())
         .unwrap()
         .unwrap();
-    for cpp in [s.program(&f).unwrap().unwrap().program.cpp(), judge.text] {
+    for cpp in [
+        s.program(&f).unwrap().unwrap().program.cpp().unwrap(),
+        judge.text,
+    ] {
         let flags = ["-std=c++17", "-w", "-pthread"];
         let (bin, _) = cpl_cases::run::cxx::build(cpp.as_bytes(), &flags).expect("g++ builds it");
         let ran = cpl_cases::run::run_within(
@@ -2576,7 +2579,7 @@ fn a_judge_build_is_not_the_checked_build_and_prints_the_same_bytes_each_time() 
     let s = ws.snapshot();
     let generic = crate::judge_of("print(1)\n").unwrap();
     let judge = s.emit_cpp(&f, &generic).unwrap().unwrap();
-    let checked = s.program(&f).unwrap().unwrap().program.cpp();
+    let checked = s.program(&f).unwrap().unwrap().program.cpp().unwrap();
     assert_ne!(
         judge.text, checked,
         "a judge build is not the checked build"

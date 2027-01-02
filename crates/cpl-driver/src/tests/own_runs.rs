@@ -17,7 +17,7 @@ fn a_payload_a_pattern_binds_outlives_a_write_of_its_scrutinee() {
     assert_eq!(raw(&c).output, want);
     assert_eq!(c.run("").output, want);
     let flags = ["-std=c++17", "-O1", "-w", "-x", "c++"];
-    let (bin, _) = cxx::build(c.cpp().as_bytes(), &flags).expect("g++ builds it");
+    let (bin, _) = cxx::build(c.cpp().unwrap().as_bytes(), &flags).expect("g++ builds it");
     let ran = std::process::Command::new(bin).output().expect("runs");
     assert_eq!(String::from_utf8_lossy(&ran.stdout), want);
 
@@ -129,7 +129,7 @@ assert rows[0] == [[4]] and rows[1] == [[1, 2, 5], [3]]
             cpl_engine::Engine::new(&c.prog, &c.opt).run_held(cpl_engine::RunInput::fixed(""));
         assert!(run.trap.is_none(), "{src}");
         assert_eq!(held, 0, "{src}");
-        let (bin, _) = cxx::build(c.cpp().as_bytes(), &flags).expect("g++ builds it");
+        let (bin, _) = cxx::build(c.cpp().unwrap().as_bytes(), &flags).expect("g++ builds it");
         let ran = std::process::Command::new(bin)
             .env("ASAN_OPTIONS", "detect_leaks=1")
             .output()

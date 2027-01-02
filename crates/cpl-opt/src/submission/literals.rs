@@ -230,20 +230,21 @@ fn plan(
 
 /// Share the literals of the functions main reaches: the program with
 /// one more global for each, which main fills first and `fs` then read.
-/// `None` when there is none to share.
+/// `None` when there is none to share, and `Err` with the verifier's
+/// faults, as [`super::submission`] gives them; `fs` is then unchanged.
 pub fn shared_literals(
     fs: &mut [Func<CTy>],
     p: &Program,
     stack: &Stack,
     log: Log,
-) -> Option<Program> {
+) -> Result<Option<Program>, Vec<String>> {
     let (made, mut plans) = plan(fs, p, stack);
     let returns_work = borrow::any_stmt(
         &fs[p.main].body,
         &mut |s| matches!(s, Stmt::Return(Some(value)) if !pure(value)),
     );
     if made.is_empty() || returns_work {
-        return None;
+        return Ok(None);
     }
     plans.entry(p.main).or_default();
     let mut q = p.clone();
@@ -265,19 +266,12 @@ pub fn shared_literals(
     let release: Vec<_> = (p.globals.len()..q.globals.len())
         .map(|g| Stmt::Drop(Place::Global(g)))
         .collect();
+    let mut faults = Vec::new();
     let sharing: Vec<(usize, Func<CTy>)> = with_inputs(fs, &q, |v| {
         (plans.iter())
             .map(|(&i, plan)| {
                 let mut f = fs[i].clone();
-                let mut runner = Runner {
-                    i,
-                    canon: &fs[i],
-                    v,
-                    log: log.at(&fs[i].shown),
-                    keep: |_: &'static str, _: &Func<CTy>| {},
-                    proved: Vec::new(),
-                    faults: Vec::new(),
-                };
+                let mut runner = crate::runner(i, fs, v, log, Vec::new());
                 runner.pass(true, "literals", &mut f, |f, _| {
                     read_shared(f, plan);
                     if i == p.main {
@@ -285,15 +279,18 @@ pub fn shared_literals(
                         f.body.splice(0..0, fill.iter().cloned());
                     }
                 });
-                assert!(runner.faults.is_empty(), "{:?}", runner.faults);
+                faults.extend(runner.faults);
                 (i, f)
             })
             .collect()
     });
+    if !faults.is_empty() {
+        return Err(faults);
+    }
     for (i, f) in sharing {
         fs[i] = f;
     }
-    Some(q)
+    Ok(Some(q))
 }
 
 /// A store nothing reads can be removed with its release, but not alone:

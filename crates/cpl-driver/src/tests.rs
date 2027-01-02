@@ -167,9 +167,9 @@ fn shown(compiled: Result<Compiled, Vec<Diag>>) -> String {
     match compiled {
         Ok(c) => {
             let o = raw(&c);
-            let funcs = c.form(Form::Raw).1;
+            let (cpp, funcs) = (c.cpp().unwrap(), c.form(Form::Raw).1);
             let events: String = o.events.iter().map(|e| e.line(funcs) + "\n").collect();
-            format!("{}\n{}{events}{}", c.cpp(), o.output, o.trap.is_some())
+            format!("{cpp}\n{}{events}{}", o.output, o.trap.is_some())
         }
         Err(ds) => ds.iter().map(|d| format!("{d}\n")).collect(),
     }
@@ -705,7 +705,7 @@ fn a_storage_past_the_judges_memory_fails_alike_everywhere() {
             );
         }
         let (bin, _) = cxx::build(
-            c.cpp().as_bytes(),
+            c.cpp().unwrap().as_bytes(),
             &["-std=c++17", "-O1", "-w", "-x", "c++"],
         )
         .expect("g++ builds it");
@@ -778,7 +778,7 @@ with checks(asserts: on):\n    assert z == 1, \"kept\"\nprint(2)\n";
         assert_eq!(o.trap.map(|t| t.fault), Some(assert));
     }
     let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
+        c.cpp().unwrap().as_bytes(),
         &["-std=c++17", "-O1", "-w", "-x", "c++"],
     )
     .expect("g++ builds it");

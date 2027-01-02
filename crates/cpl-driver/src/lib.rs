@@ -841,9 +841,9 @@ impl Compiled {
 
     /// Each form's code, the program's tables, what a run may use and the C++, in one fixed
     /// order: two programs whose text agrees run alike on any input.
-    pub fn emitted(&self) -> String {
+    pub fn emitted(&self) -> program::Printed<String> {
         let p = &self.prog;
-        [
+        Ok([
             format!("{:?}\n{:?}\n{:?}\n", p.insts, self.canon, self.opt),
             self.tables.clone(),
             format!(
@@ -851,9 +851,9 @@ impl Compiled {
                 p.main, p.globals, p.origins, p.errors
             ),
             format!("{:?}\n{:?}\n", self.lines, self.limits),
-            self.cpp(),
+            self.cpp()?,
         ]
-        .concat()
+        .concat())
     }
 
     /// Every `@fast` fn runs its CP body instead of its op, which is what the fn means; the

@@ -209,7 +209,7 @@ impl Built {
         let clones = clone_instances(&p, front);
         let prog = &p.0.prog;
         let stack = cpl_ir::run::Stack::new(prog, p.0.limits);
-        let fs = cpl_opt::submission(&p.0.opt, prog, &stack, Log::OFF);
+        let fs = p.0.submission(&stack, Log::OFF)?;
         let order = cpl_ir::run::CallOrder::new(prog, &fs);
         Ok(order
             .postorder

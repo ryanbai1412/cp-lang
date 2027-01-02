@@ -398,8 +398,8 @@ fn kept_forms(
     (
         given,
         input,
-        c.0.emitted(),
-        c.1.map(|(n, j)| (n, j.emitted())),
+        cli::printed(c.0.emitted()),
+        c.1.map(|(n, j)| (n, cli::printed(j.emitted()))),
     )
         .hash(&mut h);
     let name = format!("{:016x}", h.finish());
@@ -469,9 +469,9 @@ fn every_form(
         write(&format!("{name}.code"), code);
         let _ = done.send(());
     }
-    write("c++", &c.cpp());
+    write("c++", &cli::printed(c.cpp()));
     if let Some((_, j)) = interactor {
-        write("judge.c++", &j.cpp());
+        write("judge.c++", &cli::printed(j.cpp()));
     }
     write("error-typed", &c.error_typed().join("\n"));
     drop(done);

@@ -61,7 +61,7 @@ fn the_sanitized_cpp_runs_out_of_stack_with_r0601() {
             &["-x", "c++"],
         ]
         .concat();
-        let (bin, _) = cxx::build(c.cpp().as_bytes(), &flags).expect("g++ builds it");
+        let (bin, _) = cxx::build(c.cpp().unwrap().as_bytes(), &flags).expect("g++ builds it");
         let ran = std::process::Command::new(bin).output().expect("runs");
         let err = String::from_utf8_lossy(&ran.stderr);
         assert_eq!(ran.status.code(), Some(3), "{sanitized}: {err}");
@@ -94,7 +94,7 @@ fn the_sanitized_cpp_ends_cleanly() {
         "-x",
         "c++",
     ];
-    let (bin, _) = cxx::build(c.cpp().as_bytes(), &flags).expect("g++ builds it");
+    let (bin, _) = cxx::build(c.cpp().unwrap().as_bytes(), &flags).expect("g++ builds it");
     let ran = std::process::Command::new(bin).output().expect("runs");
     let err = String::from_utf8_lossy(&ran.stderr);
     assert_eq!(ran.status.code(), Some(0), "{err}");
@@ -163,7 +163,7 @@ fn a_deep_recursion_runs_out_at_its_count_not_the_hosts_stack() {
     // The C++ under the same 64 MB count: f(n) is n, worked out here and not by either
     // backend, at the deepest n; one call more traps R0601 on both.
     let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
+        c.cpp().unwrap().as_bytes(),
         &["-std=c++17", "-O1", "-w", "-pthread", "-x", "c++"],
     )
     .expect("g++ builds it");
@@ -224,7 +224,7 @@ fn an_inlined_call_takes_its_words_of_the_stack() {
             sanitizers,
         ]
         .concat();
-        let (bin, _) = cxx::build(c.cpp().as_bytes(), &flags).expect("g++ builds it");
+        let (bin, _) = cxx::build(c.cpp().unwrap().as_bytes(), &flags).expect("g++ builds it");
         let ran = std::process::Command::new(bin).output().expect("runs");
         let err = String::from_utf8_lossy(&ran.stderr);
         assert_eq!(ran.status.code(), Some(3), "{sanitizers:?}: {err}");
@@ -260,7 +260,7 @@ fn a_leaf_accessor_enters_unchecked_and_reads_its_cell_in_place() {
     let src = "fn f(k: Int) -> Int = if k == 0: 0 else: 1 + f(k - 1)\n\
                let a = [3, 1, 2]\nprint(a[1] + f(a[2]))\n";
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
-    let cpp = c.cpp_readable();
+    let cpp = c.cpp_readable().unwrap();
     let body = |name: &str| {
         let at =
             (cpp.find(&format!("\n// {name}\n"))).unwrap_or_else(|| panic!("no {name}:\n{cpp}"));
@@ -295,7 +295,7 @@ fn a_closure_value_checks_the_stack_only_when_it_can_recur() {
                var a = [3, 1, 2]\na.sort(by: x => -x)\nlet n: Int = read()\nprint(a[0], rec(n))\n";
     let mut c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     c.limits.stack = 4 << 10;
-    let cpp = c.cpp_readable();
+    let cpp = c.cpp_readable().unwrap();
     let body = |name: &str| {
         let at =
             (cpp.find(&format!("\n// {name}\n"))).unwrap_or_else(|| panic!("no {name}:\n{cpp}"));
@@ -351,7 +351,7 @@ fn first(n: Int) -> Int:
 print(first(6), first(1))
 "#;
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
-    let cpp = c.cpp_readable();
+    let cpp = c.cpp_readable().unwrap();
     assert!(cpp.contains("cpl_body<"), "{cpp}");
     assert!(!cpp.contains("auto code ="), "{cpp}");
     assert_eq!(cpp_run(&cpp)("").0, "2 -1\n");
@@ -365,7 +365,7 @@ fn a_cell_write_stores_in_place_with_no_closure() {
     let src =
         "var a = [3, 1, 2]\nlet i: Int = read()\na[i] = 7\na[0] += a[i]\nprint(a[0], a[1], a[2])\n";
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
-    let cpp = c.cpp_readable();
+    let cpp = c.cpp_readable().unwrap();
     let main = &cpp[cpp.find("\n// main\n").expect("a main")..];
     let main = &main[..main.find("\n}\n").expect("a body ends")];
     assert!(!main.contains("[&]("), "{main}");
@@ -397,11 +397,11 @@ print(choose(true))
     let build = |s| compile(s, &Roots::std(), false, None, Checks::NONE).expect("compiles");
     let fixed = build(src);
     assert!(fixed.opt.iter().any(|f| f.name == "other"));
-    assert!(!fixed.cpp_readable().contains("\n// other\n"));
+    assert!(!fixed.cpp_readable().unwrap().contains("\n// other\n"));
     let varying = build(&format!("{src}print(choose(false))\n"));
-    assert!(varying.cpp_readable().contains("\n// other\n"));
+    assert!(varying.cpp_readable().unwrap().contains("\n// other\n"));
     assert_eq!(
-        cpp_run(&varying.cpp())(""),
+        cpp_run(&varying.cpp().unwrap())(""),
         ("7\n11\n".into(), String::new())
     );
 }
@@ -431,7 +431,7 @@ for i in 0..k:
     let cpp = format!(
         "#include <string>\n#include <csignal>\n\
          #pragma GCC poison sigaltstack sigaction pthread_create\n{}",
-        c.cpp()
+        c.cpp().unwrap()
     );
     let run = cpp_run_with(&cpp, &flags);
     assert_eq!(
@@ -464,7 +464,7 @@ fn cpp_run_with(cpp: &str, flags: &[&str]) -> impl Fn(&str) -> (String, String) 
 fn a_unit_value_gets_no_local() {
     let src = "let a = [3, 1, 2]\nlet i: Int = read()\nprint(a[i])\n";
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
-    let cpp = c.cpp();
+    let cpp = c.cpp().unwrap();
     assert!(!cpp.contains(" cpl_unit l"), "{cpp}");
     let run = cpp_run(&cpp);
     assert_eq!(c.run("1\n").output, run("1\n").0);

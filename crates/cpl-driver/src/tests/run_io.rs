@@ -130,7 +130,7 @@ print(\"? {a + b}\")\nlet c: Int = read()\nprint(\"! {c}\")\n";
         );
     }
     let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
+        c.cpp().unwrap().as_bytes(),
         &["-std=c++17", "-O1", "-w", "-x", "c++"],
     )
     .expect("g++ builds it");
@@ -170,7 +170,7 @@ fn the_last_token_reads_with_no_newline_after_it() {
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let (p, fs) = c.form(Form::Raw);
     let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
+        c.cpp().unwrap().as_bytes(),
         &["-std=c++17", "-O1", "-w", "-x", "c++"],
     )
     .expect("g++ builds it");
@@ -210,7 +210,7 @@ let a = 1\nlet q = Q(0)\nprint(a)\n";
     let o = c.run("");
     assert_eq!(o.trap.as_ref().map(|t| t.code()), Some("R0203"));
     let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
+        c.cpp().unwrap().as_bytes(),
         &["-std=c++17", "-O1", "-w", "-pthread", "-x", "c++"],
     )
     .expect("g++ builds it");
@@ -239,7 +239,7 @@ fn an_untyped_part_is_a_value_of_its_type() {
     let o = c.run("");
     assert_eq!((o.output.as_str(), o.trap.is_none()), ("YES YES\n", true));
     let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
+        c.cpp().unwrap().as_bytes(),
         &["-std=c++17", "-O1", "-w", "-pthread", "-x", "c++"],
     )
     .expect("g++ builds it");
@@ -257,7 +257,7 @@ fn a_walk_binds_what_its_generator_yields_lent() {
     let o = c.run("");
     assert_eq!(o.output, "1 1 1\n2 3 2\n5 1 1\n");
     let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
+        c.cpp().unwrap().as_bytes(),
         &["-std=c++17", "-O1", "-w", "-pthread", "-x", "c++"],
     )
     .expect("g++ builds it");
@@ -275,7 +275,7 @@ fn an_optional_view_starts_as_the_views_none() {
     let o = c.run("");
     assert_eq!((o.output.as_str(), o.trap.is_none()), ("6 6\n", true));
     let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
+        c.cpp().unwrap().as_bytes(),
         &["-std=c++17", "-O1", "-w", "-pthread", "-x", "c++"],
     )
     .expect("g++ builds it");
@@ -292,7 +292,7 @@ fn the_cpp_prints_only_what_the_program_names() {
     let src = "fn f(n: Int) -> Int:\n    let k = n + 1\n    return k * 2\n\nprint(f(2))\n";
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     // Inspect names and function boundaries before compact spelling removes them.
-    let cpp = c.cpp_readable();
+    let cpp = c.cpp_readable().unwrap();
     assert!(!cpp.contains("cpl_fill"), "{cpp}");
     let words = |s: &str| -> Vec<String> {
         (s.split(|c: char| !(c.is_alphanumeric() || c == '_')))
@@ -317,7 +317,7 @@ fn the_cpp_prints_only_what_the_program_names() {
         );
     }
     assert!(locals > 0, "expected local declarations in {cpp}");
-    let compact = c.cpp();
+    let compact = c.cpp().unwrap();
     let (bin, _) = cxx::build(
         compact.as_bytes(),
         &["-std=c++17", "-O1", "-w", "-x", "c++"],
@@ -356,4 +356,34 @@ fn an_input_producer_runs_once_for_the_whole_array() {
                domain I = 0..3\nlet n = read<Int>()\nlet xs = mine<[I]1..=n>()\nprint(xs)\n";
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     assert_eq!(c.run("3 1 2 3").output, "42\n1 2 3\n");
+}
+
+/// A submission pass whose output the verifier refuses stops the C++ with an internal
+/// diagnostic naming the pass and the function; it does not stop the compiler.
+#[test]
+fn a_refused_submission_pass_is_a_diagnostic() {
+    use cpl_ir::ir::{Expr, Place, Stmt, EK};
+    let mut c =
+        compile("print(1)\n", &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    assert!(c.cpp().is_ok());
+    let main = c.prog.main;
+    let fs = Arc::make_mut(&mut c.opt);
+    let unset = fs[main].locals.len();
+    fs[main].locals.push(cpl_ir::prog::CTy::Int);
+    let read = Expr {
+        ty: cpl_ir::prog::CTy::Int,
+        kind: EK::Copy(Place::Local(unset)),
+        site: 0,
+    };
+    fs[main].body.insert(0, Stmt::Expr(read));
+    let said = c
+        .cpp()
+        .expect_err("the verifier refuses a read before a set");
+    assert!(!said.is_empty());
+    for d in said.iter() {
+        assert_eq!(d.code(), Some(cpl_diag::codes::INTERNAL.0), "{d}");
+        assert_eq!(d.layer, Some("opt"), "{d}");
+        assert!(d.message.starts_with("after opt."), "{d}");
+    }
+    assert!(c.cpp_readable().is_err() && c.cpp_parts().is_err() && c.emitted().is_err());
 }

@@ -352,23 +352,24 @@ fn new_flags(
 
 /// Simplify scalar code first so storage decisions see all callees in
 /// the same state, regardless of instance order.
-pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec<Func<CTy>> {
+///
+/// `Err` holds what the verifier found after a pass, each naming the pass
+/// and the function: the optimizer is at fault, and no C++ is printed from its output.
+pub fn submission(
+    fs: &[Func<CTy>],
+    p: &Program,
+    stack: &Stack,
+    log: Log,
+) -> Result<Vec<Func<CTy>>, Vec<String>> {
     let to = targets(fs, &|t| p.plain(t), |i| stack.checked(i));
     let constants = constants(fs, stack);
     let globals = values::globals(fs, &fs[p.main].body, &p.consts, &constants);
     let mut out = fs.to_vec();
     let fields = fields::Fields::new(fs, &p.globals);
     let parameters = parameters(&mut out, &to);
+    let mut faults = Vec::new();
     with_inputs(fs, p, |v| {
-        let runner = |i: usize, proved| Runner {
-            i,
-            canon: &fs[i],
-            v,
-            log: log.at(&fs[i].shown),
-            keep: |_: &'static str, _: &Func<CTy>| {},
-            proved,
-            faults: Vec::new(),
-        };
+        let runner = |i, proved| crate::runner(i, fs, v, log, proved);
         let simplify = |i, f: &mut Func<CTy>, proved: &mut Vec<Proved>, fixed| {
             Conditions {
                 func: i,
@@ -393,7 +394,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
                 });
                 simplify(i, f, proved, fixed);
             });
-            assert!(runner.faults.is_empty(), "{:?}", runner.faults);
+            faults.extend(runner.faults);
             proofs.push(runner.proved);
         }
         // Removing a branch can remove the only constructor with a
@@ -412,7 +413,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
             });
             runner.pass(true, "operands", f, |f, _| operands::simplify(f, fs));
             runner.pass(true, "unused", f, |f, _| operands::discard_unused(f));
-            assert!(runner.faults.is_empty(), "{:?}", runner.faults);
+            faults.extend(runner.faults);
             *proof = runner.proved;
         }
         // A removed check can leave scalar computations in a constructor.
@@ -429,10 +430,10 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
             runner.pass(!f.drops.is_empty(), "consumed", f, |f, _| {
                 storage::consumed(f, fs)
             });
-            assert!(runner.faults.is_empty(), "{:?}", runner.faults);
+            faults.extend(runner.faults);
         }
     });
-    out
+    crate::verified(out, faults)
 }
 
 pub use literals::shared_literals;

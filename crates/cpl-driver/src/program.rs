@@ -5,6 +5,7 @@ use crate::{Compiled, Diag, Form, Outcome, Stage};
 use cpl_base::log::Log;
 use cpl_cpp as cpp;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 /// What a program's diagnostics say about it, the one exit rule every tool reads.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -32,16 +33,43 @@ pub struct Grown {
     pub made: usize,
 }
 
+/// C++ text, or the internal diagnostics of a submission pass the verifier refused.
+pub(crate) type Printed<T> = Result<T, Arc<[Diag]>>;
+
+/// The verifier refused a submission pass's output: the optimizer is at fault, not the
+/// program, and no C++ is printed from what it made.
+pub(crate) fn unverified(faults: Vec<String>) -> Arc<[Diag]> {
+    (faults.into_iter())
+        .map(|message| Diag {
+            stage: Stage::Link,
+            kind: crate::Kind::Verdict(cpl_diag::codes::INTERNAL),
+            at: None,
+            module: None,
+            layer: Some("opt"),
+            message,
+            help: None,
+            notes: Vec::new(),
+            labels: Vec::new(),
+            fixes: Vec::new(),
+            src: None,
+            origin: None,
+        })
+        .collect()
+}
+
+/// Named pieces of the C++ file, in order.
+pub(crate) type Parts = Vec<(String, String)>;
+
 impl Compiled {
-    pub fn cpp(&self) -> String {
+    pub fn cpp(&self) -> Printed<String> {
         self.cpp_in(cpp::Style::Compact, Log::OFF, usize::MAX)
     }
 
-    pub fn cpp_readable(&self) -> String {
+    pub fn cpp_readable(&self) -> Printed<String> {
         self.cpp_in(cpp::Style::Readable, Log::OFF, usize::MAX)
     }
 
-    pub fn cpp_parts(&self) -> Vec<(String, String)> {
+    pub fn cpp_parts(&self) -> Printed<Parts> {
         self.cpp_parts_in(
             cpp::Style::Compact,
             Log::OFF,
@@ -50,11 +78,18 @@ impl Compiled {
         )
     }
 
-    fn cpp_in(&self, style: cpp::Style, log: Log, budget: usize) -> String {
-        self.cpp_parts_in(style, log, budget, cpp::Output::default())
-            .into_iter()
-            .map(|(_, text)| text)
-            .collect()
+    fn cpp_in(&self, style: cpp::Style, log: Log, budget: usize) -> Printed<String> {
+        let parts = self.cpp_parts_in(style, log, budget, cpp::Output::default())?;
+        Ok(parts.into_iter().map(|(_, text)| text).collect())
+    }
+
+    /// The instances after the submission passes, which only the C++ printer reads.
+    pub(crate) fn submission(
+        &self,
+        stack: &cpl_ir::run::Stack,
+        log: Log,
+    ) -> Printed<Vec<cpl_ir::ir::Func<cpl_ir::prog::CTy>>> {
+        cpl_opt::submission(&self.opt, &self.prog, stack, log).map_err(unverified)
     }
 
     // Keep the engine's cached IR independent of whole-program size decisions.
@@ -65,15 +100,16 @@ impl Compiled {
         log: Log,
         budget: usize,
         mut output: cpp::Output,
-    ) -> Vec<(String, String)> {
+    ) -> Printed<Parts> {
         let stack = cpl_ir::run::Stack::new(&self.prog, self.limits);
-        let mut funcs = cpl_opt::submission(&self.opt, &self.prog, &stack, log);
+        let mut funcs = self.submission(&stack, log)?;
         output.release = (self.checks == crate::Checks::NONE).then(|| cpp::Release {
             budget,
             write_only: cpl_opt::write_only(&mut funcs, &self.prog),
         });
-        let shared = cpl_opt::shared_literals(&mut funcs, &self.prog, &stack, log);
-        cpp::parts_with_stack(
+        let shared =
+            cpl_opt::shared_literals(&mut funcs, &self.prog, &stack, log).map_err(unverified)?;
+        Ok(cpp::parts_with_stack(
             shared.as_ref().unwrap_or(&self.prog),
             &funcs,
             &self.lines,
@@ -81,7 +117,7 @@ impl Compiled {
             style,
             &stack,
             output,
-        )
+        ))
     }
 }
 
@@ -159,21 +195,25 @@ impl Program {
         self.0.form(form)
     }
 
-    pub fn cpp(&self) -> String {
+    pub fn cpp(&self) -> Printed<String> {
         self.0.cpp()
     }
 
     /// The file a judge takes: `source`, the CP Lang this was built from, heading `cpp()`.
-    pub fn judge_file(&self, source: &str, version: &str) -> String {
+    pub fn judge_file(&self, source: &str, version: &str) -> Printed<String> {
         self.judge_file_logged(source, version, usize::MAX, Log::OFF)
     }
 
     /// Count the mandatory source header against the judge's byte limit.
-    pub fn judge_file_logged(&self, source: &str, version: &str, limit: usize, log: Log) -> String {
-        self.fitted_parts(source, version, limit, log, cpp::Output::default())
-            .into_iter()
-            .map(|(_, text)| text)
-            .collect()
+    pub fn judge_file_logged(
+        &self,
+        source: &str,
+        version: &str,
+        limit: usize,
+        log: Log,
+    ) -> Printed<String> {
+        let parts = self.fitted_parts(source, version, limit, log, cpp::Output::default())?;
+        Ok(parts.into_iter().map(|(_, text)| text).collect())
     }
 
     /// Keep the fitted pieces together so reporting sizes never emits the program twice.
@@ -185,7 +225,7 @@ impl Program {
         log: Log,
         pragmas: String,
         thread_stack: Option<u64>,
-    ) -> Vec<(String, String)> {
+    ) -> Printed<Parts> {
         self.fitted_parts(
             source,
             version,
@@ -202,28 +242,28 @@ impl Program {
         limit: usize,
         log: Log,
         output: cpp::Output,
-    ) -> Vec<(String, String)> {
+    ) -> Printed<Parts> {
         let header = cpp::headed(source, "", version);
         let budget = limit.saturating_sub(header.len());
         let mut parts = self
             .0
-            .cpp_parts_in(cpp::Style::Compact, log, budget, output);
+            .cpp_parts_in(cpp::Style::Compact, log, budget, output)?;
         parts.insert(0, ("source".into(), header));
-        parts
+        Ok(parts)
     }
 
     /// `cpp()` laid out to read.
-    pub fn cpp_readable(&self) -> String {
+    pub fn cpp_readable(&self) -> Printed<String> {
         self.0.cpp_readable()
     }
 
     /// `cpp()` cut into its named parts.
-    pub fn cpp_parts(&self) -> Vec<(String, String)> {
+    pub fn cpp_parts(&self) -> Printed<Parts> {
         self.0.cpp_parts()
     }
 
     /// Trace the submission passes while emitting the same parts as the unlogged build.
-    pub fn cpp_parts_logged(&self, style: cpp::Style, log: Log) -> Vec<(String, String)> {
+    pub fn cpp_parts_logged(&self, style: cpp::Style, log: Log) -> Printed<Parts> {
         self.0
             .cpp_parts_in(style, log, usize::MAX, cpp::Output::default())
     }
@@ -257,7 +297,7 @@ impl Program {
     }
 
     /// Everything that decides how the program runs, as text (`Compiled::emitted`).
-    pub fn emitted(&self) -> String {
+    pub fn emitted(&self) -> Printed<String> {
         self.0.emitted()
     }
 

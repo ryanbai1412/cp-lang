@@ -82,7 +82,7 @@ fn every_test_fn_runs_alike_on_each_runner() {
             };
             let ran = [
                 ("the engine", Some((engine.trap.is_none(), engine.output))),
-                ("the C++", Some(compiled_and_run(&p.cpp()))),
+                ("the C++", Some(compiled_and_run(&p.cpp().unwrap()))),
             ];
             for (runner, got) in ran {
                 if got.as_ref() != Some(&want) {

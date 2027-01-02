@@ -128,7 +128,11 @@ fn every_interactor_runs_alike_on_each_runner_and_as_its_case_says() {
             ),
             (
                 "the C++",
-                cpp_ran(&built(&solution.cpp()), &built(&judge.cpp()), &at),
+                cpp_ran(
+                    &built(&solution.cpp().unwrap()),
+                    &built(&judge.cpp().unwrap()),
+                    &at,
+                ),
             ),
         ];
         // A case's `output` leaves out the newline its last line ends with.

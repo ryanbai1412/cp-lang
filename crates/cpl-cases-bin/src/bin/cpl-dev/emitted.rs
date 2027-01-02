@@ -55,8 +55,10 @@ fn decided(snapshot: &Snapshot, file: &FileId, args: &[String]) -> String {
     if cli::has(args, "--lowered") {
         return cli::now(snapshot.lowered(file, &build));
     }
-    match cli::now(snapshot.build(file, &build)) {
-        Ok(p) => format!("{}reached\n{}", p.emitted(), p.reached()),
+    let emitted = cli::now(snapshot.build(file, &build))
+        .and_then(|p| Ok(format!("{}reached\n{}", p.emitted()?, p.reached())));
+    match emitted {
+        Ok(text) => text,
         Err(ds) => (ds.iter())
             .map(|d| {
                 let mut d = d.clone();

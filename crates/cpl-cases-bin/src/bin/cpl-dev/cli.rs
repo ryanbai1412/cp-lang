@@ -135,7 +135,7 @@ fn work(snapshot: &Snapshot, c: &Program) -> ! {
         let q = q.rsplit("::").next().unwrap_or(q);
         println!("query.{q}\t{n}");
     }
-    println!("queries\t{total}\ncpp-bytes\t{}", c.cpp().len());
+    println!("queries\t{total}\ncpp-bytes\t{}", printed(c.cpp()).len());
     print!("{}", c.counts());
     crate::log::exit(0)
 }
@@ -239,6 +239,16 @@ pub fn shown(d: &cpl_driver::Diag, args: &[String]) -> String {
         (Some(o), true) => format!("{d}\n  = from: {o}"),
         _ => d.to_string(),
     }
+}
+
+/// What the program prints as C++, or an exit after saying what stopped the printing.
+pub fn printed<T>(made: Result<T, std::sync::Arc<[cpl_driver::Diag]>>) -> T {
+    made.unwrap_or_else(|ds| {
+        for d in ds.iter() {
+            eprintln!("{d}");
+        }
+        crate::log::exit(1)
+    })
 }
 
 /// The one argument that is neither a flag nor a flag's value.

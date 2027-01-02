@@ -78,7 +78,7 @@ pub fn main(args: &[String]) {
         } else {
             CppStyle::Compact
         };
-        let parts = c.cpp_parts_logged(style, log);
+        let parts = cli::printed(c.cpp_parts_logged(style, log));
         if compact || readable {
             for (_, text) in parts {
                 print!("{text}");

@@ -390,7 +390,7 @@ fn edited(args: &[String]) -> Option<String> {
 /// into: its instances, the most of one generic item, its fns and the C++'s bytes.
 fn emitted(timed: &Timed, program: &Program, mem: bool) -> Vec<(&'static str, String)> {
     let start = Instant::now();
-    let cpp = program.cpp();
+    let cpp = crate::cli::printed(program.cpp());
     let took = start.elapsed().as_micros();
     let grew = if mem { peak_rise() } else { 0 };
     (timed.stages.lock().unwrap_or_else(|e| e.into_inner())).insert("cpp".into(), "emit".into());

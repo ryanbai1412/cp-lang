@@ -173,6 +173,34 @@ struct Runner<'r, 'a, K> {
     faults: Vec<String>,
 }
 
+/// A pass's output, or what the verifier found after a pass: each fault names the pass and
+/// the function. The optimizer is at fault, and nothing is printed from its output.
+fn verified<T>(out: T, faults: Vec<String>) -> Result<T, Vec<String>> {
+    match faults.is_empty() {
+        true => Ok(out),
+        false => Err(faults),
+    }
+}
+
+/// A runner of instance `i` that keeps no pass's output.
+fn runner<'r, 'a>(
+    i: usize,
+    fs: &'r [Func<CTy>],
+    v: &'r Inputs<'a>,
+    log: Log<'r>,
+    proved: Vec<Proved>,
+) -> Runner<'r, 'a, impl FnMut(&'static str, &Func<CTy>)> {
+    Runner {
+        i,
+        canon: &fs[i],
+        v,
+        log: log.at(&fs[i].shown),
+        keep: |_: &'static str, _: &Func<CTy>| {},
+        proved,
+        faults: Vec::new(),
+    }
+}
+
 impl<K: FnMut(&'static str, &Func<CTy>)> Runner<'_, '_, K> {
     /// Runs `run` on `f` when `on` and no pass before it broke the contract, then hands `keep`
     /// the result and verifies it; when the log wants it, says whether `run` changed `f`.

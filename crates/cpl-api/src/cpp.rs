@@ -115,7 +115,7 @@ impl Snapshot {
         };
         let source = self.source(root)?.unwrap_or_default();
         let file = self.ask(|db| {
-            host::program(db, &key).map(|program| {
+            host::program(db, &key).and_then(|program| {
                 program.judge_parts(
                     &source,
                     cpl_build_id::VERSION,

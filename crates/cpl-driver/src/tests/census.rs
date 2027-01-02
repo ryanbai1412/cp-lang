@@ -10,7 +10,8 @@ fn a_conditional_binding_keeps_the_line_of_a_fallible_arm() {
         );
         let cpp = compile(&src, &Roots::std(), false, None, Checks::NONE)
             .expect("compiles")
-            .cpp_readable();
+            .cpp_readable()
+            .unwrap();
         cpp.split_once("// choose\n")
             .unwrap()
             .1
@@ -31,6 +32,7 @@ fn standard_input_alone_needs_no_string_tokenizer() {
         compile(src, &Roots::std(), false, None, Checks::NONE)
             .expect("compiles")
             .cpp_parts()
+            .unwrap()
             .iter()
             .any(|(name, _)| name == "fn skip_blank")
     };
@@ -48,6 +50,7 @@ fn modular_products_keep_the_generator_search_only_when_needed() {
         compile(&src, &Roots::std(), false, None, Checks::NONE)
             .expect("compiles")
             .cpp_parts()
+            .unwrap()
             .iter()
             .any(|(name, _)| name == "fn primitive_root")
     };
@@ -62,6 +65,7 @@ fn compact_cpp_only_declares_globals_still_used_after_localization() {
         let program = compile(src, &Roots::std(), false, None, Checks::NONE).expect("compiles");
         program
             .cpp_parts()
+            .unwrap()
             .into_iter()
             .find(|(name, _)| name == "globals")
             .unwrap()
@@ -85,7 +89,7 @@ fn compact_cpp_only_declares_globals_still_used_after_localization() {
 fn compact_cpp_only_declares_the_back_edge_of_mutual_recursion() {
     let prototypes = |src: &str| {
         let program = compile(src, &Roots::std(), false, None, Checks::NONE).expect("compiles");
-        let parts = program.cpp_parts();
+        let parts = program.cpp_parts().unwrap();
         let (_, text) = parts.iter().find(|(name, _)| name == "prototypes").unwrap();
         text.matches(';').count()
     };
@@ -296,7 +300,7 @@ fn a_computed_index_in_an_update_reads_the_row_in_place() {
                \x20   for i in 0..row.len: row[ks.nth(i)] += row[ks.nth(i | 1)]\n\
                domain K = 0..4\nvar row = [K.subsets]0\nupdate(mut row)\nprint(row.len)\n";
     let c = compile(src, &Roots::std(), false, None, Checks::NONE).expect("builds");
-    let cpp = c.cpp_readable();
+    let cpp = c.cpp_readable().unwrap();
     let (_, rest) = cpp.split_once("// update\n").expect("update");
     let (update, _) = rest.split_once("\n}").expect("end of update");
     assert!(!update.contains("cpl_clone"), "{update}");
@@ -313,7 +317,7 @@ fn a_loop_counter_steps_with_no_overflow_check() {
              \x20       {body}\n    s\nprint(walk(read<Int>()))\n"
         );
         let c = compile(&src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
-        let cpp = c.cpp_readable();
+        let cpp = c.cpp_readable().unwrap();
         let at = (cpp.find("\n// walk\n")).unwrap_or_else(|| panic!("no walk:\n{cpp}"));
         let rest = &cpp[at + 1..];
         rest[..rest.find("\n}\n").expect("a body ends")].to_string()
@@ -338,7 +342,7 @@ fn a_release_build_calls_no_key_check_std_makes() {
     let src = "let a = [1, 2, 3]\nprint(a[read<Int>()])\n";
     let calls = |checks| {
         let c = compile(src, &Roots::std(), false, None, checks).expect("compiles");
-        let cpp = c.cpp_readable();
+        let cpp = c.cpp_readable().unwrap();
         // The runtime defines it on a `static` line; any other line naming it calls it.
         (cpp.lines())
             .filter(|l| l.contains("cpl_check_key(") && !l.starts_with("static"))
@@ -353,7 +357,7 @@ fn a_release_build_negates_with_no_overflow_check() {
     let src = "print(-read<Int>())\n";
     let calls = |checks| {
         let c = compile(src, &Roots::std(), false, None, checks).expect("compiles");
-        let cpp = c.cpp_readable();
+        let cpp = c.cpp_readable().unwrap();
         // The runtime defines it on a `static` line; any other line naming it calls it.
         (cpp.lines())
             .filter(|l| l.contains("cpl_neg(") && !l.starts_with("static"))
