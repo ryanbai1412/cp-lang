@@ -21,7 +21,7 @@ export const DraftContext = createContext<FileDraft | null>(null);
 
 type Legacy = { initial: string; scope: string; convert: (value: string) => string };
 
-export function useDraft(initial: string, scope = '', legacy?: Legacy, field?: 'source' | 'cases' | 'brute' | 'generator'): [string, (s: string) => void] {
+export function useDraft(initial: string, scope = '', legacy?: Legacy, field?: 'source' | 'cases'): [string, (s: string) => void] {
   const file = useContext(DraftContext);
   const managed = !!file && !!field;
   const [value, setValue] = useState(initial);

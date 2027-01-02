@@ -168,7 +168,7 @@ export interface CodeEditorProps {
   /** Set to this editor's Format command (Shift-Alt-F) while it is mounted. */
   formatRef?: MutableRefObject<(() => boolean) | null>;
   recorded?: number;
-  selectionRef?: MutableRefObject<(() => string) | null>;
+  navigateRef?: MutableRefObject<((pos: number, insert?: string) => void) | null>;
   reportRef?: MutableRefObject<(() => void) | null>;
   reportContext?: ReportContext;
 }
@@ -176,7 +176,7 @@ export interface CodeEditorProps {
 // Applying a restored or synced value must not produce a fresh local edit.
 const externalValue = Annotation.define<boolean>();
 
-export function CodeEditor({ value, onChange, onRun, readOnly, live = true, className, minHeight, checkOnLoad = false, prefix = '', label, formatRef, recorded, selectionRef, reportRef, reportContext }: CodeEditorProps) {
+export function CodeEditor({ value, onChange, onRun, readOnly, live = true, className, minHeight, checkOnLoad = false, prefix = '', label, formatRef, recorded, navigateRef, reportRef, reportContext }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const { values } = useEditorSettings();
@@ -245,9 +245,15 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
       setReport(captureReport(v, values, prefix, reportContext));
     };
     const detach = registerReport(v, capture);
-    if (selectionRef) selectionRef.current = () => {
-      const { from, to } = v.state.selection.main;
-      return v.state.sliceDoc(from, to);
+    if (navigateRef) navigateRef.current = (pos, insert) => {
+      const marker = insert?.indexOf('todo') ?? -1;
+      const anchor = marker >= 0 ? pos + marker : pos;
+      v.dispatch({
+        changes: insert ? { from: pos, insert } : undefined,
+        selection: { anchor, head: marker >= 0 ? anchor + 4 : anchor },
+        scrollIntoView: true,
+      });
+      v.focus();
     };
     if (reportRef) reportRef.current = capture;
     if (formatRef) formatRef.current = () => {
@@ -256,7 +262,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
     };
     return () => {
       if (formatRef?.current) formatRef.current = null;
-      if (selectionRef) selectionRef.current = null;
+      if (navigateRef) navigateRef.current = null;
       if (reportRef) reportRef.current = null;
       detach();
       view.current = null;

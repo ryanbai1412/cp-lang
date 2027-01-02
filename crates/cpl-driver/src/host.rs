@@ -16,7 +16,7 @@ pub use crate::index::{
 };
 pub use crate::linked::BuildKey;
 pub use crate::program::{Grown, Program, Verdict};
-pub use crate::runs::{Sliced, Stop};
+pub use crate::runs::{RunOptions, Sliced, Stop};
 pub use crate::view::Unit;
 pub use crate::{Diag, IrStage};
 pub use cpl_base::build::{Checks, Entry, Judge};
@@ -514,6 +514,12 @@ pub fn stress_ranges(db: &Db, key: &BuildKey) -> Result<Option<Vec<(i64, i64)>>,
         ranges.push(range);
     }
     Ok(Some(ranges))
+}
+
+/// Random access to the CLI stress stream, with zero-based draw numbers.
+pub fn case_seed(seed: u64, index: u64) -> u64 {
+    let mut state = seed.wrapping_add(index.wrapping_mul(cpl_ir::ops::RAND_STEP));
+    draw(&mut state)
 }
 
 /// Derive one case seed or one bounded input from the same stream as rand().

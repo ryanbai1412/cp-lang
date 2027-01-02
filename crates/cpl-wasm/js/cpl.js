@@ -278,28 +278,27 @@ function onRunWorker(job, progress) {
 }
 
 /**
- * Keep a separate open document per role. Alternating between the generator,
- * submission and brute can then reuse each build across fresh executions.
+ * All entries share a document. Alternating between the generator, solution
+ * and brute reuses the compiler snapshot and starts a fresh run each time.
  */
 export async function runner(wasm = WASM) {
   const lang = await load(wasm);
-  const documents = new Map();
+  let document;
   let request = 0;
   lang.allowRuns();
   lang.handle({ jsonrpc: "2.0", id: 0, method: "initialize", params: {} });
   lang.handle({ jsonrpc: "2.0", method: "initialized", params: {} });
-  const ask = async (method, source, params, role) => {
+  const ask = async (method, source, params) => {
     const id = ++request;
-    const uri = role === "generator" || role === "brute" ? `untitled:${role}.cp` : "untitled:run.cp";
-    const doc = documents.get(uri);
-    if (doc !== source) {
+    const uri = "untitled:run.cp";
+    if (document !== source) {
       const textDocument = { uri, version: id };
       lang.handle(
-        doc !== undefined
+        document !== undefined
           ? { jsonrpc: "2.0", method: "textDocument/didChange", params: { textDocument, contentChanges: [{ text: source }] } }
           : { jsonrpc: "2.0", method: "textDocument/didOpen", params: { textDocument: { ...textDocument, languageId: "cpl", text: source } } },
       );
-      documents.set(uri, source);
+      document = source;
     }
     lang.handle({ jsonrpc: "2.0", id, method, params: { textDocument: { uri }, ...params } });
     for (;;) {
@@ -308,7 +307,10 @@ export async function runner(wasm = WASM) {
     }
   };
   return {
-    run: (source, stdin = "", limits = {}, role) => ask("cpl/run", source, { stdin, limits, record: role === "debug", caseSpans: role === "samples" }, role),
+    run: (source, stdin = "", limits = {}, role) => ask("cpl/run", source, {
+      stdin, limits, record: role === "debug", caseSpans: role === "samples",
+      stress: typeof role === "object" ? role : undefined,
+    }),
     build: (source) => ask("cpl/build", source, {}),
   };
 }

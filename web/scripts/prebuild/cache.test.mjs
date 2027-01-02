@@ -92,7 +92,7 @@ describe('prebuild cache', () => {
     expect(playStages.map((s) => s.name)).not.toContain('downloads');
     expect(stages.map((s) => s.name)).toContain('downloads');
     const watched = (path) => covers([...playInputs], join(repo, path));
-    for (const path of ['crates/cpl-wasm/js/cpl.js', 'std/a.cp', 'web/content/landing/hero/a.in', 'web/content/stress/generator.cp'])
+    for (const path of ['crates/cpl-wasm/js/cpl.js', 'std/a.cp', 'web/content/landing/hero/a.in', 'web/content/landing/play/triangle.cp'])
       expect(watched(path)).toBe(true);
     for (const path of ['web/app/global.css', 'web/app/play/page.tsx', 'web/generated/play-status.json', 'dist/wasm/cpl.wasm'])
       expect(watched(path)).toBe(false);

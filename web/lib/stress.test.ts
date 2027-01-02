@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { run, type RunResult } from './cpl';
-import { compare, generate, shrink, type Comparison } from './stress';
+import { run, stressStep, type RunResult } from './cpl';
+import { compare, runBrute, search, type Stats } from './stress';
 
 vi.mock('./cpl', async importOriginal => ({
   ...await importOriginal<typeof import('./cpl')>(),
   run: vi.fn(),
+  stressStep: vi.fn(),
 }));
 
-const programs = { solution: 'solve', brute: 'check', generator: { helper: 'helper', body: 'gen' } };
+const job = { source: 'solve', target: 'slow', seed: 1412, count: 1 };
 const ok = (stdout: string) => ({
   kind: 'ran', stdout, status: 'exit', steps: 1, stderr: '', truncated: false, stdoutLossy: false,
 } as const);
@@ -20,55 +21,66 @@ const trap = (line: number): RunResult => {
 
 describe('Stress', () => {
   const signal = new AbortController().signal;
-  beforeEach(() => vi.mocked(run).mockReset());
-
-  it('passes the exact generated text to both programs and uses Tests decimal comparison', async () => {
-    vi.mocked(run).mockResolvedValueOnce(ok(' 2\n3 4\n')).mockResolvedValueOnce(ok('3.0 4')).mockResolvedValueOnce(ok('03\n4\n'));
-    const input = await generate(programs.generator, 1412, signal);
-    const result = await compare(programs, input, signal);
-    expect(result.difference).toBeNull();
-    expect(vi.mocked(run).mock.calls.map(([source, stdin, , , role]) => [source, stdin, role])).toEqual([
-      ['helper\ngen', '1412 0\n\n', 'generator'],
-      ['check', input, 'brute'],
-      ['solve', input, undefined],
-    ]);
+  const worker = vi.mocked(stressStep);
+  const solution = vi.mocked(run);
+  beforeEach(() => {
+    worker.mockReset();
+    solution.mockReset();
   });
 
-  it('never accepts a truncated or failed reference answer', async () => {
-    vi.mocked(run).mockResolvedValueOnce({ ...ok('42'), truncated: true }).mockResolvedValueOnce(trap(1));
-    await expect(compare(programs, '1', signal)).rejects.toThrow('Brute');
-    await expect(compare(programs, '1', signal)).rejects.toThrow('Brute');
-    expect(run).toHaveBeenCalledTimes(2);
+  it('passes exact bytes to both entries and uses Tests decimal comparison', async () => {
+    const input = ' 2\n3 4\n';
+    worker.mockResolvedValueOnce(ok(input)).mockResolvedValueOnce(ok('3.0 4'));
+    solution.mockResolvedValueOnce(ok('03\n4\n'));
+    const receive = vi.fn();
+    await search(job, signal, receive);
+    expect(receive).toHaveBeenLastCalledWith(expect.objectContaining({ checked: 1, failures: [] }));
+    expect(worker).toHaveBeenLastCalledWith('solve', { action: 'brute', name: 'slow' }, signal, input);
+    expect(solution.mock.calls[0].slice(0, 2)).toEqual(['solve', input]);
   });
 
-  it('rejects passes, invalid inputs and new traps while shrinking a mismatch', async () => {
-    const candidates = ['0', '1', '2', '3'];
-    vi.mocked(run).mockImplementation(async (source, input, _limits, _signal, role) => {
-      if (role === 'generator') return ok(candidates.shift() ?? '7');
-      if (role === 'brute') return input === '0' ? trap(1) : ok('1');
-      return input === '2' ? trap(2) : ok(input!);
-    });
-    const original = await compare(programs, '9', signal);
-    const results: Comparison[] = [];
-    await shrink(programs, 0, original, signal, result => results.push(result));
-    expect(results.map(r => r.input)).toEqual(['3']);
-    expect(original.input).toBe('9');
+  it('never accepts a truncated or failed reference and can run just the brute', async () => {
+    worker.mockResolvedValueOnce({ ...ok('42'), truncated: true }).mockResolvedValueOnce(trap(1)).mockResolvedValueOnce(ok('42'));
+    await expect(compare(job, '1', signal)).rejects.toThrow('Brute');
+    await expect(compare(job, '1', signal)).rejects.toThrow('Brute');
+    await expect(runBrute(job, '1', signal)).resolves.toEqual({ input: '1', expected: '42' });
+    expect(solution).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid candidates, passes and new traps while reducing a mismatch', async () => {
+    const candidates = ['999', '0', '1', '2', '3'];
+    worker.mockImplementation(async (_, step, _signal, input) =>
+      step.action === 'generate' ? ok(candidates.shift() ?? '999') : input === '0' ? trap(1) : ok('1'));
+    solution.mockImplementation(async (_, input) => input === '2' ? trap(2) : ok(input!));
+    const updates: Stats[] = [];
+    await search(job, signal, data => updates.push(data));
+    expect(updates.at(-1)).toMatchObject({ failures: [{ input: '3', original: { input: '999' } }] });
+    expect(updates[0]).toMatchObject({ failures: [{ input: '999' }] });
   });
 
   it('keeps only the same trap site and propagates cancellation during shrinking', async () => {
-    const request = new AbortController();
-    const candidates = ['1', '2'];
-    vi.mocked(run).mockImplementation(async (_, input, _limits, _signal, role) => {
-      if (role === 'generator') return ok(candidates.shift() ?? '0');
-      if (role === 'brute') return ok('0');
-      return trap(input === '1' ? 3 : 2);
-    });
-    const original = await compare(programs, '9', signal);
-    const results: Comparison[] = [];
-    await expect(shrink(programs, 0, original, request.signal, result => {
-      results.push(result);
-      request.abort();
+    const controller = new AbortController();
+    const candidates = ['999', '1', '2'];
+    worker.mockImplementation(async (_, step) => step.action === 'generate' ? ok(candidates.shift() ?? '0') : ok('0'));
+    solution.mockImplementation(async (_, input) => trap(input === '1' ? 3 : 2));
+    const results: string[] = [];
+    await expect(search(job, controller.signal, data => {
+      if (data.failures[0]?.original) {
+        results.push(data.failures[0].input);
+        controller.abort();
+      }
     })).rejects.toMatchObject({ name: 'AbortError' });
-    expect(results.map(r => r.input)).toEqual(['2']);
+    expect(results).toEqual(['2']);
+  });
+
+  it('rechecks the exact failure before drawing, then caps additional distinct failures', async () => {
+    worker.mockImplementation(async (_, step) => step.action === 'generate' ? ok(String(step.index)) : ok('1'));
+    solution.mockResolvedValueOnce(ok('1')).mockResolvedValue(ok('2'));
+    const receive = vi.fn();
+    await search({ ...job, replay: 'saved\n', count: 0 }, signal, receive);
+    expect(worker.mock.calls[0][3]).toBe('saved\n');
+    expect(receive).toHaveBeenLastCalledWith(expect.objectContaining({
+      checked: 6, distinct: 6, rechecked: true, failures: expect.arrayContaining([expect.objectContaining({ input: '5' })]),
+    }));
   });
 });

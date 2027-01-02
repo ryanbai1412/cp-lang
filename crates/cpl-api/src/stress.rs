@@ -244,3 +244,106 @@ pub(super) fn compare(
     }
     Ok(Ok(StressResult::Agree { saved: saved.len() }))
 }
+
+/// Syntactic roles survive incomplete edits. Only the selected entry is built,
+/// so comparing a saved input does not require a working generator.
+#[derive(Default)]
+pub struct StressRoles {
+    pub alternatives: Vec<(String, String)>,
+    pub generators: Vec<String>,
+}
+
+pub enum StressStep {
+    Brute(String),
+    Generate { seed: u64, index: u64 },
+}
+
+impl StressRoles {
+    pub fn discover(text: &str) -> Self {
+        let mut roles = Self::default();
+        for root in file_roots(text) {
+            match root {
+                Root::Alt(name) => roles.alternatives.push((name, "program".into())),
+                Root::Generator(name, _) => roles.generators.push(name),
+                _ => {}
+            }
+        }
+        roles.alternatives.extend(host::inner_alts(text));
+        roles
+    }
+
+    /// None means this shape needs an explicit generator.
+    pub fn ranges(&self, snapshot: &Snapshot, root: &FileId) -> Answer<Option<Vec<(i64, i64)>>> {
+        if !self.generators.is_empty() {
+            return Ok(None);
+        }
+        let key = snapshot.key(root, &Build::default());
+        Ok(snapshot
+            .ask(|db| host::stress_ranges(db, &key))?
+            .ok()
+            .flatten()
+            .filter(|rs| !rs.is_empty() && rs.iter().all(|(lo, hi)| lo <= hi)))
+    }
+
+    /// A generated input is either drawn directly from typed reads or produced
+    /// by a cancellable generator run. Keep all seed arithmetic in Rust.
+    pub fn prepare(
+        &self,
+        snapshot: &Snapshot,
+        root: &FileId,
+        step: StressStep,
+        mut input: crate::RunInput,
+    ) -> Answer<Result<StressAction, Vec<Diagnostic>>> {
+        let error = |message: &str| {
+            Err(vec![Diagnostic::error(
+                crate::codes::BAD_TOOL_FN,
+                Span::new(0, 0),
+                message,
+            )])
+        };
+        let (entry, seed) = match step {
+            StressStep::Brute(alt) => {
+                let Some((_, of)) = self.alternatives.iter().find(|(name, _)| name == &alt) else {
+                    return Ok(error("select an available @alt function"));
+                };
+                let entry = if of == "program" {
+                    Entry::Alt(alt)
+                } else {
+                    Entry::Swapped {
+                        alt,
+                        of: of.clone(),
+                    }
+                };
+                (entry, None)
+            }
+            StressStep::Generate { seed, index } => {
+                let case = host::case_seed(seed, index);
+                match self.generators.as_slice() {
+                    [] => {
+                        let Some(ranges) = self.ranges(snapshot, root)? else {
+                            return Ok(error("use @gen for this input shape"));
+                        };
+                        let text = lines(&draws(case, &ranges));
+                        if text.len() > input.limits.output {
+                            return Ok(error("generated input exceeds the output limit"));
+                        }
+                        return Ok(Ok(StressAction::Input(text)));
+                    }
+                    [name] => {
+                        input.stdin.clear();
+                        (Entry::Generator(name.clone()), Some(case))
+                    }
+                    _ => return Ok(error("expected at most one input generator")),
+                }
+            }
+        };
+        Ok(snapshot
+            .build_entry(root, Build::of(entry))?
+            .map(|program| StressAction::Run(crate::PreparedRun::stress(program, input, seed))))
+    }
+}
+
+pub enum StressAction {
+    Input(String),
+    Run(crate::PreparedRun),
+}

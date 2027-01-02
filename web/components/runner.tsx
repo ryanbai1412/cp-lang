@@ -30,7 +30,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
-import type { Generator } from '@/lib/stress';
 import { MAX_CASES, parseCases, type CaseResult, type Difference, type Sample } from '@/lib/cases';
 import { compilerVersion, RUN_MS, run as runProgram, build as buildCpp, severity, type BuildResult, type JobPhase, type Ran, type LspDiagnostic } from '@/lib/cpl';
 import { cn } from '@/lib/utils';
@@ -44,7 +43,6 @@ export interface RunnerProps {
   setup?: string;
   stdin?: string;
   cases?: Sample[];
-  generator?: Generator;
   status?: Status;
   caption?: string;
   className?: string;
@@ -110,7 +108,7 @@ function Example(props: RunnerProps) {
   );
 }
 
-function Workspace({ source: initial, setup = '', stdin: initialStdin = '', cases, generator, status, caption, className, editorHeight, playgroundLink = true,
+function Workspace({ source: initial, setup = '', stdin: initialStdin = '', cases, status, caption, className, editorHeight, playgroundLink = true,
   shareMenu = false, compilerPending = false, checkOnLoad = false, compact = false, run: runnable = true, build: buildable = false }: RunnerProps) {
   const legacy = useMemo(() => cases && ({ initial, scope: `src:${setup}`, convert: (src: string) => src }), [cases, initial, setup]);
   const [source, setSource] = useDraft(initial, `src:${cases ? JSON.stringify(cases) : setup}`, legacy, 'source');
@@ -156,7 +154,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
     }
   }, [program]);
 
-  const panel = usePlayTools();
+  const panel = usePlayTools(cases && !compilerPending ? program : undefined);
   const [recording, setRecording] = useState<Recording>();
   const [stressInput, setStressInput] = useState<string>();
   const [debugError, setDebugError] = useState('');
@@ -180,7 +178,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
     }, setDebugError);
   }
   const [openedStress, setOpenedStress] = useState(false);
-  const selection = useRef<(() => string) | null>(null);
+  const navigate = useRef<((pos: number, insert?: string) => void) | null>(null);
   const unavailable = compilerPending || running !== null || built.kind === 'building';
   const run = (only?: number) => {
     if (!runnable || unavailable || panel.busy) return;
@@ -200,7 +198,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
   }, [expanded]);
   const editor = <CodeEditor value={source} onChange={setSource} onRun={run} minHeight={editorHeight}
     recorded={panel.panel === 'Debug' && recording?.source === program ? line : undefined}
-    selectionRef={selection} reportRef={report} reportContext={{
+    navigateRef={navigate} reportRef={report} reportContext={{
       sample: samples.cases[samples.active],
       status: running === samples.active ? 'Running' : samples.current.status,
       output: reportOutput(result),
@@ -323,13 +321,13 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
                       setStressInput(undefined);
                       // Merely visiting Tests keeps the current event. Picking
                       // another case starts a new recording when Debug opens.
-                      if (recording?.selectedCase !== caseNumber) record(selectedInput, caseNumber);
+                      if (recording?.selectedCase !== caseNumber || (recording.number !== undefined && recording.input !== selectedInput)) record(selectedInput, caseNumber);
                     }
                   }}>{name}</Button>)}
               {panel.panel === 'Tests' && <CaseSummary samples={samples} />}
             </div>
             <div className="min-h-0 flex-1" hidden={panel.panel !== 'Tests'}>
-              <SamplePanel samples={samples} building={built.kind === 'building'}>
+              <SamplePanel samples={samples} building={compilerPending || built.kind === 'building'} source={program} tools={panel}>
                 <Output result={result} diff={samples.current.diff} sample pairs={samples.multi ? samples : undefined} />
               </SamplePanel>
             </div>
@@ -337,14 +335,18 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
               <DebugPanel key={recording?.id} recording={recording} error={debugError} source={program} input={stressInput ?? selectedInput}
                 number={stressInput === undefined ? caseNumber : undefined} tools={panel} record={record} highlight={highlight} />
             </div>}
-            {generator && openedStress && <div className="min-h-0 flex-1" hidden={panel.panel !== 'Stress'}>
-              <StressPanel starter={generator} solution={program} scope={initial} selection={() => selection.current?.() ?? ''} tools={panel}
+            {openedStress && <div className="min-h-0 flex-1" hidden={panel.panel !== 'Stress'}>
+              <StressPanel solution={program} navigate={(pos, insert) => navigate.current?.(pos, insert)} tools={panel}
                 debug={input => {
                   panel.select('Debug');
                   record(input);
                 }}
-                add={samples.cases.length >= MAX_CASES ? undefined : sample => {
-                  samples.add(sample);
+                full={samples.cases.length >= MAX_CASES}
+                existing={input => samples.cases.findIndex(item => item.input === input)}
+                add={sample => {
+                  const existing = samples.cases.findIndex(item => item.input === sample.input);
+                  if (existing >= 0) samples.select(existing);
+                  else samples.add(sample);
                   panel.select('Tests');
                 }} />
             </div>}

@@ -799,7 +799,7 @@ pub fn cpp_text(op: Intr, first: Operand, write_only: bool) -> String {
 
 /// The state the program's one random stream starts from, so every engine draws the same words.
 pub const RAND_SEED: u64 = 0x9e37_79b9_7f4a_7c15;
-const RAND_STEP: u64 = 0x9e37_79b9_7f4a_7c15;
+pub const RAND_STEP: u64 = 0x9e37_79b9_7f4a_7c15;
 const RAND_MIX: [u64; 2] = [0xbf58_476d_1ce4_e5b9, 0x94d0_49bb_1331_11eb];
 
 /// The next word of a random stream: one splitmix64 step.

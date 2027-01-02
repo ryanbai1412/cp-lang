@@ -3,7 +3,6 @@ import { toast } from 'sonner';
 import { LibraryStore, cloud } from '@/lib/library-store';
 import { importDraft, type Seed } from '@/lib/migrate-draft';
 import { checkpoint, merge, place, revisions, stamp, type Entry, type Library, type Snapshot, type Solution } from '@/lib/workspace';
-import type { Generator } from '@/lib/stress';
 import type { FileDraft } from '@/lib/draft';
 
 const lastKey = (account: string) => 'cp-play-last:' + account;
@@ -11,7 +10,7 @@ function remember(account: string, id: string) {
   try { localStorage.setItem(lastKey(account), id); } catch { /* Optional preference */ }
 }
 
-export function useLibrary(seed: Seed | null, generator?: Generator) {
+export function useLibrary(seed: Seed | null) {
   const [items, render] = useState<Library>({});
   const data = useRef<Library>({});
   const [selected, select] = useState('');
@@ -141,17 +140,17 @@ export function useLibrary(seed: Seed | null, generator?: Generator) {
       storage.current = db;
       const local = db?.items ?? {};
       const shared = !!location.hash || location.pathname.startsWith('/p/');
-      const starter = importDraft(initial, shared ? 'Shared.cp' : 'main.cp', generator);
+      const starter = importDraft(initial, shared ? 'Shared.cp' : initial.example ? initial.example + '.cp' : 'main.cp');
       let last = '';
       try { last = localStorage.getItem(lastKey(db?.meta.account ?? '')) ?? ''; } catch { /* Optional */ }
       const files = Object.values(local).filter((e): e is Solution => e.kind === 'file' && !e.trashed);
-      const existing = shared ? files.find(f => f.origin === starter.origin)
+      const existing = shared || initial.example ? files.find(f => f.origin === starter.origin)
         : files.find(f => f.id === last) ?? files.sort((a,b) => b.updated - a.updated)[0];
       publish(local);
       if (db) setStatus('Saved locally');
       else setError('Storage unavailable. Export your work before leaving.');
       if (existing) open(existing.id);
-      else if (shared || !Object.keys(local).length) {
+      else if (shared || initial.example || !Object.keys(local).length) {
         save(place(local, starter, '', starter.name, true));
         open(starter.id);
       }
@@ -192,7 +191,7 @@ export function useLibrary(seed: Seed | null, generator?: Generator) {
   }
 
   function example(initial: Seed, name: string) {
-    const imported = importDraft(initial, name, generator);
+    const imported = importDraft(initial, name);
     imported.origin = 'example:' + name;
     const existing = Object.values(data.current).find(e => e.kind === 'file' && !e.trashed && e.origin === imported.origin);
     if (existing) return open(existing.id);

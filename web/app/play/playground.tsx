@@ -17,8 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { compilerVersion, activateCompiler } from '@/lib/cpl';
 import { onBroken, reconnect } from '@/lib/lsp';
-import type { Generator } from '@/lib/stress';
-import type { Sample } from '@/lib/cases';
+import type { Seed } from '@/lib/migrate-draft';
 import { parseSnapshot } from '@/worker/share';
 
 export interface Example {
@@ -30,7 +29,6 @@ export interface Example {
 
 interface Preview {
   examples: Example[];
-  generator?: Generator;
   build?: string;
   version: string;
   progress?: string;
@@ -92,7 +90,7 @@ function usePreview(initial?: Preview) {
   return { current, pending: !!initial && !loaded, message: crash || message };
 }
 
-export function Playground({ examples, generator, preview }: { examples: Example[]; generator?: Generator; preview?: Preview }) {
+export function Playground({ examples, preview }: { examples: Example[]; preview?: Preview }) {
   const { current, pending, message } = usePreview(preview);
   const picker = current?.examples ?? examples;
   if (!preview) {
@@ -100,14 +98,16 @@ export function Playground({ examples, generator, preview }: { examples: Example
     preload('/wasm/cpl.wasm', { as: 'fetch', crossOrigin: 'anonymous', type: 'application/wasm' });
   }
   const [openingExamples] = useState(examples);
-  const [initial, setInitial] = useState<{ src: string; in: string; cases?: Sample[] } | null>(null);
-  const tools = current?.generator ?? generator;
-  const ws = useLibrary(initial, tools);
+  const [initial, setInitial] = useState<Seed | null>(null);
+  const ws = useLibrary(initial);
   const [sidebar, toggle] = useState(false);
   const [notice, setNotice] = useState('');
   useEffect(() => {
     toggle(matchMedia('(min-width: 1024px)').matches);
-    const fallback = { src: openingExamples[0]?.source ?? '', in: openingExamples[0]?.stdin ?? '' };
+    const idParam = new URLSearchParams(location.search).get('example');
+    const demo = openingExamples.find(item => item.id === idParam);
+    const start = demo ?? openingExamples[0];
+    const fallback = { src: start?.source ?? '', in: start?.stdin ?? '', example: demo?.id };
     const id = /^\/p\/([0-9A-Za-z]{10})\/?$/.exec(location.pathname)?.[1];
     if (!id) return setInitial(decodeShare(location.hash) ?? fallback);
     const pending = new AbortController();
@@ -167,7 +167,7 @@ export function Playground({ examples, generator, preview }: { examples: Example
       {ws.error && <p role="alert" className="mb-2 text-sm text-destructive">{ws.error} <button className="underline" onClick={ws.flush}>Retry</button></p>}
       {ws.ready ? <Workbench ws={ws} sidebar={sidebar} toggle={toggle}>
         {ws.file && <Runner key={ws.file.id} source={ws.file.starter?.source ?? ''} cases={ws.file.starter?.cases ?? [{ input: '' }]}
-          compilerPending={pending} generator={tools} playgroundLink={false} shareMenu checkOnLoad build />}
+          compilerPending={pending} playgroundLink={false} shareMenu checkOnLoad build />}
       </Workbench> : <PlaygroundPlaceholder />}
     </main>
   );

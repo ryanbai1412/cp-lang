@@ -7,7 +7,7 @@ mod diff;
 mod render;
 mod run;
 mod stress;
-pub use stress::StressResult;
+pub use stress::{StressAction, StressResult, StressRoles, StressStep};
 pub mod wire;
 mod workspace;
 pub use cpl_db::db::Cancelled;

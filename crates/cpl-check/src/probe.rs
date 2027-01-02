@@ -116,12 +116,15 @@ impl Infer<'_> {
     }
     /// Whether a top-level domain no statement declared is left, other than one whose
     /// declaration was refused, and said, there.
-    pub(super) fn undeclared_top_domain(&self) -> bool {
+    /// Tool roots omit the solution's runtime declarations, including
+    /// domains whose bounds come from its input.
+    pub(super) fn undeclared_top_domain(&self, left_out: impl Fn(&ItemId) -> bool) -> bool {
         let refused = |i: &DomId| {
             (self.doms.top_dom_name(i))
                 .is_some_and(|n| self.refused_cause(self.items.text(n)).is_some())
         };
-        (self.sticky.domains.iter()).any(|(i, d)| d.name.is_empty() && !refused(i))
+        (self.sticky.domains.iter())
+            .any(|(i, d)| d.name.is_empty() && !left_out(&i.item) && !refused(i))
     }
     pub(super) fn unmet(&mut self, t: &Ty, r: &TraitRef, span: SourceId, why: Origin) -> Cause {
         let said = self.miss(t, r, span.clone(), why);

@@ -310,7 +310,7 @@ Positions don't support `&`, so the intersection fails with `E0309`.
 
 To clear one bit, use `a.without(i)` for a position `i: K`. To clear every bit in another mask, use `a - b`. Both return a new mask in constant time.
 
-For a random mask use `gen<Mask>()`. For a row of independent masks use `gen<[n]Mask>()`. Drawing a mask works for up to 64 bits. Indexing a table by every mask is limited to 25 bits. In [Stress](/docs/guides/stress#write-a-custom-generator), use `draw` so the shrinker can simplify the masks.
+For a random mask use `gen<Mask>()`. For a row of independent masks use `gen<[n]Mask>()`. Drawing a mask works for up to 64 bits. Indexing a table by every mask is limited to 25 bits. In [Stress](/docs/guides/stress#write-a-custom-generator), print the generated masks from an `@gen` function.
 
 ## Why this design, compared with the alternatives
 

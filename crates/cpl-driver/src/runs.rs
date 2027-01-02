@@ -4,6 +4,14 @@ use crate::Compiled;
 use cpl_ir::run::{Io, Outcome, RunInput, Trap};
 use cpl_ir::session::{Ran, Session};
 
+/// Optional instrumentation and random stream for a fresh execution.
+#[derive(Default)]
+pub struct RunOptions {
+    pub record: bool,
+    pub case_limit: usize,
+    pub seed: Option<u64>,
+}
+
 /// What a [`crate::program::Program::sliced`] run did and why it stopped.
 pub struct Sliced {
     pub spans: cpl_engine::RunSpans,
@@ -107,8 +115,7 @@ impl Compiled {
         stdin: Vec<u8>,
         out: Box<dyn std::io::Write + Send>,
         slice: u64,
-        record: bool,
-        case_limit: usize,
+        options: RunOptions,
         go_on: &mut dyn FnMut(u64) -> u64,
     ) -> Sliced {
         let engine = self.engine();
@@ -119,6 +126,14 @@ impl Compiled {
             log: None,
         };
         let mut run = engine.session(input);
+        let RunOptions {
+            record,
+            case_limit,
+            seed,
+        } = options;
+        if let Some(seed) = seed {
+            run.seed(seed);
+        }
         if case_limit > 0 {
             run.track_cases(case_limit);
         }

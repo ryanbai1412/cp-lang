@@ -42,4 +42,13 @@ export const lib = [
   },
 ];
 
-export const play = [{ id: 'stress', title: 'Stress test: fast vs brute', caption: 'Compare both answers on small random inputs.' }];
+export const play = [
+  { id: 'stress', title: 'Stress test: fast vs brute', caption: 'Compare both answers on small random inputs.' },
+  { id: 'buy-sell', title: 'Stress · Whole program', caption: 'Largest rise between two days. Try 1 2 3.' },
+  { id: 'triangle', title: 'Stress · One function', caption: 'Compare a formula with a loop on the same inputs.' },
+  { id: 'divisors', title: 'Stress · Multiple brute targets', caption: 'Three brutes in one file. Pick which one Stress compares.' },
+  { id: 'function-generator', title: 'Stress · Shared generator', caption: 'Count unordered pairs. Both alternatives see the same generated n.' },
+  { id: 'fenwick', title: 'Stress · Fenwick vs array', caption: 'Point additions and inclusive prefix sums. Each line is (index, delta, query).' },
+  { id: 'double', title: 'Stress · Fix a doubling bug', caption: 'Change n + 1 to n + n, then check the fix.' },
+  { id: 'fresh', title: 'Stress · Add a brute from scratch', caption: 'Add a reference solution from the Stress panel.' },
+];

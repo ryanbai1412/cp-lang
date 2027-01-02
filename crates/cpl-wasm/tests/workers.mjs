@@ -69,12 +69,27 @@ for (const stdin of ['21\n', '4\n']) {
 }
 assert.deepEqual([page.compiles, page.workers, page.workerCompiles], [1, 1, 0], 'two runs, one compile on the page, one worker kept');
 
-// Alternating builds must neither share globals nor serve a stale role after an edit.
-for (const seed of [3, 5]) {
-  const input = await cpl.run('let n: Int = read()\nprint(n + 1)\n', String(seed), {}, 'generator').result;
-  const brute = await cpl.run('print(' + seed + ')\n', '', {}, 'brute').result;
-  assert.equal(brute.stdout, seed + '\n');
-  assert.equal((await cpl.run(doubled, input.stdout).result).stdout, 2 * (seed + 1) + '\n');
+// Each role uses the same document, including after an edit. Only runs
+// of the selected entry see its globals and generator stream.
+for (const delta of [3, 5]) {
+  const source = `${doubled}
+@alt(program)
+fn brute():
+    let n: Int = read()
+    print(n + ${delta})
+
+@gen fn input():
+    print(gen(1..=8))
+`;
+  const plan = await cpl.run(source, '', {}, { action: 'plan' }).result;
+  assert.equal(plan.choices[0].name, 'brute');
+  const draw = { action: 'generate', seed: 1412, index: 0 };
+  const input = await cpl.run(source, '', {}, draw).result;
+  assert.equal(input.stdout, '5\n');
+  const brute = await cpl.run(source, input.stdout, {}, { action: 'brute', name: 'brute' }).result;
+  assert.equal(brute.stdout, 5 + delta + '\n');
+  assert.equal((await cpl.run(source, input.stdout).result).stdout, '10\n');
+  assert.equal((await cpl.run(source, '', {}, draw).result).stdout, input.stdout);
 }
 
 // Only opted-in runs get a recording, even on the same document.

@@ -159,7 +159,7 @@ impl<'a> Run<'a> {
     }
 
     /// Set the random stream of a fresh stress run before entering main.
-    pub(crate) fn seed(&mut self, seed: u64) {
+    pub fn seed(&mut self, seed: u64) {
         self.m.rand = seed;
     }
 

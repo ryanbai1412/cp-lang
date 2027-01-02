@@ -577,7 +577,8 @@ impl Server {
                     input,
                     record,
                     cases,
-                } => match run::build(&snapshot, &uri, &doc, self.enc, input, record) {
+                    stress,
+                } => match run::build(&snapshot, &uri, &doc, self.enc, input, record, stress) {
                     Ok(Ok(program)) => Ok((program, doc, self.enc, cases)),
                     Ok(Err(result)) => Err(reply(id.clone(), Ok(result))),
                     Err(Cancelled) => stop(STALE),

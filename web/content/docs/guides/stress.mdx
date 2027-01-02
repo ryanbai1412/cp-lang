@@ -5,37 +5,41 @@ description: "Check a solution against a brute force on random inputs, replay a 
 
 ## Check your submission
 
-In the [Playground](/play), open **Stress** beside **Tests**. Keep your submission in the main editor.
+In the [Playground](/play), choose **Load an example → Stress · Whole program**. The solution checks consecutive days. The brute checks every pair. Keep both in one file.
 
-1. Select the input lines in the solution and choose **Copy selection**. Finish the **Brute** with a simple algorithm that prints the answer. Each program reads its own copy of the same input.
-2. In **Generator**, print one complete input. The starter draws a length and prints that many integers. For a multitest problem, print the test count first. Use `draw(lo, hi)` for an integer between the two bounds, inclusive. **Preview input** shows the exact text for the first seed.
-3. Choose **Start stress**. Each case advances the seed by one. Stress compares decimal tokens like Tests. At a mismatch or solution trap, it reruns the generator with smaller draws. It tries the first 32 draws, first together and then individually, for up to four seconds between probes. It keeps the shorter or simpler input only if the brute succeeds and the outputs still differ or the same trap recurs at the same location.
-4. Choose **Original** or **Smaller**, edit the solution and **Replay**. Replay uses the displayed input even if you edit the generator. **[Debug input](/docs/guides/testing#inspect-a-single-run)** records the solution on that input. **Add as test** saves that input with the brute's output as the expected answer.
+1. In **Tests**, choose **Compare**. The solution prints `4` and the brute prints `6`. **Run brute** runs just the reference. **Use brute output** saves its answer for this case and asks before replacing an existing answer.
+2. Open **Stress**. Each `@alt(program)` reads the same input as the solution in a fresh run. With several alternatives, pick a **Target**. For `@alt(f)`, the second run calls the alternative in place of `f`. Stress compares final printed tokens, so a skipped call or a difference hidden by the caller can escape detection. **Stress · One function** shows how to print the return value directly.
+3. **Preview input** and **Next input** browse draws without advancing the search. **Start stress** searches until you stop it or it finds a mismatch or solution trap. **Advanced** lets you set a seed, a case limit or a time limit. Stress compares decimal tokens like Tests.
+4. Stress tries smaller inputs, keeping a change only when the brute succeeds and the mismatch or same trap persists. It looks briefly for up to five more distinct failures. Pick a number, then **Show original** or **Show smaller** when available.
+5. Edit the solution and choose **Replay** to compare the displayed input, or **Check fix & continue** to retry it before searching again. **[Debug input](/docs/guides/testing#inspect-a-single-run)** records the solution on those bytes. **Add as test** saves the input and the brute's answer. An existing case keeps its expectation.
 
-Brute and generator drafts are local to the browser. Shared links include your solution and tests. Copy C++ builds the solution.
+Shared links include the file and saved tests. **Copy C++** builds the submission. Save a failure as a test before reloading.
 
 ## Write a custom generator
 
-Suppose the first line contains `n k`, followed by two rows of `n` masks with `k` bits each. Paste this into **Generator**. The Playground provides `draw` and sets the seed.
+Stress can infer independent bounded reads such as `let n: 1..=8 = read()`. For dependent lengths or bounds, add one `@gen` function in the same file. It prints a complete input for all targets. For multitest problems include the case count.
+
+Suppose the first line contains `n k`, followed by two rows of `n` masks with `k` bits each. Append this generator to the solution below.
 
 ```text
-let n = draw(1, 8)
-let k = draw(1, 5)
-let hi = (1 << k) - 1
-print(n, k)
-print([n] i => draw(0, hi))
-print([n] i => draw(0, hi))
+@gen fn masks():
+    let n = gen(1..=8)
+    let k = gen(1..=5)
+    let hi = (1 << k) - 1
+    print(n, k)
+    print([n] i => gen(0..=hi))
+    print([n] i => gen(0..=hi))
 ```
 
-Set **Seed** to `1412` and choose **Preview input**. Both programs will read these three lines.
+Set **Seed** to `1412` in **Advanced** and choose **Preview input**.
 
 ```text
-4 5
-16 2 19 17
-9 29 5 17
+5 2
+1 2 3 0 0
+1 2 1 3 3
 ```
 
-Compute lengths and bounds from earlier draws. When Stress tries a smaller `n`, the generator rebuilds both rows. When it lowers `k` to `1`, every mask is either `0` or `1`.
+For custom inputs, Stress looks for shorter examples by rerunning the generator. Dependent lengths and bounds stay consistent.
 
 ## Check a sum over subsets
 
@@ -60,17 +64,22 @@ print(ans)
 
 To keep the exact frequencies too, fill a table named `freq` and put `var sub = freq.clone()` before the transform. This copies all `2^k` counts.
 
-Select the first five lines and choose **Copy selection** in **Brute**. Append this loop.
+Append this brute to the same file. Its nested loops count disjoint pairs directly.
 
 ```text
-var ans = 0
-for x in a:
-    for y in b:
-        if (x & y).is_empty: ans += 1
-print(ans)
+@alt(program)
+fn brute():
+    let (n, k): (Int, Int) = read()
+    let a: [n]Int = read()
+    let b: [n]Int = read()
+    var ans = 0
+    for x in a:
+        for y in b:
+            if (x & y) == 0: ans += 1
+    print(ans)
 ```
 
-With the generator above, **Preview input** then **Compare input** gives `6` on both sides for seed `1412`. Try replacing `sub[y.complement()]` with `sub[y]` and choose **Start stress**. Inspect the smaller masks, undo the edit and choose **Replay**.
+With the generator above, **Preview input** then **Compare input** gives `13` on both sides for seed `1412`. Try replacing `sub[y.complement()]` with `sub[y]` and choose **Start stress**. Inspect the masks, undo the edit and choose **Replay**.
 
 ## Write the loop yourself
 
@@ -121,7 +130,7 @@ print(seed, n, k)
 for (x, y) in pairs: print(x, y)
 ```
 
-Keep `seeds` outside the test loop. To replay a failure, start at `var rng = Rng(seed)` with the printed seed. In the Playground's **Generator**, use [`draw`](#write-a-custom-generator) so Stress can shrink each choice.
+Keep `seeds` outside the test loop. To replay a failure, start at `var rng = Rng(seed)` with the printed seed. In the Playground use [`@gen`](#write-a-custom-generator) for the same input shape.
 
 ## Keep a regression case
 

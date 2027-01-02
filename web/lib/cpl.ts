@@ -1,6 +1,6 @@
 'use client';
 
-import type { BuildResult, JobProgress, LanguageWorker, Limits, LspDiagnostic, RunResult, RunRole } from '../../crates/cpl-wasm/js/cpl';
+import type { BuildResult, JobProgress, LanguageWorker, Limits, LspDiagnostic, RunResult, RunRole, StressRequest, StressResult } from '../../crates/cpl-wasm/js/cpl';
 
 export type * from '../../crates/cpl-wasm/js/cpl';
 
@@ -79,7 +79,16 @@ let running: { cancel(): void } | null = null;
 export async function run(source: string, stdin = '', limits?: Limits, signal?: AbortSignal, role?: RunRole, progress?: JobProgress): Promise<RunResult> {
   const worker = await loadShim();
   signal?.throwIfAborted();
-  const job = worker.run(source, stdin, limits, role, progress);
+  return withSignal(worker.run(source, stdin, limits, role, progress), signal);
+}
+
+export async function stressStep(source: string, request: StressRequest, signal: AbortSignal, input = ''): Promise<StressResult> {
+  const worker = await loadShim();
+  signal.throwIfAborted();
+  return withSignal(worker.run(source, input, { outputBytes: 65536 }, request), signal);
+}
+
+async function withSignal<T>(job: { result: Promise<T>; cancel(): void }, signal?: AbortSignal) {
   const cancel = () => job.cancel();
   signal?.addEventListener('abort', cancel);
   try {

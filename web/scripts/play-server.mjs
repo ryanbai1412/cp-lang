@@ -20,8 +20,6 @@ export function snapshot(root) {
       examples.push({ id, title, source: entry.source, stdin: entry.stdin });
     }
   }
-  const [helper, body] = readFileSync(join(web, 'content/stress/generator.cp'), 'utf8').split('\n// Generator body\n');
-  if (!helper || !body) throw new Error('Missing stress generator helper or example');
   const { version } = JSON.parse(readFileSync(join(web, 'content/generated/cli.json')));
   const bytes = files.map((file) => readFileSync(join(dist, file)));
   const hash = createHash('sha256');
@@ -30,7 +28,7 @@ export function snapshot(root) {
   const dir = join(root, build);
   if (mkdirSync(dir, { recursive: true }))
     files.forEach((file, i) => writeFileSync(join(dir, file), bytes[i]));
-  return { build, examples, generator: { helper, body }, version };
+  return { build, examples, version };
 }
 
 export function playServer(root, state) {

@@ -1,6 +1,6 @@
 //! A built program and the verdict its diagnostics give: what every tool runs, prints as C++
 //! and exits on.
-use crate::runs::Sliced;
+use crate::runs::{RunOptions, Sliced};
 use crate::{Compiled, Diag, Form, Outcome, Stage};
 use cpl_base::log::Log;
 use cpl_cpp as cpp;
@@ -188,11 +188,10 @@ impl Program {
         stdin: Vec<u8>,
         out: Box<dyn std::io::Write + Send>,
         slice: u64,
-        record: bool,
-        case_limit: usize,
+        options: RunOptions,
         go_on: &mut dyn FnMut(u64) -> u64,
     ) -> Sliced {
-        self.0.sliced(stdin, out, slice, record, case_limit, go_on)
+        self.0.sliced(stdin, out, slice, options, go_on)
     }
 
     /// What the reference interpreter runs in `form`: the tests' oracle, which nothing else runs.

@@ -170,6 +170,20 @@ queued run answers `RequestCancelled`, a started one stops at its next slice and
 `status: "cancelled"`. Only a host that calls `Server::allow_runs` serves `cpl/run` (native
 and the run worker); the browser's language worker answers it `MethodNotFound`.
 
+On the same document, optional `stress` selects one operation. The run worker
+keeps the current document open across roles and each execution starts fresh.
+
+- `{action: "plan"}` returns `kind: "plan"`, alternative names and targets,
+  generators and independent read bounds. Source offsets count UTF-16 code
+  units. Bounds are decimal strings so JavaScript preserves all integer bits.
+- `{action: "generate", seed, index}` draws the zero-based case in the CLI
+  seed stream. Inferred inputs return `{kind: "generated", input}`. A custom
+  generator runs with empty stdin and returns the usual run result.
+- `{action: "brute", name}` runs the named program alternative or substitutes
+  the named function and runs the driver on `stdin`. The browser compares
+  printed tokens using the Tests policy. Execution limits and cancellation
+  apply to generator and brute runs. Malformed requests return `kind: "invalid"`.
+
 Only `record: true` includes `recording: { truncated: boolean, events: Event[] }` on a
 `ran` result. The same execution supplies the output, status, steps and events, including
 the prefix before a trap, cancellation or step limit. A trap keeps its usual location.

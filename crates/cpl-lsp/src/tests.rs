@@ -1499,3 +1499,68 @@ fn formatting_uses_the_style_of_the_nearest_cp_toml() {
     );
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn stress_uses_document_roles_and_repeatable_bounded_runs() {
+    let mut server = runner();
+    open(&mut server, "// λ\nfn fast(n: Int) -> Int = n + 1\n@alt(fast)\nfn slow(n: Int) -> Int = n + 2\nlet n: 1..=8 = read()\nprint(fast(n))\n@alt(program)\nfn other(): print(7)\n");
+    let mut stress = |action: &str| run(&mut server, "4", &format!(r#","stress":{{{action}}}"#));
+    let plan = stress(r#""action":"plan""#);
+    let choices = plan.at(&["result", "choices"]).as_array().unwrap();
+    assert_eq!(choices.len(), 2, "{plan}");
+    assert_eq!(choices[1].at(&["solution"]).as_i64(), Some(8));
+    assert_eq!(
+        stress(r#""action":"brute","name":"slow""#)
+            .at(&["result", "stdout"])
+            .as_str(),
+        Some("6\n")
+    );
+    assert_eq!(
+        stress(r#""action":"brute","name":"other""#)
+            .at(&["result", "stdout"])
+            .as_str(),
+        Some("7\n")
+    );
+    let draw = stress(r#""action":"generate","seed":1412,"index":0"#);
+    assert_eq!(
+        draw.at(&["result", "kind"]).as_str(),
+        Some("generated"),
+        "{draw}"
+    );
+    assert_eq!(
+        run(&mut server, "4", "").at(&["result", "stdout"]).as_str(),
+        Some("5\n")
+    );
+    change(&mut server, 2, TOP, "@gen fn input(): print(gen(1..=8))\\n");
+    let request = r#","stress":{"action":"generate","seed":1412,"index":1}"#;
+    let draw = run(&mut server, "", request);
+    assert_eq!(
+        draw.at(&["result", "status"]).as_str(),
+        Some("exit"),
+        "{draw}"
+    );
+    assert_eq!(draw, run(&mut server, "", request));
+    let limited = run(
+        &mut server,
+        "",
+        &format!(r#"{request},"limits":{{"outputBytes":0}}"#),
+    );
+    assert_eq!(limited.at(&["result", "truncated"]).as_bool(), Some(true));
+}
+
+#[test]
+fn stress_roots_skip_solution_only_runtime_domains() {
+    let mut server = runner();
+    open(&mut server, "let n: Int = read()\ndomain K = 0..n\nprint(K.count)\n@alt(program)\nfn other(): print(7)\n@gen fn input(): print(3)\n");
+    for (step, expected) in [
+        (r#""action":"brute","name":"other""#, "7\n"),
+        (r#""action":"generate","seed":1,"index":0"#, "3\n"),
+    ] {
+        let result = run(&mut server, "", &format!(r#","stress":{{{step}}}"#));
+        assert_eq!(
+            result.at(&["result", "stdout"]).as_str(),
+            Some(expected),
+            "{result}"
+        );
+    }
+}

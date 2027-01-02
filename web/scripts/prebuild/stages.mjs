@@ -37,8 +37,7 @@ export const playStages = [
   },
 ];
 
-// The preview also reads the stress generator directly from disk.
-export const playInputs = new Set([...playStages.flatMap((stage) => stage.inputs.filter((path) => !path.startsWith('!'))), 'web/content/stress/generator.cp']);
+export const playInputs = new Set(playStages.flatMap((stage) => stage.inputs.filter((path) => !path.startsWith('!'))));
 
 // Stages that run after every other stage, one at a time (a stage that times
 // itself, which another chain's load on the runner would break).

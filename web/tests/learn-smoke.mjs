@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { buffer } from 'node:stream/consumers';
 import assert from 'node:assert/strict';
-import { base, done, open } from './browser.mjs';
+import { base, done, expectStableLayout, open } from './browser.mjs';
 
 const { page, errors } = await open();
 
@@ -34,46 +34,54 @@ const replace = async (target, text) => {
   await page.keyboard.insertText(text);
 };
 const reads = 'let n: Int = read()\nlet a: [n]Int = read()\n';
-const bruteEditor = page.getByLabel('Brute source', { exact: true });
-const generatorEditor = page.getByLabel('Generator source', { exact: true });
-await replace(editor, reads + 'print(n + 1)\n');
+const alternatives = `
+@alt(program)
+fn brute():
+    let n: Int = read()
+    let a: [n]Int = read()
+    print(n)
+
+@gen fn rows():
+    let n = gen(1..=8)
+    print(n)
+    print([n] i => 1)
+`;
+const broken = reads + 'print(n + 1)\n' + alternatives;
+const fixed = reads + 'print(a.len)\n' + alternatives;
+await replace(editor, broken);
 await button('Stress').click();
 const stress = page.getByRole('region', { name: 'Stress' });
-await replace(bruteEditor, reads + 'print(n)\n');
 await button('Preview input').click();
 const generated = stress.getByLabel('Generated input');
-await generated.waitFor({ timeout: 20000 });
-const original = readFileSync(new URL('../content/stress/generator.out', import.meta.url), 'utf8');
+const original = '5\n1 1 1 1 1\n';
 assert.equal(await generated.textContent(), original);
+await button('Next input').click();
+await stress.getByText('Preview 2').waitFor();
+assert.equal(await generated.textContent(), '3\n1 1 1\n');
 await button('Start stress').click();
-await button('Original').waitFor({ timeout: 20000 });
-await button('Stop').waitFor({ state: 'detached' });
+await button('Show original').waitFor({ timeout: 20000 });
+await stress.getByText('Search finished').waitFor();
 assert.equal(await generated.textContent(), '1\n1\n');
-await stress.getByText('Token 1 differs').waitFor();
-assert.equal(await stress.getByText('Expected 1, got 2').count(), 0);
+await stress.getByText('Outputs differ · token 1').waitFor();
 if (process.env.LEARN_SHOTS) await page.screenshot({ path: `${process.env.LEARN_SHOTS}/stress.png` });
-await button('Original').click();
+await button('Show original').click();
 assert.equal(await generated.textContent(), original);
-await replace(generatorEditor, 'let bad =');
+await replace(editor, broken.replace('gen(1..=8)', 'badName'));
 await button('Preview input').click();
 await stress.getByRole('alert').filter({ hasText: 'Generator' }).waitFor();
 assert.equal(await generated.textContent(), original);
-await generatorEditor.press('ControlOrMeta+z');
-await button('Smaller').click();
-assert.equal(await generated.textContent(), '1\n1\n');
-await replace(bruteEditor, reads + 'print(n + 2)\n');
+await replace(editor, broken.replace('    print(n)\n\n@gen', '    print(n + 2)\n\n@gen'));
+await button('Show smaller').click();
 assert(await button('Add as test').isDisabled());
 await button('Replay').click();
-await stress.getByText('Brute changed.', { exact: false }).waitFor({ state: 'hidden' });
+await stress.getByText('Replay on current code').waitFor();
 assert(await button('Add as test').isEnabled());
-await button('Original').click();
+await button('Show original').click();
 assert(await button('Add as test').isDisabled());
-await replace(bruteEditor, reads + 'print(n)\n');
-assert(await button('Add as test').isEnabled());
-await button('Smaller').click();
-assert(await button('Add as test').isDisabled());
+await replace(editor, broken);
+await button('Show smaller').click();
 await button('Replay').click();
-await stress.getByText('Brute changed.', { exact: false }).waitFor({ state: 'hidden' });
+await stress.getByText('Replay on current code').waitFor();
 assert(await button('Add as test').isEnabled());
 
 // Debug takes the displayed bytes. An invalid edit must leave the recording
@@ -99,7 +107,7 @@ const explanation = debug.getByRole('alert').getByRole('link').first();
 const href = await explanation.getAttribute('href');
 assert.match(href, /^\/errors\/E\d{4}$/);
 assert.equal(await output.textContent(), '2\n');
-await replace(editor, reads + 'print(a.len)\n');
+await replace(editor, fixed);
 await button('Re-record Stress input').click();
 await debug.getByText('Earlier code').waitFor({ state: 'hidden' });
 assert.equal(await output.textContent(), '1\n');
@@ -112,7 +120,7 @@ assert.equal(await debug.getByLabel('Recorded output').textContent(), '1\n');
 await button('Stress').click();
 assert.equal(await generated.textContent(), '1\n1\n');
 await button('Replay').click();
-await stress.getByText('Outputs match').waitFor();
+await stress.getByText('Outputs agree').waitFor();
 await button('Add as test').click();
 assert.equal(await page.getByLabel('Input', { exact: true }).inputValue(), '1\n1\n');
 assert.equal(await page.getByLabel('Expected output', { exact: true }).inputValue(), '1\n');
@@ -121,11 +129,11 @@ await button('Case 2: Pass').waitFor();
 const desktop = page.viewportSize();
 await page.setViewportSize({ width: 375, height: 740 });
 await button('Stress').click();
-await stress.getByLabel('Cases', { exact: true }).fill('10000');
-await bruteEditor.press('ControlOrMeta+Enter');
+await button('Check fix & continue').click();
+await stress.getByText('Rechecked input agrees').waitFor();
 await button('Stop').click();
 await button('Start stress').waitFor();
-assert.equal(await generated.textContent(), '1\n1\n');
+await stress.getByText('Stopped', { exact: false }).waitFor();
 assert(await stress.evaluate(el => el.scrollWidth <= el.clientWidth));
 await page.setViewportSize(desktop);
 console.log('Stress shrinks a valid row, replays the fix and promotes it to Tests');
@@ -200,7 +208,6 @@ assert.equal(await input.inputValue(), '2');
 await input.fill('0');
 await replace(editor, 'let n: Int = read()\nprint(10 / n)\n');
 await button('Debug').click();
-await button('Record case 2').click();
 await debug.getByText(/division by zero/).waitFor();
 const why = debug.getByRole('link', { name: /Explain R0203/ });
 assert.equal(await why.getAttribute('href'), '/errors/R0203');
@@ -235,13 +242,12 @@ await page.setViewportSize(desktop);
 console.log('Debug follows one value across calls, keeps the selected case and locates a trap');
 
 // The same bad edit should lead to the same explanation from every tool.
-await replace(editor, 'let bad =');
+await replace(editor, 'let bad =' + alternatives);
 await button('Stress').click();
 await button('Start stress').click();
 const solutionError = stress.getByRole('alert').getByRole('link').first();
 assert.equal(await solutionError.getAttribute('href'), href);
-assert.equal(await generated.textContent(), '1\n1\n');
-
+await replace(editor, 'let bad =');
 await button('Run all').click();
 const status = page.getByRole('status');
 const runError = status.filter({ hasText: /^error\[/ }).getByRole('link').first();
@@ -255,7 +261,7 @@ assert.equal(await status.filter({ hasText: /^Not built/ }).getByRole('link').fi
 await replace(editor, 'print(42)');
 await status.filter({ hasText: /^Not built/ }).waitFor({ state: 'hidden' });
 
-// Use the guide's generator with the real draw helper and both programs.
+// Use the guide's generator with both entries in one document.
 const guide = readFileSync(new URL('../content/docs/guides/stress.mdx', import.meta.url), 'utf8');
 const blocks = title => {
   const section = guide.split('## ' + title + '\n')[1].split('\n## ')[0];
@@ -263,23 +269,55 @@ const blocks = title => {
 };
 const [body, preview] = blocks('Write a custom generator');
 const [submission, bruteLoop] = blocks('Check a sum over subsets');
-await replace(editor, submission);
+await replace(editor, [submission, bruteLoop, body].join('\n'));
 await button('Stress').click();
-await replace(generatorEditor, body);
-await bruteEditor.press('ControlOrMeta+a');
-await page.keyboard.press('Backspace');
-await editor.press('ControlOrMeta+Home');
-for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+ArrowDown');
-await button('Copy selection').click();
-await bruteEditor.locator('.cm-line').filter({ hasText: 'type Mask = K.subsets' }).waitFor();
-await bruteEditor.press('ControlOrMeta+End');
-await page.keyboard.insertText(bruteLoop);
+await stress.getByRole('button', { name: /Go to masks/ }).waitFor();
 await button('Preview input').click();
 await button('Compare input').waitFor();
 assert.equal(await generated.textContent(), preview);
 await button('Compare input').click();
-await stress.getByText('Outputs match').waitFor();
-assert.equal(await stress.locator('pre').filter({ hasText: /^6\s*$/ }).count(), 2);
+await stress.getByText('Outputs agree').waitFor();
+assert.equal(await stress.locator('pre').filter({ hasText: /^13\s*$/ }).count(), 2);
+
+// The selected target belongs to the document and is shared by Tests and Stress.
+await page.goto(base + '/play/?example=divisors');
+await button('Tests').click();
+const tests = page.getByRole('region', { name: 'Tests' });
+const chooseTarget = async (scope, target) => {
+  await scope.getByRole('combobox', { name: 'Brute target' }).click();
+  await page.getByRole('option', { name: target, exact: true }).click();
+};
+await chooseTarget(tests, 'triangle vs triangle_loop');
+await button('Compare').click();
+await tests.getByText('Outputs agree').waitFor();
+await chooseTarget(tests, 'divisors vs divisors_slow');
+await button('Compare').click();
+await tests.getByText('Outputs differ · token 2').waitFor();
+const expected = page.getByLabel('Expected output', { exact: true });
+await expected.fill('official');
+await button('Use brute output').click();
+await button('Cancel').click();
+assert.equal(await expected.inputValue(), 'official');
+await button('Use brute output').click();
+await button('Replace').click();
+assert.equal(await expected.inputValue(), '45\n3\n');
+await button('Stress').click();
+assert.equal(await stress.getByRole('combobox', { name: 'Brute target' }).innerText(), 'divisors');
+await button('Advanced').click();
+await stress.getByLabel('Max cases').fill('1');
+await button('Start stress').click();
+await stress.getByText('Case limit reached').waitFor();
+await button('Tests').click();
+await button('Add case').click();
+await input.fill('10');
+await button('Run case 2').click();
+await button('Case 2: Done').waitFor();
+await expectStableLayout(page, ['#sample-input', '[aria-label="Run case 2"] button'], async () => {
+  await button('Run brute').click();
+  await tests.getByText('Brute output', { exact: true }).waitFor();
+});
+assert.equal(await tests.locator('pre:visible').first().textContent(), '55\n4\n');
+console.log('Multiple targets, active input, saved expectations and finite runs');
 
 await page.goto(base + '/docs/guides/tour');
 const example = page.locator('.live-code').filter({ has: button('Run') }).first();

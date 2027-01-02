@@ -25,6 +25,7 @@ pub(crate) struct Doc {
     pub(crate) version: i32,
     pub(crate) text: Arc<str>,
     pub(crate) index: LineIndex,
+    pub(crate) roles: Arc<std::sync::OnceLock<cpl_api::StressRoles>>,
 }
 
 /// A change whose range lies outside the document.
@@ -38,6 +39,7 @@ impl Doc {
             version,
             text,
             index,
+            roles: Default::default(),
         }
     }
 
@@ -89,6 +91,7 @@ impl Doc {
                 [&self.text[..start], new, &self.text[end..]].concat()
             }
         };
+        self.roles = Default::default();
         self.text = text.into();
         self.index = LineIndex::new(self.text.clone());
         Ok(())

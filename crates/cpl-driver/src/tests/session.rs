@@ -140,8 +140,7 @@ fn repeated_runs_share_code_and_start_with_fresh_globals() {
         Vec::new(),
         Box::new(std::io::sink()),
         8,
-        false,
-        0,
+        Default::default(),
         &mut |_| u64::MAX,
     );
     assert_eq!(result.stop, crate::runs::Stop::Ended);

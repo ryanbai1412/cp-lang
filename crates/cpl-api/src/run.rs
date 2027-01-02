@@ -3,7 +3,7 @@
 //! exactly where it falls.
 use cpl_diag::{FileId, Span};
 pub use cpl_driver::host::{CaseSpan, RunSpans};
-use cpl_driver::host::{Program, Stop};
+use cpl_driver::host::{Program, RunOptions, Stop};
 use cpl_driver::trace::RunEvent;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -16,7 +16,7 @@ const SLICE: u64 = 1 << 20;
 pub struct PreparedRun {
     program: ProgramApi,
     input: RunInput,
-    record: bool,
+    options: RunOptions,
 }
 
 /// Complete events up to the capture budget, independent of the stdout and step limits.
@@ -38,12 +38,26 @@ impl crate::Snapshot {
             .map(|program| PreparedRun {
                 program,
                 input,
-                record,
+                options: RunOptions {
+                    record,
+                    ..Default::default()
+                },
             }))
     }
 }
 
 impl PreparedRun {
+    pub(crate) fn stress(program: ProgramApi, input: RunInput, seed: Option<u64>) -> Self {
+        Self {
+            program,
+            input,
+            options: RunOptions {
+                seed,
+                ..Default::default()
+            },
+        }
+    }
+
     pub fn counted_cases(&self) -> bool {
         self.program.program.counted_cases()
     }
@@ -58,12 +72,20 @@ impl PreparedRun {
         cancel: &Cancel,
         limit: usize,
     ) -> (RunResult, Option<RunRecording>, RunSpans) {
-        self.program.execute(self.input, cancel, self.record, limit)
+        self.program.execute(
+            self.input,
+            cancel,
+            RunOptions {
+                case_limit: limit,
+                ..self.options
+            },
+        )
     }
 }
 
 /// A built program, ready to run any number of times.
 pub struct ProgramApi {
+    pub(crate) entry: crate::dev::Entry,
     pub(crate) program: Arc<Program>,
     pub(crate) root: FileId,
     /// The snapshot it was built from, which builds it again with events for a trap's note.
@@ -171,7 +193,16 @@ impl ProgramApi {
         // Origin and instance numbers belong to a build. Compare their
         // resolved sites and diagnostics across the two builds instead.
         let out = Capped::new(stdout.len());
-        let ran = p.sliced(read, Box::new(out.clone()), SLICE, true, 0, &mut go_on);
+        let ran = p.sliced(
+            read,
+            Box::new(out.clone()),
+            SLICE,
+            RunOptions {
+                record: true,
+                ..Default::default()
+            },
+            &mut go_on,
+        );
         let (Stop::Ended, Some(t)) = (ran.stop, ran.outcome.trap) else {
             return String::new();
         };
@@ -189,19 +220,21 @@ impl ProgramApi {
 
     /// Runs the program on `input` to its end, a limit or `cancel`.
     pub fn run(&self, input: RunInput, cancel: &Cancel) -> RunResult {
-        self.execute(input, cancel, false, 0).0
+        self.execute(input, cancel, RunOptions::default()).0
     }
 
     fn execute(
         &self,
         input: RunInput,
         cancel: &Cancel,
-        record: bool,
-        case_limit: usize,
+        options: RunOptions,
     ) -> (RunResult, Option<RunRecording>, RunSpans) {
         let out = Capped::new(input.limits.output);
         let limit = input.limits.steps;
-        let read = (!record).then(|| input.stdin.clone());
+        let record = options.record;
+        let read =
+            (!record && options.seed.is_none() && matches!(self.entry, crate::dev::Entry::Program))
+                .then(|| input.stdin.clone());
         let mut go_on = |steps: u64| {
             if cancel.asked() {
                 0
@@ -213,8 +246,7 @@ impl ProgramApi {
             input.stdin,
             Box::new(out.clone()),
             SLICE,
-            record,
-            case_limit,
+            options,
             &mut go_on,
         );
         let (stdout, truncated) = out.take();

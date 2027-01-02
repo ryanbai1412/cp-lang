@@ -1,11 +1,10 @@
 import { draftHash } from './draft';
 import { parseCases } from './cases';
 import { solution } from './workspace';
-import type { Generator } from './stress';
 
-export type Seed = { src: string; in: string; cases?: import('./cases').Sample[] };
+export type Seed = { src: string; in: string; example?: string; cases?: import('./cases').Sample[] };
 
-export function importDraft(seed: Seed, name: string, generator?: Generator) {
+export function importDraft(seed: Seed, name: string) {
   const cases = seed.cases ?? [{ input: seed.in }];
   const file = solution(name, '', { source: seed.src, cases, brute: '' });
   const shared = !!location.hash || location.pathname.startsWith('/p/');
@@ -22,6 +21,8 @@ export function importDraft(seed: Seed, name: string, generator?: Generator) {
     try { file.cases = parseCases(JSON.parse(tests)) ?? cases; } catch { /* Keep the starter. */ }
   } else if (typeof input === 'string') file.cases = [{ input }];
   file.brute = read('brute:' + seed.src, '') ?? '';
-  if (generator) file.generator = read('generator:' + seed.src, generator.body) ?? undefined;
+  // The previous generator editor keyed drafts by its exact starter text.
+  const starter = 'let n = draw(1, 8)\nprint(n)\nprint([n] i => draw(1, 9))\n';
+  file.generator = read('generator:' + seed.src, starter) ?? undefined;
   return file;
 }

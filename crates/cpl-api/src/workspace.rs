@@ -415,16 +415,25 @@ impl Snapshot {
         root: &FileId,
         events: bool,
     ) -> Answer<Result<ProgramApi, Vec<Diagnostic>>> {
-        let key = self.key(
+        self.build_entry(
             root,
-            &crate::dev::Build {
+            crate::dev::Build {
                 events,
                 ..Default::default()
             },
-        );
+        )
+    }
+
+    pub(crate) fn build_entry(
+        &self,
+        root: &FileId,
+        build: crate::dev::Build,
+    ) -> Answer<Result<ProgramApi, Vec<Diagnostic>>> {
+        let key = self.key(root, &build);
         let built = self.ask(|db| host::program(db, &key))?;
         Ok(match built {
             Ok(program) => Ok(ProgramApi {
+                entry: build.entry,
                 program,
                 root: root.clone(),
                 snapshot: self.clone(),

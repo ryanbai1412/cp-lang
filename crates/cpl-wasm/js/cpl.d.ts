@@ -87,15 +87,26 @@ export type RunResult =
 
 export type JobPhase = 'queued' | 'wasm' | 'starting' | 'running' | 'building';
 export type JobProgress = (phase: JobPhase) => void;
-export type RunRole = 'generator' | 'brute' | 'debug' | 'samples';
+export type StressRequest = { action: 'plan' } | { action: 'generate'; seed: number; index: number } | { action: 'brute'; name: string };
+export type StressTarget = { name: string; of: string; offset: number | null; solution: number | null };
+export type StressPlan = {
+  kind: 'plan';
+  choices: StressTarget[];
+  generators: { name: string; offset: number | null }[];
+  ranges: { lo: string; hi: string }[];
+};
+export type StressResult = RunResult | StressPlan | { kind: 'generated'; input: string } | { kind: 'invalid'; message: string };
+export type RunRole = 'debug' | 'samples';
 
+export declare function run(source: string, stdin: string, limits: Limits, role: StressRequest): { result: Promise<StressResult>; cancel(): void };
 export declare function run(source: string, stdin?: string, limits?: Limits, role?: RunRole, progress?: JobProgress): { result: Promise<RunResult>; cancel(): void };
 
 export declare function warm(): void;
 /** Release a replaced preview compiler after queued jobs finish. */
 export declare function retire(): void;
-/** Runs and builds on a server on the calling thread, reusing the last source for each role. */
+/** Runs and builds on a server on the calling thread, reusing the last document across entries. */
 export type Runner = {
+  run(source: string, stdin: string, limits: Limits, role: StressRequest): Promise<StressResult>;
   run(source: string, stdin?: string, limits?: Limits, role?: RunRole): Promise<RunResult>;
   build(source: string): Promise<BuildResult>;
 };

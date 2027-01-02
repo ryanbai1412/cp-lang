@@ -100,7 +100,7 @@ else {
   for (let i = 0; i < '\nlet xs = [3, 1, 2]\nxs.'.length; i++) await page.keyboard.press('Backspace');
 }
 
-await page.getByRole('button', { name: 'Run' }).click();
+await page.getByRole('button', { name: 'Run', exact: true }).click();
 const out = page.locator('[role=status]:not([aria-busy=true])').first();
 await out.filter({ hasText: /\S/ }).waitFor({ timeout: 30000 });
 if ((await out.getAttribute('class'))?.includes('text-destructive')) fail(`the sample program failed: ${await out.innerText()}`);
@@ -109,9 +109,9 @@ step(`the sample program runs: ${JSON.stringify(await out.innerText())}`);
 await editor.click();
 await page.keyboard.press('Control+A');
 await page.keyboard.type('var i = 0\nwhile true:\n    i += 1\n');
-await page.getByRole('button', { name: 'Run' }).click();
-await page.getByRole('button', { name: 'Stop' }).click({ timeout: 5000 });
-await page.getByRole('button', { name: 'Run' }).waitFor({ timeout: 2000 });
+await page.getByRole('button', { name: 'Run', exact: true }).click();
+await page.getByRole('button', { name: 'Stop', exact: true }).click({ timeout: 5000 });
+await page.getByRole('button', { name: 'Run', exact: true }).waitFor({ timeout: 2000 });
 step('an endless loop is stopped');
 
 const shared = Buffer.from(JSON.stringify({ v: 1, src: 'let n: Int = read()\nprint(n * 7)\n', in: '6\n' })).toString('base64url');
@@ -119,7 +119,7 @@ const shared = Buffer.from(JSON.stringify({ v: 1, src: 'let n: Int = read()\npri
 await page.goto('about:blank');
 await page.goto(base + '/play#c=' + shared);
 await page.getByText('print(n * 7)').waitFor({ timeout: 30000 });
-await page.getByRole('button', { name: 'Run' }).click();
+await page.getByRole('button', { name: 'Run', exact: true }).click();
 await page.getByRole('status').filter({ hasText: '42' }).waitFor({ timeout: 30000 });
 step('a share link restores its program and input, and runs');
 
@@ -431,7 +431,7 @@ step('multitest pairs and isolated reruns preserve setup, empty output and the b
 wasm = 0;
 await page.goto(base + '/docs/guides/tour', { waitUntil: 'networkidle' });
 if (wasm) fail('the tour fetched cpl.wasm before a Run');
-await page.locator('.live-code').getByRole('button', { name: 'Run' }).first().click();
+await page.locator('.live-code').getByRole('button', { name: 'Run', exact: true }).first().click();
 const live = page.locator('.live-code [role=status]:not([aria-busy=true])').first();
 await live.waitFor({ timeout: 30000 });
 if (!(await live.innerText()).trim() || (await live.getAttribute('class'))?.includes('text-destructive')) fail(`tour run: ${await live.innerText()}`);

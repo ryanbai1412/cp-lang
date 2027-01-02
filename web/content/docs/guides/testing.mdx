@@ -101,7 +101,7 @@ Use `assert cond` to check an invariant. Put input bounds in the type of the val
 
 ## Stress testing
 
-Open **Stress** in the [Playground](/play). Keep your submission in the editor, write a slow solution in **Brute**, and print one complete input in **Generator**. [Stress testing](/docs/guides/stress) walks through finding a mismatch, shrinking the input and saving it as a test.
+Open **Stress** in the [Playground](/play). Add a slow `@alt(program)` solution to the same file and print one complete input from `@gen` for dependent reads. [Stress testing](/docs/guides/stress) walks through finding a mismatch, shrinking the input and saving it as a test.
 
 For tasks with several valid answers, check the properties that make an answer valid. A difference between two valid outputs will also stop the comparison.
 

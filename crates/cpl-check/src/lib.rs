@@ -1228,7 +1228,7 @@ impl<'a> Checker<'a> {
         for text in cx.foreign_text("the top level") {
             cx.sink.say(Msg::internal(text));
         }
-        if cx.undeclared_top_domain() {
+        if cx.undeclared_top_domain(|item| left_out.contains(item)) {
             cx.sink.say(Unbuilt::UndeclaredTopDomain.into());
         }
         for s in structs {

@@ -15,6 +15,7 @@ pub(crate) enum Want {
         input: RunInput,
         record: bool,
         cases: bool,
+        stress: Option<Value>,
     },
     /// `cpl/build`: the C++ to submit.
     Build,
@@ -26,6 +27,7 @@ impl Want {
             "cpl/build" => Want::Build,
             _ => Want::Run {
                 input: input(params),
+                stress: params.get("stress").cloned(),
                 record: params.get("record").and_then(Value::as_bool) == Some(true),
                 cases: params.get("caseSpans").and_then(Value::as_bool) == Some(true),
             },
@@ -66,7 +68,45 @@ pub(crate) fn build(
     enc: Encoding,
     input: RunInput,
     record: bool,
+    stress: Option<Value>,
 ) -> Answer<Result<PreparedRun, Value>> {
+    if let Some(request) = stress {
+        let roles = doc
+            .roles
+            .get_or_init(|| cpl_api::StressRoles::discover(&doc.text));
+        let invalid = || {
+            Err(obj([
+                ("kind", "invalid".into()),
+                ("message", "Invalid stress request".into()),
+            ]))
+        };
+        let step = match request.at(&["action"]).as_str() {
+            Some("plan") => return Ok(Err(plan(snapshot, doc, roles)?)),
+            Some("generate") => {
+                let (Some(seed), Some(index)) = (
+                    request.at(&["seed"]).as_u64(),
+                    request.at(&["index"]).as_u64(),
+                ) else {
+                    return Ok(invalid());
+                };
+                cpl_api::StressStep::Generate { seed, index }
+            }
+            Some("brute") => {
+                let Some(name) = request.at(&["name"]).as_str() else {
+                    return Ok(invalid());
+                };
+                cpl_api::StressStep::Brute(name.into())
+            }
+            _ => return Ok(invalid()),
+        };
+        return Ok(match roles.prepare(snapshot, &doc.file, step, input)? {
+            Ok(cpl_api::StressAction::Run(run)) => Ok(run),
+            Ok(cpl_api::StressAction::Input(text)) => {
+                Err(obj([("kind", "generated".into()), ("input", text.into())]))
+            }
+            Err(ds) => Err(stopped(&ds, uri, doc, enc)),
+        });
+    }
     Ok(snapshot
         .prepare_run(&doc.file, input, record)?
         .map_err(|ds| stopped(&ds, uri, doc, enc)))
@@ -279,4 +319,54 @@ fn object(fields: Vec<(&str, Value)>) -> Value {
             .map(|(k, v)| (k.to_string(), v))
             .collect(),
     )
+}
+
+/// Browser offsets use UTF-16 code units even when the preceding text includes
+/// non-ASCII comments. Bounds travel as strings to preserve all Int bits.
+fn plan(snapshot: &Snapshot, doc: &Doc, roles: &cpl_api::StressRoles) -> Answer<Value> {
+    let outline = match snapshot.file(&doc.file) {
+        Some(file) => file.outline()?,
+        None => &[],
+    };
+    let offset = |name: &str| {
+        outline
+            .iter()
+            .find(|item| item.name == name)
+            .map_or(Value::Null, |item| {
+                Value::Int(
+                    doc.text[..item.name_range.start as usize]
+                        .encode_utf16()
+                        .count() as i64,
+                )
+            })
+    };
+    let choices = roles
+        .alternatives
+        .iter()
+        .map(|(name, of)| {
+            obj([
+                ("name", name.as_str().into()),
+                ("of", of.as_str().into()),
+                ("offset", offset(name)),
+                ("solution", offset(of)),
+            ])
+        })
+        .collect();
+    let generators = roles
+        .generators
+        .iter()
+        .map(|name| obj([("name", name.as_str().into()), ("offset", offset(name))]))
+        .collect();
+    let ranges = roles
+        .ranges(snapshot, &doc.file)?
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(lo, hi)| obj([("lo", lo.to_string().into()), ("hi", hi.to_string().into())]))
+        .collect();
+    Ok(obj([
+        ("kind", "plan".into()),
+        ("choices", Value::Array(choices)),
+        ("generators", Value::Array(generators)),
+        ("ranges", Value::Array(ranges)),
+    ]))
 }

@@ -6,6 +6,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog } from 'radix-ui';
+import type { PlayTools } from './use-play-tools';
+import { TargetPicker, Answers } from './stress-session';
+import { compare as compareInput, runBrute, type Draw } from '@/lib/stress';
+import { DiagnosticText } from './diagnostic-text';
 import { CompilerPhase } from './compiler-status';
 import { Hint } from '@/components/hint';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
@@ -94,7 +98,7 @@ export function CaseSummary({ samples }: { samples: Samples }) {
   </span>;
 }
 
-function CaseStrip({ samples, building, focusInput }: { samples: Samples; building: boolean; focusInput: () => void }) {
+function CaseStrip({ samples, building, focusInput, hasBrute }: { hasBrute: boolean; samples: Samples; building: boolean; focusInput: () => void }) {
   const { cases, active, results, running, busy } = samples;
   const strip = useRef<HTMLDivElement>(null);
   const [confirm, setConfirm] = useState<number>();
@@ -186,7 +190,7 @@ function CaseStrip({ samples, building, focusInput }: { samples: Samples; buildi
           onClick={() => { samples.add(); focusInput(); }}><Plus /></Button>
       </Hint>
     </div>
-    {multiple && <Hint label={`Run case ${active + 1}`} shortcut="Mod+Shift+Enter">
+    {multiple && !hasBrute && <Hint label={`Run case ${active + 1}`} shortcut="Mod+Shift+Enter">
       <Button size="xs" variant="outline" aria-label={`Run case ${active + 1}`} className="h-7 tabular-nums @min-[320px]:w-26" disabled={running !== null || building}
         onClick={() => samples.execute(active)}><Play /><span className="@max-[320px]:sr-only">Run case {active + 1}</span></Button>
     </Hint>}
@@ -209,38 +213,75 @@ function CaseStrip({ samples, building, focusInput }: { samples: Samples; buildi
   </div>;
 }
 
-export function SamplePanel({ samples, children, building }: { samples: Samples; children: ReactNode; building: boolean }) {
+type Props = { samples: Samples; children: ReactNode; building: boolean; source: string; tools: PlayTools };
+
+export function SamplePanel({ samples, children, building, source, tools }: Props) {
   const { active, cases, running, current } = samples;
   const sample = cases[active];
   const diff = current.diff;
   const input = useRef<HTMLTextAreaElement>(null);
   const output = useRef<HTMLDivElement>(null);
+  const [answer, setAnswer] = useState<{ source: string; index: number; draw: Draw }>();
+  const [replace, setReplace] = useState(false);
+  const [error, setError] = useState('');
+  const [action, setAction] = useState<'brute' | 'compare'>();
+  const visible = tools.panel === 'Tests';
+  const busy = visible && tools.busy;
+  const pending = visible && tools.pending;
+  const showRun = samples.busy;
+
+  const { choices, alt } = tools;
+  const target = alt?.name ?? '';
+  const picker = <TargetPicker choices={choices} value={target} disabled={tools.pending || tools.inspecting}
+    onChange={name => { if (busy) tools.stop(); tools.setTarget(name); }} />;
+  const draw = answer?.index === active && answer.source === source && answer.draw.input === sample.input
+    ? answer.draw : undefined;
+  const canCompare = !building && running === null && !tools.inspecting;
   const { multi, test, selectTest } = samples;
   const panel = useTestHover(multi);
   useEffect(() => {
     const pane = output.current?.querySelector('pre');
     if (multi && pane) revealTest(pane, test);
   }, [multi, test]);
+  useEffect(() => {
+    if (busy) tools.stop();
+    setReplace(false);
+    setAnswer(undefined);
+    setError('');
+  }, [active, sample.input, source, running, target]);
+  useEffect(() => { setReplace(false); }, [sample.expected, visible]);
+  function compare(action: 'brute' | 'compare') {
+    if (building || running !== null || tools.busy) return;
+    setAction(action);
+    setError('');
+    setReplace(false);
+    void tools.start(async signal => {
+      const execute = action === 'brute' ? runBrute : compareInput;
+      const draw = await execute({ source, target }, sample.input, signal);
+      setAnswer({ source, index: active, draw });
+    }, message => { setAnswer(undefined); setError(message); });
+  }
   const previous = useRef(current);
   useEffect(() => {
     if (running !== null) return;
     const last = previous.current;
     previous.current = current;
-    if (last.result !== current.result && last.status !== current.status && current.result && current.status !== 'Stale') {
+    if (visible && !draw && last.result !== current.result && last.status !== current.status && current.result && current.status !== 'Stale') {
       const target = output.current;
       (target?.querySelector('mark') ?? target)?.scrollIntoView({ block: 'nearest' });
     }
   }, [running, current]);
   return (
     <section ref={panel} aria-label="Tests" className="flex h-full flex-col text-xs">
-      <CaseStrip samples={samples} building={building} focusInput={() => input.current?.focus()} />
-      <div tabIndex={0} className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3">
+      <CaseStrip hasBrute={!!alt} samples={samples} building={building} focusInput={() => input.current?.focus()} />
+      <div tabIndex={0} className="@container flex min-h-0 flex-1 flex-col gap-3 overflow-auto [scrollbar-gutter:stable] [overflow-anchor:none] p-3 [&>*]:shrink-0">
         <div className="flex items-center gap-1">
-          <label htmlFor="sample-input" className="mr-auto font-medium">Input</label>
+          <label htmlFor="sample-input" className="mr-auto shrink-0 font-medium">Input{alt && ` · Case ${active + 1}`}</label>
+          {picker}
           {multi && <HoverNumber />}
         </div>
         <div className="relative -mt-1">
-          <Textarea ref={input} id="sample-input" className={cn(inputStyle, 'relative z-1 mt-0')} placeholder="Standard input"
+          <Textarea ref={input} id="sample-input" aria-label="Input" className={cn(inputStyle, 'relative z-1 mt-0')} placeholder="Standard input"
             spellCheck={false} value={sample.input} onChange={(e) => samples.edit({ ...sample, input: e.target.value })}
             onClick={event => {
               const field = event.currentTarget;
@@ -257,6 +298,25 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
             }} />
           {multi && <InputBands field={input} batch={multi} test={test} value={sample.input} typography={sampleText} />}
         </div>
+        {alt && <div role="group" aria-label={'Run case ' + (active + 1)}
+          className="flex flex-wrap items-center gap-1.5">
+            <Button size="sm" className="min-w-[4.25rem] @[20rem]:min-w-[7rem]"
+              disabled={building || pending} aria-label={showRun ? 'Stop case' : 'Run case ' + (active + 1)} title="Ctrl+Shift+Enter"
+              onClick={() => {
+                if (showRun) samples.stop();
+                else if (!busy && !building) void samples.execute(active);
+              }}>
+              {showRun ? 'Stop' : <><Play /><span>Run<span className="hidden @[20rem]:inline"> Case {active + 1}</span></span></>}
+            </Button>
+            {(['brute', 'compare'] as const).map(kind => {
+              const stopping = pending && action === kind;
+              return <Button key={kind} size="sm" className="w-[5.5rem] px-2" variant="outline"
+                disabled={!stopping && (!canCompare || pending)}
+                onClick={() => stopping ? tools.stop() : compare(kind)}>
+                {stopping ? 'Stop' : kind === 'brute' ? 'Run brute' : 'Compare'}
+              </Button>;
+            })}
+        </div>}
         <div>
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="sample-expected" className="font-medium">Expected output</label>
@@ -270,7 +330,23 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
             spellCheck={false} value={sample.expected ?? ''}
             onChange={(e) => samples.edit({ ...sample, expected: e.target.value || undefined })} />
         </div>
-        <div ref={output} className="space-y-1">
+        {(draw || error) && <div className="space-y-2">
+          {error && <pre role="alert" className="whitespace-pre-wrap text-destructive"><DiagnosticText text={error} /></pre>}
+          {draw && <Answers draw={draw} saved={sample.expected} />}
+          {draw?.expected !== undefined && draw.expected !== sample.expected && !replace && !pending && (
+            <Button size="xs" variant="outline" onClick={() => {
+              if (busy) return;
+              if (sample.expected !== undefined) setReplace(true);
+              else samples.edit({ ...sample, expected: draw.expected });
+            }}>Use brute output</Button>
+          )}
+          {replace && draw?.expected !== undefined && <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted p-2">
+            <span>Replace the saved answer for Case {active + 1}?</span>
+            <Button size="xs" variant="outline" onClick={() => setReplace(false)}>Cancel</Button>
+            <Button size="xs" onClick={() => samples.edit({ ...sample, expected: draw.expected })}>Replace</Button>
+          </div>}
+        </div>}
+        <div hidden={!!draw || !!error || pending} ref={output} className="space-y-1">
           <div className="flex flex-wrap items-baseline gap-2">
             <h3 className="font-medium">Output</h3>
             {current.ms !== undefined && <span className="whitespace-nowrap tabular-nums text-muted-foreground"

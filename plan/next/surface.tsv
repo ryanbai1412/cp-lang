@@ -245,6 +245,7 @@ crates/cpl-driver/src/front/std_index.rs	struct StdText
 crates/cpl-driver/src/front/std_index.rs	struct StdTexted
 crates/cpl-driver/src/front/std_index.rs	struct StdUses
 crates/cpl-driver/src/host.rs	enum LintFact
+crates/cpl-driver/src/host.rs	fn case_seed
 crates/cpl-driver/src/host.rs	fn check_only
 crates/cpl-driver/src/host.rs	fn checked
 crates/cpl-driver/src/host.rs	fn coherence
@@ -299,7 +300,7 @@ crates/cpl-driver/src/host.rs	use crate::front::{std_artifact, Unwritten}
 crates/cpl-driver/src/host.rs	use crate::index::{
 crates/cpl-driver/src/host.rs	use crate::linked::BuildKey
 crates/cpl-driver/src/host.rs	use crate::program::{Grown, Program, Verdict}
-crates/cpl-driver/src/host.rs	use crate::runs::{Sliced, Stop}
+crates/cpl-driver/src/host.rs	use crate::runs::{RunOptions, Sliced, Stop}
 crates/cpl-driver/src/host.rs	use crate::view::Unit
 crates/cpl-driver/src/host.rs	use crate::{Diag, IrStage}
 crates/cpl-driver/src/index.rs	enum Binding
@@ -382,6 +383,7 @@ crates/cpl-driver/src/program.rs	enum Verdict
 crates/cpl-driver/src/program.rs	struct Grown
 crates/cpl-driver/src/program.rs	struct Program
 crates/cpl-driver/src/runs.rs	enum Stop
+crates/cpl-driver/src/runs.rs	struct RunOptions
 crates/cpl-driver/src/runs.rs	struct Sliced
 crates/cpl-driver/src/trace.rs	enum RunEventKind
 crates/cpl-driver/src/trace.rs	fn locals_note
@@ -490,6 +492,7 @@ crates/cpl-ir/src/lib.rs	mod verify
 crates/cpl-ir/src/lib.rs	mod whole
 crates/cpl-ir/src/ops.rs	const MACHINE
 crates/cpl-ir/src/ops.rs	const RAND_SEED
+crates/cpl-ir/src/ops.rs	const RAND_STEP
 crates/cpl-ir/src/ops.rs	enum Cpp
 crates/cpl-ir/src/ops.rs	enum Kernel
 crates/cpl-ir/src/ops.rs	enum Operand
