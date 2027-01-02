@@ -1,0 +1,77 @@
+# Working milestone / public GA targets, agreed in outline 2027-01-02.
+# Limits, NOT measurements. No ordinary CI regression budget is relaxed here.
+# Each table names one clock and statistic. Values are milliseconds unless
+# otherwise labelled. Time limits are exclusive; resource caps are inclusive.
+#
+# Measure an optimized candidate on a controlled runner nightly and at the
+# milestone. Save revision, runner, build, fixture, action and raw samples.
+# Use nearest-rank p95; split by action, file size, clean vs broken and cold
+# vs warm. Never pool clients or average percentiles. No data = not verified.
+# Keep existing stricter gates in plan/next/requirements.toml, including C++
+# time and memory ratios, and handbook/design/ux/site-quality.md.
+
+# Input event to visible result including scheduling, transport and rendering.
+# Measure intentional delay separately. A held missing-piece diagnostic must
+# never delay an unrelated real error. Run uses a 200-line file on its samples.
+[editor_native.p95_ms]
+key_to_paint = 16
+hover = 50
+signature = 50
+completion = 50
+full_diagnostics = 100
+warm_run = 300
+
+[editor_playground.p95_ms]
+key_to_paint = 16
+hover = 50
+signature = 50
+completion = 50
+full_diagnostics = 150
+warm_run = 500
+
+[editor_native.max_ms]
+input_stall = 100
+
+[editor_playground.max_ms]
+input_stall = 100
+ready_to_type_cold = 2000
+ready_to_type_warm = 500
+
+# Engine only, warm. 500 lines except Node diagnostics (200) and workspace
+# references/rename (2000). Node completion intentionally targets 30 not 60.
+[engine_native.p95_ms]
+hover = 10
+signature = 10
+completion = 20
+full_diagnostics = 50
+references = 50
+rename = 50
+
+[engine_node_wasm.p95_ms]
+hover = 30
+signature = 30
+completion = 30
+full_diagnostics = 40
+references = 150
+rename = 150
+
+[engine_node_wasm.max_mb]
+peak_memory = 256
+
+# One cpl check invocation per corpus program. Measure wall time to exit,
+# not the internal front-end time tracked by the existing requirements.
+[cli.p95_ms]
+check = 100
+
+[cli.max_ms]
+check = 500
+
+# Wall time from command start to verdict. Use a warm build for local loops.
+# CI: critical path, including setup, not the sum of shard times. The milestone
+# sweep includes all paths and automated checks, not human review time.
+[developer.max_ms]
+saved_replay = 1000
+focused_suite = 10000
+pre_commit = 60000
+main_ci = 180000
+milestone_sweep = 1800000

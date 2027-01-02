@@ -1,8 +1,9 @@
 # Checkers: how editor and diagnostic quality is made measurable
 
-> Status: design, agreed in outline with Ryan on 2027-01-01. Nothing here is built unless a
-> document's "Where we are" section says so. Owner: the diagnostics lane. A change found
-> while building edits the document first.
+> Owner: diagnostics. [Milestone performance budgets](budgets.toml) are targets,
+> not measured results. They supersede timing defaults in these design notes.
+> Per-change checks protect existing behavior. Passing those checks does not
+> qualify a revision for public GA.
 
 Read this page, then the document of the checker you are working on. Each document is
 written so that an agent who has not seen the discussion can build from it.
