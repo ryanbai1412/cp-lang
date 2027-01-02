@@ -22,6 +22,26 @@ pub struct CodeInfo {
     pub input: &'static str,
 }
 
+/// Only absence can be delayed while editing its unfinished construct.
+/// This classification never changes the full diagnostic list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cause {
+    Wrong,
+    Absent,
+}
+
+/// Classify the code, not the wording of a particular emission. Mixed codes
+/// such as EXPECTED_EXPR (missing operand *or* doubled operator) stay Wrong.
+pub fn cause(code: Code) -> Cause {
+    use crate::codes::*;
+    match code {
+        UNTERMINATED_STRING | UNCLOSED_DELIMITER | EXPECTED_BLOCK | NON_EXHAUSTIVE_MATCH => {
+            Cause::Absent
+        }
+        _ => Cause::Wrong,
+    }
+}
+
 /// The codes that say the compiler does not build a form yet, which says nothing about the
 /// program: `cpl run` exits 4 on them alone (spec/tools/cli.md Rcli.1).
 const UNBUILT: [Code; 1] = [Code("E0501")];
@@ -1329,6 +1349,25 @@ pub fn page(code: &str) -> Option<String> {
 mod tests {
     use super::*;
     use std::collections::HashSet;
+
+    #[test]
+    fn mixed_and_unknown_codes_are_never_absent() {
+        let absent: HashSet<_> = REGISTRY
+            .iter()
+            .filter(|info| cause(info.code) == Cause::Absent)
+            .map(|info| info.code.0)
+            .collect();
+        assert_eq!(absent, HashSet::from(["E0003", "E0101", "E0104", "E0314"]));
+        for code in [
+            crate::codes::TYPE_MISMATCH,
+            crate::codes::EXPECTED_EXPR,
+            crate::codes::EXPECTED_NAME,
+            crate::codes::EXPECTED_TOKEN,
+            Code("X0000"),
+        ] {
+            assert_eq!(cause(code), Cause::Wrong, "{code:?}");
+        }
+    }
 
     #[test]
     fn a_code_persists_as_its_text_and_reads_back_only_if_registered() {

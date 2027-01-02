@@ -2,6 +2,7 @@
 //! answers before undo: otherwise a lazy implementation never sees the damage.
 use super::*;
 use cpl_api::{Completions, Highlight, Hover, SignatureHelp};
+use cpl_diag::registry::{cause, Cause};
 
 #[path = "insertions.rs"]
 mod insertions;
@@ -110,6 +111,7 @@ impl std::fmt::Debug for State {
 #[test]
 fn typing_contest_solutions() {
     let mut score = Score::default();
+    let mut causes = BTreeMap::new();
     let mut times = Vec::new();
     for name in ["ccc20s1", "atcoder_dp_e", "cf1984e"] {
         let path = repo().join(format!("corpus/problems/{name}/port.cp"));
@@ -146,16 +148,35 @@ fn typing_contest_solutions() {
                 .iter()
                 .filter(|d| d.severity == Severity::Error)
                 .collect();
-            let why = || format!("{:?}", errors.first().map(|d| (d.code.0, &d.message)));
+            // Count the failing frame once, even when two codes appear.
+            let mut measure = |rule, relevant: &[&Diagnostic], allowed| {
+                let ok = relevant.len() <= allowed;
+                score.record(rule, &id, ok, || format!("{:?}", relevant[0].message));
+                if !ok {
+                    let codes: BTreeSet<_> = relevant.iter().map(|d| d.code).collect();
+                    let absent = codes.iter().filter(|&&c| cause(c) == Cause::Absent).count();
+                    let class = if absent == 0 {
+                        "wrong"
+                    } else if absent == codes.len() {
+                        "absent"
+                    } else {
+                        "mixed"
+                    };
+                    let codes = codes.iter().map(|c| c.0).collect::<Vec<_>>().join("+");
+                    let row = causes
+                        .entry((rule, class, codes))
+                        .or_insert((0, id.clone()));
+                    row.0 += 1;
+                }
+            };
             if ch == '\n' {
-                score.record("finished-line", &id, errors.is_empty(), why);
+                measure("finished-line", &errors, 0);
             } else {
-                let local = errors
-                    .iter()
-                    .filter(|d| d.span.start as usize >= line)
-                    .count();
-                score.record("away", &id, local == errors.len(), why);
-                score.record("local-cascade", &id, local <= 1, why);
+                let (local, away): (Vec<_>, Vec<_>) = errors
+                    .into_iter()
+                    .partition(|d| d.span.start as usize >= line);
+                measure("away", &away, 0);
+                measure("local-cascade", &local, 1);
             }
         }
     }
@@ -167,6 +188,11 @@ fn typing_contest_solutions() {
         times.last()
     );
     score.finish("typing");
+    let mut report = String::from("rule\tcause\tcodes\tframes\tfirst\n");
+    for ((rule, class, codes), (count, first)) in causes {
+        report += &format!("{rule}\t{class}\t{codes}\t{count}\t{first}\n");
+    }
+    std::fs::write(repo().join("target/quality/typing-causes.tsv"), report).unwrap();
 }
 
 fn clean(state: &State) -> bool {
@@ -182,6 +208,78 @@ fn has_mismatch_at(state: &State, target: &Range<usize>) -> bool {
             && d.code == cpl_diag::codes::TYPE_MISMATCH
             && d.span == Span::new(target.start as u32, target.end as u32)
     })
+}
+
+/// Equal byte lengths keep the untouched diagnostic, labels and edits comparable
+/// even when the unfinished construct comes first.
+fn aligned(broken: &str, fixed: &str) -> (String, String) {
+    let width = broken.len().max(fixed.len());
+    let pad = |text: &str| format!("{text}{}\n", " ".repeat(width - text.len()));
+    (pad(broken), pad(fixed))
+}
+
+#[test]
+fn an_unfinished_construct_does_not_hide_an_independent_mistake() {
+    use cpl_diag::codes::*;
+    let mut ws = Workspace::closed_warm();
+    let file = FileId::new("mixed.cp");
+    let mut errors = |text: &str| {
+        check(&mut ws, &file, text)
+            .into_iter()
+            .filter(|d| d.severity == Severity::Error)
+            .collect::<Vec<_>>()
+    };
+    for row in cpl_diag::REGISTRY
+        .iter()
+        .filter(|row| cause(row.code) == Cause::Absent)
+    {
+        let (unfinished, complete) = aligned(row.trigger, row.fix);
+        for (code, mistake, correct) in [
+            (
+                TYPE_MISMATCH,
+                "fn bad() -> Int = false",
+                "fn bad() -> Int = 1",
+            ),
+            (UNRESOLVED_NAME, "print(no_such_name)", "print(1)"),
+            (
+                EXPECTED_EXPR,
+                "print(1 + if true: 1 else: 0)",
+                "print(1 + (if true: 1 else: 0))",
+            ),
+        ] {
+            assert_eq!(cause(code), Cause::Wrong);
+            let (mistake, correct) = aligned(mistake, correct);
+            for order in ["before", "after"] {
+                let id = format!("{}/{}/{order}", row.code.0, code.0);
+                let join = |a: &str, b: &str| {
+                    if order == "before" {
+                        format!("{a}{b}")
+                    } else {
+                        format!("{b}{a}")
+                    }
+                };
+                assert!(errors(&join(&complete, &correct)).is_empty(), "{id}");
+                let original = errors(&join(&complete, &mistake));
+                assert!(
+                    matches!(&original[..], [d] if d.code == code),
+                    "{id}: {original:?}"
+                );
+                let both = errors(&join(&unfinished, &mistake));
+                let only_absent = errors(&join(&unfinished, &correct));
+                assert!(
+                    matches!(&only_absent[..], [d] if d.code == row.code),
+                    "{id}: {only_absent:?}"
+                );
+                assert!(both.contains(&original[0]), "lost mistake {id}: {both:?}");
+                assert!(
+                    both.contains(&only_absent[0]),
+                    "lost omission {id}: {both:?}"
+                );
+                assert_eq!(both.len(), 2, "cascade {id}: {both:?}");
+                assert!(errors(&join(&complete, &correct)).is_empty(), "repair {id}");
+            }
+        }
+    }
 }
 
 #[test]

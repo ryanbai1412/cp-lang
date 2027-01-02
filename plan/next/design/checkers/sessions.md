@@ -43,6 +43,17 @@ the scenario and edit/damage index. The positions are UTF-8 boundaries, not LSP 
   Strip only the initial source/solution
   comments. Off-line and same-line counts are indicators on the full diagnostic list,
   not proof of what a debounced editor paints.
+- `target/quality/typing-causes.tsv` groups failures by rule, cause and set of
+  codes, with the first reproducing frame. Each failed rule counts a frame
+  once. `away` uses only earlier errors, `local-cascade` only the cursor line,
+  `finished-line` the whole file. `mixed` means both tags contributed.
+  A `wrong` tag says the code **can** report mistakes, not that this prefix
+  contains one. No row is removed from the typing baseline by its tag.
+- `an_unfinished_construct_does_not_hide_an_independent_mistake` crosses every
+  absence trigger in the registry with a type, name and syntax mistake on
+  either side. Both repairs must work independently. The core must preserve
+  both full diagnostics, including labels and edits, exactly once. This
+  protects `cpl check` and Run; it is not a test of editor display timing.
 - Wrong turns: make each catalogue substitution in a binding; start another function,
   complete it, undo and repair. Compare the whole first error, including fixes.
 - Background damage: hold the same declarations in scope for both runs, varying only
@@ -513,11 +524,12 @@ clean-session rate, groups by (code, construct).
 reproduced (183 away-from-cursor states, 57 of 259 finished lines with errors, over 12
 programs) or the difference is explained in the commit.
 
-**S4. The wrong/absent tag.** Add the tag to `CodeInfo` in
-`crates/cpl-diag/src/registry.rs` for every code. Start every code at "wrong"; mark
-"absent" only codes that exclusively report missing syntax. Check all emission sites,
-not just the registry trigger: a general mismatch code can also flag a genuine mistake.
-Never delay the latter. Then the editor holds back an absent error while inside the block its
+**S4. The wrong/absent tag.** `cpl_diag::registry::cause` defaults every code to
+`Wrong`. `Absent` covers missing string terminators, closing delimiters,
+blocks and match arms. Check all emission sites before adding a code,
+not just the registry trigger: an expected-expression diagnostic can also
+flag a doubled operator or a bare `if` as an operand. Never delay those.
+Still to build: the editor holds back an absent error while inside the block its
 span is in. This changes the tool: coordinate with the editor lane before touching
 `crates/cpl-api`, and rerun cursor cases and protocol tests.
 *Done when:* rule (a) of S3 drops, and a new rule "a wrong-tagged error present in the full
