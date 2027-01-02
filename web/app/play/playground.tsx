@@ -3,7 +3,8 @@
 import { Account } from './account';
 import { Workbench } from './workbench';
 import { useLibrary } from './use-library';
-import { ChevronDown, PanelLeft } from 'lucide-react';
+import { ChevronDown, Loader2, PanelLeft, TriangleAlert } from 'lucide-react';
+import { Popover } from 'radix-ui';
 import { useEffect, useState } from 'react';
 import { preload, preloadModule } from 'react-dom';
 import { Runner } from '@/components/runner';
@@ -78,14 +79,44 @@ function usePreview(initial?: Preview) {
     };
   }, [initial]);
   const problem = error || current?.error;
-  const message = problem
-    ? `${loaded ? 'Using previous build' : 'Preview unavailable'} — ${problem}`
-    : current?.progress;
-  return { current, pending: !!initial && !loaded, message: crash || message };
+  const warning = crash || (problem && `${loaded ? 'Using previous build' : 'Preview unavailable'} — ${problem}`);
+  return { current, pending: !!initial && !loaded, warning };
+}
+
+function PreviewStatus({ warning, progress, details }: { warning?: string; progress?: string; details?: string }) {
+  const message = warning || progress;
+  return (
+    <div className="size-8 shrink-0">
+      <span className="sr-only" role="status">{message}</span>
+      {message && (
+        <Popover.Root>
+          <Popover.Trigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label={message} title={message}>
+              {warning
+                ? <TriangleAlert className="text-amber-800 dark:text-amber-400" />
+                : <Loader2 className="motion-safe:animate-spin text-muted-foreground" />}
+            </Button>
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content aria-label="Preview status" align="start" sideOffset={6} collisionPadding={12}
+              className="z-50 max-h-[var(--radix-popover-content-available-height)] w-[min(28rem,92vw)] overflow-auto rounded-lg border bg-popover p-3 text-sm text-popover-foreground shadow-lg">
+              <p className="wrap-anywhere">{message}</p>
+              {details && (
+                <details className="mt-2">
+                  <summary className="cursor-pointer">Build output</summary>
+                  <pre tabIndex={0} className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap wrap-anywhere text-xs">{details}</pre>
+                </details>
+              )}
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
+      )}
+    </div>
+  );
 }
 
 export function Playground({ examples, preview }: { examples: Example[]; preview?: Preview }) {
-  const { current, pending, message } = usePreview(preview);
+  const { current, pending, warning } = usePreview(preview);
   const picker = current?.examples ?? examples;
   if (!preview) {
     preloadModule('/wasm/cpl.js');
@@ -125,8 +156,11 @@ export function Playground({ examples, preview }: { examples: Example[]; preview
   return (
     <main className="mx-auto w-full max-w-[112rem] px-2 py-3 sm:px-5">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="outline" aria-label="Toggle workspace" title="Files and problems" aria-expanded={sidebar} onClick={() => toggle(!sidebar)}><PanelLeft /><span className="lg:hidden">Workspace</span></Button>
-        <h1 className="sr-only mr-auto text-base font-semibold tracking-tight sm:not-sr-only sm:text-lg">Playground</h1>
+        <div className="mr-auto flex items-center gap-2">
+          <Button size="sm" variant="outline" aria-label="Toggle workspace" title="Files and problems" aria-expanded={sidebar} onClick={() => toggle(!sidebar)}><PanelLeft /><span className="lg:hidden">Workspace</span></Button>
+          <h1 className="sr-only text-base font-semibold tracking-tight sm:not-sr-only sm:text-lg">Playground</h1>
+          {preview && <PreviewStatus warning={warning} progress={current?.progress} details={current?.details} />}
+        </div>
         {ws.ready && <span className="ml-auto text-xs text-muted-foreground">{ws.status}</span>}
         {ws.ready && <Account ws={ws} />}
         <DropdownMenu>
@@ -150,13 +184,6 @@ export function Playground({ examples, preview }: { examples: Example[]; preview
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      {message && <p role="status" className="mb-2 break-words text-sm">{message}</p>}
-      {current?.details && (
-        <details className="mb-3 text-sm">
-          <summary className="cursor-pointer">Build output</summary>
-          <pre tabIndex={0} className="max-h-48 overflow-auto whitespace-pre-wrap">{current.details}</pre>
-        </details>
-      )}
       {notice && <p className="mb-3 text-sm text-muted-foreground">{notice}</p>}
       {ws.error && <p role="alert" className="mb-2 text-sm text-destructive">{ws.error} <button className="underline" onClick={ws.flush}>Retry</button></p>}
       {ws.ready ? <Workbench ws={ws} sidebar={sidebar} toggle={toggle}>
