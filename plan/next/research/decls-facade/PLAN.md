@@ -179,23 +179,22 @@ rows over 26 fields, dropped silently today, get a diagnostic.
 
 ### 2.7 Domain and constant parameters
 
-Decided by Ryan, 2027-01-01: a fn's own body never makes a parameter a
-domain parameter, and there are no implied bounds. A type parameter is
-a domain parameter only if the fn's own signature writes the bound.
-Nothing comes from a body, a struct's declaration or a trait's.
+Decided by Ryan, 2027-01-01: domain parameters are inferred from the
+fn's signature only. A type parameter is a domain parameter when a
+bound says so (written on the fn, or on its impl or struct header),
+or when a type in the fn's own signature puts it in a domain's place
+(`[V]Int`, `Graph<V>` where `Graph` declares or stores `V` as a
+domain). Nothing comes from a body, the fn's own or another's, and
+nothing spreads from a sibling method or through a loop over bounds.
 
-So the local signature query reads the fn's written bounds and nothing
-else for this fact. `decls/domains.rs`' body scan, `by_struct`,
+So the local signature query reads the fn's row and the declarations
+of the types it names. `decls/domains.rs`' body scan, `by_struct`,
 `place_domains` and the loop over bounds are deleted, and no
-declaration answer reads an ordinary fn body for it.
+declaration answer reads an ordinary fn body for this.
 
-Open with Ryan (asked 2027-01-01, unanswered):
-
-- whether a fn or impl may still use a type parameter it does not
-  declare (`fn a(g: G<V>)`, `impl Show for Mod<P>`), which has nowhere
-  to write a bound;
-- whether constant parameters follow the same rule
-  (`fn inv<const P: Int>(x: Mod<P>)`).
+Undeclared single-capital parameters and constants learned from a
+type (`impl Show for Mod<P>`) come from the signature already and
+stay as they are.
 
 Measured at main `8002608318` by printing what today's inference
 finds (throwaway instrumentation in `domains.rs` and
@@ -212,8 +211,7 @@ finds (throwaway instrumentation in `domains.rs` and
 In std, 1,161 of the 1,930 fns with a domain parameter rely on
 inference for at least one; 895 of the 1,276 inferred cases are
 struct methods, so a bound on the struct's header covers many at
-once (assumed to count; not yet confirmed by Ryan). Programs need 15
-edits in 869.
+once.
 
 Undeclared single-capital parameters (R02.10.4): in fn parameter
 types, none in std and none in the corpus, so removing that form
@@ -226,11 +224,18 @@ and six std structs declare one. A fn or impl that takes `Mod<P>`
 learns from `Mod` that `P` is a constant; std writes `Mod<P>` 415
 times.
 
-This is a language change: handbook and spec text, an RFC, a
-`decisions.md` entry, a diagnostic with a fix, and a migration of std,
-the corpus and the docs. Order: measure what relies on inference;
-land as a warning with the fix; migrate; make it an error in the
-change that deletes the inference.
+Under the rule, the body-only and other-code rows need a bound
+written: 538 cases in std, 3 in the corpus. To settle before the
+step: how many struct-header bounds cover std's cases; and whether a
+struct that stores a parameter as a key only through another struct
+is found without a fixpoint (`keys` recurses through fields to a
+depth of 8 today).
+
+This is a language change: handbook and spec text (R04.4.30 and
+R04.2), an RFC, a `decisions.md` entry, a diagnostic with a fix that
+writes the bound, and a migration of std, the corpus and the docs.
+Order: land as a warning with the fix; migrate; make it an error in
+the change that deletes the inference from bodies.
 
 ### 2.8 Diagnostics and constants
 
@@ -283,7 +288,7 @@ as the last reader is gone.
 | S2 | Module queries keyed by `ModRef`: items, own names, exports, scope; `ItemForms(item)`; `ItemMarks`, `ModIndex` | 1 week | needs research |
 | S3a | Local item queries: heads, signatures, impl heads, inherent fns, derived-impl forms, the late item-local passes | 2 weeks | needs research |
 | S3b | Struct set counts as a fixpoint query | 1 week | needs research |
-| D | The domain rule (2.7): measure, warn with fix, migrate, error | 2 weeks | blocked on Ryan |
+| D | The domain rule (2.7): warn with fix, migrate, error | 2 weeks | decided and measured; needs research |
 | S4a | `Lookup` with `OrderKey` and duplicate diagnostics | 1 week | needs research |
 | S4b | `Coherence(mods, trait)`, `ImplRef` | 2 weeks | needs a spike |
 | S4c | Records on demand, `ConstValue` | 1 week | needs research |

@@ -58,7 +58,7 @@ and Devin accountable for anything that lands.
 | S2 module queries | needs research | Q: which of `ModuleRead`'s fields can be per item (`ItemForms`); read `decls/read.rs`, `module_answer.rs`, `scope.rs` in full |
 | S3a local item queries | needs research | Q: for each builder in `collect.rs::layer`, its exact inputs; read `decls/{members, method_index, decl_tables, inputs, restate, context, probe, alias_where, fn_ty}.rs` (not read) |
 | S3b struct sets | needs research | Q: the lattice and where `StructSetsOf` already is one |
-| D domain rule | blocked on Ryan | two open questions in PLAN 2.7; then measure |
+| D domain rule | needs research | decided (signature only) and measured, PLAN 2.7. Q: which struct-header bounds cover std's 538 cases; the fix's text |
 | S4a lookup | needs research | Q: every consumer of each index and whether build order differs from source order there |
 | S4b coherence | needs a spike | throwaway `Coherence(mods, trait)` compared with today's live impls, replaced set and diagnostics on std and the corpus |
 | S4c records, constants | needs research | Q: does check or link enumerate record shapes; how a row trait is met (`synth.rs`); the over-26-fields case |
