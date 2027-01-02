@@ -107,7 +107,7 @@ corpus/problems/btoi19p3/port.cp	check	next	pass
 corpus/problems/btoi19p4/port.cp	check	next	pass		
 corpus/problems/btoi19p5/port.cp	check	next	pass		
 corpus/problems/btoi19p6/port.cp	check	next	reject	E0501: Try	3 E0501 E0603
-corpus/problems/btoi20p3/dream.cp	check	next	reject	E0203: `_` has no member `u`	3 E0203 E0304
+corpus/problems/btoi20p3/dream.cp	check	next	reject	E0806: cannot infer the type needed to look up `u`	2 E0304 E0806
 corpus/problems/btoi20p3/port.cp	check	next	pass		
 corpus/problems/canada21p5/port.cp	check	next	pass		
 corpus/problems/ccc00s5/port.cp	check	next	pass		
