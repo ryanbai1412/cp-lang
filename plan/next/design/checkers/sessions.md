@@ -17,11 +17,20 @@ with the latter for a small local slice, never as evidence for the whole sweep.
 Every port contributes forward and outside-in writing, duplicate-line paste with
 undo/redo, mid-file backspace, a name replacement, and deleting/restoring a line
 with one, two or three independently broken functions. The anchor is the middle
-identifier, not a random offset. All five answers are read at each checkpoint.
+identifier. For each available revision kind, take the first intact argument,
+call, parameter, record field, match arm or intermediate chain step from the
+finished program's tree. Remove it with the suffix in place, restore the first
+character when possible, then the whole fragment and return to the anchor.
+Removing a chain step leaves both dots. Each kind needs 200 planned states
+and a sample in the change gate. See `target/quality/path-coverage.tsv` for
+planned ports and frames by kind. All five answers are read at each checkpoint.
 Each distinct state, even halfway through a broken edit, must agree with a
 fresh open on all five answers. Revisiting it must reproduce them. Only clean
 starting programs are oracles for the planted errors, which must be type
-mismatches at the exact planted tokens. A rename may be legal, not a known error.
+mismatches at the exact planted tokens. Compare with a healthy version of the
+same added functions, keeping every name and offset in scope. Hover, completion,
+signature and original highlights must agree before deleting the line.
+A rename may be legal, not a known error.
 These are synthetic **bulk edit** paths, not recordings or character-wise typing.
 
 The `target/quality/path-manifest.tsv` fingerprint covers ordered UTF-8 buffers
