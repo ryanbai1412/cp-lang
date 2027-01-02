@@ -112,7 +112,18 @@ await expect(automaticHints).toHaveCSS('cursor', 'pointer');
 await expect(field('Keymap')).toHaveCSS('cursor', 'pointer');
 await expect(field('Find a setting')).not.toHaveCSS('cursor', 'pointer');
 await expect(automaticHints).toHaveAccessibleDescription('Ctrl+Shift+Space to show on demand');
-await expect(field('Keymap')).toHaveAccessibleDescription('Shift+F1 for documentation at the caret · Esc to return');
+await expect(field('Keymap')).toHaveAccessibleDescription('');
+async function checkSettingsAlignment() {
+  const right = await settings.getByRole('combobox', { name: 'Site theme' }).evaluate(el => el.getBoundingClientRect().right);
+  for (const name of ['Keymap', 'Font size', 'Line numbers', 'Automatic parameter hints']) {
+    assert.equal(await field(name).evaluate(el => el.getBoundingClientRect().right), right, name);
+  }
+  const keymap = field('Keymap').locator('[data-slot=select-value]');
+  assert.ok(await keymap.evaluate(el => el.scrollWidth <= el.clientWidth), 'Keymap value clipped');
+  assert.equal(await settings.getByRole('region', { name: 'Appearance' }).evaluate(el =>
+    Math.round(el.getBoundingClientRect().right)) - Math.round(right), 13);
+}
+await checkSettingsAlignment();
 assert.equal(await automaticHints.isChecked(), true);
 await automaticHints.uncheck();
 assert.equal(await field('Insert method parentheses').isChecked(), true);
@@ -274,6 +285,7 @@ await gear.click();
 await field('Inlay type hints').uncheck();
 await hints.first().waitFor({ state: 'detached' });
 await choose('Keymap', 'Emacs-style');
+await checkSettingsAlignment();
 await button('Close settings').click();
 await editor.click();
 await page.keyboard.press('ControlOrMeta+End');

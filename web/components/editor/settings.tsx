@@ -43,7 +43,6 @@ export function SettingsButton() {
 export function EditorSettings() {
   const labels = { ...baseLabels, formatOnSave: `Format on ${useShortcut('Mod+S')}` };
   const shortcuts: Partial<Record<keyof Settings, string>> = {
-    keymap: 'Shift+F1 for documentation at the caret · Esc to return',
     parameterHints: 'Ctrl+Shift+Space to show on demand',
     lineWidth: `Target columns for Format (${useShortcut('Shift+Alt+F')})`,
     multitest: 'Highlight matching input and output, inspect tests and extract individual cases.',
@@ -123,15 +122,15 @@ export function EditorSettings() {
     }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-fd-overlay" />
-        <Dialog.Content tabIndex={0} className="fixed inset-y-0 end-0 z-50 flex w-full flex-col gap-6 overflow-y-auto scroll-pt-28 border-s bg-background p-5 text-foreground shadow-xl sm:max-w-md"
+        <Dialog.Content tabIndex={0} className="fixed inset-y-0 end-0 z-50 flex w-full flex-col gap-6 overflow-y-auto scroll-pt-28 border-s bg-popover p-5 text-popover-foreground shadow-xl sm:max-w-md"
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             focus.current?.focus({ preventScroll: true });
           }}>
-          <div className="sticky -top-5 z-10 -mx-5 -mt-5 space-y-3 border-b bg-background px-5 py-3">
+          <div className="sticky -top-5 z-10 -mx-5 -mt-5 space-y-3 border-b bg-popover px-5 py-3">
             <div className="flex items-center justify-between">
               <Dialog.Title className="text-lg font-semibold">Editor settings</Dialog.Title>
-              <Dialog.Close asChild><Button size="sm" variant="ghost" aria-label="Close settings"><X /></Button></Dialog.Close>
+              <Dialog.Close asChild><Button size="icon-sm" variant="ghost" aria-label="Close settings"><X /></Button></Dialog.Close>
             </div>
             {!incoming && <EditorInput type="search" className={`${select} w-full`} placeholder="Find a setting" aria-label="Find a setting"
               value={filter} onChange={(e) => {
@@ -161,25 +160,25 @@ export function EditorSettings() {
                 return <section key={title} aria-label={title} className="space-y-2">
                   <h3 className="text-sm font-semibold">{title}</h3>
                   <div className="divide-y rounded-lg border px-3">
-                    {themeRow && <label className="pr-10 flex min-h-14 items-center justify-between gap-2 text-sm">
+                    {themeRow && <label className="flex min-h-14 items-center justify-between gap-2 text-sm">
                       Site theme
-                      <ChoiceSelect aria-label="Site theme" value={theme ?? 'system'} onChange={setTheme}
+                      <ChoiceSelect className="shrink-0" aria-label="Site theme" value={theme ?? 'system'} onChange={setTheme}
                         options={['System', 'Light', 'Dark'].map(label => ({ label, value: label.toLowerCase() }))} />
                     </label>}
                     {keys.map((k) => (
                       <div key={k} className="flex min-h-14 scroll-mt-28 items-center gap-2 py-2">
-                        <label className="flex flex-1 items-center justify-between gap-2 text-sm">
-                          <span>
+                        <label className="contents text-sm">
+                          <span className="min-w-0 flex-1">
                             {labels[k]}
                             {shortcuts[k] && (
                               <small id={`shortcut-${k}`} className="block text-muted-foreground">{shortcuts[k]}</small>
                             )}
                           </span>
                           {typeof values[k] === 'boolean'
-                            ? <input type="checkbox" checked={Boolean(values[k])} className="size-4 shrink-0"
+                            ? <input type="checkbox" checked={Boolean(values[k])} className="order-last size-4 shrink-0 accent-primary"
                                 aria-label={labels[k]} aria-describedby={shortcuts[k] && `shortcut-${k}`}
                                 onChange={(e) => change({ [k]: e.target.checked })} />
-                            : <ChoiceSelect value={String(values[k])}
+                            : <ChoiceSelect className="order-last shrink-0" value={String(values[k])}
                                 aria-label={labels[k]} aria-describedby={shortcuts[k] && `shortcut-${k}`}
                                 options={choices[k].map(v => ({ value: String(v), label: v === 'Emacs' ? 'Emacs-style' : String(v) }))}
                                 onChange={v => change({ [k]: typeof defaults[k] === 'number' ? Number(v) : v })} />}
