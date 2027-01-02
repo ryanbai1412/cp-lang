@@ -83,12 +83,12 @@ pub fn measure(root: &Path) -> Result<[(&'static str, u64); 6], String> {
 }
 
 /// The places `toks` names `path`, a run of tokens.
-fn path_sites(toks: &[&str], path: &[&str]) -> u64 {
+pub(crate) fn path_sites(toks: &[&str], path: &[&str]) -> u64 {
     toks.windows(path.len()).filter(|w| w == &path).count() as u64
 }
 
 /// `text`'s Rust tokens with comments dropped and each literal one `""` or `''` token.
-fn tokens(text: &str) -> Vec<&str> {
+pub(crate) fn tokens(text: &str) -> Vec<&str> {
     const PUNCT: [&str; 25] = [
         "..=", "...", "<<=", ">>=", "::", "=>", "==", "!=", "<=", ">=", "&&", "||", "->", "..",
         "+=", "-=", "*=", "/=", "%=", "^=", "&=", "|=", "<<", ">>", "#!",
@@ -203,7 +203,7 @@ fn closer(t: &str) -> bool {
 }
 
 /// Each bracket's partner.
-fn pairs(toks: &[&str]) -> Vec<Option<usize>> {
+pub(crate) fn pairs(toks: &[&str]) -> Vec<Option<usize>> {
     let mut out = vec![None; toks.len()];
     let mut open = Vec::new();
     for (k, t) in toks.iter().enumerate() {
@@ -310,7 +310,7 @@ fn matched(
 }
 
 /// The number of named fields of `struct name { … }` in `toks`.
-fn struct_fields(toks: &[&str], name: &str) -> Option<u64> {
+pub(crate) fn struct_fields(toks: &[&str], name: &str) -> Option<u64> {
     let at =
         (0..toks.len().saturating_sub(1)).find(|&k| toks[k] == "struct" && toks[k + 1] == name)?;
     let open = (at..toks.len()).find(|&k| matches!(toks[k], "{" | ";" | "("))?;

@@ -151,6 +151,17 @@
 "crates/cpl-items/src/sym.rs" = 1
 "crates/cpl-items/src/synth.rs" = 2
 
+[link-debt]
+"LinkCtx" = 61
+"Making fields" = 18
+"cpl_opt::optimize" = 1
+"cpl_own::lower" = 1
+"errors.push" = 17
+"fit_cty" = 10
+"home calls" = 8
+"strip_lent" = 14
+"to_lookup_ty" = 4
+
 [no-cell]
 "crates/cpl-cpp/src/lib.rs" = 10
 "crates/cpl-interp/src/lib.rs" = 11
@@ -167,6 +178,14 @@
 "crates/cpl-items/src/decls/attr_rules.rs" = 1
 "crates/cpl-items/src/modules.rs" = 1
 "crates/cpl-ops/src/rules.rs" = 1
+
+[opt-debt]
+"C++ mentions" = 10
+"literal use counts" = 18
+"loop arms" = 14
+"privacy" = 3
+"purity" = 3
+"submission code lines" = 2860
 
 [shims]
 "xtask/src/arch.rs" = 2

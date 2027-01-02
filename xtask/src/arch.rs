@@ -320,6 +320,8 @@ fn hint(rule: &str) -> &'static str {
         "untraced" => {
             "call queries through Db::get and run optimizer passes through `pass`, which trace them (arch.traced)"
         }
+        "link-debt" => "keep link per instance and use keyed inputs (link-layers/steps/L0.md)",
+        "opt-debt" => "reuse IR analysis and keep backend decisions in the backend (opt-split/steps/O0.md)",
         "unclassified" => "add the crate to arch.toml",
         "answer-features" => {
             "an answer crate declares no cargo feature or optional dependency: BUILD_ID's build script cannot see one (arch.build-inputs, std-artifact.md 8)"
@@ -512,6 +514,81 @@ fn near_rows(allowed: &Counts, sizes: Vec<(&'static str, String, usize, usize)>)
         .collect()
 }
 
+/// Count by dependency, so moving code between files cannot hide a new
+/// whole-program path or force a temporary allowance for the destination.
+fn link_debt(f: &mut Found, key: &str, code: &str) {
+    use crate::checkstate::{path_sites, struct_fields, tokens};
+    let ts = tokens(code);
+    let mut count = |name: &str, n: u64| add(f, "link-debt", name.into(), n as usize);
+    count("LinkCtx", path_sites(&ts, &["LinkCtx"]));
+    for name in ["fit_cty", "to_lookup_ty", "strip_lent"] {
+        count(name, path_sites(&ts, &[name, "("]));
+    }
+    count(
+        "cpl_own::lower",
+        path_sites(&ts, &["cpl_own", "::", "lower", "("]),
+    );
+    count(
+        "cpl_opt::optimize",
+        path_sites(&ts, &["cpl_opt", "::", "optimize", "("]),
+    );
+    if key.starts_with("crates/cpl-driver/src/linked/") {
+        let calls = path_sites(&ts, &["home", "("]) - path_sites(&ts, &["fn", "home", "("]);
+        count("home calls", calls);
+    }
+    if key.starts_with("crates/cpl-link/") {
+        count("Making fields", struct_fields(&ts, "Making").unwrap_or(0));
+        count(
+            "errors.push",
+            path_sites(&ts, &["errors", ".", "push", "("]),
+        );
+    }
+}
+
+/// Count local proofs by their current entry points and syntax. A Loop
+/// arm binding its children is a proxy for a private structured IR walk.
+fn opt_debt(f: &mut Found, key: &str, code: &str, text: &str) {
+    use crate::checkstate::{path_sites, tokens};
+    let ts = tokens(code);
+    let mut count = |name: &str, n: usize| add(f, "opt-debt", name.into(), n);
+    let definitions = |names: &[&str]| {
+        ts.windows(2)
+            .filter(|w| w[0] == "fn" && names.contains(&w[1]))
+            .count()
+    };
+    let walks = path_sites(&ts, &["Stmt", "::", "Loop", "("])
+        - path_sites(&ts, &["Stmt", "::", "Loop", "(", ".."]);
+    count("loop arms", walks as usize);
+    let pairs = crate::checkstate::pairs(&ts);
+    let uses = ts
+        .windows(2)
+        .enumerate()
+        .filter(|(_, w)| *w == ["uses", "["])
+        .filter_map(|(i, _)| pairs[i + 1])
+        .filter(|end| matches!(&ts[end + 1..], ["==" | "!=", n, ..] if n.parse::<usize>().is_ok()))
+        .count();
+    count("literal use counts", uses);
+    if key.starts_with("crates/cpl-opt/") {
+        // The engine's register effects are a separate contract. Its
+        // direct and read methods operate on addresses and memory.
+        count(
+            "purity",
+            definitions(&["direct", "read", "local_writes_only", "pure"]),
+        );
+        count(
+            "privacy",
+            definitions(&["escaped", "unaddressed", "private_locals"]),
+        );
+        count("C++ mentions", text.matches("C++").count());
+        if key.starts_with("crates/cpl-opt/src/submission/") {
+            count(
+                "submission code lines",
+                count_lines(code, |l| !l.trim().is_empty()),
+            );
+        }
+    }
+}
+
 fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found {
     let mut f = Found::new();
     for (doc, names) in crate::doccmds::dead(root) {
@@ -583,6 +660,15 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
             };
             let key = rel(&file);
             let code = non_test_code(&file, &text);
+            if matches!(
+                name.as_str(),
+                "cpl-driver" | "cpl-ir" | "cpl-link" | "cpl-own"
+            ) {
+                link_debt(&mut f, &key, &code);
+            }
+            if matches!(name.as_str(), "cpl-opt" | "cpl-engine") {
+                opt_debt(&mut f, &key, &code, &text);
+            }
             add(
                 &mut f,
                 "ignored-tests",
@@ -1259,6 +1345,26 @@ mod tests {
         ]);
         assert_eq!(raises(&old, &seeded, true).count(), 0);
         assert_eq!(raises(&old, &seeded, false).count(), 1);
+    }
+
+    #[test]
+    fn link_counts_exclude_test_paths_and_home_definitions() {
+        let file = "crates/cpl-driver/src/linked/per.rs";
+        let src = "fn home() {}\nfn f() { home(); cpl_own::lower(p); }\n#[cfg(test)]\nfn compare() { cpl_own::lower(p); }";
+        let mut found = Found::new();
+        link_debt(&mut found, file, &non_test_code(Path::new(file), src));
+        assert_eq!(found["link-debt"]["home calls"], 1);
+        assert_eq!(found["link-debt"]["cpl_own::lower"], 1);
+    }
+
+    #[test]
+    fn optimizer_counts_indexed_uses_and_loop_destructuring() {
+        let src = "uses[*l] == 2 || uses[args[i]] != 3 || uses[l] == other[l];\n\
+                   Stmt::Loop(..) => false, Stmt::Loop(a, b, _) => visit(a, b)";
+        let mut found = Found::new();
+        opt_debt(&mut found, "crates/cpl-opt/src/lib.rs", src, src);
+        assert_eq!(found["opt-debt"]["literal use counts"], 2);
+        assert_eq!(found["opt-debt"]["loop arms"], 1);
     }
 
     #[test]
