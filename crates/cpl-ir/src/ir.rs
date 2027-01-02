@@ -7,9 +7,11 @@ use std::sync::Arc;
 
 mod flow;
 mod mode;
+mod places;
 mod targets;
 mod walk;
 pub use flow::Exits;
+pub use places::visit_places;
 pub use targets::{visit_calls, visit_targets};
 pub use walk::{visit_exprs, visit_types, Walk};
 
@@ -490,116 +492,6 @@ pub fn untyped_sites<T: IrStage>(f: &Func<T>) -> Vec<&crate::ids::SourceId> {
         .iter()
         .filter_map(|s| f.sites.get(*s as usize))
         .collect()
-}
-
-pub fn visit_places<T: IrStage>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place<T>)) {
-    fn local<T: IrStage>(l: &mut usize, f: &mut impl FnMut(&mut Place<T>)) {
-        let mut p = Place::Local(*l);
-        f(&mut p);
-        if let Place::Local(x) = p {
-            *l = x;
-        }
-    }
-    /// A place, then the locals its slots index by.
-    fn place<T: IrStage>(p: &mut Place<T>, f: &mut impl FnMut(&mut Place<T>)) {
-        f(p);
-        let mut at = p;
-        loop {
-            at = match at {
-                Place::Slot(b, i) => {
-                    local(i, f);
-                    b
-                }
-                Place::Field(b, _)
-                | Place::Variant(b, _)
-                | Place::Deref(b)
-                | Place::Through(b)
-                | Place::Walked(_, b, _) => b,
-                Place::Local(_) | Place::Global(_) | Place::Named(_) => break,
-            };
-        }
-    }
-    fn args<T: IrStage>(xs: &mut [Arg<T>], f: &mut impl FnMut(&mut Place<T>)) {
-        for a in xs {
-            match a {
-                Arg::Value(v) => expr(v, f),
-                Arg::View(p) | Arg::Lend(p) => place(p, f),
-            }
-        }
-    }
-    fn expr<T: IrStage>(e: &mut Expr<T>, f: &mut impl FnMut(&mut Place<T>)) {
-        match &mut e.kind {
-            EK::Copy(p)
-            | EK::Move(p)
-            | EK::Pass(p, ..)
-            | EK::AddrOf(p)
-            | EK::Lent(p)
-            | EK::Tag(p) => place(p, f),
-            EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter_mut().for_each(|x| expr(x, f)),
-            EK::WalkBuild { each, .. } => expr(each, f),
-            EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => expr(x, f),
-            EK::Intr(_, xs, _) | EK::Call(_, xs, _) => args(xs, f),
-            EK::CallValue(g, xs, _) => {
-                expr(g, f);
-                args(xs, f);
-            }
-            EK::Int(_)
-            | EK::F64(_)
-            | EK::Bool(_)
-            | EK::Kept(..)
-            | EK::Unit
-            | EK::Text(_)
-            | EK::DomLen(_)
-            | EK::DomLo(_)
-            | EK::DomHeld(_)
-            | EK::DomCounted(_)
-            | EK::TypeValue(_)
-            | EK::HasBound(..) => {}
-        }
-    }
-    for s in b {
-        match s {
-            Stmt::Let(l, e) => {
-                local(l, f);
-                expr(e, f);
-            }
-            Stmt::Assign(p, e) => {
-                place(p, f);
-                expr(e, f);
-            }
-            Stmt::Expr(e) | Stmt::Yield(e) | Stmt::Fact(e) | Stmt::Check { cond: e, .. } => {
-                expr(e, f)
-            }
-            Stmt::Return(e) => e.iter_mut().for_each(|e| expr(e, f)),
-            Stmt::If(c, x, y) => {
-                expr(c, f);
-                visit_places(x, f);
-                visit_places(y, f);
-            }
-            Stmt::Loop(x, y, _) => {
-                visit_places(x, f);
-                visit_places(y, f);
-            }
-            Stmt::Walk { body, .. } => visit_places(body, f),
-            Stmt::Switch(c, arms) => {
-                expr(c, f);
-                arms.iter_mut().for_each(|a| visit_places(a, f));
-            }
-            Stmt::Region {
-                args: xs,
-                var,
-                body,
-                ..
-            } => {
-                args(xs, f);
-                local(var, f);
-                visit_places(body, f);
-            }
-            Stmt::LendOut(p) | Stmt::Drop(p) => place(p, f),
-            Stmt::Event(EventPoint { vals: xs, .. }) => xs.iter_mut().for_each(|x| expr(x, f)),
-            Stmt::Break | Stmt::Continue => {}
-        }
-    }
 }
 
 /// Whether `b` writes local `l` or lets anything else write it: assigns it or a part, lends

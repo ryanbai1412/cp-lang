@@ -43,3 +43,27 @@ fn a_walks_body_is_read_as_part_of_its_block() {
     visit_places(&mut b, &mut |p| seen.push(p.clone()));
     assert!(seen.contains(&field));
 }
+
+/// The fn value a walk goes through is read from a place, so a visitor that renames or counts
+/// places must reach it.
+#[test]
+fn a_walks_callable_is_read_from_its_places() {
+    let callable = Expr {
+        kind: EK::<Ty>::Copy(Place::Global(3)),
+        ty: Ty::Param(0),
+        site: Site::default(),
+    };
+    let mut b = vec![Stmt::Region {
+        target: Target::Value(Box::new(callable)),
+        args: Vec::new(),
+        var: 0,
+        lend: false,
+        bound: false,
+        body: Vec::new(),
+        site: Site::default(),
+        body_site: Site::default(),
+    }];
+    let mut seen = Vec::new();
+    visit_places(&mut b, &mut |p| seen.push(p.clone()));
+    assert_eq!(seen, [Place::Global(3), Place::Local(0)]);
+}

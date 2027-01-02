@@ -9,14 +9,6 @@ pub(super) fn stable(fs: &mut [Func<CTy>], p: &Program) -> Vec<bool> {
     let mut accounted = vec![0usize; p.globals.len()];
     let mut generators = vec![false; fs.len()];
     for (i, f) in fs.iter_mut().enumerate() {
-        // The place visitor skips region targets. Only a local callable
-        // can be ignored here without hiding another global access.
-        if borrow::any_stmt(&f.body, &mut |stmt| {
-            matches!(stmt, Stmt::Region { target: Target::Value(v), .. }
-                if !matches!(v.kind, EK::Copy(Place::Local(_))))
-        }) {
-            return Vec::new();
-        }
         visit_places(&mut f.body, &mut |q| {
             if let Place::Global(g) = q.root_mut() {
                 mentions[*g] += 1;
