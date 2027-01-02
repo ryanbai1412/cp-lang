@@ -15,6 +15,7 @@ import { useSamples } from '@/components/use-samples';
 import { type Status, StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/hint';
+import { CompilerStatus } from './compiler-status';
 import { Shortcut } from '@/components/ui/shortcut';
 import { useDraft } from '@/lib/draft';
 import { defaults } from '@/lib/editor-settings';
@@ -29,7 +30,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import type { Generator } from '@/lib/stress';
 import { MAX_CASES, parseCases, type CaseResult, type Difference, type Sample } from '@/lib/cases';
-import { RUN_MS, run as runProgram, build as buildCpp, severity, type BuildResult, type LspDiagnostic } from '@/lib/cpl';
+import { RUN_MS, run as runProgram, build as buildCpp, severity, type BuildResult, type JobPhase, type LspDiagnostic } from '@/lib/cpl';
 import { tools } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
@@ -60,11 +61,11 @@ export interface RunnerProps {
   build?: boolean;
 }
 
-type Result = { kind: 'idle' } | { kind: 'running' } | CaseResult;
+type Result = { kind: 'idle' } | { kind: 'running'; phase?: JobPhase } | CaseResult;
 
 type Built =
   | { kind: 'idle' }
-  | { kind: 'building' }
+  | { kind: 'building'; phase?: JobPhase }
   | (Extract<BuildResult, { kind: 'built' }> & { source: string; copied: boolean })
   | { kind: 'diagnostics'; diagnostics: LspDiagnostic[]; source: string }
   | { kind: 'error'; message: string; source: string };
@@ -131,7 +132,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
     setViewCpp(false);
     setBuilt({ kind: 'building' });
     try {
-      const r = await buildCpp(program);
+      const r = await buildCpp(program, phase => setBuilt({ kind: 'building', phase }));
       if (r.kind !== 'built') return setBuilt({ ...r, source: program });
       let copied = false;
       try {
@@ -389,7 +390,7 @@ export function Output({ result, diff, empty, sample }: { result: Result; diff?:
   const box = cn('min-h-16 max-h-64 overflow-auto rounded-md bg-muted p-3 whitespace-pre-wrap break-all',
     sample ? sampleText : 'font-mono text-xs');
   if (result.kind === 'idle') return <pre className={cn(box, 'text-muted-foreground')}>Press Run (<Shortcut combo="Mod+Enter" />).</pre>;
-  if (result.kind === 'running') return <pre className={cn(box, 'text-muted-foreground')} role="status">Loading the compiler and running…</pre>;
+  if (result.kind === 'running') return <pre className={cn(box, 'text-muted-foreground')} role="status" aria-busy="true">{!sample && <CompilerStatus phase={result.phase} />}</pre>;
   if (result.kind === 'error') return <pre className={cn(box, 'text-destructive')} role="status">{result.message}</pre>;
   const errors = result.diagnostics.length ? formatDiagnostics(result.diagnostics) : result.stderr;
   return (
@@ -420,7 +421,7 @@ function Cpp({ built, source, open, onOpenChange, restoreFocus }: {
 }) {
   const line = 'border-b px-3 py-2 text-xs';
   if (built.kind === 'idle') return null;
-  if (built.kind === 'building') return <span className="sr-only" role="status">Building the C++…</span>;
+  if (built.kind === 'building') return <span className="sr-only" role="status"><CompilerStatus phase={built.phase} /></span>;
   const stale = built.source !== source;
   if (stale && built.kind !== 'built') return null;
   if (built.kind === 'error') return <p className={cn(line, 'text-destructive')} role="status">{built.message}</p>;

@@ -82,3 +82,24 @@ test('a focused editor loads one instance before any keystroke, and typing meanw
     [1, 'textDocument/didChange'],
   ]);
 });
+
+test('the worker announces execution only after startup and never announces warmup', async () => {
+  vi.resetModules();
+  const ready = Promise.withResolvers<unknown>();
+  const { runner } = await import('../../crates/cpl-wasm/js/cpl.js');
+  vi.mocked(runner).mockImplementationOnce(async () => await ready.promise as Awaited<ReturnType<typeof runner>>);
+  const postMessage = vi.fn();
+  const worker = { postMessage, onmessage: null as null | ((e: { data: object }) => void) };
+  vi.stubGlobal('self', worker);
+  await import('../../crates/cpl-wasm/js/cpl.worker.js');
+  worker.onmessage!({ data: { warm: true } });
+  worker.onmessage!({ data: { run: { source: 'x' } } });
+  worker.onmessage!({ data: { build: { source: 'x' } } });
+  await turn();
+  expect(postMessage).not.toHaveBeenCalled();
+  ready.resolve({ run: () => 'output', build: () => 'code' });
+  await turn();
+  expect(postMessage.mock.calls.map(([message]) => message)).toEqual([
+    { phase: 'running' }, { ran: 'output' }, { phase: 'building' }, { built: 'code' },
+  ]);
+});

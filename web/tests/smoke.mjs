@@ -101,8 +101,8 @@ else {
 }
 
 await page.getByRole('button', { name: 'Run' }).click();
-const out = page.getByRole('status').first();
-await out.filter({ hasText: /\S/ }).filter({ hasNotText: 'Loading' }).waitFor({ timeout: 30000 });
+const out = page.locator('[role=status]:not([aria-busy=true])').first();
+await out.filter({ hasText: /\S/ }).waitFor({ timeout: 30000 });
 if ((await out.getAttribute('class'))?.includes('text-destructive')) fail(`the sample program failed: ${await out.innerText()}`);
 step(`the sample program runs: ${JSON.stringify(await out.innerText())}`);
 
@@ -215,8 +215,8 @@ wasm = 0;
 await page.goto(base + '/docs/guides/tour', { waitUntil: 'networkidle' });
 if (wasm) fail('the tour fetched cpl.wasm before a Run');
 await page.locator('.live-code').getByRole('button', { name: 'Run' }).first().click();
-const live = page.locator('.live-code [role=status]').first();
-await live.filter({ hasNotText: 'Loading' }).waitFor({ timeout: 30000 });
+const live = page.locator('.live-code [role=status]:not([aria-busy=true])').first();
+await live.waitFor({ timeout: 30000 });
 if (!(await live.innerText()).trim() || (await live.getAttribute('class'))?.includes('text-destructive')) fail(`tour run: ${await live.innerText()}`);
 step('a guide block runs in place');
 

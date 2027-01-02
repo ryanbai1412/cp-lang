@@ -194,20 +194,21 @@ export function warm() {
  * its server, so only the first run pays for compiling cpl.wasm and checking std. `cancel()`
  * terminates the worker, starts a fresh one warming, and rejects with kind "cancelled".
  */
-export function run(source, stdin = "", limits = {}, role) {
-  return onRunWorker({ run: { source, stdin, limits, role } });
+export function run(source, stdin = "", limits = {}, role, progress) {
+  return onRunWorker({ run: { source, stdin, limits, role } }, progress);
 }
 
 /**
  * The `cpl/build` result of `source` (lsp.md 9): the C++ a judge takes and its size, built on the
  * run worker in turn with runs. `cancel()` is a run's.
  */
-export function build(source) {
-  return onRunWorker({ build: { source } });
+export function build(source, progress) {
+  return onRunWorker({ build: { source } }, progress);
 }
 
 // `job` (`{ run }` or `{ build }`) on the run worker, after the jobs before it.
-function onRunWorker(job) {
+function onRunWorker(job, progress) {
+  progress?.("queued");
   let cancel;
   const result = new Promise((resolve, reject) => {
     let state = "queued";
@@ -218,8 +219,8 @@ function onRunWorker(job) {
       if (state === "running") {
         drop(r);
         warm();
-        done();
       }
+      done();
       state = "over";
       reject(new CplError("cancelled", "cpl: the run was cancelled"));
     };
@@ -227,17 +228,25 @@ function onRunWorker(job) {
       if (state !== "queued") return;
       let wasm;
       try {
-        wasm = await compiledWasm();
+        progress?.("wasm");
+        // Release the queue on Stop without cancelling the shared download.
+        const stopped = new Promise((resolve) => { done = resolve; });
+        wasm = await Promise.race([compiledWasm(), stopped]);
       } catch (e) {
         state = "over";
         return reject(e);
       }
       if (state !== "queued") return;
       state = "running";
+      progress?.("starting");
       r = runWorker();
       await new Promise((settled) => {
         done = settled;
         r.settle = (data) => {
+          if (data.phase) {
+            if (state === "running") progress?.(data.phase);
+            return;
+          }
           r.settle = null;
           settled();
           if (state !== "running") return;

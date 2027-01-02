@@ -1,16 +1,11 @@
 'use client';
 
-import type { BuildResult, LanguageWorker, Limits, LspDiagnostic, RunResult, RunRole } from '../../crates/cpl-wasm/js/cpl';
+import type { BuildResult, JobProgress, LanguageWorker, Limits, LspDiagnostic, RunResult, RunRole } from '../../crates/cpl-wasm/js/cpl';
 
 export type * from '../../crates/cpl-wasm/js/cpl';
 
 // The shim the site serves at /wasm/cpl.js (crates/cpl-wasm/js/cpl.js; editor web.md 3).
-type Shim = {
-  spawnLanguage(): LanguageWorker;
-  run(source: string, stdin?: string, limits?: Limits, role?: RunRole): { result: Promise<RunResult>; cancel(): void };
-  warm?(): void;
-  build(source: string): { result: Promise<BuildResult>; cancel(): void };
-};
+type Shim = Pick<typeof import('../../crates/cpl-wasm/js/cpl'), 'spawnLanguage' | 'run' | 'warm' | 'build'>;
 
 type State = 'idle' | 'loading' | 'ready' | 'failed';
 let shim: Promise<Shim> | null = null;
@@ -58,10 +53,10 @@ let running: { cancel(): void } | null = null;
  * result. A run that outlasts `RUN_MS` is stopped and rejects with kind "timeout"; `stop()`
  * rejects it with kind "cancelled".
  */
-export async function run(source: string, stdin = '', limits?: Limits, signal?: AbortSignal, role?: RunRole): Promise<RunResult> {
+export async function run(source: string, stdin = '', limits?: Limits, signal?: AbortSignal, role?: RunRole, progress?: JobProgress): Promise<RunResult> {
   const worker = await loadShim();
   signal?.throwIfAborted();
-  const job = worker.run(source, stdin, limits, role);
+  const job = worker.run(source, stdin, limits, role, progress);
   const cancel = () => job.cancel();
   signal?.addEventListener('abort', cancel);
   try {
@@ -102,8 +97,8 @@ async function settle<T>(r: { result: Promise<T>; cancel(): void }, ms?: number)
  * The C++ a judge takes for `source` (lsp.md 9 `cpl/build`), built on the run worker, with its
  * size against the source limit. `stop()` cancels it like a run.
  */
-export async function build(source: string): Promise<BuildResult> {
-  return settle((await loadShim()).build(source));
+export async function build(source: string, progress?: JobProgress): Promise<BuildResult> {
+  return settle((await loadShim()).build(source, progress));
 }
 
 /** Cancels the run in progress, if any, terminating its worker. */

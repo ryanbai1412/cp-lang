@@ -84,6 +84,23 @@ await run.click();
 await page.getByRole('status').filter({ hasText: '115' }).waitFor({ timeout: 30000 }).catch(() => fail('the playground does not run after an unreadable short link'));
 console.log('short link unreadable: the playground says so and runs');
 
+// Hold the actual fetch: clicking Run must not claim execution before the worker starts.
+const gate = Promise.withResolvers();
+await page.route('**/*.wasm', async r => { await gate.promise; await r.continue(); });
+await page.goto(base + '/play');
+await run.click();
+const waiting = page.getByText('Loading compiler (WASM)…', { exact: true });
+await waiting.waitFor({ timeout: 8000 });
+await page.getByRole('button', { name: 'Stop', exact: true }).click();
+await waiting.waitFor({ state: 'detached' });
+await run.click();
+await waiting.waitFor();
+gate.resolve();
+await page.getByRole('status').filter({ hasText: '115' }).waitFor({ timeout: 30000 });
+await waiting.waitFor({ state: 'detached' });
+await page.unroute('**/*.wasm');
+console.log('slow WASM: Run shows the load, Stop clears it, retry finishes');
+
 // cpl.wasm can't be fetched: Run says why, and runs once it can.
 await page.route('**/*.wasm', (r) => r.abort());
 await page.goto(base + '/play');

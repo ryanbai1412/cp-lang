@@ -25,7 +25,7 @@ export function useSamples(source: string, starter: string, stdin: string, initi
   }, [draft, initial]);
   const [selected, select] = useState(0);
   const [records, setRecords] = useState<(CaseRun | undefined)[]>([]);
-  const { running, stop, execute: batch } = useCaseRunner(source, cases);
+  const { running, phase, stop, execute: batch } = useCaseRunner(source, cases);
   const active = Math.min(selected, cases.length - 1);
   const results = useMemo(() => cases.map((sample, i) => verdict('decimal-tokens', sample, source, records[i])), [cases, source, records]);
   const store = (next: Sample[]) => save(initial ? JSON.stringify(next) : next[0].input);
@@ -57,7 +57,7 @@ export function useSamples(source: string, starter: string, stdin: string, initi
       },
     });
   const current = results[active];
-  const result = running === active ? { kind: 'running' } as const : current.result ?? { kind: 'idle' } as const;
+  const result = running === active ? { kind: 'running', phase } as const : current.result ?? { kind: 'idle' } as const;
   const multi = result.kind === 'output' && current.status !== 'Stale' ? result.batch : undefined;
   const extract = (iteration: Iteration) => {
     if (multi?.prefix === undefined || !iteration.complete || running !== null || cases.length >= MAX_CASES) return;
@@ -80,5 +80,5 @@ export function useSamples(source: string, starter: string, stdin: string, initi
       },
     }, [...cases, sample]);
   };
-  return { cases, results, current, result, active, select, edit, add, remove, execute, running, stop, reset, multi, extract };
+  return { cases, results, current, result, active, select, edit, add, remove, execute, running, phase, stop, reset, multi, extract };
 }

@@ -3,6 +3,7 @@
 import { Check, Loader2, Play, Plus, Trash2, X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { CompilerStatus } from './compiler-status';
 import { Hint } from '@/components/hint';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { Textarea } from '@/components/ui/textarea';
@@ -98,7 +99,7 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
         <h2 className="text-sm font-semibold">Cases</h2>
         <span aria-live="polite" className="text-muted-foreground">
-          {running !== null ? `Running case ${running + 1}` : checked ? `${passed} of ${checked} passed` : null}
+          {running !== null ? <CompilerStatus phase={samples.phase} number={cases.length > 1 ? running + 1 : undefined} /> : checked ? `${passed} of ${checked} passed` : null}
         </span>
         <Button variant="ghost" size="xs" className="ml-auto" disabled={running !== null || cases.length >= MAX_CASES}
           onClick={() => { samples.add(); input.current?.focus(); }}><Plus /> {cases.length >= MAX_CASES ? 'Case limit reached' : 'Add case'}</Button>

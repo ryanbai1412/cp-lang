@@ -83,9 +83,11 @@ export type RunResult =
       limit?: 'steps' | 'depth';
     };
 
+export type JobPhase = 'queued' | 'wasm' | 'starting' | 'running' | 'building';
+export type JobProgress = (phase: JobPhase) => void;
 export type RunRole = 'generator' | 'brute' | 'debug' | 'samples';
 
-export declare function run(source: string, stdin?: string, limits?: Limits, role?: RunRole): { result: Promise<RunResult>; cancel(): void };
+export declare function run(source: string, stdin?: string, limits?: Limits, role?: RunRole, progress?: JobProgress): { result: Promise<RunResult>; cancel(): void };
 
 export declare function warm(): void;
 /** Runs and builds on a server on the calling thread, reusing the last source for each role. */
@@ -112,7 +114,7 @@ export type BuildResult =
       judge: { name: string; title: string };
     };
 
-export declare function build(source: string): { result: Promise<BuildResult>; cancel(): void };
+export declare function build(source: string, progress?: JobProgress): { result: Promise<BuildResult>; cancel(): void };
 
 export declare function runHere(source: string, stdin?: string, limits?: Limits, wasm?: URL | ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<RunResult>;
 

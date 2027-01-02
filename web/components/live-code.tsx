@@ -27,7 +27,7 @@ export function LiveCode({
   const [source, setSource] = useState(original);
   const [editing, setEditing] = useState(false);
   const [out, setOut] = useState<CaseResult>();
-  const { execute, running, stop } = useCaseRunner(source, [{ input: stdin }]);
+  const { execute, running, phase, stop } = useCaseRunner(source, [{ input: stdin }]);
   const report = useRef<(() => void) | null>(null);
   const run = () => execute({
     begin: () => setOut(undefined),
@@ -99,7 +99,7 @@ export function LiveCode({
       </div>
       {(running !== null || out) && (
         <div className="not-prose mt-1.5">
-          <Output result={out ?? { kind: "running" }} empty="(no output)" />
+          <Output result={out ?? { kind: "running", phase }} empty="(no output)" />
         </div>
       )}
     </div>

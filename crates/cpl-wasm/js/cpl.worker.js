@@ -78,6 +78,7 @@ async function serve({ run, build, wasm }) {
   try {
     runs ??= runner(wasm);
     const server = await runs;
+    if (job) self.postMessage({ phase: build ? "building" : "running" });
     if (build) self.postMessage({ built: await server.build(build.source) });
     else {
       const ran = await server.run(run?.source ?? "", run?.stdin ?? "", run?.limits ?? {}, run?.role);
