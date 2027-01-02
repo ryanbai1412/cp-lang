@@ -1,5 +1,5 @@
-//! Std's declarations: per import group, merged once, with the variadic forms, records and
-//! the groups themselves (`std_components`).
+//! Std declarations are collected in one pass. Import components group
+//! the separate checks of std bodies.
 use super::*;
 
 /// `std_collected()`: std's declarations, prepared from every module's `std_read` in one pass:
@@ -15,33 +15,22 @@ impl Query for StdCollected {
         db: &Computing<Self>,
         _: &(),
     ) -> Result<Shared<cpl_items::decls::Prepared>, DbError> {
-        let (mods, reads, records) = std_reads(db)?;
-        let salt = db.input::<StdKeysSalt>(&())?.unwrap_or(0);
-        Ok(Shared(Arc::new(cpl_items::decls::read::prepare_read(
-            &mods, &reads, &records, salt,
-        ))))
+        let prepared = cpl_items::decls::read::prepare_library(&LibraryInputs(db))?;
+        Ok(Shared(Arc::new(prepared)))
     }
 }
 
-/// `std_group(c)`: group `c` of [`StdComponents`], its modules' declarations made alone over the
-/// merge of the groups it reads (contract 02, "Std groups"). Builds read std in one pass now;
-/// the tests keep the by-groups path to hold the two equal.
-#[cfg(test)]
-pub struct StdGroupDecls;
-#[cfg(test)]
-impl Query for StdGroupDecls {
-    type Key = usize;
-    type Value = Shared<cpl_items::decls::Prepared>;
-    const NAME: &'static str = "std_group";
-    const STAGE: Topic = Topic::Decls;
-    fn compute(
-        db: &Computing<Self>,
-        c: &usize,
-    ) -> Result<Shared<cpl_items::decls::Prepared>, DbError> {
-        Ok(Shared(Arc::new(cpl_items::decls::prepare_group(
-            &DbStd(db),
-            *c,
-        )?)))
+struct LibraryInputs<'a>(&'a Db);
+
+impl cpl_items::Cx for LibraryInputs<'_> {
+    type Error = DbError;
+
+    fn reads(&self) -> Result<StdReads, DbError> {
+        std_reads(self.0)
+    }
+
+    fn salt(&self) -> Result<u64, DbError> {
+        Ok(self.0.input::<StdKeysSalt>(&())?.unwrap_or(0))
     }
 }
 
@@ -109,26 +98,6 @@ impl Query for StdShapeWriters {
     }
 }
 
-/// `db` as what making std's declarations reads.
-#[cfg(test)]
-pub(crate) struct DbStd<'a>(pub &'a Db);
-#[cfg(test)]
-impl cpl_items::decls::Cx for DbStd<'_> {
-    type Error = DbError;
-    fn components(&self) -> Result<Arc<[StdComponent]>, DbError> {
-        self.0.get::<StdComponents>(&())
-    }
-    fn reads(&self) -> Result<StdReads, DbError> {
-        std_reads(self.0)
-    }
-    fn salt(&self) -> Result<u64, DbError> {
-        Ok(self.0.input::<StdKeysSalt>(&())?.unwrap_or(0))
-    }
-    fn group(&self, c: usize) -> Result<Arc<cpl_items::decls::Prepared>, DbError> {
-        Ok(self.0.get::<StdGroupDecls>(&c)?.0)
-    }
-}
-
 /// Each std module of `db` and its `std_read`, in `StdModules` order.
 pub(crate) fn std_reads(db: &Db) -> Result<StdReads, DbError> {
     let names = db.get::<StdIndexed>(&())?.names;
@@ -148,8 +117,8 @@ pub(crate) fn std_reads(db: &Db) -> Result<StdReads, DbError> {
     Ok((mods, reads, records))
 }
 
-/// `std_components`: std's modules grouped so each group's declarations are made alone, over
-/// the groups it imports. A module's edges are what it names: its `use`s, and the core, whose
+/// `std_components`: import groups for checking std bodies. A module reads its
+/// `use`s and the core, whose
 /// names every module has (R11.6). A group is one cycle of those edges, or one module in none;
 /// the groups come imports first, ties by their first module's place in `StdModules`.
 pub struct StdComponents;

@@ -26,8 +26,15 @@ pub mod sym;
 pub mod syntax_ref;
 mod synth;
 pub mod views;
-pub use decls::Cx;
 pub use synth::{jagged, memo_clear_name, memo_key, SynthBody};
+
+/// Inputs to the one-pass library collector. Each module's forms and record
+/// shapes are computed independently by the driver.
+pub trait Cx {
+    type Error;
+    fn reads(&self) -> Result<modules::StdReads, Self::Error>;
+    fn salt(&self) -> Result<u64, Self::Error>;
+}
 
 /// What a syntax node is, in the user's words, for saying which one is not built.
 pub fn kind_name(node: &impl cpl_syntax::ast::AstNode) -> String {

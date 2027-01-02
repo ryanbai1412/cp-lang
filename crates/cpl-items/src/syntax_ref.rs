@@ -97,13 +97,6 @@ impl Syntax {
     pub(crate) fn tree(&self, item: &ItemId) -> Option<&SyntaxNode> {
         self.0.get(item)
     }
-    pub(crate) fn merged<'a>(parts: impl IntoIterator<Item = &'a Syntax>) -> Syntax {
-        let mut s = Syntax::default();
-        for p in parts {
-            Arc::make_mut(&mut s.0).extend(p.0.iter().map(|(i, n)| (i.clone(), n.clone())));
-        }
-        s
-    }
 }
 
 cpl_persist::__if_encode! {

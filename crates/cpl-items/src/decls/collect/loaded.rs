@@ -92,13 +92,10 @@ impl LayerFacts {
 }
 
 impl Prepared {
-    /// A library's layer from its declarations' answers and `facts`. Its own read forms are
-    /// not among them: only std's groups read those, and a program reads `rules`.
+    /// Rebuild the library and the rule forms a program reads from its saved answers.
     pub fn rebuilt(a: Answers<'_>, facts: &LayerFacts) -> Result<Prepared, BadAnswers> {
         let mut d = Decls::rebuilt(a)?;
         let f = facts;
-        let written = (&f.shapes[..], &f.rows[..], &f.forms[..]);
-        let records = record_forms(f.core_first.as_ref(), written, &mut d.syms);
         let mut rules = Vec::new();
         for items in &f.rule_items {
             let mut fs = Vec::new();
@@ -117,7 +114,6 @@ impl Prepared {
         let own = f.own.iter().map(|m| m.iter().cloned().collect());
         let public = f.public.iter().map(|m| m.iter().cloned().collect());
         Ok(Prepared {
-            read: Arc::default(),
             rules: Arc::new(rules),
             d,
             own: Layer::over(vec![Arc::new(own.collect())]),
@@ -125,7 +121,6 @@ impl Prepared {
             shapes: f.shapes.clone(),
             rows: f.rows.clone(),
             forms: f.forms.clone(),
-            records,
             writers: f.writers.iter().cloned().collect(),
             variadics: f.variadics.clone(),
             core_first: f.core_first.clone(),

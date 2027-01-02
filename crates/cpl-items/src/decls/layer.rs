@@ -100,18 +100,6 @@ impl<T> Layer<T> {
     pub fn iter(&self) -> impl DoubleEndedIterator<Item = &T> + ExactSizeIterator + Clone {
         (0..self.len()).map(move |i| &self[i])
     }
-    /// The shared arena entry `i` is in, and where in it, when no change of this layer's hides
-    /// it: what a layer made of several others can share instead of copying.
-    pub fn locate(&self, i: usize) -> Option<(&Arc<Vec<T>>, usize)> {
-        if let Some(k) = i.checked_sub(self.shared) {
-            return Some((&self.added, k));
-        }
-        if self.changed.contains_key(&i) {
-            return None;
-        }
-        let k = self.starts.partition_point(|&s| s <= i) - 1;
-        Some((&self.segs[k], i - self.starts[k]))
-    }
     /// Every entry, shared by each layer made from this one.
     pub fn frozen(self) -> Layer<T>
     where
@@ -179,7 +167,7 @@ impl<T> FromIterator<T> for Layer<T> {
 /// reader walks.
 pub struct Keyed<I, T> {
     rows: Layer<T>,
-    /// Each row's slot in `rows`, when `by_place` or `merged` ordered the rows without moving
+    /// Each row's slot in `rows`, when `by_place` ordered the rows without moving
     /// them; else the row's own place.
     perm: Option<Arc<Vec<u32>>>,
     /// Each row's number.
@@ -259,7 +247,7 @@ impl<I: Numbered, T> Keyed<I, T> {
         assert!(p.is_some(), "{k:?} is in no module of the layer");
         p.unwrap_or(0) as u32
     }
-    /// How many rows: the arenas `rows` shares may hold more.
+    /// How many rows.
     pub fn len(&self) -> usize {
         self.nos.len()
     }
@@ -354,7 +342,7 @@ impl<I: Numbered, T> Keyed<I, T> {
         }
     }
     /// The rows ordered by their module's place, each module's kept in the order they were
-    /// built: the order modules built apart and merged give too (decision 735).
+    /// built (decision 735).
     pub fn by_place(self) -> Keyed<I, T>
     where
         T: Clone,
@@ -378,78 +366,6 @@ impl<I: Numbered, T> Keyed<I, T> {
             pos,
             ..self
         }
-    }
-    /// Every row of `parts`, each once under its number, in the order of the first part that
-    /// has it, then by place (decision 735). The parts number one layer's modules apart.
-    pub fn merged(parts: &[&Keyed<I, T>]) -> Keyed<I, T>
-    where
-        T: Clone,
-    {
-        let ids = Interner::merged(&parts.iter().map(|p| &p.ids).collect::<Vec<_>>());
-        let mut seen = std::collections::HashSet::new();
-        let mut nos = Vec::new();
-        // Each row's slot: in a part's arena, shared, or (`Err`) in `extra`, copied.
-        let mut slots: Vec<Result<usize, usize>> = Vec::new();
-        let (mut segs, mut extra) = (Vec::new(), Vec::new());
-        let mut starts: HashMap<*const Vec<T>, usize> = HashMap::new();
-        let mut shared = 0;
-        let mut ats: HashMap<ItemId, u32> = HashMap::new();
-        for part in parts {
-            for (r, &n) in part.nos.iter().enumerate() {
-                if !seen.insert(n) {
-                    continue;
-                }
-                nos.push(n);
-                let s = part.slot(r);
-                slots.push(match part.rows.locate(s) {
-                    Some((seg, off)) => {
-                        let start = *starts.entry(Arc::as_ptr(seg)).or_insert_with(|| {
-                            segs.push(seg.clone());
-                            shared += seg.len();
-                            shared - seg.len()
-                        });
-                        Ok(start + off)
-                    }
-                    None => {
-                        extra.push(part.rows[s].clone());
-                        Err(extra.len() - 1)
-                    }
-                });
-            }
-            for (item, &at) in part.ats.iter() {
-                let had = ats.entry(item.clone()).or_default();
-                *had = (*had).max(at);
-            }
-        }
-        let perm = slots
-            .iter()
-            .map(|s| match *s {
-                Ok(at) => at as u32,
-                Err(k) => (shared + k) as u32,
-            })
-            .collect();
-        if !extra.is_empty() {
-            segs.push(Arc::new(extra));
-        }
-        let pos = Arc::new(
-            nos.iter()
-                .enumerate()
-                .map(|(r, &n)| (n, r as u32))
-                .collect(),
-        );
-        Keyed {
-            rows: Layer::over(segs),
-            perm: Some(Arc::new(perm)),
-            nos: nos.into_iter().collect(),
-            ids,
-            places: parts
-                .first()
-                .map_or_else(Arc::default, |p| p.places.clone()),
-            pos,
-            ats: Arc::new(ats),
-            id: std::marker::PhantomData,
-        }
-        .by_place()
     }
     /// Whether `i` has a row here: an id kept from an earlier `decls` may not.
     pub fn has(&self, i: I) -> bool {
@@ -551,10 +467,8 @@ mod tests {
         assert!(a != b);
     }
 
-    /// Merging parts that share their arenas copies no row: the merge keeps every row once,
-    /// in place order then build order, and a write to it leaves the parts as they were.
     #[test]
-    fn a_merge_shares_its_parts_rows_in_place_order() {
+    fn freezing_in_place_order_preserves_row_ids_and_isolates_writes() {
         use super::Keyed;
         use crate::decls::FnId;
         use cpl_base::ids::{FileId, ItemId};
@@ -565,19 +479,17 @@ mod tests {
         let places = ["a".to_string(), "b".to_string()];
         let mut a: Keyed<FnId, u32> = Keyed::counted(0);
         a.place(&places);
-        a.push(&item("b", "y"), 2);
-        a.push(&item("a", "x"), 1);
-        let a = a.by_place();
-        let mut b = a.clone();
-        b.push(&item("a", "z"), 3);
-        let m = Keyed::merged(&[&b, &a]);
+        let y = a.push(&item("b", "y"), 2);
+        let x = a.push(&item("a", "x"), 1);
+        let z = a.push(&item("a", "z"), 3);
+        let m = a.by_place().frozen();
+        assert_eq!(m.ids().collect::<Vec<_>>(), [x, z, y]);
         assert_eq!(m.iter().copied().collect::<Vec<_>>(), [1, 3, 2]);
         let mut w = m.clone();
-        let x = w.ids().next().unwrap();
         w[x] = 10;
         assert_eq!(w.iter().copied().collect::<Vec<_>>(), [10, 3, 2]);
         assert_eq!(m.iter().copied().collect::<Vec<_>>(), [1, 3, 2]);
-        assert!(m == Keyed::merged(&[&a, &b]));
+        assert_eq!((m[x], m[y], m[z]), (1, 2, 3));
         assert_eq!(w.frozen().iter().copied().collect::<Vec<_>>(), [10, 3, 2]);
     }
 }

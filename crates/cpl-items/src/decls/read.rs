@@ -7,6 +7,12 @@ use cpl_base::ids::ItemId;
 use cpl_syntax::ast::{self, AstNode};
 use std::hash::{Hash, Hasher};
 
+/// Collect a library in the order its modules were supplied.
+pub fn prepare_library<C: crate::Cx>(cx: &C) -> Result<super::Prepared, C::Error> {
+    let (modules, forms, records) = cx.reads()?;
+    Ok(prepare_read(&modules, &forms, &records, cx.salt()?))
+}
+
 /// A module's forms, the decorators on them no attribute names, and the names they intern. A
 /// name's id is its text's, so the forms join any declarations' names as they are.
 #[derive(Clone, Debug, Default)]

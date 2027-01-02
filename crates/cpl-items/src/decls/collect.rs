@@ -12,12 +12,10 @@ use cpl_base::unbuilt::Unbuilt;
 use cpl_syntax::ast::AstNode as _;
 
 mod loaded;
-mod merge;
 mod rules;
 pub use loaded::{LayerFacts, LibAnswers};
 mod top_values;
 mod top_vars;
-pub use merge::{prepare_by_groups, prepare_group, under, Cx};
 
 /// What each module declares, by name, and which of those names it exports.
 pub(super) type OwnNames = Layer<HashMap<String, Named>>;
@@ -27,9 +25,6 @@ pub(super) type PublicNames = Layer<HashSet<String>>;
 /// module's. A program's declarations are a layer over them.
 #[derive(PartialEq)]
 pub struct Prepared {
-    /// Each module's forms, which the std groups made over this one read. Whole std keeps
-    /// none: a program's layer reads `rules`.
-    pub read: Arc<Vec<Vec<(ItemId, Form)>>>,
     /// Each module's forms a program's layer reads of it (`rules::rule_form`).
     rules: Arc<Vec<Vec<(ItemId, Form)>>>,
     pub d: Decls,
@@ -41,8 +36,6 @@ pub struct Prepared {
     pub rows: Vec<Vec<String>>,
     /// The `without` forms std writes, sorted: each is a core trait too.
     forms: Vec<crate::records::Form>,
-    /// The core's generated record forms: a struct, row trait and `without` trait per shape.
-    records: Vec<(ItemId, Form)>,
     /// Each record shape std writes and the modules that write it.
     writers: HashMap<Vec<String>, Vec<ModId>>,
     /// Each variadic fn of the modules so far, with its labels (`records::variadics`).
@@ -113,18 +106,8 @@ fn prepare_std(
         records,
         salt,
     };
-    let all = vec![true; mods.len()];
-    let (mut std, _) = layer(
-        None,
-        Some(&std),
-        mods,
-        &all,
-        &[],
-        &HashMap::new(),
-        Kind::Std(Derives::Every),
-    );
+    let (mut std, _) = layer(Start::Std(std), mods, &[], &HashMap::new());
     std.d = std::mem::take(&mut std.d).by_place_frozen();
-    std.read = Arc::default();
     std.own = std::mem::take(&mut std.own).frozen();
     std.public = std::mem::take(&mut std.public).frozen();
     std
@@ -138,18 +121,7 @@ pub fn collect(
     seen: &[bool],
     prelude: &HashMap<String, String>,
 ) -> Decls {
-    let after_std: Vec<bool> = (0..mods.len())
-        .map(|mi| mi >= std.d.module_names.len())
-        .collect();
-    let (layer, main) = layer(
-        Some(std),
-        None,
-        mods,
-        &after_std,
-        seen,
-        prelude,
-        Kind::Program,
-    );
+    let (layer, main) = layer(Start::Program(std), mods, seen, prelude);
     let mut d = layer.d;
     d.statements = main;
     d.sort_names();
@@ -164,71 +136,54 @@ struct StdStart<'a> {
     salt: u64,
 }
 
-/// What a layer builds: the program over std, or std's modules, with the derives it makes.
-#[derive(Clone, Copy)]
-enum Kind<'a> {
-    Program,
-    Std(Derives<'a>),
-}
-
-/// Which `@derive` traits a layer derives for its structs (contract 02): every one for a program
-/// or std made whole; in a std group, those declared in a module the group reads; and in
-/// `std_derived`, over every group's declarations, each one a std struct lacks: those its group
-/// could not see, and those whose fields' impls only `std_derived` makes.
-#[derive(Clone, Copy)]
-pub(crate) enum Derives<'a> {
-    Every,
-    Seen(&'a [bool]),
-    Rest,
-}
-
-impl Derives<'_> {
-    fn keeps(self, home: ModId) -> bool {
-        match self {
-            Derives::Every | Derives::Rest => true,
-            Derives::Seen(seen) => seen[home.0],
-        }
-    }
-}
-
 impl Decls {
-    /// Whether the struct `name` of module `mi` has an impl of the trait derived impl `imp` is of.
-    fn has_derived(&self, own: &OwnNames, mi: usize, name: &str, imp: &ImplForm) -> bool {
-        let (Some(TyForm::Named(tr, _)), Some(home)) = (&imp.trait_, imp.trait_home) else {
-            return false;
+    /// Its tables in place order, frozen, and its lookups indexed in that order: std's
+    /// declarations as programs read them, and as its answers rebuild them.
+    pub(super) fn by_place_frozen(self) -> Decls {
+        let mut d = Decls {
+            fns: self.fns.by_place().frozen(),
+            structs: self.structs.by_place().frozen(),
+            traits: self.traits.by_place().frozen(),
+            impls: self.impls.by_place().frozen(),
+            views: self.views.frozen(),
+            consts: self.consts.by_place().frozen(),
+            contexts: self.contexts.by_place().frozen(),
+            aliases: self.aliases.by_place().frozen(),
+            ..self
         };
-        let Some(Named::Trait(t)) = self.views[home.0].get(tr).copied() else {
-            return false;
-        };
-        let Some(Named::Struct(s)) = own[mi].get(name).copied() else {
-            return false;
-        };
-        (self.impls_by_trait.get(&t).into_iter().flatten())
-            .any(|&k| matches!(&self.impls[k].for_, cpl_ty::ty::Ty::Struct(x, ..) if *x == s))
+        d.sort_names();
+        (d.impls_by_trait, d.impls_by_member, d.impls_by_head) = Default::default();
+        (d.impls_unheaded, d.impls_by_trait_head) = Default::default();
+        d.index_impls();
+        d.rank_impls();
+        d.marks_by = MarkIndex::of(&d);
+        d
     }
 }
 
-/// A layer of declarations: a program's over std's prepared `base`, or `std`'s own. It builds
-/// the modules `building` marks; the others' declarations are the base's. `is_program` says the last
-/// module is a program's: a std layer over a std base sets it false.
+enum Start<'a> {
+    Program(&'a Prepared),
+    Std(StdStart<'a>),
+}
+
+/// Std builds every module. A program extends its prepared std with
+/// the libraries it loads and the program's own modules.
 fn layer(
-    base: Option<&Prepared>,
-    std: Option<&StdStart>,
+    start: Start<'_>,
     mods: &[crate::modules::Module],
-    building: &[bool],
     seen: &[bool],
     prelude: &HashMap<String, String>,
-    kind: Kind,
 ) -> (Prepared, Vec<ItemId>) {
-    let (is_program, derives) = match kind {
-        Kind::Program => (true, Derives::Every),
-        Kind::Std(derives) => (false, derives),
+    let (base, std) = match &start {
+        Start::Program(prepared) => (Some(*prepared), None),
+        Start::Std(inputs) => (None, Some(inputs)),
     };
+    let is_program = base.is_some();
+    let first = base.map_or(0, |b| b.d.module_names.len());
+    let built = &mods[first..];
+    let building: Vec<bool> = (0..mods.len()).map(|mi| mi >= first).collect();
+    let building = &building[..];
     let salt = std.map_or(0, |s| s.salt);
-    let built: Vec<crate::modules::Module> = (mods.iter().zip(building))
-        .filter(|(_, b)| **b)
-        .map(|(m, _)| m.clone())
-        .collect();
     let mut d = match base {
         Some(b) => b.d.clone(),
         None => Decls {
@@ -311,12 +266,7 @@ fn layer(
                 unknown_marks.extend(unknown.into_iter().map(|u| (ModId(mi), u)));
                 forms
             }
-            // A std component sees every std module's forms, for the facts std makes whole
-            // (derives, comparisons, conversions, positions); it builds only its own.
-            false => match std {
-                Some(s) => s.reads[mi].joined(&mut d.syms).0,
-                None => Vec::new(),
-            },
+            false => Vec::new(),
         })
         .collect();
     for (m, (item, x)) in &unknown_marks {
@@ -359,23 +309,19 @@ fn layer(
     // Every record shape the program and its modules write is a core struct (R02.5.2).
     // A program's are those std does not write.
     let mut shapes = base.map_or_else(Vec::new, |b| b.shapes.clone());
-    // The group holding the core makes every record shape std writes (std_shapes).
-    let all_records = std.is_some() && core.is_some_and(|c| building[c.0]);
-    let at: Vec<usize> = (0..mods.len())
-        .filter(|&i| building[i] || all_records)
-        .collect();
-    let variadics = variadics_over(base.filter(|_| is_program), mods);
+    let variadics = variadics_over(base, mods);
     let per: Vec<Arc<crate::records::Written>> = match std {
-        Some(s) => at.iter().map(|&mi| s.records[mi].clone()).collect(),
-        None => (0..built.len())
-            .map(|i| Arc::new(crate::records::written(&built[i..=i], &variadics)))
+        Some(s) => s.records.to_vec(),
+        None => built
+            .iter()
+            .map(|m| Arc::new(crate::records::written(std::slice::from_ref(m), &variadics)))
             .collect(),
     };
     // Std's: each shape it writes, and the modules that write it.
     let mut writers: HashMap<Vec<String>, Vec<ModId>> = HashMap::new();
     for (i, w) in per.iter().enumerate().filter(|_| std.is_some()) {
         for s in &w.shapes {
-            writers.entry(s.clone()).or_default().push(ModId(at[i]));
+            writers.entry(s.clone()).or_default().push(ModId(i));
         }
     }
     let union = |each: &dyn Fn(&crate::records::Written) -> Vec<Vec<String>>| {
@@ -426,7 +372,7 @@ fn layer(
         &mut d.syms,
     );
     let at = Span::new(0, 0);
-    let forms_of = rules::forms_of(base, is_program, building, &read);
+    let forms_of = rules::forms_of(base, &read);
     let all: Vec<&Form> = (forms_of.iter())
         .flat_map(|fs| fs.iter().map(|(_, f)| f))
         .chain(records.iter().map(|(_, f)| f))
@@ -435,7 +381,7 @@ fn layer(
         .flat_map(|(mi, fs)| fs.iter().map(move |(_, f)| (ModId(mi), f)))
         .collect();
     let each = crate::synth::derive_each(&homed);
-    let lawful = crate::laws::lawful(&homed).filter(|lw| derives.keeps(lw.home));
+    let lawful = crate::laws::lawful(&homed);
     let cmp = comparisons(&homed);
     let convert = crate::synth::convert_marked(&all);
     let positions = crate::records::positions(&all);
@@ -448,26 +394,17 @@ fn layer(
     for (mi, fs) in forms_of.iter().enumerate() {
         // Std's modules get only what a program's records add.
         let ours = building[mi];
-        let rest = matches!(derives, Derives::Rest);
         let each: Vec<_> = (each.iter())
-            .filter(|(_, home, _)| derives.keeps(*home))
             .filter(|(_, _, how)| how.applies_to(is_program || Some(ModId(mi)) == core))
             .cloned()
             .collect();
-        // The rest are what std's groups could not derive: no comparison is among them.
-        let cmp = if rest { &[][..] } else { &cmp[..] };
-        let core_records = match rest {
-            true => base.map_or(&[][..], |b| &b.records[..]),
-            false => &records[..],
-        };
-        let items = match (Some(ModId(mi)) == core, ours || rest) {
-            (true, _) => core_records,
+        let items = match (Some(ModId(mi)) == core, ours) {
+            (true, _) => &records[..],
             (false, true) => &fs[..],
             (false, false) => &[][..],
         };
-        let made_here = crate::laws::derived(items, &each, cmp, lawful.as_ref(), &mut d.syms);
+        let made_here = crate::laws::derived(items, &each, &cmp, lawful.as_ref(), &mut d.syms);
         let mut made: Vec<(ItemId, String, Form, Asks)> = (made_here.into_iter())
-            .filter(|(_, n, imp, _)| !rest || !d.has_derived(&own, mi, n, imp))
             .map(|(i, n, s, caches)| (i, n, Form::Impl(s), Asks::Fields { caches }))
             .collect();
         if let (true, Some((id, _))) = (Some(ModId(mi)) == core, records.first()) {
@@ -513,8 +450,7 @@ fn layer(
                     .map(|(n, imp)| (id.clone(), n, Form::Impl(imp), Asks::Written)),
             );
         }
-        // A module this group neither builds nor reads has no view here to name its traits in.
-        if ours || (!new_shapes.is_empty() && derives.keeps(ModId(mi))) {
+        if ours || !new_shapes.is_empty() {
             let shapes = if ours { &shapes } else { &new_shapes };
             let fields = crate::synth::field_trait_impls(fs, shapes, &mut d.syms);
             made.extend(
@@ -962,8 +898,8 @@ fn layer(
     for (&name, &f) in &getters {
         Arc::make_mut(&mut d.exports[d.program.0]).insert(name, (Named::Fn(f), false));
     }
-    super::imports::record_uses(&mut d, &sc, &built);
-    super::decorated::record_decorators(&mut d, &sc, &built);
+    super::imports::record_uses(&mut d, &sc, built);
+    super::decorated::record_decorators(&mut d, &sc, built);
     // Each fn's body as body_of reads it, a written body or an impl `let`'s value alike.
     let mut bodies = HashMap::new();
     for it in built.iter().flat_map(|m| m.items.iter()) {
@@ -1055,7 +991,6 @@ fn layer(
     d.name_top_doms();
     let layer = Prepared {
         rules: rules::rules_of(&forms_of),
-        read: Arc::new(read),
         d,
         own,
         public,
@@ -1064,10 +999,6 @@ fn layer(
         forms,
         writers,
         variadics,
-        records: (base.iter().flat_map(|b| b.records.iter()))
-            .chain(records.iter())
-            .cloned()
-            .collect(),
         core_first,
         core_uses,
     };
@@ -1108,8 +1039,6 @@ fn remake_views(d: &mut Decls, sc: &Scopes, building: &[bool], core_too: bool, f
         d.exports
             .resize(d.exports.len().max(mi + 1), Arc::default());
         d.exports[mi] = exports;
-        // A std group builds its modules over its imports': one of the modules between may be
-        // none of them, and has no view yet.
         while d.views.len() <= mi {
             d.views.push(Arc::default());
         }

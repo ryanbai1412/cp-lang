@@ -6,24 +6,16 @@ use crate::decls::forms::{AttrForm, Form};
 use cpl_base::ids::ItemId;
 use std::sync::Arc;
 
-/// Each module's forms a layer reads: its own read for a module it builds, and for the others
-/// the base's, all of them for std's own groups and only their rules for a program.
+/// The prepared modules contribute their rules, the rest contribute all their forms.
 pub(super) fn forms_of<'a>(
     base: Option<&'a Prepared>,
-    is_program: bool,
-    building: &[bool],
     read: &'a [Vec<(ItemId, Form)>],
 ) -> Vec<&'a [(ItemId, Form)]> {
-    let under: &[Vec<(ItemId, Form)>] = match (base, is_program) {
-        (Some(b), true) => &b.rules[..],
-        (Some(b), false) => &b.read[..],
-        (None, _) => &[],
-    };
-    (0..read.len())
-        .map(|mi| match !building[mi] && read[mi].is_empty() {
-            true => under.get(mi).map_or(&[][..], |v| &v[..]),
-            false => &read[mi][..],
-        })
+    let rules = base.map_or(&[][..], |b| &b.rules[..]);
+    rules
+        .iter()
+        .chain(&read[rules.len()..])
+        .map(Vec::as_slice)
         .collect()
 }
 

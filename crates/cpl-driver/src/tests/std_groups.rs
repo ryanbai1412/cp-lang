@@ -3,8 +3,8 @@ use cpl_items::decls::*;
 use cpl_items::modules::Module;
 use std::sync::OnceLock;
 
-// Build the two independent references once. The round trips below only
-// read them, and each test still makes its own encoding and loaded answers.
+// Round trips share a read-only reference. Each test still makes its
+// own encoding and loaded answers.
 fn whole_std() -> &'static (Prepared, Vec<Module>) {
     static WHOLE: OnceLock<(Prepared, Vec<Module>)> = OnceLock::new();
     WHOLE.get_or_init(|| {
@@ -15,68 +15,26 @@ fn whole_std() -> &'static (Prepared, Vec<Module>) {
     })
 }
 
-fn grouped_std() -> &'static Prepared {
-    static GROUPED: OnceLock<Prepared> = OnceLock::new();
-    GROUPED.get_or_init(|| {
-        let db = crate::tests::warm();
-        prepare_by_groups(&crate::front::DbStd(&db)).unwrap()
-    })
-}
-
 #[test]
-fn std_made_by_groups_is_std_made_whole() {
-    let db = crate::tests::warm();
-    let groups = db.get::<StdComponents>(&()).unwrap();
-    let (whole, _) = whole_std();
-    let made = grouped_std();
-    assert!(groups.len() > 1);
-    // What each declares, apart from the row it was built at.
-    let impls = |d: &Decls| -> Vec<String> {
-        let mut v: Vec<String> = (d.impls.iter())
-            .map(|im| {
-                let tr = d.traits.key(im.trait_.tr);
-                format!("{tr:?} {:?} {:?} {:?}", im.trait_.args, im.for_, im.module)
-            })
-            .collect();
-        v.sort();
-        v
-    };
-    let items = |ks: Vec<String>| {
-        let mut ks = ks;
-        ks.sort();
-        ks
-    };
-    let fns = |d: &Decls| items(d.fns.keys().map(|k| format!("{:?}", k.item)).collect());
-    let structs = |d: &Decls| items(d.structs.keys().map(|k| format!("{k:?}")).collect());
-    let traits = |d: &Decls| items(d.traits.keys().map(|k| format!("{k:?}")).collect());
-    let errors = |d: &Decls| {
-        let e = &d.item_errors;
-        let all = (e
-            .fns
-            .values()
-            .chain(e.structs.values())
-            .chain(e.traits.values()))
-        .flatten();
-        items(
-            (all.chain(d.module_errors.iter().flatten()).chain(&d.errors))
-                .map(|m| format!("{m:?}"))
-                .collect(),
-        )
-    };
-    let (a, b) = (&whole.d, &made.d);
-    assert_eq!(impls(a), impls(b));
-    assert_eq!(fns(a), fns(b));
-    assert_eq!(structs(a), structs(b));
-    assert_eq!(traits(a), traits(b));
-    // Groups merge roles by first claim (`merged_roles`); built whole, a second claim is
-    // `again`'s error, so a role two groups claim fails here.
-    assert_eq!(errors(a), errors(b));
-    assert_eq!(errors(a), Vec::<String>::new());
-    assert_eq!((&whole.shapes, &whole.rows), (&made.shapes, &made.rows));
+fn std_declares_without_errors() {
+    let db = crate::tests::derived();
+    let made = db.get::<crate::front::StdCollected>(&()).unwrap().0;
+    let d = &made.d;
+    let e = &d.item_errors;
+    let errors: Vec<_> = e
+        .fns
+        .values()
+        .chain(e.structs.values())
+        .chain(e.traits.values())
+        .chain(&d.module_errors)
+        .flatten()
+        .chain(&d.errors)
+        .collect();
+    assert!(errors.is_empty(), "{errors:#?}");
 }
 
 /// A module's edges are the names it reads: one that reads no `use` of `std.rand` is in no
-/// group after it, and std_derived still gives its structs their `Random` impls.
+/// group after it, and its structs still get their `Random` impls.
 #[test]
 fn a_module_naming_no_trait_gets_no_edge_to_it() {
     let db = crate::tests::warm();
@@ -84,6 +42,7 @@ fn a_module_naming_no_trait_gets_no_edge_to_it() {
     let groups = db.get::<StdComponents>(&()).unwrap();
     let std = db.get::<crate::front::StdIndexed>(&()).unwrap();
     let rand = std.names.iter().position(|n| n == "std.rand").unwrap();
+    assert!(groups.len() > 1);
     let mut sees: Vec<Vec<bool>> = Vec::new();
     let mut blind = Vec::new();
     for g in groups.iter() {
@@ -111,7 +70,8 @@ fn a_module_naming_no_trait_gets_no_edge_to_it() {
             std.names[m]
         );
     }
-    let d = &grouped_std().d;
+    let made = db.get::<crate::front::StdDecls>(&()).unwrap().0;
+    let d = &made.d;
     assert!((d.impls.iter()).any(|im| {
         d.traits[im.trait_.tr].name == "Random" && im.derived && blind.contains(&im.module.0)
     }));
@@ -128,14 +88,15 @@ fn an_item_path_use_reads_its_module() {
         groups.iter().position(|g| g.modules.contains(&m)).unwrap()
     };
     let (lazy, rand) = (group("std.lazy"), group("std.rand"));
-    assert!(lazy == rand || cpl_items::decls::under(&groups, lazy).contains(&rand));
+    assert!(lazy == rand || groups[lazy].imports.contains(&rand));
 }
 
-/// A derive whose fields' impls only std_derived makes waits for it: JumpTree's `Random` needs
-/// `Option`'s, which no group of std.tree's makes.
+/// JumpTree derives Random through Option, declared outside its import component.
 #[test]
-fn a_derive_waiting_on_std_derived_is_made_after_the_merge() {
-    let d = &grouped_std().d;
+fn a_derive_can_use_an_impl_from_another_component() {
+    let db = crate::tests::warm();
+    let made = db.get::<crate::front::StdDecls>(&()).unwrap().0;
+    let d = &made.d;
     assert!(d.impls.iter().any(|im| {
         d.traits[im.trait_.tr].name == "Random"
             && im.derived

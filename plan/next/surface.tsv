@@ -662,7 +662,6 @@ crates/cpl-items/src/decls.rs	type View
 crates/cpl-items/src/decls.rs	use bounds::FieldBound
 crates/cpl-items/src/decls.rs	use collect::{LayerFacts, LibAnswers}
 crates/cpl-items/src/decls.rs	use collect::{body_of, collect, factor_name, prepare, prepare_renumbered, Prepared}
-crates/cpl-items/src/decls.rs	use collect::{prepare_by_groups, prepare_group, under, Cx}
 crates/cpl-items/src/decls.rs	use context::{ContextDecl, CtxField}
 crates/cpl-items/src/decls.rs	use cpl_ty::roles::Role
 crates/cpl-items/src/decls.rs	use cpl_ty::ty::ImplId
@@ -710,13 +709,8 @@ crates/cpl-items/src/decls/collect.rs	fn prepare_read
 crates/cpl-items/src/decls/collect.rs	fn prepare_renumbered
 crates/cpl-items/src/decls/collect.rs	struct Prepared
 crates/cpl-items/src/decls/collect.rs	use loaded::{LayerFacts, LibAnswers}
-crates/cpl-items/src/decls/collect.rs	use merge::{prepare_by_groups, prepare_group, under, Cx}
 crates/cpl-items/src/decls/collect/loaded.rs	struct LayerFacts
 crates/cpl-items/src/decls/collect/loaded.rs	struct LibAnswers
-crates/cpl-items/src/decls/collect/merge.rs	fn prepare_by_groups
-crates/cpl-items/src/decls/collect/merge.rs	fn prepare_group
-crates/cpl-items/src/decls/collect/merge.rs	fn under
-crates/cpl-items/src/decls/collect/merge.rs	trait Cx
 crates/cpl-items/src/decls/context.rs	struct ContextDecl
 crates/cpl-items/src/decls/context.rs	struct CtxField
 crates/cpl-items/src/decls/decl_tables.rs	struct DeclTables
@@ -783,6 +777,7 @@ crates/cpl-items/src/decls/overload.rs	fn takes_call
 crates/cpl-items/src/decls/overload.rs	fn takes_positional
 crates/cpl-items/src/decls/probe.rs	enum Probe
 crates/cpl-items/src/decls/read.rs	fn local_name
+crates/cpl-items/src/decls/read.rs	fn prepare_library
 crates/cpl-items/src/decls/read.rs	fn read_module
 crates/cpl-items/src/decls/read.rs	struct ModuleRead
 crates/cpl-items/src/decls/read.rs	use super::collect::prepare_read
@@ -851,7 +846,7 @@ crates/cpl-items/src/lib.rs	mod solve
 crates/cpl-items/src/lib.rs	mod sym
 crates/cpl-items/src/lib.rs	mod syntax_ref
 crates/cpl-items/src/lib.rs	mod views
-crates/cpl-items/src/lib.rs	use decls::Cx
+crates/cpl-items/src/lib.rs	trait Cx
 crates/cpl-items/src/lib.rs	use synth::{jagged, memo_clear_name, memo_key, SynthBody}
 crates/cpl-items/src/lit_union.rs	fn is_union_name
 crates/cpl-items/src/lit_union.rs	fn union_of

@@ -1,7 +1,7 @@
 //! The scope's impl lookups: each trait's impls, by head and ranked, each member name's, and the
 //! traits each head has impls of (items.md I5), folded from the signatures declaring the impls.
 
-use super::{ImplDecl, ImplId, ModId};
+use super::{Decls, ImplDecl, ImplId, ModId};
 use crate::sym::{Sym, SymMap};
 use crate::ty::{StructId, TraitId, Ty};
 use crate::views::RecvHead;
@@ -56,13 +56,7 @@ impl ImplIndex {
             None
         };
         self.by_trait_head.entry((tr, head)).or_default().push(k);
-        let mut names: Vec<Sym> = Vec::new();
-        for n in im.methods.keys().chain(trait_fns) {
-            if !names.contains(n) {
-                names.push(*n);
-            }
-        }
-        for n in names {
+        for n in im.member_names(trait_fns.iter()) {
             self.by_member.entry(n).or_default().push(k);
         }
         self.homes.insert(k, home);
@@ -216,5 +210,42 @@ impl cpl_base::show::Show for ImplIndex {
         out.count("impls", self.homes.len());
         out.count("traits", self.by_trait.len());
         out.count("dead", self.dead.len());
+    }
+}
+
+impl Decls {
+    /// The impl lookups, from the impls in their order.
+    pub(in crate::decls) fn index_impls(&mut self) {
+        for (k, im) in self.impls.ids().zip(self.impls.iter()) {
+            self.impls_by_trait.entry(im.trait_.tr).or_default().push(k);
+            let head = if let Ty::Struct(s, ..) = im.for_ {
+                self.impls_by_head.entry(s).or_default().push(im.trait_.tr);
+                Some(s)
+            } else {
+                self.impls_unheaded.push(im.trait_.tr);
+                None
+            };
+            (self
+                .impls_by_trait_head
+                .entry((im.trait_.tr, head))
+                .or_default())
+            .push(k);
+            for n in im.member_names(self.traits[im.trait_.tr].methods.keys()) {
+                self.impls_by_member.entry(n).or_default().push(k);
+            }
+        }
+    }
+}
+
+impl ImplDecl {
+    /// Index each method once even when the impl overrides a trait default.
+    fn member_names<'a>(&'a self, trait_fns: impl Iterator<Item = &'a Sym>) -> Vec<Sym> {
+        let mut names: Vec<Sym> = self.methods.keys().copied().collect();
+        for name in trait_fns {
+            if !names.contains(name) {
+                names.push(*name);
+            }
+        }
+        names
     }
 }

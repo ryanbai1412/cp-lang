@@ -22,7 +22,7 @@ const DRIVER_DROPS: [&str; 6] = [
 ];
 /// Where p1.5 puts each layer's context trait (db.md): only the driver implements them.
 const CONTEXTS: [(&str, &str); 3] = [
-    ("items", "crates/cpl-items/src/decls/collect/merge.rs"),
+    ("items", "crates/cpl-items/src/lib.rs"),
     ("check", "crates/cpl-check/src/lib.rs"),
     ("own", "crates/cpl-own/src/inputs.rs"),
 ];

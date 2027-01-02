@@ -360,32 +360,23 @@ impl<K: Clone + Eq + std::hash::Hash> Interner<K> {
             None => &self.base[&n],
         }
     }
-    /// One holding every key of `parts`; a key has its one number in each.
-    pub fn merged(parts: &[&Interner<K>]) -> Interner<K> {
-        let mut keys = NoMap::default();
-        let mut nos = HashMap::new();
-        for part in parts {
-            for (n, k) in part.all() {
-                if let Some(had) = keys.insert(n, k.clone()) {
-                    assert!(had == *k, "internal error: two keys hash to {n:?}");
-                }
-                nos.insert(k.clone(), n);
-            }
-        }
-        Interner {
-            base: Arc::new(keys),
-            keys: Arc::default(),
-            nos: Arc::default(),
-            base_nos: Arc::new(nos),
-            salt: parts.first().map_or(0, |p| p.salt),
-        }
-    }
-    /// Every key, shared by each copy made from this one.
+    /// Every key, shared by each copy made from this one. Interning already checked
+    /// that the two layers have disjoint keys and numbers.
     pub fn frozen(self) -> Interner<K> {
-        let salt = self.salt;
+        let mut base = self.base;
+        let mut base_nos = self.base_nos;
+        if base.is_empty() {
+            base = self.keys;
+            base_nos = self.nos;
+        } else if !self.keys.is_empty() {
+            Arc::make_mut(&mut base).extend(Arc::unwrap_or_clone(self.keys));
+            Arc::make_mut(&mut base_nos).extend(Arc::unwrap_or_clone(self.nos));
+        }
         Interner {
-            salt,
-            ..Interner::merged(&[&self])
+            base,
+            base_nos,
+            salt: self.salt,
+            ..Interner::default()
         }
     }
 }
@@ -417,7 +408,22 @@ mod tests {
         assert_eq!(after.key(x), &"x");
         assert_ne!(after.intern(&"a"), x);
         assert_ne!(Interner::salted(1).intern(&"x"), x);
-        let merged = Interner::merged(&[&alone, &after]);
-        assert_eq!((merged.len(), merged.get(&"x")), (4, Some(x)));
+    }
+
+    #[test]
+    fn freezing_an_extension_preserves_both_directions_and_the_salt() {
+        let mut ids = Interner::salted(7);
+        let x = ids.intern(&"x");
+        let base = ids.frozen();
+        let mut next = base.clone();
+        let y = next.intern(&"y");
+        let mut frozen = next.frozen();
+        assert_eq!(base.get(&"y"), None);
+        assert_eq!(frozen.len(), 2);
+        for (name, id) in [("x", x), ("y", y)] {
+            assert_eq!(frozen.get(&name), Some(id));
+            assert_eq!(frozen.key(id), &name);
+        }
+        assert_eq!(frozen.intern(&"z"), Interner::salted(7).intern(&"z"));
     }
 }

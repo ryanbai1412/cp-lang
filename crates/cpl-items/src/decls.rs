@@ -75,7 +75,6 @@ pub(crate) mod tyconv;
 mod value_params;
 use crate::views::Shapes;
 pub use collect::{body_of, collect, factor_name, prepare, prepare_renumbered, Prepared};
-pub use collect::{prepare_by_groups, prepare_group, under, Cx};
 pub use collect::{LayerFacts, LibAnswers};
 use domains::{domain_params, fresh_results};
 pub use forms::TyForm;
@@ -759,8 +758,7 @@ pub struct Decls {
     dom_seen: HashSet<cpl_ty::ty::DomId>,
     /// How many of `dom_keys` have their `Domain` and `Ordered` rows in `impls`.
     pub dom_rows_made: usize,
-    /// The domains of `dom_keys` with their `Uniform` and `Random` rows in `impls`: a std group
-    /// that cannot see the random roles leaves them to std_derived.
+    /// The domains whose `Uniform` and `Random` rows have already been added.
     pub dom_random: Vec<cpl_ty::ty::DomId>,
     /// The signatures' ranges ending at top-level `let`s, each the `Ty::RangeOf` of its `at`.
     pub top_ranges: Arc<Vec<TopRange>>,
