@@ -88,6 +88,65 @@ pub struct Optimized {
     pub func: Func<CTy>,
     pub proved: Vec<Proved>,
     pub faults: Vec<String>,
+    events: Vec<PassEvent>,
+}
+
+impl Optimized {
+    /// Replay in program order, with this build's instance label even on a cache hit.
+    pub fn report(&self, log: Log) {
+        for event in &self.events {
+            event.emit(log);
+        }
+    }
+}
+
+#[derive(PartialEq)]
+enum PassEvent {
+    Facts(usize),
+    Changed(&'static str, bool),
+    Rewrites(&'static str, usize, bool),
+}
+
+impl PassEvent {
+    fn emit(&self, log: Log) {
+        match *self {
+            Self::Facts(n) => ev!(log, Opt, Debug, "pass", pass = "facts", proved = n),
+            Self::Changed(name, changed) => {
+                ev!(log, Opt, Debug, "pass", pass = name, changed = changed)
+            }
+            Self::Rewrites(name, count, program) => ev!(
+                log,
+                Opt,
+                Debug,
+                "rewrites",
+                pass = name,
+                count = count,
+                program = program
+            ),
+        }
+    }
+}
+
+/// Submission passes run at assembly and can report immediately.
+enum PassLog<'a> {
+    Live(Log<'a>),
+    Record(&'a mut Vec<PassEvent>),
+}
+
+impl PassLog<'_> {
+    fn enabled(&self) -> bool {
+        match self {
+            Self::Live(log) => log.on(Topic::Opt, Level::Debug),
+            Self::Record(_) => true,
+        }
+    }
+
+    fn push(&mut self, event: PassEvent) {
+        match self {
+            Self::Live(log) => event.emit(*log),
+            Self::Record(events) => events.push(event),
+        }
+    }
 }
 
 /// Instance `i`'s optimized IR from its canonical IR `f`, each pass's output verified
@@ -98,7 +157,7 @@ pub fn optimize_one(
     i: usize,
     f: &Func<CTy>,
     v: &Inputs,
-    log: Log,
+    debug: bool,
     runs: &dyn Fn(usize) -> bool,
     keep: &mut dyn FnMut(&'static str, &Func<CTy>),
 ) -> Optimized {
@@ -107,10 +166,13 @@ pub fn optimize_one(
         true => facts::prove(i, canon, &v.shared.facts),
         false => (canon.clone(), Vec::new()),
     };
-    if log.on(Topic::Opt, Level::Debug) {
-        let n = proved.len();
-        ev!(log, Opt, Debug, "pass", pass = "facts", proved = n);
-    }
+    let mut events = Vec::new();
+    let log = if debug {
+        events.push(PassEvent::Facts(proved.len()));
+        PassLog::Record(&mut events)
+    } else {
+        PassLog::Live(Log::OFF)
+    };
     let mut r = Runner {
         i,
         canon,
@@ -143,6 +205,7 @@ pub fn optimize_one(
         func: f,
         proved: r.proved,
         faults: r.faults,
+        events,
     }
 }
 
@@ -165,7 +228,7 @@ struct Runner<'r, 'a, K> {
     i: usize,
     canon: &'r Func<CTy>,
     v: &'r Inputs<'a>,
-    log: Log<'r>,
+    log: PassLog<'r>,
     keep: K,
     proved: Vec<Proved>,
     faults: Vec<String>,
@@ -192,7 +255,7 @@ fn runner<'r, 'a>(
         i,
         canon: &fs[i],
         v,
-        log: log.at(&fs[i].shown),
+        log: PassLog::Live(log.at(&fs[i].shown)),
         keep: |_: &'static str, _: &Func<CTy>| {},
         proved,
         faults: Vec::new(),
@@ -209,18 +272,10 @@ impl<K: FnMut(&'static str, &Func<CTy>)> Runner<'_, '_, K> {
         f: &mut Func<CTy>,
         run: impl FnOnce(&mut Func<CTy>) -> usize,
     ) {
-        let log = self.log;
-        self.pass(on, name, f, |f, _| {
+        self.pass(on, name, f, |f, runner| {
             let count = run(f);
-            ev!(
-                log,
-                Opt,
-                Debug,
-                "rewrites",
-                pass = name,
-                count = count,
-                program = f.written || matches!(f.key, FuncKey::Main | FuncKey::Case)
-            );
+            let program = f.written || matches!(f.key, FuncKey::Main | FuncKey::Case);
+            runner.log.push(PassEvent::Rewrites(name, count, program));
         });
     }
 
@@ -231,18 +286,14 @@ impl<K: FnMut(&'static str, &Func<CTy>)> Runner<'_, '_, K> {
         on: bool,
         name: &'static str,
         f: &mut Func<CTy>,
-        run: impl FnOnce(&mut Func<CTy>, &mut Vec<Proved>),
+        run: impl FnOnce(&mut Func<CTy>, &mut Self),
     ) {
         let on = on && self.faults.is_empty();
         if on {
-            match self.log.on(Topic::Opt, Level::Debug) {
-                false => run(f, &mut self.proved),
-                true => {
-                    let before = f.body.clone();
-                    run(f, &mut self.proved);
-                    let changed = f.body != before;
-                    ev!(self.log, Opt, Debug, "pass", pass = name, changed = changed);
-                }
+            let before = self.log.enabled().then(|| f.body.clone());
+            run(f, self);
+            if let Some(before) = before {
+                self.log.push(PassEvent::Changed(name, f.body != before));
             }
         }
         (self.keep)(name, f);
@@ -286,9 +337,7 @@ pub fn optimize_passes(funcs: &[Func<CTy>], p: &Program) -> Vec<Vec<(&'static st
             .map(|(i, f)| {
                 let mut after = Vec::new();
                 let all = |_| true;
-                optimize_one(i, f, v, Log::OFF, &all, &mut |n, g| {
-                    after.push((n, g.clone()))
-                });
+                optimize_one(i, f, v, false, &all, &mut |n, g| after.push((n, g.clone())));
                 after
             })
             .collect()
@@ -314,7 +363,15 @@ pub fn optimize(
                 let name = log.wants(Topic::Opt, Level::Debug).then(|| label(i));
                 let at = name.as_deref().map_or(log, |n| log.at(n));
                 let runs = |j: usize| limit.is_none_or(|n| i * PASSES.len() + j < n);
-                let mut o = optimize_one(i, f, v, at, &runs, &mut |_, _| {});
+                let mut o = optimize_one(
+                    i,
+                    f,
+                    v,
+                    at.on(Topic::Opt, Level::Debug),
+                    &runs,
+                    &mut |_, _| {},
+                );
+                o.report(at);
                 proved.append(&mut o.proved);
                 faults.extend(o.faults.into_iter().map(|e| format!("{}: {e}", label(i))));
                 o.func
@@ -533,7 +590,7 @@ mod tests {
                 callees: &[],
                 insts: &[],
             };
-            let m = optimize_one(0, &main, &v, Log::OFF, &|_| true, &mut |_, _| {});
+            let m = optimize_one(0, &main, &v, false, &|_| true, &mut |_, _| {});
             assert!(m.faults.is_empty(), "{:?}", m.faults);
             assert_eq!(m.func.locals.len() == 1, names, "{:?}", m.func);
         }
@@ -558,7 +615,7 @@ mod tests {
         };
         let localize = PASSES.iter().position(|p| *p == "localize").unwrap();
         let mut seen = Vec::new();
-        let m = optimize_one(0, &main, &v, Log::OFF, &|j| j != localize, &mut |n, _| {
+        let m = optimize_one(0, &main, &v, false, &|j| j != localize, &mut |n, _| {
             seen.push(n)
         });
         assert_eq!(m.func.locals, main.locals);
@@ -665,7 +722,7 @@ mod tests {
             i: 0,
             canon: &main,
             v: &v,
-            log: Log::OFF,
+            log: PassLog::Live(Log::OFF),
             keep: &mut keep,
             proved: Vec::new(),
             faults: Vec::new(),

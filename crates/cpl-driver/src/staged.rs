@@ -123,15 +123,10 @@ pub(crate) fn optimized(
     let (f, prog, canon) = (&c.link.found, &c.prog, &c.canon);
     let labels = std::sync::OnceLock::new();
     let label = |i: usize| labels.get_or_init(|| dump::inst_labels(prog, &f.d))[i].clone();
-    let (opt, proved, faults) = if c.link.events
-        || opt_limit.is_some()
-        || db
-            .log()
-            .wants(cpl_base::log::Topic::Opt, cpl_base::log::Level::Debug)
-    {
+    let (opt, proved, faults) = if c.link.events {
         cpl_opt::optimize(canon, prog, db.log(), &label, opt_limit)
     } else {
-        crate::linked::opt::assemble(db, &c.link.ctx, prog, canon, &label)
+        crate::linked::opt::assemble(db, &c.link.ctx, prog, canon, &label, opt_limit)
             .map_err(|e| said(db, &c.link.root, &[*e]))?
     };
     let transforms = canon.len() * cpl_opt::PASSES.len();

@@ -3,12 +3,13 @@ use super::canon::Canonical;
 use super::lower::Read;
 use super::per::{home, threaded};
 use super::*;
+use cpl_base::log::Level;
 use cpl_base::msg::Msg;
 use cpl_base::show::{Names, Show, Shown};
 use cpl_ir::ir::{Func, Proved};
 use cpl_ir::verify::{Callee, Signature};
 use cpl_link::{CTy, InstKey, Program};
-use cpl_opt::{optimize_one, Inputs};
+use cpl_opt::{optimize_one, Inputs, PASSES};
 use cpl_own::Types;
 
 #[derive(PartialEq)]
@@ -64,11 +65,14 @@ impl Show for Body {
 
 struct Optimize;
 impl Query for Optimize {
-    type Key = ((LinkCtx, InstKey), Globals);
+    type Key = ((LinkCtx, InstKey), Globals, usize, bool);
     type Value = Option<Shared<Body>>;
     const NAME: &'static str = "optimized_instance";
     const STAGE: Topic = Topic::Opt;
-    fn compute(db: &Computing<Self>, (at, globals): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        (at, globals, passes, debug): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
         let Some(c) = db.get::<Canonical>(at)? else {
             return Ok(None);
         };
@@ -106,7 +110,14 @@ impl Query for Optimize {
             callees: &callees,
             insts: &insts,
         };
-        let o = optimize_one(0, &c.0.func, &inputs, db.log(), &|_| true, &mut |_, _| {});
+        let o = optimize_one(
+            0,
+            &c.0.func,
+            &inputs,
+            *debug,
+            &|j| j < *passes,
+            &mut |_, _| {},
+        );
         Ok(Some(Shared(Arc::new(Body(o)))))
     }
 }
@@ -118,6 +129,7 @@ pub(crate) fn assemble(
     p: &Program,
     canon: &[Func<CTy>],
     label: &dyn Fn(usize) -> String,
+    limit: Option<usize>,
 ) -> Result<Output, Box<Msg>> {
     cpl_opt::with_inputs(canon, p, |v| {
         let mut funcs = canon.to_vec();
@@ -127,9 +139,19 @@ pub(crate) fn assemble(
         for (k, &i) in &p.index {
             keys[i] = Some(k);
         }
+        let log = db.log();
         for (i, f) in funcs.iter_mut().enumerate() {
+            // Only the local prefix belongs to the cache key. A full prefix
+            // is shared with unlimited builds, regardless of instance order.
+            let passes = limit.map_or(PASSES.len(), |n| {
+                n.saturating_sub(i * PASSES.len()).min(PASSES.len())
+            });
+            let name = log.wants(Topic::Opt, Level::Debug).then(|| label(i));
+            let at_log = name.as_deref().map_or(log, |name| log.at(name));
+            let debug = at_log.on(Topic::Opt, Level::Debug);
             if i == p.main {
-                let o = optimize_one(i, f, v, db.log(), &|_| true, &mut |_, _| {});
+                let o = optimize_one(i, f, v, debug, &|j| j < passes, &mut |_, _| {});
+                o.report(at_log);
                 *f = o.func;
                 proofs.extend(o.proved);
                 faults.extend(o.faults.into_iter().map(|e| format!("{}: {e}", label(i))));
@@ -157,10 +179,11 @@ pub(crate) fn assemble(
                     })
                     .collect();
             let body = db
-                .get::<Optimize>(&(at, Globals(globals)))
+                .get::<Optimize>(&(at, Globals(globals), passes, debug))
                 .map_err(|e| Msg::internal(e.to_string()))?
                 .ok_or_else(|| Msg::internal("missing optimized instance"))?;
             let o = &body.0 .0;
+            o.report(at_log);
             let origins = std::mem::take(&mut f.origins);
             *f = o.func.clone();
             f.origins = origins;

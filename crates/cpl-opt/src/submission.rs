@@ -386,13 +386,13 @@ pub fn submission(
         for (i, f) in out.iter_mut().enumerate() {
             let fixed = fixed_inputs(f, &fields, &parameters[i]);
             let mut runner = runner(i, Vec::new());
-            runner.pass(true, "submission", f, |f, proved| {
+            runner.pass(true, "submission", f, |f, r| {
                 visit_targets(&mut f.body, &mut |t| {
                     if let Target::Inst(j) = t {
                         *j = to[*j];
                     }
                 });
-                simplify(i, f, proved, fixed);
+                simplify(i, f, &mut r.proved, fixed);
             });
             faults.extend(runner.faults);
             proofs.push(runner.proved);
@@ -404,8 +404,8 @@ pub fn submission(
         for (i, (f, proof)) in out.iter_mut().zip(&mut proofs).enumerate() {
             let fixed = new_flags(f, &fields, &refined);
             let mut runner = runner(i, std::mem::take(proof));
-            runner.pass(!fixed.is_empty(), "refine_flags", f, |f, proved| {
-                simplify(i, f, proved, fixed);
+            runner.pass(!fixed.is_empty(), "refine_flags", f, |f, r| {
+                simplify(i, f, &mut r.proved, fixed);
             });
             runner.pass(true, "leaves", f, |f, _| leaves::inline(f, fs, stack, p));
             runner.recovery(true, "copies", f, |f| copies::forward(f, &|t| p.plain(t)));

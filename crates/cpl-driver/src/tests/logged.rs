@@ -194,6 +194,59 @@ at(xs, 5) + 1\nprint(go([1, 2]))\n";
 }
 
 #[test]
+fn optimizer_logs_and_limits_follow_program_order_even_on_cache_hits() {
+    let keep = Arc::new(Keep(Mutex::default(), cpl_base::log::Topic::Opt));
+    let db = host::db_with(false, Some(keep.clone()));
+    host::set_std(&db, &host::std_texts(None)).unwrap();
+    let src = "fn twice(n: Int) -> Int = n + n\nprint(twice(2))\n";
+    let root = program(&db, src, &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    let run = |limit| {
+        let c = crate::compile(&db, &root, false, &build, limit).unwrap();
+        let log = std::mem::take(&mut keep.0.lock().unwrap().0);
+        (c, log)
+    };
+    let (full, log) = run(None);
+    let count = || db.computed()["optimized_instance"];
+    let before = count();
+    assert!(before > 0);
+    let (again, replayed) = run(Some(usize::MAX));
+    assert_eq!(count(), before);
+    assert_eq!(again.opt, full.opt);
+    assert_eq!(log, replayed);
+    assert!(log
+        .iter()
+        .any(|s| s.starts_with("twice rewrites pass=last ")));
+
+    let passes = cpl_opt::optimize_passes(&full.canon, &full.prog);
+    let width = cpl_opt::PASSES.len();
+    let twice = full.canon.iter().position(|f| f.name == "twice").unwrap();
+    for n in [
+        0,
+        twice * width,
+        twice * width + 1,
+        (twice + 1) * width - 1,
+        (twice + 1) * width,
+    ] {
+        let (limited, log) = run(Some(n));
+        for (i, f) in limited.opt.iter().enumerate() {
+            let end = n.saturating_sub(i * width).min(width);
+            let expected = if end == 0 {
+                &full.canon[i]
+            } else {
+                &passes[i][end - 1].1
+            };
+            assert_eq!(f, expected, "limit {n}, instance {i}");
+        }
+        assert_eq!(
+            log.iter()
+                .any(|s| s.starts_with("twice pass pass=forward ")),
+            n >= (twice + 1) * width
+        );
+    }
+}
+
+#[test]
 fn the_last_pass_dumped_is_the_optimized_ir() {
     let src = "fn twice(n: Int) -> Int:\n    let a = n + n\n    a\nvar t = 0\nfor i in 0..3:\n    t += twice(i)\nprint(t)\n";
     let s = Opened::new(src);

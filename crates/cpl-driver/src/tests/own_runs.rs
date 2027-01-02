@@ -231,7 +231,7 @@ fn an_instance_lowers_alone_from_its_callees_linked_bodies() {
         assert_eq!(canon, expected, "{case}: canonical");
         assert_eq!(by_key.shares, whole.shares);
         let label = |i: usize| i.to_string();
-        let opt = crate::linked::opt::assemble(&db, &ctx, &by_key, &canon, &label).unwrap();
+        let opt = crate::linked::opt::assemble(&db, &ctx, &by_key, &canon, &label, None).unwrap();
         assert_eq!(
             opt,
             cpl_opt::optimize(&expected, &whole, db.log(), &label, None),
