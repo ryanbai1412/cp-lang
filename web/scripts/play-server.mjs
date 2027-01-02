@@ -8,18 +8,15 @@ import { join } from 'node:path';
 import { pipeline } from 'node:stream';
 import { dist, files } from './browser-build.mjs';
 import { web } from './prebuild/cache.mjs';
-import { hero, lib, play } from '../lib/play-examples.ts';
+import { playgroundExamples } from '../lib/play-examples.ts';
 
 export function snapshot(root) {
   const gate = JSON.parse(readFileSync(join(web, 'generated/play-status.json')));
-  const examples = [];
-  for (const [group, items] of Object.entries({ hero, play, lib })) {
-    for (const { id, title } of items) {
-      const entry = gate[`content/landing/${group}/${id}.cp`];
-      if (entry?.status !== 'runs') throw new Error(`Missing runnable example: ${group}/${id}`);
-      examples.push({ id, title, source: entry.source, stdin: entry.stdin });
-    }
-  }
+  const examples = playgroundExamples((file) => {
+    const entry = gate[file];
+    if (entry?.status !== 'runs') throw new Error(`Missing runnable example: ${file}`);
+    return entry;
+  });
   const { version } = JSON.parse(readFileSync(join(web, 'content/generated/cli.json')));
   const bytes = files.map((file) => readFileSync(join(dist, file)));
   const hash = createHash('sha256');

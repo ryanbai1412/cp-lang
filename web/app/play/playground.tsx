@@ -19,13 +19,7 @@ import { compilerVersion, activateCompiler } from '@/lib/cpl';
 import { onBroken, reconnect } from '@/lib/lsp';
 import type { Seed } from '@/lib/migrate-draft';
 import { decodeShare, parseSnapshot } from '@/lib/share';
-
-export interface Example {
-  id: string;
-  title: string;
-  source: string;
-  stdin: string;
-}
+import type { Example } from '@/lib/play-examples';
 
 interface Preview {
   examples: Example[];

@@ -1,4 +1,4 @@
-import { hero, lib, play } from './play-examples';
+import { hero, lib, readProgram } from './play-examples';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Status } from '@/components/status-badge';
@@ -76,14 +76,14 @@ function live(group: string, items: { id: string; title: string; caption: string
   return Promise.all(
     items.map(async (t) => {
       const base = join(dir, group, t.id);
-      const file = `${t.id}.cp`;
-      const source = readFileSync(join(dir, group, file), 'utf8');
+      const file = `content/landing/${group}/${t.id}.cp`;
+      const { source, stdin } = readProgram(process.cwd(), file);
       return {
         ...t,
         source,
-        stdin: existsSync(`${base}.in`) ? readFileSync(`${base}.in`, 'utf8') : '',
+        stdin,
         cpp: existsSync(`${base}.cpp`) ? readFileSync(`${base}.cpp`, 'utf8').trimEnd() : undefined,
-        status: gate[`content/landing/${group}/${file}`].status,
+        status: gate[file].status,
         html: await highlight(source.trimEnd(), 'cp'),
         href: link && existsSync(join(process.cwd(), '../corpus/problems', t.id)) ? `/corpus/${t.id}` : undefined,
       };
@@ -98,8 +98,6 @@ const runsFirst = async <T extends { status: Status }>(items: Promise<T[]>) => {
 };
 
 export const heroPrograms = () => live('hero', hero);
-export const playgroundPrograms = () =>
-  live('play', play);
 export const libraryPrograms = () => runsFirst(live('lib', lib));
 export const syntaxPrograms = () => runsFirst(live('syntax', syntax));
 export const solutionPrograms = () => runsFirst(live('library', library, true));

@@ -1,3 +1,4 @@
+import { playgroundExamples, readProgram } from '@/lib/play-examples';
 import type { Metadata } from 'next';
 import { Playground } from './playground';
 
@@ -14,9 +15,8 @@ export default async function Page() {
     const preview = await response.json();
     return <Playground examples={preview.examples} preview={preview} />;
   }
-  const { heroPrograms, libraryPrograms, playgroundPrograms } = await import('@/lib/landing');
-  const groups = await Promise.all([heroPrograms(), playgroundPrograms(), libraryPrograms()]);
-  const live = groups.flat().filter((e) => e.status === 'runs');
-  const examples = live.map(({ id, title, source, stdin }) => ({ id, title, source, stdin }));
+  const { gate } = await import('@/lib/gate');
+  const web = process.cwd();
+  const examples = playgroundExamples((file) => gate[file].status === 'runs' ? readProgram(web, file) : null);
   return <Playground examples={examples} />;
 }
