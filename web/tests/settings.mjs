@@ -23,6 +23,8 @@ const check = async (tab) => {
 const mac = await page.context().newPage();
 await mac.addInitScript(() => Object.defineProperty(navigator, 'platform', { value: 'MacIntel' }));
 await mac.goto(`${base}/play/`, { waitUntil: 'networkidle' });
+await expect(mac.locator('html')).toHaveCSS('overscroll-behavior-y', 'none');
+await expect(mac.locator('html')).toHaveCSS('overscroll-behavior-x', 'auto');
 await expect(mac.getByText('Press Run (⌘Enter).')).toBeVisible();
 await mac.getByRole('button', { name: 'Editor settings' }).first().click();
 await expect(mac.getByRole('checkbox', { name: 'Format on ⌘S' })).toBeVisible();

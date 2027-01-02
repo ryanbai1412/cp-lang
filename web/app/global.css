@@ -105,6 +105,12 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Stop desktop page bounce without disabling swipe navigation or touch pull-to-refresh. */
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior-y: none;
+    }
+  }
   body {
     @apply bg-background text-foreground;
   }
