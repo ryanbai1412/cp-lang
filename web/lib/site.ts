@@ -6,7 +6,8 @@ export const site = {
 export const navLinks = [
   { text: "Learn", url: "/learn" },
   { text: "Docs", url: "/docs" },
-  { text: "Playground", url: "/play" },
+  // Fetch the workspace and its backup validator only on navigation.
+  { text: "Playground", url: "/play", prefetch: false },
   { text: "Problems", url: "/corpus" },
   { text: "Tools", url: "/tools" },
   { text: "Performance", url: "/performance" },

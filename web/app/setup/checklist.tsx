@@ -269,7 +269,7 @@ const setupSteps = (editors: ReturnType<typeof editorChoices>) => [
         </p>
         <Code>{"cpl check a.cp\ncpl run a.cp sample.in\ncpl fmt a.cp"}</Code>
         <p className="mt-2">
-          In the <Link href="/play" className="underline">Playground</Link>,
+          In the <Link href="/play" prefetch={false} className="underline">Playground</Link>,
           save samples in <strong>Tests</strong>, compare with a brute in{" "}
           <Link className="underline" href="/docs/guides/stress">Stress</Link>{" "}
           and inspect a failing input in <strong>Debug</strong>. Choose{" "}

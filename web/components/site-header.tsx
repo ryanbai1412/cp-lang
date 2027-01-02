@@ -63,7 +63,7 @@ export function HomeHeader(props: ComponentProps<'header'>) {
             <DropdownMenuContent align="end">
               {navLinks.map((l) => (
                 <DropdownMenuItem key={l.url} asChild>
-                  <Link href={l.url}>{l.text}</Link>
+                  <Link href={l.url} prefetch={l.prefetch}>{l.text}</Link>
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
