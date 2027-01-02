@@ -225,6 +225,18 @@ fn multitest_spans_follow_case_calls_not_lines() {
 }
 
 #[test]
+fn multitest_debug_order_is_independent_of_answer_spans() {
+    let mut s = runner();
+    open(
+        &mut s,
+        "@!multitest\nlet n: Int = read()\nprint(n)\ndebug(n, label: \"x\")\nprint(n)\n",
+    );
+    let r = run(&mut s, "2\n1\n2\n", r#","caseSpans":true"#);
+    assert_eq!(r.at(&["result", "stdout"]), &msg(r#""1\n1\n2\n2\n""#));
+    assert_eq!(r.at(&["result", "debugWrites"]), &msg("[[2,6],[6,12]]"));
+}
+
+#[test]
 fn multitest_spans_survive_tiny_case_bodies() {
     let mut s = runner();
     open(&mut s, "@!multitest\nlet n: Int = read()\nprint(n)\n");

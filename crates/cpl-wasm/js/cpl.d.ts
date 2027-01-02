@@ -71,6 +71,8 @@ export type RunResult =
       kind: 'ran';
       countedCases?: boolean;
       caseSpans?: CaseSpan[];
+      /** UTF-8 byte offsets: [stdout insertion point, cumulative stderr end]. */
+      debugWrites?: [number, number][];
       recording?: { truncated: boolean; events: TraceEvent[] };
       stdout: string;
       stdoutLossy: boolean;

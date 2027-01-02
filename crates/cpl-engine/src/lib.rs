@@ -15,7 +15,7 @@ use cpl_ir::prog::{CTy, Program};
 use cpl_ir::run::Calls;
 pub use cpl_ir::run::{Io, Limits, Outcome, RunInput, Trap};
 use cpl_ir::session::{Backend, Session};
-pub use exec::{CaseSpan, Run};
+pub use exec::{CaseSpan, Run, RunSpans};
 use std::sync::Arc;
 
 /// Immutable engine code and the exact functions it was assembled from.

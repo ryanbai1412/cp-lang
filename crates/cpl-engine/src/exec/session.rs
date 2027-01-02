@@ -17,16 +17,35 @@ pub struct CaseSpan {
 }
 
 #[derive(Default)]
+pub struct RunSpans {
+    pub cases: Vec<CaseSpan>,
+    /// (stdout position, cumulative stderr end) in UTF-8 bytes for each debug burst.
+    pub debug: Vec<(usize, usize)>,
+}
+
+#[derive(Default)]
 pub(super) struct Cases {
     pub(super) function: Option<u32>,
     limit: usize,
-    spans: Vec<CaseSpan>,
+    spans: RunSpans,
 }
 
 impl Cases {
+    pub(super) fn debug(&mut self, output: usize, end: usize) {
+        let writes = &mut self.spans.debug;
+        if self.limit == 0 || writes.len() > self.limit {
+            return;
+        }
+        if let Some(last) = writes.last_mut().filter(|(at, _)| *at == output) {
+            last.1 = end;
+        } else {
+            writes.push((output, end));
+        }
+    }
+
     pub(super) fn enter(&mut self, f: u32, input: usize, output: usize) {
-        if self.function == Some(f) && self.spans.len() < self.limit {
-            self.spans.push(CaseSpan {
+        if self.function == Some(f) && self.spans.cases.len() < self.limit {
+            self.spans.cases.push(CaseSpan {
                 input: input..input,
                 output: output..output,
                 complete: false,
@@ -35,7 +54,7 @@ impl Cases {
     }
 
     pub(super) fn finish(&mut self, input: usize, output: usize, complete: bool) {
-        if let Some(span) = self.spans.last_mut().filter(|s| !s.complete) {
+        if let Some(span) = self.spans.cases.last_mut().filter(|s| !s.complete) {
             span.input.end = input;
             span.output.end = output;
             span.complete = complete;
@@ -118,11 +137,16 @@ impl<'a> Run<'a> {
     }
 
     /// A trap, cancellation or limit can stop the last body before it returns.
-    pub fn take_cases(&mut self) -> Vec<CaseSpan> {
+    pub fn take_spans(&mut self) -> RunSpans {
         self.m
             .cases
             .finish(self.m.input.position(), self.m.out.text.len(), false);
-        std::mem::take(&mut self.m.cases.spans)
+        let mut spans = std::mem::take(&mut self.m.cases.spans);
+        // Never present a partial ordering as the full log.
+        if spans.debug.len() > self.m.cases.limit {
+            spans.debug.clear();
+        }
+        spans
     }
 
     /// Set the random stream of a fresh stress run before entering main.

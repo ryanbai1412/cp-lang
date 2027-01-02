@@ -6,7 +6,7 @@ use cpl_ir::session::{Ran, Session};
 
 /// What a [`crate::program::Program::sliced`] run did and why it stopped.
 pub struct Sliced {
-    pub cases: Vec<cpl_engine::CaseSpan>,
+    pub spans: cpl_engine::RunSpans,
     pub outcome: Outcome,
     pub events_truncated: bool,
     pub stop: Stop,
@@ -139,7 +139,7 @@ impl Compiled {
         };
         let steps = run.steps();
         Sliced {
-            cases: run.take_cases(),
+            spans: run.take_spans(),
             events_truncated: run.events_truncated(),
             outcome: run.outcome(),
             stop,

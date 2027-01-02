@@ -2,7 +2,7 @@
 //! only runs, on the engine, stepping in slices so a cancel ends it within one and a step limit
 //! exactly where it falls.
 use cpl_diag::{FileId, Span};
-pub use cpl_driver::host::CaseSpan;
+pub use cpl_driver::host::{CaseSpan, RunSpans};
 use cpl_driver::host::{Program, Stop};
 use cpl_driver::trace::RunEvent;
 use std::io::Write;
@@ -57,7 +57,7 @@ impl PreparedRun {
         self,
         cancel: &Cancel,
         limit: usize,
-    ) -> (RunResult, Option<RunRecording>, Vec<CaseSpan>) {
+    ) -> (RunResult, Option<RunRecording>, RunSpans) {
         self.program.execute(self.input, cancel, self.record, limit)
     }
 }
@@ -198,7 +198,7 @@ impl ProgramApi {
         cancel: &Cancel,
         record: bool,
         case_limit: usize,
-    ) -> (RunResult, Option<RunRecording>, Vec<CaseSpan>) {
+    ) -> (RunResult, Option<RunRecording>, RunSpans) {
         let out = Capped::new(input.limits.output);
         let limit = input.limits.steps;
         let read = (!record).then(|| input.stdin.clone());
@@ -261,7 +261,7 @@ impl ProgramApi {
             truncated: ran.events_truncated,
             events: self.program.run_events(ran.outcome.events),
         });
-        (result, recording, ran.cases)
+        (result, recording, ran.spans)
     }
 }
 

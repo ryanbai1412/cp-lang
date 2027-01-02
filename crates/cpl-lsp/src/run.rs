@@ -145,7 +145,7 @@ impl Running {
 fn result(
     ran: RunResult,
     recording: Option<RunRecording>,
-    spans: Vec<cpl_api::CaseSpan>,
+    spans: cpl_api::RunSpans,
     counted: bool,
     uri: &str,
     doc: &Doc,
@@ -164,6 +164,21 @@ fn result(
         ),
         ("steps", Value::Int(ran.steps as i64)),
     ];
+    if !spans.debug.is_empty() && !lossy && !ran.truncated {
+        fields.push((
+            "debugWrites",
+            Value::Array(
+                spans
+                    .debug
+                    .into_iter()
+                    .map(|(at, end)| {
+                        Value::Array(vec![Value::Int(at as i64), Value::Int(end as i64)])
+                    })
+                    .collect(),
+            ),
+        ));
+    }
+    let spans = spans.cases;
     if !spans.is_empty() && !lossy && !ran.truncated {
         fields.push(("countedCases", counted.into()));
         let range = |r: std::ops::Range<usize>| {

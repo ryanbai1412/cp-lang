@@ -13,7 +13,7 @@ mod text;
 use cpl_ir::layout::Shape;
 use session::Cases;
 pub(crate) use session::{eval, run_held};
-pub use session::{CaseSpan, Run};
+pub use session::{CaseSpan, Run, RunSpans};
 
 use cpl_ir::run::{Outcome, Trap, Written};
 

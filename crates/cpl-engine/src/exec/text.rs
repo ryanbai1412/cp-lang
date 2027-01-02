@@ -44,7 +44,12 @@ impl M<'_> {
             }
         } else {
             let text = self.text(fp, s, n)?;
-            [&mut self.out.text, &mut self.out.err][(fd == 2) as usize].push_str(&text);
+            if fd == 2 {
+                self.out.err.push_str(&text);
+                self.cases.debug(self.out.text.len(), self.out.err.len());
+            } else {
+                self.out.text.push_str(&text);
+            }
         }
         Ok(())
     }

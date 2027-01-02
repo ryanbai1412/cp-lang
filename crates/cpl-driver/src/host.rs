@@ -23,7 +23,7 @@ pub use cpl_base::build::{Checks, Entry, Judge};
 pub use cpl_base::ids::{DeclKey, ItemPath};
 pub use cpl_cpp::Style as CppStyle;
 pub use cpl_db::db::Row;
-pub use cpl_engine::CaseSpan;
+pub use cpl_engine::{CaseSpan, RunSpans};
 pub use cpl_syntax::doc::{Example, Facts};
 
 use crate::front::items::{Libraries, Source};
