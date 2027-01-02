@@ -41,20 +41,19 @@ impl Query for MarksOf {
         if marks.is_empty() {
             return Ok(Shared(Arc::default()));
         }
-        if let Some(base) = scope.base() {
-            let base = db.get::<MarksOf>(&base)?.0;
-            marks.retain(|m| !base.get(m.key).iter().any(|h| h.f == m.f));
+        // The item map is ordered by name. Both layers must instead
+        // follow row order, with the shared library prefix read once.
+        let std = &lib.facts.order.fns;
+        let program;
+        let rows = if scope.base().is_some() {
+            program = db.get::<ItemRowsOf>(scope)?.0;
+            &program.fns()[std.len()..]
         } else {
-            let order: BTreeMap<_, _> = lib
-                .facts
-                .order
-                .fns
-                .iter()
-                .enumerate()
-                .map(|(i, &f)| (f, i))
-                .collect();
-            marks.sort_by_key(|m| order[&m.f]);
-        }
+            std.as_slice()
+        };
+        let order: BTreeMap<_, _> = rows.iter().enumerate().map(|(i, &f)| (f, i)).collect();
+        marks.retain(|m| order.contains_key(&m.f));
+        marks.sort_by_key(|m| order[&m.f]);
         let mut buckets = MarkBuckets::default();
         for mark in marks {
             buckets.add(mark);

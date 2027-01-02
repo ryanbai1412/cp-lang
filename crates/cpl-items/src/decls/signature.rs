@@ -119,11 +119,12 @@ pub struct TraitFacts {
     pub literals: Vec<Sym>,
 }
 
-/// Which rows each item declares, in the order they were built, and the scope's impl rows in row
-/// order: the order its impl lookups list them in.
+/// Which rows each item declares, and the order in which the scope's
+/// searches must consider function and impl candidates.
 #[derive(Clone, PartialEq, Eq, Default)]
 pub struct ItemRows {
     by_item: BTreeMap<ItemId, Rows>,
+    fns: Vec<FnId>,
     impls: Vec<ImplId>,
 }
 
@@ -179,6 +180,7 @@ impl ItemRows {
         }
         ItemRows {
             by_item: rows,
+            fns: d.fns.ids().collect(),
             impls: d.impls.ids().collect(),
         }
     }
@@ -201,6 +203,11 @@ impl ItemRows {
     /// Every item that declares a row, in item order.
     pub fn items(&self) -> impl Iterator<Item = &ItemId> {
         self.by_item.keys()
+    }
+
+    /// Function rows in declaration order, independent of item names.
+    pub fn fns(&self) -> &[FnId] {
+        &self.fns
     }
 
     /// The scope's impl rows, in row order.

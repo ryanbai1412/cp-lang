@@ -25,6 +25,18 @@ pub(super) fn check(db: &crate::Db, scope: &Scope, d: &Decls) -> Vec<String> {
 }
 
 #[test]
+fn competing_coercions_keep_the_first_declaration() {
+    use crate::front::queries::Declared;
+    let db = super::warm();
+    let src =
+        "struct A(x: Int)\n@coerce\nfn z(a: A) -> Int = a.x\n@coerce\nfn a(a: A) -> Int = 0\n";
+    let root = super::program(&db, src, &super::Roots::std());
+    let d = db.get::<Declared>(&root).unwrap().0;
+    let wrong = check(&db, &Scope::Program(root), &d);
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
+#[test]
 fn a_functions_marks_follow_edits_to_its_attributes() {
     use crate::db_items::DbItems;
     use crate::front::{items::Source, queries::Declared};
@@ -35,10 +47,11 @@ fn a_functions_marks_follow_edits_to_its_attributes() {
     let src = "struct A(x: Int)\nfn val(a: A) -> Int = a.x\n";
     let root = super::program(&db, src, &super::Roots::std());
     let scope = Scope::Program(root.clone());
-    for (attribute, coerce, trace) in [
-        ("@coerce\n", true, false),
-        ("@role(trace)\n", false, true),
-        ("", false, false),
+    for (attribute, coerce, trace, input) in [
+        ("@coerce\n", true, false, false),
+        ("@role(trace)\n", false, true, false),
+        ("@input\n", false, false, true),
+        ("", false, false, false),
     ] {
         db.set::<Source>(
             root.clone(),
@@ -54,7 +67,7 @@ fn a_functions_marks_follow_edits_to_its_attributes() {
         let items = DbItems::new(&db, &scope);
         assert_eq!(items.marked(f, Decorator::Coerce), coerce);
         assert_eq!(items.traces(f), trace);
-        assert!(!items.marked(f, Decorator::Input));
+        assert_eq!(items.marked(f, Decorator::Input), input);
     }
 }
 
