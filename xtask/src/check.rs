@@ -147,25 +147,45 @@ fn cases(
     crates: &BTreeSet<String>,
     docs_only: bool,
 ) -> bool {
-    for (id, cmd) in focused_checks(root, files) {
+    // The rejection workers use private workspaces. Run them alongside the
+    // other checks, keeping users of the case runner's output files serial.
+    let (rejections, rest): (Vec<_>, Vec<_>) =
+        focused_checks(root, files).partition(|(id, _)| id == "cases.rejections");
+    let run = |(id, cmd): (String, String)| {
         if docs_only && id != "site.doc-layout" {
-            continue;
+            return true;
         }
         if (id == "api.judge" && crates.contains("cpl-api"))
             || (matches!(id.as_str(), "cpl-fmt.docs" | "cpl-fmt.lexer")
                 && crates.contains("cpl-fmt"))
         {
-            continue; // Already covered by the selected crate's unit tests.
+            return true; // Already covered by the selected crate's unit tests.
+        }
+        if let Some(args) = cmd.strip_prefix("cargo xtask cases ") {
+            let args: Vec<_> = args.split_whitespace().map(String::from).collect();
+            return phases.step(&id, || crate::cases::run(root, &args, false));
         }
         let Some((program @ ("cargo" | "node"), args)) = cmd.split_once(' ') else {
             eprintln!("{id}: unsupported focused check: {cmd}");
             return false;
         };
         let args: Vec<_> = args.split_whitespace().collect();
-        if !phases.step(&id, || crate::run(root, program, &args)) {
-            return false;
-        }
-    }
+        phases.step(&id, || crate::run(root, program, &args))
+    };
+    std::thread::scope(|s| {
+        let guard = s.spawn(|| rejections.into_iter().all(run));
+        let ok = rest.into_iter().all(run) && case_runs(phases, root, files, crates, docs_only);
+        guard.join().unwrap_or(false) && ok
+    })
+}
+
+fn case_runs(
+    phases: &Phases,
+    root: &Path,
+    files: &BTreeSet<String>,
+    crates: &BTreeSet<String>,
+    docs_only: bool,
+) -> bool {
     if !crates.contains("cpl-fmt")
         && files
             .iter()
@@ -197,7 +217,7 @@ fn cases(
     });
     if edited
         && !phases.step("changed cases", || {
-            crate::cases::main(root, &["--changed".into(), "--cxx".into()])
+            crate::cases::run(root, &["--changed".into(), "--cxx".into()], false)
         })
     {
         return false;
@@ -216,7 +236,7 @@ fn cases(
     if files.iter().any(|f| f.starts_with("crates/cpl-cpp/")) {
         ids.push("--cxx".into());
     }
-    phases.step("smoke cases", || crate::cases::main(root, &ids))
+    phases.step("smoke cases", || crate::cases::run(root, &ids, false))
         && (!crates.contains("cpl-driver")
             || phases.step("work counters", || crate::work::main(root, &[])))
 }

@@ -32,6 +32,11 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         );
         return crate::run(root, "cargo", &cmd);
     }
+    run(root, args, true)
+}
+
+/// Standalone runs yield to edits. The commit gate itself is on the edit path.
+pub fn run(root: &Path, args: &[String], background: bool) -> bool {
     let build = [
         "build",
         "-q",
@@ -49,11 +54,7 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         return false;
     };
     let bin = bin.to_string_lossy().into_owned();
-    // Lowest priority: the run only uses the cores the edit loop leaves idle.
     let mut cmd = vec![
-        "-n",
-        "19",
-        "cargo",
         "run",
         "-q",
         "-p",
@@ -65,7 +66,12 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         &bin,
     ];
     cmd.extend(args.iter().map(String::as_str));
-    crate::run(root, "nice", &cmd)
+    if background {
+        cmd.splice(..0, ["-n", "19", "cargo"]);
+        crate::run(root, "nice", &cmd)
+    } else {
+        crate::run(root, "cargo", &cmd)
+    }
 }
 
 /// How many frozen builds stay: a background run still spawns workers from its own.
