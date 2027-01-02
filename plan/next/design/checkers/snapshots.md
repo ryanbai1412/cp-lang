@@ -27,10 +27,10 @@ A case is a correct program, one mistake, and what was meant. Its snapshot is on
 file showing exactly what a user would see.
 
 ```text
-# tests/snapshots/errors/optional-used-as-value/call-argument/cf1520d.snap
+# tests/snapshots/errors/optional-used-as-value/call-argument/cf1083e.snap
 cell: optional-used-as-value / call-argument
 status: unreviewed
-from: matrix corpus/problems/cf1520d/port.cp seed 1
+from: matrix corpus/problems/cf1083e/port.cp seed 1
 meant:
     14 |     let i = pos.first_ge(x) ?? n
 mistake:
