@@ -6,6 +6,35 @@
 > were run on main on 2027-01-01. Sections 1 to 10 are the design; section 11 is the guide
 > for building it.
 
+## Run the inventory
+
+Run `cargo test -p cpl-cases-bin --test diag_rules quality::outputs` and
+`cargo test -p cpl-cases-bin --test diag_rules quality::snapshots`, then
+`python3 scripts/answer_inventory.py`. Use the same checkout throughout.
+`target/quality/observations.tsv` records individual probes. `inventory.tsv`
+groups them by feature, role and surface. Check the example column for a probe
+ID (source and UTF-8 byte offset, or snapshot name). Do not add the token and
+node counts together: a cursor can probe both.
+
+The denominator is the syntax enums, core and tool rule IDs, catalogued
+non-retired testable diagnostic codes and public std doc items. A case citing
+a rule is not proof that an editor card was tested. A feature outside all
+defined contracts gets an explicit open row, not an assumed pass. Other roles
+and surfaces can still need designs even on a feature with a passing row.
+`passing` means the mechanical contract only, not approval of the prose.
+`undesigned` rows include exploratory signals (such as keyword hover).
+
+The current corpus slice is three ports plus a domain and a chain. Hover
+observes complete programs. Completion truncates just after the dot; asking
+at the start of an existing member would be a different edit. Acceptance
+checks the primary replacement, not follow-up imports. A position outside the
+first five is a ranking signal, not proof the required method is unavailable.
+Domain probes check the title for bounds and docs for indexing or bounds:
+weak proxies for [the card](../../../../handbook/design/ux/editor-hover.md).
+The snapshot suite compares `cpl check` exit, stderr and JSON panel at the
+report boundary, not process IO. Inventory diagnostic reach only counts first
+errors in reader snapshots, not every trigger run by the separate registry test.
+
 ## 1. The claim this checker exists to make
 
 > Nothing the tool says, anywhere, breaks a written standard; and we can show the list of

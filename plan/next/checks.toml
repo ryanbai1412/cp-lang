@@ -2110,6 +2110,15 @@ built = true
 run = "pnpm --dir web test && node web/tests/editor-parity.mjs --keys-only && npm --prefix editors/vscode run test:integration"
 
 [[check]]
+id = "diag.output-slots"
+step = "p2.1"
+tier = "blocking"
+oracle = "Inspect every non-trivia token in clean probes, every offered member at dot prefixes, argument lists and public std documentation; pin named failures. Compare check stderr and JSON panel with rendered snapshots."
+built = true
+run = "python3 scripts/test_map.py --ci main"
+tests = "editor_and_std_output_inventory, answer_slots_reject_internal_text_and_invalid_offsets, exact_diagnostic_snapshots"
+
+[[check]]
 id = "diag.reader"
 step = "p2.1"
 tier = "blocking"

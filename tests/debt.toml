@@ -16,8 +16,8 @@
 # renewals = 0
 
 [[debt]]
-item = "diag-quality: tests/quality/typed.tsv, tests/quality/pairs.tsv, tests/quality/typing.tsv, tests/quality/damage.tsv, tests/quality/warnings.tsv"
-reason = "Valid-syntax controls, location, advice, cascade, fix and independent-error failures, prefix noise, completion under damage and missing candidate warnings for reading before input and repeated string append. The quality tests compare exact keys; remove resolved rows, never trade them for new failures."
+item = "diag-quality: tests/quality/typed.tsv, tests/quality/pairs.tsv, tests/quality/typing.tsv, tests/quality/damage.tsv, tests/quality/warnings.tsv, tests/quality/outputs.tsv"
+reason = "Valid-syntax controls, location, advice, cascade, fix and independent-error failures, prefix noise, completion under damage and after a dot, weak name and domain hovers, and missing candidate warnings for reading before input and repeated string append. The quality tests compare exact keys; remove resolved rows, never trade them for new failures."
 opened = "2027-01-02"
 expires = "2027-01-16"
 renewals = 0

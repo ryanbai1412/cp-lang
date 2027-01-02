@@ -167,6 +167,27 @@ fn render(ws: &mut Workspace, file: &FileId, case: &Case) -> String {
         .filter(|d| d.severity == Severity::Error)
         .collect();
     let shown = cpl_api::render_diagnostics(&diags, "case.cp", &case.broken);
+    let cpl_cli::Invocation::Report(mut args) =
+        cpl_cli::Args::parse(&["check".into(), "case.cp".into()]).unwrap()
+    else {
+        unreachable!()
+    };
+    // `read` normally fills this after loading the file into the snapshot.
+    args.files = vec![("case.cp".into(), Ok(()))];
+    let report = cpl_cli::report(&args, &ws.snapshot());
+    let exit = if errors.is_empty() {
+        cpl_cli::Exit::Ok
+    } else {
+        cpl_cli::Exit::Errors
+    };
+    assert_eq!(report.exit(), exit, "{}", case.id);
+    assert_eq!(report.stderr(), shown.as_bytes(), "{}", case.id);
+    assert_eq!(
+        report.json().at(&["view", "panel"]).as_str(),
+        Some(shown.as_str()),
+        "{}",
+        case.id
+    );
     let mut out = format!(
         "cell: {}\ntarget: {}..{} (bytes)\n--- program ---\n{}--- shown ---\n{shown}--- intended ---\n{}--- fixes ---\n",
         case.id, case.change.start, case.change.end, case.broken, case.good

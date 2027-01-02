@@ -73,6 +73,14 @@ check = "editor.shared-keys"
 component = "site"
 
 [[req]]
+id = "diag.answer-slots"
+source = "plan/next/design/checkers/outputs.md"
+need = "In the contest, domain and pipeline probes, hover should add information, domain cards should explain indexing, member completion should offer the actual next member near the top, and signature help should identify the call. Public std signatures must be readable. CLI and reader panels must agree."
+proof = "test"
+check = "diag.output-slots"
+component = "diagnostics"
+
+[[req]]
 id = "diag.reader"
 source = "plan/next/design/checkers/snapshots.md"
 need = "A change to the rendered answer, fix or intent for any mistake-matrix case, named report, candidate warning or catalogued runtime trap must show as a diff and cannot inherit a human approval."

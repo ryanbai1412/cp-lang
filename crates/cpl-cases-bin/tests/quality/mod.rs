@@ -5,6 +5,7 @@ use cpl_diag::Span;
 use std::ops::Range;
 
 mod catalogue;
+mod outputs;
 mod sessions;
 mod snapshots;
 

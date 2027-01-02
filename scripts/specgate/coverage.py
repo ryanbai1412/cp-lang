@@ -105,7 +105,7 @@ def diag_codes():
         codes[m.group(1)] = m.group(2)
     for m in re.finditer(r'code: Code\("(\w+)"\),(?:(?!code: Code).)*?mode: "reserved"', reg, re.S):
         UNTESTABLE.setdefault(m.group(1), "reserved in the registry")
-    lint = (ROOT / "crates/cpl-lint/src/lib.rs").read_text()
+    lint = (ROOT / "crates/cpl-diag/src/lint.rs").read_text()
     for m in re.finditer(r'code: Code\("(L\d{4})"\),(?:\s*\w+: [^\n]*\n)*?\s*title: "([^"]*)"', lint):
         codes.setdefault(m.group(1), m.group(2))
     for m in re.finditer(r'"(L\d{4})"', lint):
@@ -341,7 +341,7 @@ def run(opts) -> list[Problem]:
     w("")
     w("## Diagnostics")
     w("")
-    w("Codes from `crates/cpl-diag/src/registry.rs`, `crates/cpl-lint/src/lib.rs`")
+    w("Codes from `crates/cpl-diag/src/registry.rs`, `crates/cpl-diag/src/lint.rs`")
     w("and `spec/diagnostics.md`, with the cases that expect each.")
     w("")
     codes = diag_codes()
