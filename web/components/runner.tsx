@@ -398,7 +398,7 @@ export function Output({ result, diff, empty, sample }: { result: Result; diff?:
         <mark className="bg-destructive/15 font-semibold text-destructive">{diff.actual ?? '∅'}</mark>
         {result.stdout.slice(diff.offset + (diff.actual?.length ?? 0))}
       </> : result.stdout || (!errors && empty)}
-      {errors && <span className={result.ok ? 'text-muted-foreground' : 'text-destructive'}>
+      {errors && <span className={result.ok ? 'text-blue-800 dark:text-blue-300' : 'text-destructive'}>
         {result.stdout && '\n'}{result.ok ? errors : <DiagnosticText text={errors} />}
       </span>}
     </pre>

@@ -59,6 +59,16 @@ await page.keyboard.press('ControlOrMeta+End');
 await page.keyboard.insertText('x'.repeat(300));
 for (const colorScheme of ['dark', 'light']) {
   await page.emulateMedia({ colorScheme });
+  const input = page.locator('#sample-input');
+  await expect(input).toHaveCSS('color-scheme', colorScheme);
+  assert.ok(await input.evaluate(el => {
+    const token = document.createElement('span');
+    token.className = 'text-muted-foreground';
+    el.after(token);
+    const thumb = getComputedStyle(token).color;
+    token.remove();
+    return getComputedStyle(el).scrollbarColor.startsWith(thumb);
+  }), `${colorScheme}: the scrollbar thumb should follow the muted text color`);
   assert.ok(await editor.evaluate(el => {
     const scroller = el.closest('.cm-scroller');
     const gutter = scroller.querySelector('.cm-gutters');

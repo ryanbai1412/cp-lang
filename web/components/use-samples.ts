@@ -80,9 +80,8 @@ export function useSamples(source: string, starter: string, stdin: string, initi
         const out = record.result;
         if (out.kind !== 'output' || !out.ok || out.batch?.iterations.length !== 1 || !out.batch.iterations[0].complete)
           toast.warning('Could not verify the isolated test');
-        else if (out.batch.iterations[0].output === iteration.output)
-          toast.success('Extracted test reproduced its output');
-        else toast.warning('Output changed when run alone');
+        else if (out.batch.iterations[0].output !== iteration.output)
+          toast.warning('Output changed when run alone');
       },
     }, [...cases, sample]);
   };
