@@ -176,6 +176,15 @@ export const inlayHints = Facet.define<boolean, boolean>({ combine: (values) => 
 /** The column Format breaks lines at; a `cp.toml [fmt]` would win, but the browser has none. */
 export const lineWidth = Facet.define<number, number | undefined>({ combine: (values) => values[0] });
 
+// A drawn chevron: the default `⌄` glyph sits off-centre in most monospace fonts.
+function foldMarker(open: boolean): HTMLElement {
+  const span = document.createElement("span");
+  span.title = open ? "Fold line" : "Unfold line";
+  const path = open ? "m6 9 6 6 6-6" : "m9 18 6-6-6-6";
+  span.innerHTML = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  return span;
+}
+
 class TypeHint extends WidgetType {
   constructor(readonly label: string) { super(); }
   eq(other: TypeHint) { return other.label === this.label; }
@@ -467,6 +476,7 @@ export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: Edit
     // The LSP sends ranges after the edit. At that point neither the
     // viewport nor the syntax tree needs to change to refresh the gutter.
     lsp.editable ? foldGutter({
+      markerDOM: foldMarker,
       foldingChanged: ({ startState, state }) => startState.field(foldsField) !== state.field(foldsField),
     }) : [],
     tokens.field,

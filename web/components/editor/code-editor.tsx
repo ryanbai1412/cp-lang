@@ -112,7 +112,8 @@ const theme = EditorView.theme({
   '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6' },
   '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: 'var(--muted-foreground)' },
   '.cm-foldGutter span': {
-    display: 'inline-block', minWidth: '1.3em', textAlign: 'center', borderRadius: '4px',
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '1.3em', height: '1.3em',
+    verticalAlign: 'middle', borderRadius: '4px', cursor: 'pointer',
     '&:hover': { backgroundColor: 'var(--accent)', color: 'var(--accent-foreground)' },
   },
   '.cm-foldPlaceholder': { backgroundColor: 'var(--muted)', borderColor: 'var(--border)', color: 'var(--foreground)' },
