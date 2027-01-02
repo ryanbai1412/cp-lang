@@ -2102,6 +2102,15 @@ run = "python3 scripts/test_map.py --ci main"
 tests = "every_diagnostic_meets_the_rules, every_rule_faults_the_output_made_to_break_it"
 
 [[check]]
+id = "diag.sessions"
+step = "p2.1"
+tier = "blocking"
+oracle = "A repaired or restored buffer agrees with a fresh open across diagnostics, hover, signature, completion and highlights. Track prefix noise, retention of a known mistake and interference from unrelated broken bodies by session and position."
+built = true
+run = "python3 scripts/test_map.py --ci main"
+tests = "typing_contest_solutions, editing_elsewhere_never_hides_a_real_error, local_answers_survive_up_to_three_broken_bodies, undo_hostile_edits_restores_every_surface"
+
+[[check]]
 id = "diag.typed"
 step = "p2.1"
 tier = "blocking"

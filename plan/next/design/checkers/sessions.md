@@ -1,10 +1,35 @@
 # The session checker: design
 
-> Status: design accepted by Ryan on 2027-01-01; not built. Part of [README.md](README.md),
+> Status: core tests below; design accepted on 2027-01-01. Part of [README.md](README.md),
 > which holds the shared pieces and the decisions. Written from first principles; what
 > exists today is only in the appendix. **[default]** marks a choice made so the design is
 > whole; each can change without restructuring. *Measured* numbers were run on main on
 > 2027-01-01. Sections 1 to 12 are the design; section 13 is the guide for building it.
+
+## Executable coverage
+
+`cargo test -p cpl-cases-bin --test diag_rules quality::sessions -- --nocapture`
+exercises the core `Workspace` (not a browser or LSP proxy). `tests/quality/*.tsv`
+names individual failures. A key after the tab is the problem and byte offset, or
+the scenario and edit/damage index. The positions are UTF-8 boundaries, not LSP columns.
+
+- Linear typing: observe each character, including newlines, in contest ports covering
+  sort callbacks, optional DP and tree rerooting. Query all five surfaces on `(`, `,`,
+  `.`, newline and EOF (every character with `CPL_RECOVER_ALL=1`), diagnostics always.
+  Strip only the initial source/solution
+  comments. Off-line and same-line counts are indicators on the full diagnostic list,
+  not proof of what a debounced editor paints.
+- Wrong turns: make each catalogue substitution in a binding; start another function,
+  complete it, undo and repair. Compare the whole first error, including fixes.
+- Background damage: hold the same declarations in scope for both runs, varying only
+  the unrelated bodies. Changing the declaration list instead would legitimately
+  change completion. Query even when there's code to the right of the cursor.
+- Hostile edits: query inside the damage before restoring. Compare diagnostics,
+  completion, hover, highlights and signature help to a fresh open. Check the hover
+  revision before excluding that stamp (not the declaration) from equality.
+
+The remaining sections describe the target. No recording, cursor-dependent diagnostic
+suppression or change to production editor behaviour is implied by this test.
 
 ## 1. The claim this checker exists to make
 

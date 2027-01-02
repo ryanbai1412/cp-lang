@@ -65,6 +65,14 @@ check = "diag.rules"
 component = "diagnostics"
 
 [[req]]
+id = "diag.edit-session"
+source = "plan/next/design/checkers/sessions.md"
+need = "While typing a correct contest program avoid noise. While editing elsewhere preserve real errors and local answers under zero to three unrelated mistakes. Undoing even hostile edits restores fresh answers."
+proof = "test"
+check = "diag.sessions"
+component = "diagnostics"
+
+[[req]]
 id = "diag.typed-mistakes"
 source = "plan/next/design/checkers/snapshots.md"
 need = "Across the typed expression/context product and frozen real member edits, start from a clean program. One mistake gets one local error, a separate error survives, and applying each fix restores the intended program."

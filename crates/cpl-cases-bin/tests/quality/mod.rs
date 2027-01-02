@@ -5,6 +5,7 @@ use cpl_diag::Span;
 use std::ops::Range;
 
 mod catalogue;
+mod sessions;
 
 fn check(ws: &mut Workspace, file: &FileId, text: &str) -> Vec<Diagnostic> {
     ws.apply(vec![Change::SetText {

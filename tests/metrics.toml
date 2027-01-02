@@ -7,8 +7,11 @@ check.error-sites = { value = 69, direction = "down" }
 check.infer-fields = { value = 37, direction = "down" }
 check.no-error-count = { value = 2, direction = "down" }
 check.why-unsaid = { value = 4, direction = "down" }
+diag-quality.damage = { value = 12, direction = "down" }
+diag-quality.editing = { value = 0, direction = "down" }
 diag-quality.pairs = { value = 13, direction = "down" }
 diag-quality.typed = { value = 219, direction = "down" }
+diag-quality.typing = { value = 414, direction = "down" }
 diag-rule.advises-todo = { value = 156, direction = "down" }
 diag-rule.error-outside-the-file = { value = 5, direction = "down" }
 diag-rule.first-error-no-help = { value = 560, direction = "down" }
