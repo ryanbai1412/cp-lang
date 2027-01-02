@@ -97,6 +97,25 @@ ports and the conformance cases with the ownership log on, and diff
 the diagnostics and the decision events (move, lend start, lend end,
 write). Empty diff.
 
+## Research before steps
+
+Ryan, 2027-01-01: "please take your time to do research". A step does
+not start until the research step before it has its note committed
+under `research/` here. A prototype is thrown away; only its note
+lands.
+
+| Research | Before | Done when the note says |
+|---|---|---|
+| R1: prototype deciding every read before link, on generators and closures | P2 | it holds, or the exact cases where it breaks and what the design does about each |
+| R2: read `link-plan.md` and the link code it touches | P2 | what P5 must produce for P7, and anything in P1 to P6 that P7 would force to be redone |
+| R3: design the single analysis: state, join, every current error mapped onto it | P4 | `steps/P4.md` at the level of type definitions |
+| R4: design resolved reads and moves out of fields and payloads | P5 | `steps/P5.md`, with Ryan's answers to the open questions in `tech-debt.md` |
+| R5: design the representation beside the type | P7 | `steps/P7.md`, checked against `tests/instances.tsv` on the corpus |
+
+R1 comes first because the whole order rests on it: if a decision
+made on generic code does not hold for every instance, P5 and P6
+change shape.
+
 ## Status
 
 | Step | State | Commits |
