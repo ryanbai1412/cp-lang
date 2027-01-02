@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils';
 type Slots = ReturnType<typeof useHomeLayout>['slots'];
 type Items = ReturnType<typeof useHomeLayout>['navItems'];
 
+const headerClass = 'sticky h-14 border-b bg-fd-background/80 backdrop-blur-lg';
+
 const iconButton =
   'inline-flex size-9 items-center justify-center rounded-md text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground [&_svg]:size-5';
 
@@ -22,7 +24,7 @@ const iconButton =
 // their sidebar, which lists them above the page tree.
 function Bar({ slots, items, menu }: { slots: Slots | ReturnType<typeof useNotebookLayout>['slots']; items: Items; menu: ReactNode }) {
   return (
-    <div className="mx-auto flex h-14 w-full max-w-(--fd-layout-width) items-center gap-2 px-4 md:px-6">
+    <div className="mx-auto flex h-full w-full max-w-[97rem] items-center gap-2 px-4 md:px-6">
       <Link href="/" className="inline-flex items-center gap-2.5 font-semibold">
         {site.name}
       </Link>
@@ -49,7 +51,7 @@ function Bar({ slots, items, menu }: { slots: Slots | ReturnType<typeof useNoteb
 export function HomeHeader(props: ComponentProps<'header'>) {
   const { slots, navItems } = useHomeLayout();
   return (
-    <header id="nd-nav" {...props} className={cn('sticky top-0 z-40 h-14 border-b bg-fd-background/80 backdrop-blur-lg', props.className)}>
+    <header id="nd-nav" {...props} className={cn(headerClass, 'top-0 z-40', props.className)}>
       <Bar
         slots={slots}
         items={navItems}
@@ -79,7 +81,9 @@ export function DocsHeader(props: ComponentProps<'header'>) {
       id="nd-subnav"
       {...props}
       className={cn(
-        'sticky top-(--fd-docs-row-1) z-10 border-b bg-fd-background/80 backdrop-blur-sm [grid-area:header] layout:[--fd-header-height:--spacing(14)]',
+        headerClass,
+        // Span the notebook's outer gutters too, so the border reaches both edges.
+        'top-(--fd-docs-row-1) z-10 col-span-full row-start-1 layout:[--fd-header-height:--spacing(14)]',
         props.className,
       )}
     >

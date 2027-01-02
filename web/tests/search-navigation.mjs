@@ -47,7 +47,24 @@ async function navigate(width, height, key) {
   await box.waitFor({ state: 'hidden' });
 }
 
-await page.goto(base + '/docs/guides/tour/', { waitUntil: 'networkidle' });
+// The home and notebook layouts must anchor the same navigation at both edges.
+async function headerBounds(path) {
+  await page.goto(base + path, { waitUntil: 'networkidle' });
+  const bounds = [];
+  for (const width of [390, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(() => document.fonts.ready);
+    bounds.push(await page.locator('#nd-nav, #nd-subnav').evaluate(header => {
+      const row = header.firstElementChild;
+      return [header.offsetWidth, header.offsetHeight, row.firstElementChild.getBoundingClientRect().left,
+        row.getBoundingClientRect().right];
+    }));
+  }
+  return bounds;
+}
+
+const home = await headerBounds('/');
+assert.deepEqual(await headerBounds('/docs/guides/tour/'), home);
 await navigate(1280, 800, 'Meta+k');
 await navigate(390, 460, 'Control+k');
 await navigate(900, 400, 'Meta+k');
