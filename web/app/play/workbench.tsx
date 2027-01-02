@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BookOpen, Bookmark, ChevronDown, ExternalLink, FileCode2, History, Link2, Plus, X } from 'lucide-react';
+import { BookOpen, Bookmark, ChevronDown, ExternalLink, FileCode2, History, Info, Pencil, Link2, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Hint } from '@/components/hint';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { ContextActions, DropdownMenuItem, DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { DraftContext } from '@/lib/draft';
 import { ancestors, mark } from '@/lib/workspace';
 import { Explorer } from './explorer';
@@ -63,7 +63,15 @@ export function Workbench({ ws, wide, sidebar, toggle, children }: {
                 const active = file?.id === id;
                 const Icon = ws.examples[id] ? BookOpen : FileCode2;
                 const path = [...ancestors(items, tab.parent).map(f => f.name), tab.name].join(' / ');
-                return <div key={id} className={'group flex shrink-0 items-center gap-1 border-t-2 border-r pr-1 ' +
+                const actions = <>
+                  {!ws.examples[id] && <>
+                    <DropdownMenuItem onSelect={() => show({ title: 'File details', node: tab })}><Info />File details</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => show({ title: 'Rename', node: tab })}><Pencil />Rename</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => show({ title: 'History', node: tab })}><History />History</DropdownMenuItem>
+                  </>}
+                  <DropdownMenuItem onSelect={() => ws.close(id)}><X />Close tab</DropdownMenuItem>
+                </>;
+                return <ContextActions key={id} actions={actions}><div className={'group flex shrink-0 items-center gap-1 border-t-2 border-r pr-1 ' +
                   (active ? 'border-t-blue-500 bg-card text-foreground' : 'border-t-transparent text-muted-foreground hover:bg-muted')}>
                   <button className="flex h-10 items-center gap-2 pl-3 font-mono text-xs sm:h-9" title={path}
                     aria-pressed={active} onClick={() => ws.open(id)}>
@@ -71,7 +79,7 @@ export function Workbench({ ws, wide, sidebar, toggle, children }: {
                     <span className="max-w-[26vw] truncate sm:max-w-44">{repeated.has(tab.name) ? path : tab.name}</span>
                   </button>
                   <button aria-label={'Close ' + tab.name} className="rounded p-2 text-muted-foreground hover:bg-muted hover:text-foreground sm:p-1.5" onClick={() => ws.close(id)}><X size={13} /></button>
-                </div>;
+                </div></ContextActions>;
               })}
             </div>
             <Hint label="New file"><Button variant="ghost" size="icon-sm" aria-label="Create file"

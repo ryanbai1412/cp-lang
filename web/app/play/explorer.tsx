@@ -1,18 +1,18 @@
+import { rowLayout, useSelection } from './selection';
 import { EditorInput } from '@/components/ui/editor-input';
 import { useRef, useState, type DragEvent } from 'react';
 import { Dialog } from 'radix-ui';
-import { Bookmark, Check, Circle, Copy, ExternalLink, Info, Pencil, PinOff, Download, FolderInput, Upload, Trophy, X, ChevronDown, ChevronRight, FileCode2, FilePlus2, FolderClosed, FolderOpen, FolderPlus, MoreHorizontal, Pin, Plus, Search, Trash2 } from 'lucide-react';
+import { Bookmark, BookmarkMinus, ListChecks, Square, SquareCheck, Check, Circle, Copy, ExternalLink, Info, Pencil, PinOff, Download, FolderInput, Upload, Trophy, X, ChevronDown, ChevronRight, FileCode2, FilePlus2, FolderClosed, FolderOpen, FolderPlus, MoreHorizontal, Pin, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Hint } from '@/components/hint';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { ContextActions, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ancestors, backup, blank, merge, place, readBackup, solution, type Entry, type Folder, type Problem, type Solution } from '@/lib/workspace';
 import type { Workspace } from './use-library';
 import type { Action } from './library-dialog';
 
 type Node = Solution | Folder;
 type Props = { ws: Workspace; wide: boolean; sidebar: boolean; show: (action: Action) => void; hide: () => void };
-const rowLayout = 'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left lg:py-1.5';
 const row = rowLayout + ' hover:bg-muted';
 const muted = 'text-xs text-muted-foreground';
 
@@ -39,12 +39,21 @@ function matches(p: Problem, attempts: Solution[], query: string) {
 
 export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
   const { items, file, save } = ws;
-  const [mode, setMode] = useState<'Files' | 'Problems' | 'Trash'>('Files');
-  const [query, setQuery] = useState('');
+  const selection = useSelection();
+  const [mode, changeMode] = useState<'Files' | 'Problems' | 'Trash'>('Files');
+  const [query, filter] = useState('');
   const [closed, collapse] = useState<Set<string>>(new Set());
   const [dragging, setDragging] = useState('');
   const [destination, setDestination] = useState<string>();
   const input = useRef<HTMLInputElement>(null);
+  function setMode(value: typeof mode) {
+    selection.clear();
+    changeMode(value);
+  }
+  function setQuery(value: string) {
+    selection.clear();
+    filter(value);
+  }
   if (!sidebar) return null;
   const all = Object.values(items);
   const live = all.filter(e => !e.trashed);
@@ -64,11 +73,9 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
   const add = (parent = '') => show({ title: 'New file', parent });
   const descendants = (node: Node) => nodes.filter(e => ancestors(items, e.parent).some(a => a.id === node.id));
 
-  function trash(node: Node) {
-    const group = [node, ...descendants(node)];
-    save(...group.map(e => ({ ...e, trashed: true })));
-    ws.close(...group.map(e => e.id));
-    toast('Moved to Trash', { action: { label: 'Undo', onClick: () => save(...group) } });
+  function trash(group: Node[]) {
+    selection.clear();
+    ws.trash(group);
   }
 
   function restore(node: Node) {
@@ -89,10 +96,17 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
   }
 
   const source = items[dragging];
+  const blocked = new Set<string>();
+  if (source && 'parent' in source) {
+    blocked.add(source.parent);
+    for (const node of nodes) {
+      if (node.name.toLowerCase() === source.name.toLowerCase()) blocked.add(node.parent);
+    }
+  }
   function dropTarget(parent: string) {
     function hover(event: DragEvent) {
       event.stopPropagation();
-      if (!source || !('parent' in source) || source.parent === parent ||
+      if (!source || blocked.has(parent) ||
           ancestors(items, parent).some(dir => dir.id === dragging)) {
         setDestination(undefined);
         return;
@@ -160,6 +174,32 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
     }
   }
 
+  const selected = selection.ids;
+  const group = selected && mode === 'Files' ? nodes.filter(n =>
+    selected.has(n.id) || ancestors(items, n.parent).some(dir => selected.has(dir.id))) : [];
+  const linkedIds = new Set(group.flatMap(n => n.kind === 'file' ? [n.problem] : []));
+  const targets = mode === 'Problems' ? results.filter(p => selected?.has(p.id)) : problems.filter(p => linkedIds.has(p.id));
+
+  function queue(queued: boolean) {
+    const changed = targets.filter(p => p.queued !== queued);
+    save(...changed.map(p => ({ ...p, queued })));
+    selection.clear();
+    toast(changed.length + (changed.length === 1 ? ' problem' : ' problems') + (queued ? ' queued' : ' unqueued'));
+  }
+
+  const bulk = selected && <>
+    <DropdownMenuItem onSelect={selection.selectAll}><ListChecks />Select all</DropdownMenuItem>
+    <DropdownMenuItem disabled={!targets.some(p => !p.queued)} onSelect={() => queue(true)}><Bookmark />Queue</DropdownMenuItem>
+    <DropdownMenuItem disabled={!targets.some(p => p.queued)} onSelect={() => queue(false)}><BookmarkMinus />Unqueue</DropdownMenuItem>
+    {mode === 'Files' && <DropdownMenuItem variant="destructive" disabled={!group.length} onSelect={() => trash(group)}>
+      <Trash2 />Move to Trash
+    </DropdownMenuItem>}
+  </>;
+
+  function indicator(id: string) {
+    return selected?.has(id) ? <SquareCheck size={16} className="shrink-0 text-blue-500" /> : <Square size={16} className="shrink-0" />;
+  }
+
   function tree(parent: string, depth = 0): React.ReactNode {
     return nodes.filter(n => n.parent === parent).map(n => {
       const folder = n.kind === 'folder';
@@ -171,65 +211,81 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
         const item = items[id];
         return item?.kind === 'problem' && item.progress === 'Solved';
       }).length;
+      const actions = selected?.has(n.id) ? bulk : <>
+        {folder && <DropdownMenuItem onSelect={() => add(n.id)}><FilePlus2 />New file here</DropdownMenuItem>}
+        {folder && <DropdownMenuItem onSelect={() => show({ title: 'New folder', parent: n.id })}><FolderPlus />New subfolder</DropdownMenuItem>}
+        {folder && <DropdownMenuItem onSelect={() => show({ title: 'Folder details', node: n })}><Info />Folder details</DropdownMenuItem>}
+        {folder && n.url && <DropdownMenuItem asChild>
+          <a href={n.url} target="_blank" rel="noopener noreferrer"><ExternalLink />Open folder link</a>
+        </DropdownMenuItem>}
+        {!folder && <DropdownMenuItem onSelect={() => show({ title: 'File details', node: n })}><Info />File details</DropdownMenuItem>}
+        <DropdownMenuItem onSelect={() => show({ title: 'Rename', node: n })}><Pencil />Rename</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => show({ title: 'Move to', node: n, reveal })}><FolderInput />Move to…</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => save({ ...n, pinned: !n.pinned })}>{n.pinned ? <><PinOff />Unpin</> : <><Pin />Pin</>}</DropdownMenuItem>
+        {!folder && <DropdownMenuItem onSelect={() => show({ title: 'Duplicate', node: n })}><Copy />Duplicate</DropdownMenuItem>}
+        {!folder && <DropdownMenuItem onSelect={() => download(n.name, n.source)}><Download />Download .cp</DropdownMenuItem>}
+        {folder && <DropdownMenuItem onSelect={() => {
+          const ids = new Set(descendants(n).flatMap(e => e.kind === 'file' ? [e.problem] : []));
+          const todo = problems.filter(e => ids.has(e.id) && e.progress !== 'Solved');
+          save(...todo.map(p => ({ ...p, queued: true })));
+          toast.success(todo.length + ' problems queued for upsolve');
+        }}><Bookmark />Queue unsolved problems</DropdownMenuItem>}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onSelect={() => trash([n, ...descendants(n)])}><Trash2 />Move to Trash</DropdownMenuItem>
+      </>;
       return <div key={n.id} data-drop-folder={folder && destination === n.id || undefined}
         className="rounded-md data-drop-folder:outline-2 data-drop-folder:-outline-offset-2 data-drop-folder:outline-blue-500">
-        <div className={'flex items-center rounded-md ' + (file?.id === n.id ? 'bg-blue-500/10 font-medium text-blue-700 dark:text-blue-300' : 'hover:bg-muted focus-within:bg-muted')}
-          style={{ paddingLeft: Math.min(depth, 6) * 12 }} draggable
-          onDragStart={e => {
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('application/x-cpl-entry', n.id);
-            setDragging(n.id);
-          }}
-          onDragEnd={() => { setDragging(''); setDestination(undefined); }}
-          {...dropTarget(folder ? n.id : parent)}>
-          <button className={rowLayout} aria-current={file?.id === n.id} title={p ? n.name + ' · ' + p.title + ' · ' + p.progress : n.name} aria-expanded={folder ? expanded : undefined} onClick={() => {
-            if (!folder) return open(n.id);
-            const next = new Set(closed);
-            if (expanded) next.add(n.id); else next.delete(n.id);
-            collapse(next);
-          }}>
-            {folder ? expanded ? <><ChevronDown size={12} /><FolderOpen size={15} /></> : <><ChevronRight size={12} /><FolderClosed size={15} /></>
-              : p?.progress === 'Solved' ? <Check size={15} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
-              : <FileCode2 size={15} className="shrink-0 text-muted-foreground" />}
-            <span className="truncate">{n.name}</span>
-            {members && <span aria-hidden className="ml-auto text-xs tabular-nums text-muted-foreground">{solved}/{members.size}</span>}
-            {p?.queued && <Bookmark size={13} fill="currentColor" className="ml-auto shrink-0 text-blue-600 dark:text-blue-400" />}
-            {p?.progress === 'Tried' && !p.queued && <Circle size={7} fill="currentColor" className="ml-auto shrink-0 text-amber-500" />}
-            {n.pinned && <Pin size={12} />}
-            {!folder && n.template && <span className={muted}>Template</span>}
-          </button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:bg-transparent" aria-label={'Actions for ' + n.name}><MoreHorizontal /></Button></DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              {folder && <DropdownMenuItem onSelect={() => add(n.id)}><FilePlus2 />New file here</DropdownMenuItem>}
-              {folder && <DropdownMenuItem onSelect={() => show({ title: 'New folder', parent: n.id })}><FolderPlus />New subfolder</DropdownMenuItem>}
-              {folder && <DropdownMenuItem onSelect={() => show({ title: 'Folder details', node: n })}><Info />Folder details</DropdownMenuItem>}
-              {folder && n.url && <DropdownMenuItem asChild>
-                <a href={n.url} target="_blank" rel="noopener noreferrer"><ExternalLink />Open folder link</a>
-              </DropdownMenuItem>}
-              {!folder && <DropdownMenuItem onSelect={() => show({ title: 'File details', node: n })}><Info />File details</DropdownMenuItem>}
-              <DropdownMenuItem onSelect={() => show({ title: 'Rename', node: n })}><Pencil />Rename</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => show({ title: 'Move to', node: n, reveal })}><FolderInput />Move to…</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => save({ ...n, pinned: !n.pinned })}>{n.pinned ? <><PinOff />Unpin</> : <><Pin />Pin</>}</DropdownMenuItem>
-              {!folder && <DropdownMenuItem onSelect={() => show({ title: 'Duplicate', node: n })}><Copy />Duplicate</DropdownMenuItem>}
-              {!folder && <DropdownMenuItem onSelect={() => download(n.name, n.source)}><Download />Download .cp</DropdownMenuItem>}
-              {folder && <DropdownMenuItem onSelect={() => {
-                const ids = new Set(descendants(n).flatMap(e => e.kind === 'file' ? [e.problem] : []));
-                const todo = problems.filter(e => ids.has(e.id) && e.progress !== 'Solved');
-                save(...todo.map(p => ({ ...p, queued: true })));
-                toast.success(todo.length + ' problems queued for upsolve');
-              }}><Bookmark />Queue unsolved problems</DropdownMenuItem>}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => trash(n)}><Trash2 />Move to Trash</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <ContextActions actions={actions}>
+          <div className={'flex items-center rounded-md ' + ((selected ? selected.has(n.id) : file?.id === n.id) ? 'bg-blue-500/10 font-medium text-blue-700 dark:text-blue-300' : 'hover:bg-muted focus-within:bg-muted')}
+            style={{ paddingLeft: Math.min(depth, 6) * 12 }} draggable={!selected}
+            onDragStart={e => {
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('application/x-cpl-entry', n.id);
+              setDragging(n.id);
+            }}
+            onDragEnd={() => { setDragging(''); setDestination(undefined); }}
+            {...dropTarget(folder ? n.id : parent)}>
+            <button data-entry={n.id} aria-pressed={selected?.has(n.id)} className={rowLayout} aria-current={file?.id === n.id} title={p ? n.name + ' · ' + p.title + ' · ' + p.progress : n.name} aria-expanded={folder ? expanded : undefined} onClick={event => {
+              if (selection.choose(event, n.id)) return;
+              if (!folder) return open(n.id);
+              const next = new Set(closed);
+              if (expanded) next.add(n.id); else next.delete(n.id);
+              collapse(next);
+            }}>
+              {selected ? indicator(n.id) : folder ? expanded ? <><ChevronDown size={12} /><FolderOpen size={15} /></> : <><ChevronRight size={12} /><FolderClosed size={15} /></>
+                : p?.progress === 'Solved' ? <Check size={15} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+                : <FileCode2 size={15} className="shrink-0 text-muted-foreground" />}
+              <span className="truncate">{n.name}</span>
+              {members && <span aria-hidden className="ml-auto text-xs tabular-nums text-muted-foreground">{solved}/{members.size}</span>}
+              {p?.queued && <Bookmark size={13} fill="currentColor" className="ml-auto shrink-0 text-blue-600 dark:text-blue-400" />}
+              {p?.progress === 'Tried' && !p.queued && <Circle size={7} fill="currentColor" className="ml-auto shrink-0 text-amber-500" />}
+              {n.pinned && <Pin size={12} />}
+              {!folder && n.template && <span className={muted}>Template</span>}
+            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:bg-transparent" aria-label={'Actions for ' + n.name}><MoreHorizontal /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                {actions}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </ContextActions>
         {folder && expanded && tree(n.id, depth + 1)}
       </div>;
     });
   }
 
-  const explorer = <aside aria-label="Workspace" className="flex h-full min-h-0 min-w-0 flex-col gap-2 bg-sidebar p-2 text-[13px] lg:absolute lg:inset-0 lg:rounded-xl lg:border">
+  const explorer = <aside onKeyDown={event => {
+    if (event.target instanceof HTMLInputElement || event.defaultPrevented) return;
+    if (selected && event.key === 'Escape') {
+      event.preventDefault();
+      selection.clear();
+    }
+    if (selection.list.current?.contains(event.target as HTMLElement) && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      selection.selectAll();
+    }
+  }} aria-label="Workspace" className="flex h-full min-h-0 min-w-0 flex-col gap-2 bg-sidebar p-2 text-[13px] lg:absolute lg:inset-0 lg:rounded-xl lg:border">
     <div className="flex items-center gap-1">
       <div className="flex flex-1 rounded-lg bg-muted p-0.5">
         {(['Files','Problems'] as const).map(v =>
@@ -245,6 +301,7 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
           <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label="Workspace actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
         </Hint>
         <DropdownMenuContent align="end">
+          {mode !== 'Trash' && <DropdownMenuItem onSelect={selection.start}><ListChecks />Select items</DropdownMenuItem>}
           <DropdownMenuItem onSelect={() => input.current?.click()}><Upload />Import .cp or backup</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => download('cp-workspace.json', backup(items))}><Download />Export workspace</DropdownMenuItem>
           <DropdownMenuSeparator />
@@ -253,14 +310,22 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
       </DropdownMenu>
       {!wide && <Dialog.Close asChild><Button variant="ghost" size="icon-sm" aria-label="Close workspace"><X /></Button></Dialog.Close>}
     </div>
+    {selected && <div className="flex items-center gap-1 border-b pb-1">
+      <span aria-live="polite" className="mr-auto text-xs">{selected.size} selected</span>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild><Button size="sm" variant="outline">Actions</Button></DropdownMenuTrigger>
+        <DropdownMenuContent>{bulk}</DropdownMenuContent>
+      </DropdownMenu>
+      <Button size="icon-sm" variant="ghost" aria-label="Clear selection" onClick={selection.clear}><X /></Button>
+    </div>}
     {mode === 'Files' && <>
-      <div className="relative flex items-center gap-1 border-b pb-2">
+      {!selected && <div className="relative flex items-center gap-1 border-b pb-2">
         <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => add()}><FilePlus2 />New file</Button>
         <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => show({ title: 'New contest' })}><Trophy />Contest</Button>
         <Hint label="New folder"><Button size="icon-sm" variant="ghost" aria-label="New folder" onClick={() => show({ title: 'New folder' })}><FolderPlus /></Button></Hint>
         {dragging && <div data-target={destination === ''} {...dropTarget('')} className="absolute inset-0 bottom-2 grid place-items-center rounded-md border border-dashed bg-sidebar text-center text-xs data-[target=true]:border-blue-500 data-[target=true]:text-blue-600">Move to workspace root</div>}
-      </div>
-      <div tabIndex={0} className="min-h-24 flex-1 overflow-auto" {...dropTarget('')}>
+      </div>}
+      <div ref={selection.list} tabIndex={0} className="min-h-24 flex-1 overflow-auto" {...dropTarget('')}>
         {tree('')}
         {!nodes.length && <button className={row} onClick={() => add()}>Create a file</button>}
       </div>
@@ -278,7 +343,7 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
         </div>)}
         {query && <Button size="xs" variant="ghost" onClick={() => show({ title: 'Save search', query })}>Save search</Button>}
       </div>
-      <div tabIndex={0} className="min-h-24 flex-1 overflow-auto">
+      <div ref={selection.list} tabIndex={0} className="min-h-24 flex-1 overflow-auto">
         <div className="flex items-center justify-between border-b px-2 py-1 text-xs text-muted-foreground">
           <span>{results.length} {results.length === 1 ? 'problem' : 'problems'}</span>
           {query && <button className="py-1 hover:underline" onClick={() => setQuery('')}>Clear filter</button>}
@@ -286,22 +351,38 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
         {results.map(p => {
           const list = attempts.get(p.id) ?? [];
           const start = () => show({ title: 'New file', problem: p });
-          return <div key={p.id} className="border-b py-1 last:border-0">
-            <button className={row + ' font-medium'} onClick={() => list.length ? open(list[0].id) : start()}>
-              <span className="truncate">{p.title}</span>{p.queued && <Bookmark size={14} fill="currentColor" />}
-            </button>
-            <button title="Edit problem" className={row + ' lg:py-1 ' + muted} onClick={() => show({ title: 'Edit problem', problem: p })}>
-              <span className="truncate">{[p.progress, p.rating, p.tags].filter(Boolean).join(' · ')}</span>
-              <span className="ml-auto underline">Edit</span>
-            </button>
-            {list.map(f => <button aria-current={file?.id === f.id} className={row + ' aria-current:bg-muted'} key={f.id} onClick={() => open(f.id)}><FileCode2 size={13} /><span className="truncate">{f.name}</span></button>)}
-            <div className="flex items-center gap-1">
-              <Button variant="ghost" size="xs" className="max-lg:h-9" onClick={start}><Plus />Attempt</Button>
-              <Button variant="ghost" size="xs" className="max-lg:h-9" aria-pressed={p.queued} onClick={() => save({ ...p, queued: !p.queued })}>
-                <Bookmark fill={p.queued ? 'currentColor' : 'none'} />{p.queued ? 'Unqueue' : p.progress === 'Solved' ? 'Revisit' : 'Upsolve'}
-              </Button>
+          const toggleQueue = () => save({ ...p, queued: !p.queued });
+          const bookmark = p.queued ? 'Unqueue' : p.progress === 'Solved' ? 'Revisit' : 'Upsolve';
+          const actions = selected?.has(p.id) ? bulk : <>
+            <DropdownMenuItem onSelect={() => show({ title: 'Edit problem', problem: p })}><Pencil />Edit problem</DropdownMenuItem>
+            <DropdownMenuItem asChild><a href={p.url} target="_blank" rel="noopener noreferrer"><ExternalLink />Open problem</a></DropdownMenuItem>
+            <DropdownMenuItem onSelect={start}><Plus />New attempt</DropdownMenuItem>
+            <DropdownMenuItem onSelect={toggleQueue}><Bookmark />{bookmark}</DropdownMenuItem>
+          </>;
+          return <ContextActions key={p.id} actions={actions}>
+            <div className="border-b py-1 last:border-0">
+              <div className="flex items-center">
+                <button className={row + ' font-medium aria-pressed:bg-blue-500/10'} data-entry={p.id}
+                  aria-pressed={selected?.has(p.id)} onClick={event => {
+                    if (selection.choose(event, p.id)) return;
+                    if (list.length) open(list[0].id); else start();
+                  }}>
+                  {selected && indicator(p.id)}
+                  <span className="truncate">{p.title}</span>
+                </button>
+                <Hint label="New attempt"><Button variant="ghost" size="icon-sm" aria-label="Attempt" onClick={start}><Plus /></Button></Hint>
+                <Hint label={bookmark}><Button variant="ghost" size="icon-sm" aria-label={bookmark} aria-pressed={p.queued} onClick={toggleQueue}>
+                  <Bookmark fill={p.queued ? 'currentColor' : 'none'} />
+                </Button></Hint>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={'Actions for ' + p.title}><MoreHorizontal /></Button></DropdownMenuTrigger>
+                  <DropdownMenuContent>{actions}</DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+              <p className="truncate px-2 pb-1 text-xs text-muted-foreground">{[p.progress, p.rating, p.tags].filter(Boolean).join(' · ')}</p>
+              {!selected && list.map(f => <button aria-current={file?.id === f.id} className={row + ' aria-current:bg-muted'} key={f.id} onClick={() => open(f.id)}><FileCode2 size={13} /><span className="truncate">{f.name}</span></button>)}
             </div>
-          </div>;
+          </ContextActions>;
         })}
         {!results.length && <p className="p-2 text-muted-foreground">{query ? 'No matches. Try a tag, “tried month” for the last 30 days, or “unsolved 1600-1900”.' : 'Save a problem URL or link a file to start tracking progress.'}</p>}
       </div>

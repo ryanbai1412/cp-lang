@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { LibraryStore, cloud } from '@/lib/library-store';
 import { importDraft, type Seed } from '@/lib/migrate-draft';
-import { ancestors, checkpoint, merge, place, revisions, solution, stamp, type Entry, type Library, type Snapshot, type Solution } from '@/lib/workspace';
+import { ancestors, checkpoint, merge, place, revisions, solution, stamp, type Entry, type Folder, type Library, type Snapshot, type Solution } from '@/lib/workspace';
 import type { FileDraft } from '@/lib/draft';
 
 const lastKey = (account: string) => 'cp-play-last:' + account;
@@ -106,6 +106,29 @@ export function useLibrary(seed: Seed | null) {
     publish(next);
     setStatus('Saving…');
     void flush();
+  }
+
+  function trash(group: (Solution | Folder)[]) {
+    save(...group.map(entry => ({ ...entry, trashed: true })));
+    close(...group.map(entry => entry.id));
+    const removed = new Map(group.map(entry => [entry.id, data.current[entry.id].rev]));
+    toast(group.length === 1 ? 'Moved to Trash' : group.length + ' items moved to Trash', {
+      action: { label: 'Undo', onClick: () => {
+        if (group.some(entry => data.current[entry.id]?.rev !== removed.get(entry.id))) {
+          toast('Some items have changed. Restore remaining items from Trash.');
+          return;
+        }
+        const next = { ...data.current };
+        const restored = group.map(entry => {
+          if (removed.has(entry.parent)) return entry;
+          const parent = next[entry.parent]?.trashed ? '' : entry.parent;
+          const item = place(next, entry, parent, entry.name, true);
+          next[item.id] = item;
+          return item;
+        });
+        save(...restored);
+      } },
+    });
   }
 
   function move(id: string, parent: string) {
@@ -253,7 +276,7 @@ export function useLibrary(seed: Seed | null) {
 
   if (file && !sessions.current.has(file.id)) sessions.current.set(file.id, {});
   const draft = file && { file, edit, session: sessions.current.get(file.id)! };
-  return { items, file, tabs, open, close, save, move, example, examples, keepExample, draft, ready, status, error, flush, sync, account, store,
+  return { items, file, tabs, open, close, save, trash, move, example, examples, keepExample, draft, ready, status, error, flush, sync, account, store,
     busy: () => writing.current || syncing.current || !!pending.current.size };
 }
 export type Workspace = ReturnType<typeof useLibrary>;

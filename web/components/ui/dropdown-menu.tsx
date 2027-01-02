@@ -3,7 +3,35 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
-import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
+import { ContextMenu, DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
+
+const InContextMenu = React.createContext(false)
+
+/** Share action items between a toolbar dropdown and its right-click menu. */
+export function ContextActions({ children, actions }: {
+  children: React.ReactElement
+  actions: React.ReactNode
+}) {
+  return (
+    <ContextMenu.Root>
+      <ContextMenu.Trigger asChild onKeyDown={event => {
+        if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return
+        event.preventDefault()
+        event.stopPropagation()
+        const target = event.currentTarget
+        const box = target.getBoundingClientRect()
+        target.dispatchEvent(new MouseEvent("contextmenu", {
+          bubbles: true, cancelable: true, clientX: box.left + 12, clientY: box.bottom,
+        }))
+      }}>{children}</ContextMenu.Trigger>
+      <ContextMenu.Portal>
+        <ContextMenu.Content className="z-50 max-h-(--radix-context-menu-content-available-height) min-w-32 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
+          <InContextMenu.Provider value>{actions}</InContextMenu.Provider>
+        </ContextMenu.Content>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
+  )
+}
 
 function DropdownMenu({
   ...props
@@ -67,8 +95,9 @@ function DropdownMenuItem({
   inset?: boolean
   variant?: "default" | "destructive"
 }) {
+  const Item = React.useContext(InContextMenu) ? ContextMenu.Item : DropdownMenuPrimitive.Item
   return (
-    <DropdownMenuPrimitive.Item
+    <Item
       data-slot="dropdown-menu-item"
       data-inset={inset}
       data-variant={variant}
@@ -166,8 +195,9 @@ function DropdownMenuSeparator({
   className,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Separator>) {
+  const Separator = React.useContext(InContextMenu) ? ContextMenu.Separator : DropdownMenuPrimitive.Separator
   return (
-    <DropdownMenuPrimitive.Separator
+    <Separator
       data-slot="dropdown-menu-separator"
       className={cn("-mx-1 my-1 h-px bg-border", className)}
       {...props}

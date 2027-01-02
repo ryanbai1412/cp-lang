@@ -1,3 +1,4 @@
+import { rowLayout } from './selection';
 import { EditorInput, EditorTextarea } from '@/components/ui/editor-input';
 import { Dialog } from 'radix-ui';
 import { CheckCircle2, FileCode2, FolderClosed, History, Plus, X } from 'lucide-react';
@@ -311,7 +312,7 @@ export function LibraryDialog({ action, ws, dismiss }: { action: Action; ws: Wor
             {quick.length === 0 && <p>No files found</p>}
             <div tabIndex={0} className="grid max-h-[50dvh] min-w-0 grid-cols-1 overflow-y-auto">
               {quick.map((f, index) => <button data-result="" aria-current={index === cursor}
-                className="flex items-center gap-2 rounded px-2 py-2 text-left aria-current:bg-muted" type="button" key={f.id}
+                className={rowLayout + ' aria-current:bg-muted'} type="button" key={f.id}
                 onMouseMove={() => setCursor(index)} onFocus={() => setCursor(index)}
                 onClick={() => { open(f.id); dismiss(true); }}>
                 <FileCode2 className="size-4 shrink-0 text-muted-foreground" />
