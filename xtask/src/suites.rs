@@ -432,6 +432,7 @@ fn stale_filters(root: &Path, files: &[String]) -> Vec<String> {
 fn named_tests(config: &str) -> BTreeSet<&str> {
     (config.split("test(=").skip(1))
         .filter_map(|rest| rest.split(')').next())
+        .filter_map(|path| path.rsplit("::").next())
         .collect()
 }
 
@@ -487,7 +488,7 @@ mod tests {
 
     #[test]
     fn nextest_filters_name_tests() {
-        let config = "filter = 'test(=a_b) | test(/^x/) & test(=c)'";
+        let config = "filter = 'test(=a_b) | test(/^x/) & test(=module::c)'";
         assert_eq!(named_tests(config), BTreeSet::from(["a_b", "c"]));
     }
 

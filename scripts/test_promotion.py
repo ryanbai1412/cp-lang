@@ -86,7 +86,7 @@ class Coverage(unittest.TestCase):
             self.assertEqual(selected, [job for job in jobs if job["archive"] == archive])
         for job in jobs:
             group = job["group"]
-            if group in ("ports", "recovery", "catalogue", "harness"):
+            if group in ("ports", "recovery", "catalogue", "sessions", "harness"):
                 self.assertEqual(job["archive"], "harness")
             elif group == "driver":
                 self.assertEqual(job["archive"], "driver")

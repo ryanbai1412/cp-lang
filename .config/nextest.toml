@@ -35,6 +35,12 @@ filter = 'binary_id(cpl-cases-bin::diag_spans) & test(/^every_case_holds_in_the_
 threads-required = "num-test-threads"
 priority = 100
 
+# The keystroke replay takes over a minute. Start it beside the other
+# edit sessions so the runner can finish editor sweeps while it runs.
+[[profile.gate.overrides]]
+filter = 'binary_id(=cpl-cases-bin::diag_rules) & test(=quality::sessions::typing_contest_solutions)'
+priority = 100
+
 # Start full std checks early. In driver partition 2 the std_modules
 # integration test otherwise starts last and runs alone for up to 19 s.
 [[profile.gate.overrides]]

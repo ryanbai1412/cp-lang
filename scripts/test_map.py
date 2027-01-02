@@ -60,8 +60,8 @@ def selectors(registry):
         **{name: ["-p", "cpl-cases-bin", "--test", "programs"] for name in ("cases", "smoke")},
         "editor": ["-p", "cpl-cases-bin", "--test", "diag_spans"],
         "ports": ["-p", "cpl-cases-bin", "--test", "corpus_ports"],
-        "catalogue": ["-p", "cpl-cases-bin", "--test", "catalogue", "--test", "editor_sweep",
-                      "--test", "diag_rules"],
+        "catalogue": ["-p", "cpl-cases-bin", "--test", "catalogue", "--test", "diag_rules"],
+        "sessions": ["-p", "cpl-cases-bin", "--test", "editor_sweep", "--test", "diag_rules"],
         "recovery": ["-p", "cpl-cases-bin", "--test", "recovery_mutants"],
     }
     result = {name: Selector(expr, scopes.get(name, ["--workspace"])) for name, expr in groups.items()}

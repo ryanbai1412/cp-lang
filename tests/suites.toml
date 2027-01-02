@@ -17,10 +17,8 @@ harness = 4
 # With three partitions, three of the four optimizer comparisons shared
 # a runner. Four separates the two longest and the four front-end replays.
 driver = 4
-# The API and catalogue jobs each took over two minutes on four cores.
-# Both recovery partitions together still fit on one runner.
+# The API job took over two minutes on four cores.
 api = 2
-catalogue = 2
 
 # These packages own whole jobs. Exclude them from the catch-all build
 # as well as the test filter so the same test binaries aren't linked again.
@@ -31,7 +29,10 @@ driver = ["cpl-driver"]
 
 [rust]
 recovery = 'binary_id(=cpl-cases-bin::recovery_mutants)'
-catalogue = 'binary_id(=cpl-cases-bin::catalogue) or binary_id(=cpl-cases-bin::editor_sweep) or binary_id(=cpl-cases-bin::diag_rules)'
+# Hashing put both the full rule check and the keystroke replay on the
+# same runner (142 s vs 61 s). Run edit sessions with the editor sweeps.
+catalogue = 'binary_id(=cpl-cases-bin::catalogue) or (binary_id(=cpl-cases-bin::diag_rules) and not test(/^quality::sessions::/))'
+sessions = 'binary_id(=cpl-cases-bin::editor_sweep) or (binary_id(=cpl-cases-bin::diag_rules) and test(/^quality::sessions::/))'
 ports = 'binary_id(=cpl-cases-bin::corpus_ports)'
 editor = 'binary_id(=cpl-cases-bin::diag_spans)'
 # Runs alongside the representative C++ cases on the cxx runner.
