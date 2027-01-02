@@ -264,12 +264,37 @@ nothing inflates a `Decls`.
 
 ### 2.10 One consumer contract
 
-One trait, `items::Cx`, replaces the 17 view traits. Every method
-returns an `Arc` row and is answered by exactly one `Db::get`, so the
-dependency and the value cannot differ. The checker makes on the order
-of 10 million declaration reads for std, so the driver keeps a
-per-check map from id to `Arc` row and asks the db on a miss: a cache
-of query answers, not a second source.
+Today the driver's `DbItems` is a second dependency tracker beside
+the db's (`read-facade.md`). A view records a small read through the
+db (`decl_read`, `impl_read`, `module_read`, `row_read`,
+`table_read`), then takes its data from a whole answer loaded with
+`get_covered`, which the db does not count. The recorded reads are
+already answered per item for rows and fn facts, so early cutoff
+works; it is correct only while every view records exactly what it
+reads.
+
+The target keeps the contract's shape and removes the split: a view's
+data comes from the same keyed answer its dependency does.
+
+- `DbItems` keeps a per-check arena of the `Arc` answers it has
+  read (signatures, module parts, index entries) and hands out
+  borrows from it. The view traits keep returning borrows, so
+  consumers change little. The checker makes on the order of 10
+  million declaration reads for std, so a repeated read stays a map
+  lookup: a cache of query answers, not a second source.
+- `whole()`, the `get_covered` reads of `ImplsOf` and
+  `decl_tables`, and the fallback in `answer` are deleted. Then
+  `decl_read`'s type-erased `Read` and `Got` can become one query
+  per answer, which also names them in logs and `perf`.
+- The reads that still project all declarations move to their
+  owners: the list is in `read-facade.md` (nine `Read` variants,
+  and the per-scope answers `decl_tables`, `decl_top_values`,
+  `decl_doms`, `decl_seed`, `decl_basics`).
+- The 17 view traits fold into one `items::Cx` last, and only if it
+  still pays: the traits are already mostly keyed, and the fold is
+  renaming.
+- Direct `Declared` reads outside `db_items` (about 23) move to the
+  same queries.
 
 ### 2.11 Non-goals
 

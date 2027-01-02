@@ -62,7 +62,7 @@ and Devin accountable for anything that lands.
 | S4a lookup | needs research | Q: every consumer of each index and whether build order differs from source order there |
 | S4b coherence | needs a spike | throwaway `Coherence(mods, trait)` compared with today's live impls, replaced set and diagnostics on std and the corpus |
 | S4c records, constants | needs research | Q: does check or link enumerate record shapes; how a row trait is met (`synth.rs`); the over-26-fields case |
-| S5 consumer contract | needs research | `read-facade.md` has the findings so far: the dependency side is already per item; about 15 views still borrow from the whole. Left: read `db_items/{module_read, tables, tops, impl_read, doms, seed}.rs`; measure a `Cx` read |
+| S5 consumer contract | needs research | `read-facade.md` holds the read of `db_items` (all files; method bodies of `db_items.rs` 330 to 739 skimmed). Left: find what still checks without keys (finding 17); measure a `Cx` read; decide `RowOwnersOf` in S3a |
 | S6 deletion | blocked on S5 | read `cpl-persist` before the artifact change |
 
 An earlier items migration left steps `p1.9`, `p1.10` and `p1.11`
