@@ -41,20 +41,29 @@ is fine "as long as we don't get more tech debt".
 
 ## Who owns what
 
-Agreed 2027-01-01 with the link plan (Devin session c96beb66...):
+This plan owns the whole migration, P1 to P12 (Ryan, 2027-01-01:
+"can you also just own doing it?"). That includes lend marks leaving
+types and link keys (P7) and closure-call expansion moving into link
+(P10).
 
-| Part | Owner |
-|---|---|
-| `cpl-own/src/check/**`, `lower.rs`, `pointers.rs`, release placement in `drops.rs`, `calls.rs`, `escape.rs` | this plan |
-| Lend marks out of types and link keys; a representation beside the type in the instance key (P7) | link plan |
-| `drops.rs` closure-call expansion moved into link (P10) | link plan |
-| Per-item lend summary and per-call requested representation | link plan defines the query shape and link's consumer; this plan produces them from the single analysis at P4 and P5 |
-| `lend.rs` and `lend/*` marking | unchanged until P5 produces the summary; link translates marks at its boundary meanwhile |
-| `lower::mark_moves`, `move_exchange`, `pointers::lent_binding` | deleted by this plan at P6; they are not moved into the optimizer |
-| `lend/yields.rs::borrow_views` | this plan, P9 |
+A separate audit session (Devin session c96beb66...) wrote a link plan
+that is the input for P7: types stay plain through link, a
+representation (which fields, elements and payloads are borrowed)
+travels beside the type, and the instance key is type arguments plus
+that representation. Its plan is `link-plan.md` here, as received on 2027-01-01; sections E and F are the input, and E wins where it disagrees with A to D. It
+implements none of this; it tells this plan before landing anything in
+`cpl-own` or in link's handling of lends.
 
-Tell the link plan before landing a change to `lend.rs`, and when the
-P5 summary shape is sketched.
+Fixed points for P7, agreed with that session:
+
+- The representation is derived from the analysis's decisions. Nothing
+  consults it to make an ownership decision.
+- It covers container elements and enum payloads, not only fields.
+- `tests/instances.tsv` counts do not grow.
+- `lower::mark_moves`, `move_exchange` and `pointers::lent_binding`
+  are deleted at P6. They are not moved into the optimizer.
+- No temporary translation of marks at the link boundary: `lend.rs`
+  marking stays as it is until P7 replaces it in one step.
 
 ## Gates
 
@@ -97,8 +106,7 @@ write). Empty diff.
 | P2 | not started | `steps/P2.md` |
 | P3 | not started | `steps/P3.md` |
 | P4 to P6 | not started | page written when the step before it lands |
-| P7, P10 | link plan | |
-| P8, P9, P11, P12 | not started | |
+| P7 to P12 | not started | |
 
 ## Next action
 

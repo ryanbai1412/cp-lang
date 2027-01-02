@@ -273,10 +273,10 @@ Each step lands green on its own and has a gate that is a number.
 | P4 | One ownership analysis replaces the three walks (D3). No shadow run in the compiler: builds before and after are compared offline | empty diff of diagnostics and of the ownership decision log on 869 ports and the conformance cases |
 | P5 | Ownership returns resolved bodies; moves out of fields and payloads | rebuild-family sites at 0 |
 | P6 | Lowering consumes decisions; mixed-variable flag; delete recovery (D4) | compiler-made copies at 0; verifier on |
-| P7 | Remove lend marks from types and link keys (D5). Owned by the link plan, not this one; see RUNBOOK.md | instance count not higher; compile time not higher |
+| P7 | Remove lend marks from types and link keys (D5); a representation beside the type joins the instance key | instance count not higher; compile time not higher |
 | P8 | Delete optimizer passes that no longer fire | each pass at 0 hits on the corpus before deletion |
 | P9 | Generator and index-view special cases folded into the analysis, or each justified in writing with a test | special-case sites counted before and after |
-| P10 | Closure-call expansion moves out of release placement into link. Owned by the link plan; see RUNBOOK.md | byte-identical C++ |
+| P10 | Closure-call expansion moves out of release placement into link | byte-identical C++ |
 | P11 | Unit tests of the analysis: one per rule of the spec's ownership chapter, on small IR bodies | every R05 rule cites a unit test |
 | P12 | Measure ownership's share of compile time on the corpus; fix what the profile shows | share recorded; not higher than before P4 |
 
@@ -285,12 +285,12 @@ P4 to P6 cannot remove their copies: lowering cannot lend a temporary
 the checker declared as owning. Their direct yield is bounded by the
 measurement above, about 409 of 2,742. The bulk falls at P5 and P6.
 
-P7 and P10 are carried out by the link plan (decided 2027-01-01: lent and
-owned leave types; a representation travels beside the type and joins
-the instance key). This plan's part is to produce the per-item lend
-summary and each call's requested representation from the single
-analysis at P4 and P5. Until then `lend.rs` keeps producing the marks
-and link translates them at its boundary.
+P7 comes after P6 because nothing before it depends on it. Its design
+(decided 2027-01-01: lent and owned leave types; a representation
+travels beside the type and joins the instance key) is in RUNBOOK.md.
+At P5 the single analysis already produces what P7 needs: what each
+function's result borrows from, and the representation each call asks
+for.
 
 P9 to P12 are the ownership debts that cause no copies. With them, no
 debt found in the read of `cpl-own` is left. The checker items under
@@ -308,7 +308,7 @@ commit, adds no second code path, and raises no architecture allowance.
 3. Fn values: should a fn type be able to say a parameter is owning? A
    constructor used as a value needs it.
 4. Representation of aggregates holding lends once marks leave types (P7).
-   Answered: a representation beside the type, owned by the link plan.
+   Answered: a representation beside the type; see RUNBOOK.md.
 5. `let ys = b`: always a move, or a lend while `b` is in use?
 6. `match mut entry:` (recommended) or inferred.
 
