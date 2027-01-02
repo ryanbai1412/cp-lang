@@ -18,8 +18,8 @@ mod fields;
 mod memo;
 pub use body::SynthBody;
 pub(crate) use fields::{field_trait_impls, tuple_trait_impls};
-pub(crate) use memo::{attr_word, memo_tables};
 pub use memo::{memo_clear_name, memo_key};
+pub(crate) use memo::{memo_items, memo_tables};
 
 /// An enum's tag errors (R02.7.2): a variant whose token another one before it has (E0407), and
 /// an enum-level `@tags(..)`, which is removed: each variant writes its own `@tag` (decision

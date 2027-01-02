@@ -3,7 +3,7 @@
 //! std's declarations from the answers and preloading them all in one `Db::write`. They are std's
 //! answers until A3a keys them by library; the file and the load are any library's.
 use super::answers::{
-    ImplsOf, MadeRecords, MarksOf, MethodsOf, RolesOf, RowOwnersOf, StructClaimsOf,
+    ImplsOf, MadeRecords, MarksOf, MethodsOf, OwnNamesOf, RolesOf, RowOwnersOf, StructClaimsOf,
 };
 use super::queries::Scope;
 use super::std_decls::StdShapeWriters;
@@ -22,6 +22,7 @@ const BUDGET: u64 = 8 << 20;
 
 const READS: &str = "reads";
 const MANIFEST: &str = "std_index";
+const OWN_NAMES: &str = "std_own_names";
 
 /// One input std's answers read and what it held when they were made. A file's text is held by
 /// its hash: the header's text hash already names the texts, and std's are megabytes.
@@ -162,7 +163,7 @@ fn check_held(db: &Db) -> Result<(), DbError> {
     let manifest = db.get::<LibManifest>(&LibId::Std)?;
     for key in manifest.module_map.keys() {
         db.get::<StdModuleAnswer>(key)?;
-        db.get::<StdOwnNames>(key)?;
+        db.get::<OwnNamesOf>(key)?;
     }
     Ok(())
 }
@@ -179,7 +180,7 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     let manifest = db.get::<LibManifest>(&LibId::Std)?;
     let keys = manifest.module_map.keys();
     let mods = db.export::<StdModuleAnswer>(keys.iter().cloned())?;
-    let owns = db.export::<StdOwnNames>(keys.iter().cloned())?;
+    let owns = db.export::<OwnNamesOf>(keys.iter().cloned())?;
     let records = db.export::<MadeRecords>([Scope::Std])?;
     let (scoped, scoped_reads) = StdScoped::export(db)?;
     let index = db.export::<LibManifest>([LibId::Std])?;
@@ -210,7 +211,7 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     w.section(StdLibAnswers::NAME, unshared(libs.0));
     w.section(StdSignature::NAME, unshared(sigs.0));
     w.section(StdModuleAnswer::NAME, module_rows(mods.0));
-    w.section(StdOwnNames::NAME, module_rows(owns.0));
+    w.section(OWN_NAMES, module_rows(owns.0));
     let records = records.0.into_iter().map(|(_, r)| ((), r.0)).collect();
     w.section(MadeRecords::NAME, records);
     scoped.write(&mut w);
@@ -336,8 +337,7 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
     }
     let mods: Vec<(ModRef, Arc<ModuleAnswer>)> =
         per_module(&art, StdModuleAnswer::NAME, keys, "answers")?;
-    let owns: Vec<(ModRef, Arc<OwnNames>)> =
-        per_module(&art, StdOwnNames::NAME, keys, "own names")?;
+    let owns: Vec<(ModRef, Arc<OwnNames>)> = per_module(&art, OWN_NAMES, keys, "own names")?;
     if mods
         .iter()
         .any(|(key, answer)| key.path.as_ref() != answer.name)
@@ -372,7 +372,7 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
                     mods.into_iter().map(|(m, a)| (m, Shared(a))).collect(),
                     &set,
                 )?
-                + db.preload::<StdOwnNames>(
+                + db.preload::<OwnNamesOf>(
                     at,
                     owns.into_iter().map(|(m, o)| (m, Shared(o))).collect(),
                     &set,

@@ -259,8 +259,10 @@ fn slow_a_std_module_copied_into_a_library_behaves_as_std() {
 /// original module and its inline children still have the same keys.
 #[test]
 fn module_keys_survive_insertion_and_distinguish_roots() {
+    use crate::front::answers::OwnNamesOf;
     use crate::front::{items::Libraries, load, LibManifest};
     use cpl_base::ids::LibId;
+    use cpl_db::db::Query;
 
     let db = warm();
     let source = "use kit.m.{one}\nprint(one())\n";
@@ -300,9 +302,20 @@ fn module_keys_survive_insertion_and_distinguish_roots() {
     }
     let second = db.get::<LibManifest>(&kit(&other)).unwrap();
     assert_ne!(keys, second.module_map.keys());
+    let names = || {
+        keys.iter()
+            .map(|k| db.get::<OwnNamesOf>(k).unwrap().0)
+            .collect::<Vec<_>>()
+    };
+    let before = names();
+    let count = db.computed()[OwnNamesOf::NAME];
     db.set::<Source>(root.clone(), format!("use kit.n\n{source}").into())
         .unwrap();
     let next = load(&db, &root);
+    for (a, b) in before.iter().zip(names()) {
+        assert!(std::sync::Arc::ptr_eq(a, &b));
+    }
+    assert_eq!(db.computed()[OwnNamesOf::NAME], count);
     for key in keys {
         let old = first.module_map.position(key).unwrap();
         let new = next.module_map.position(key).unwrap();

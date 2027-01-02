@@ -156,31 +156,42 @@ fn slow_a_std_edit_parses_only_its_module() {
     );
 }
 
-/// Each std module's `std_read` answer, in `texts` order.
-fn std_reads(db: &Db, texts: &[(String, Arc<str>)]) -> Vec<crate::front::StdForms> {
-    (texts.iter())
-        .map(|(n, _)| db.get::<crate::front::StdRead>(n).unwrap())
+/// Each std module's forms in manifest order.
+fn std_reads(db: &Db) -> Vec<Arc<cpl_items::decls::read::ModuleRead>> {
+    let manifest = db
+        .get::<crate::front::LibManifest>(&cpl_base::ids::LibId::Std)
+        .unwrap();
+    manifest
+        .module_map
+        .keys()
+        .iter()
+        .map(|key| db.get::<crate::front::ModuleForms>(key).unwrap())
         .collect()
 }
 
-/// An edit inside one std fn's body reads that module again, to an equal answer, and no
-/// other: the forms hold no body the declarations don't read.
+/// Only the edited item's forms are reread. Module membership and
+/// every module fold stay equal and cached.
 #[test]
-fn slow_a_std_body_edit_reads_one_module_to_an_equal_answer() {
+fn slow_a_std_body_edit_stops_at_the_changed_item() {
     let (db, root) = held(BASE);
     let texts = crate::front::host::std_texts(None);
     db.get::<Declared>(&root).unwrap();
-    let before = std_reads(&db, &texts);
+    let before = std_reads(&db);
+    let counts = db.computed();
     let (name, text) = texts.iter().find(|(n, _)| n == "std.geometry").unwrap();
     let edited = text.replacen("    var a = a0\n", "    var a = a0 + 0\n", 1);
     assert_ne!(edited, **text);
     db.set::<Source>(modules::std_file(name), edited.into())
         .unwrap();
     db.get::<Declared>(&root).unwrap();
-    for ((n, _), (a, b)) in texts.iter().zip(before.iter().zip(std_reads(&db, &texts))) {
-        assert!(*a == b && (n == name || Arc::ptr_eq(&a.0, &b.0)), "{n}");
+    for ((n, _), (a, b)) in texts.iter().zip(before.iter().zip(std_reads(&db))) {
+        assert!(*a == b && (Arc::ptr_eq(a, &b)), "{n}");
     }
-    assert_eq!(db.computed()[crate::front::StdRead::NAME], texts.len() + 1);
+    let after = db.computed();
+    let items = crate::front::ItemForms::NAME;
+    assert_eq!(after[items], counts[items] + 1);
+    let modules = crate::front::ModuleForms::NAME;
+    assert_eq!(after[modules], counts[modules]);
 }
 
 /// A body edit that writes no new record reads only its module's `std_records` again, to an
@@ -252,19 +263,19 @@ fn slow_a_std_edit_off_its_uses_leaves_its_imports_equal() {
     assert!(before[i] != imports(&db)[i]);
 }
 
-/// A signature edit in one std module changes that module's `std_read` answer.
+/// A signature edit in one std module changes that module's `module_forms` answer.
 #[test]
 fn a_std_signature_edit_changes_its_read() {
     let (db, _) = held(BASE);
     let texts = crate::front::host::std_texts(None);
-    let before = std_reads(&db, &texts);
+    let before = std_reads(&db);
     let (name, text) = texts.iter().find(|(n, _)| n == "std.geometry").unwrap();
     let edited = text.replacen("fn igcd(a0: Int, b0: Int)", "fn igcd(a0: Int, b0: I64)", 1);
     assert_ne!(edited, **text);
     db.set::<Source>(modules::std_file(name), edited.into())
         .unwrap();
     let i = texts.iter().position(|(n, _)| n == name).unwrap();
-    assert!(before[i] != std_reads(&db, &texts)[i]);
+    assert!(before[i] != std_reads(&db)[i]);
 }
 
 /// A program's declarations rebuilt from its item signatures, module answers and facts are the
@@ -310,4 +321,38 @@ fn a_program_rebuilt_from_its_answers_is_its_decls() {
     let differ = super::std_groups::decls_differ(&r, &d);
     assert!(differ.is_empty(), "{differ:?}");
     assert!(r == *d);
+}
+
+/// A function signature edit in another module cannot affect the
+/// core's record home or the names declared by unrelated modules.
+#[test]
+fn slow_a_signature_edit_rechecks_only_its_modules_names() {
+    use crate::front::{answers::OwnNamesOf, LibManifest, ModuleItems};
+    use cpl_base::ids::LibId;
+
+    let (db, _) = held(BASE);
+    let manifest = db.get::<LibManifest>(&LibId::Std).unwrap();
+    let keys = manifest.module_map.keys();
+    let core = &keys[manifest.core.unwrap()];
+    let names = || {
+        keys.iter()
+            .map(|key| db.get::<OwnNamesOf>(key).unwrap().0)
+            .collect::<Vec<_>>()
+    };
+    let before = names();
+    let items = db.get::<ModuleItems>(core).unwrap();
+    let count = db.computed()[OwnNamesOf::NAME];
+    let source = modules::std_file("std.geometry");
+    let text = db.input::<Source>(&source).unwrap().unwrap();
+    let edited = text.replacen("fn igcd(a0: Int, b0: Int)", "fn igcd(a0: Int, b0: I64)", 1);
+    assert_ne!(edited, &*text);
+    db.set::<Source>(source, edited.into()).unwrap();
+    let after = names();
+    assert_eq!(db.computed()[OwnNamesOf::NAME], count + 1);
+    assert!(Arc::ptr_eq(&items, &db.get::<ModuleItems>(core).unwrap()));
+    for (i, key) in keys.iter().enumerate() {
+        if &*key.path != "std.geometry" {
+            assert!(Arc::ptr_eq(&before[i], &after[i]), "{key:?}");
+        }
+    }
 }

@@ -24,13 +24,26 @@ impl Scope {
                 db.get::<modules::LibManifest>(&cpl_base::ids::LibId::Std)?
                     .module_map
             }
-            Self::Program(root) => db.get::<modules::Loads>(root)?.0.module_map.clone(),
+            Self::Program(root) => db.get::<LoadedModules>(root)?,
         })
     }
 
     /// A developer dump covers one program or std alone.
     pub(crate) fn for_root(root: Option<&FileId>) -> Self {
         root.cloned().map_or(Self::Std, Self::Program)
+    }
+}
+
+/// The module closure and its order are independent of item bodies.
+pub(super) struct LoadedModules;
+impl Query for LoadedModules {
+    type Key = FileId;
+    type Value = cpl_items::modules::ModuleMap;
+    const NAME: &'static str = "loaded_modules";
+    const STAGE: Topic = Topic::Parse;
+
+    fn compute(db: &Computing<Self>, root: &FileId) -> Result<Self::Value, DbError> {
+        Ok(db.get::<modules::Loads>(root)?.0.module_map.clone())
     }
 }
 
@@ -67,12 +80,20 @@ impl Query for DeclInputsOf {
     fn compute(db: &Computing<Self>, root: &FileId) -> Result<Self::Value, DbError> {
         let std = db.get::<StdDecls>(&())?;
         let l = crate::front::load(db, root);
-        let d = decls::inputs::decl_inputs(&std.0, &l.modules, &l.seen, &l.prelude);
+        let reads = l
+            .module_map
+            .keys()
+            .iter()
+            .filter(|key| key.lib != cpl_base::ids::LibId::Std)
+            .map(|key| db.get::<modules::ModuleForms>(key))
+            .collect::<Result<Vec<_>, _>>()?;
+        let d = decls::inputs::decl_inputs(&std.0, &l.modules, reads, &l.seen, &l.prelude);
         Ok(Shared(Arc::new(d)))
     }
 }
 
-/// `std_decls()`: the declarations of std alone, every module loaded.
+/// The table view of std's prepared declarations for the remaining
+/// whole-table readers. A library has no program layer.
 pub struct StdDeclared;
 impl Query for StdDeclared {
     type Key = ();
@@ -81,9 +102,7 @@ impl Query for StdDeclared {
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, (): &()) -> Result<Shared<Decls>, DbError> {
         let std = db.get::<StdDecls>(&())?;
-        let l = crate::front::load_std(db);
-        let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);
-        Ok(Shared(Arc::new(d)))
+        Ok(Shared(Arc::new(std.0.d.clone())))
     }
 }
 

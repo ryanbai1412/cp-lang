@@ -77,11 +77,6 @@ impl Show for crate::front::items::Parsed {
         out.count("diagnostics", self.diagnostics.len());
     }
 }
-impl Show for crate::front::StdForms {
-    fn show(&self, names: &dyn Names, out: &mut Shown) {
-        self.0.show(names, out);
-    }
-}
 impl Show for crate::front::StdUses {
     fn show(&self, names: &dyn Names, out: &mut Shown) {
         self.0.show(names, out);

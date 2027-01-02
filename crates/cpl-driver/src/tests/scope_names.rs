@@ -69,7 +69,7 @@ fn std_scopes_are_its_views() {
     let own: Vec<Arc<OwnNames>> = modules
         .keys()
         .iter()
-        .map(|key| db.get::<crate::front::StdOwnNames>(key).unwrap().0)
+        .map(|key| db.get::<crate::front::answers::OwnNamesOf>(key).unwrap().0)
         .collect();
     let d = &whole.d;
     let ms = Modules {

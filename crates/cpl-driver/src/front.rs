@@ -25,7 +25,7 @@ use cpl_items::diag::Msg;
 use cpl_items::modules::*;
 use cpl_syntax::ast::{self, AstNode};
 use cpl_syntax::{NodeKind, SyntaxNode};
-use items::{self as item_queries, ItemAt, ItemOf, ModuleFile, Parse, Source};
+use items::{ItemNodes, ItemOf, ModuleFile, Parse, Source};
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -89,25 +89,72 @@ impl Input for StdModules {
     const NAME: &'static str = "StdModules";
 }
 
-/// `std_read(module)`: std's module `module` read into its forms alone. The forms carry no
-/// body the declarations don't read, so an edit inside one gives an equal answer.
-pub struct StdRead;
-impl Query for StdRead {
-    type Key = String;
-    type Value = StdForms;
-    const NAME: &'static str = "std_read";
-    const STAGE: Topic = Topic::Parse;
-    fn compute(db: &Computing<Self>, name: &String) -> Result<StdForms, DbError> {
-        let StdModule(p) = db.get::<StdParsed>(name)?;
-        Ok(StdForms(Arc::new(cpl_items::decls::read::read_module(
-            &p.module(),
-        ))))
+/// The forms visible to declarations for a single offset-free item.
+pub(crate) struct ItemForms;
+impl Query for ItemForms {
+    type Key = ItemId;
+    type Value = Option<Arc<cpl_items::decls::read::ItemRead>>;
+    const NAME: &'static str = "item_forms";
+    const STAGE: Topic = Topic::Decls;
+
+    fn compute(db: &Computing<Self>, id: &ItemId) -> Result<Self::Value, DbError> {
+        let Some(node) = db.get::<ItemOf>(id)? else {
+            return Ok(None);
+        };
+        let item = ast::Item::cast(SyntaxNode::new_root(node.green));
+        Ok(item.map(|item| {
+            Arc::new(cpl_items::decls::read::read_item(&Item {
+                id: id.clone(),
+                item,
+            }))
+        }))
     }
 }
 
-/// One std module's forms, as `std_read` reads them.
-#[derive(Clone, PartialEq, Eq)]
-pub struct StdForms(pub Arc<cpl_items::decls::read::ModuleRead>);
+/// Item membership changes only if items are added, removed or reordered.
+/// Inline modules take their own items from the load, not their parent's.
+pub(crate) struct ModuleItems;
+impl Query for ModuleItems {
+    type Key = ModRef;
+    type Value = Arc<[ItemId]>;
+    const NAME: &'static str = "module_items";
+    const STAGE: Topic = Topic::Parse;
+
+    fn compute(db: &Computing<Self>, key: &ModRef) -> Result<Self::Value, DbError> {
+        let items = match &key.lib {
+            LibId::Std => db.get::<StdParsed>(&key.path.to_string())?.0.items.clone(),
+            LibId::Named { root, .. } | LibId::Program(root) => {
+                let load = db.get::<Loads>(root)?.0;
+                let Some(m) = load.module_map.position(key) else {
+                    return Ok(Arc::default());
+                };
+                load.modules[m.0].items.clone()
+            }
+        };
+        Ok(items.iter().map(|it| it.id.clone()).collect())
+    }
+}
+
+/// The module fold depends on declaration inputs, so an ordinary body
+/// edit stops at ItemForms even in the edited module.
+pub(crate) struct ModuleForms;
+impl Query for ModuleForms {
+    type Key = ModRef;
+    type Value = Arc<cpl_items::decls::read::ModuleRead>;
+    const NAME: &'static str = "module_forms";
+    const STAGE: Topic = Topic::Decls;
+
+    fn compute(db: &Computing<Self>, key: &ModRef) -> Result<Self::Value, DbError> {
+        let items = db.get::<ModuleItems>(key)?;
+        let forms = items
+            .iter()
+            .map(|id| db.get::<ItemForms>(id))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Arc::new(cpl_items::decls::read::ModuleRead::from_items(
+            forms.iter().filter_map(Option::as_deref),
+        )))
+    }
+}
 
 impl Parsed {
     fn module(&self) -> Module {
@@ -194,7 +241,7 @@ struct FileItems {
 
 /// The items of module `module`, whose text `file` holds, where each starts in the text, each
 /// syntax error with its code and where it is, and the places the parser could not read. The
-/// items and their ids are `db`'s `items`, `item` and `item_at` answers; this only reads.
+/// items, ids and starts come from one cut of the file by `ItemNodes`.
 fn parse(db: &Db, file: FileId, module: &str) -> FileItems {
     let mut out = FileItems {
         items: Vec::new(),
@@ -204,12 +251,16 @@ fn parse(db: &Db, file: FileId, module: &str) -> FileItems {
     };
     let read = || -> Result<_, cpl_db::db::DbError> {
         let mut items = Vec::new();
-        for id in db.get::<item_queries::Items>(&(file.clone(), module.into()))? {
-            let (Some(it), Some(at)) = (db.get::<ItemOf>(&id)?, db.get::<ItemAt>(&id)?) else {
-                continue;
-            };
-            if let Some(item) = ast::Item::cast(SyntaxNode::new_root(it.green)) {
-                items.push((Item { id, item }, at));
+        let nodes = db.get::<ItemNodes>(&(file.clone(), module.into()))?;
+        for (id, green, at) in nodes.items_with_starts() {
+            if let Some(item) = ast::Item::cast(SyntaxNode::new_root(green.clone())) {
+                items.push((
+                    Item {
+                        id: id.clone(),
+                        item,
+                    },
+                    at,
+                ));
             }
         }
         let diags = db.get::<Parse>(&file)?.map(|p| p.diagnostics);
@@ -596,8 +647,7 @@ fn assemble(
     }
 }
 
-/// Std alone, every module of it loaded, with an empty program: what std's own bodies are
-/// checked over, a group at a time, with no program to reach them (contract 03).
+/// Std alone. Body groups check over all library modules (contract 03).
 pub fn load_std(db: &Db) -> Loaded {
     let mut errors = Vec::new();
     let std = db.get::<LibManifest>(&LibId::Std).unwrap_or_else(|e| {
@@ -605,21 +655,15 @@ pub fn load_std(db: &Db) -> Loaded {
         Manifest::default()
     });
     let std_texts = std_texts(db, &std);
-    let program = Parsed::empty(PROGRAM, Default::default());
     let mut poisoned = Vec::new();
-    for u in std_texts.iter().map(|t| &t.unread).chain([&program.unread]) {
-        errors.extend(u.0.iter().cloned());
-        poisoned.extend(u.1.iter().cloned());
+    for t in &std_texts {
+        errors.extend(t.unread.0.iter().cloned());
+        poisoned.extend(t.unread.1.iter().cloned());
     }
-    let modules = (std.names.iter())
-        .map(|n| std_module(n))
-        .chain([program.module()]);
-    let texts: Vec<Text> = (std_texts.into_iter().map(|t| t.text))
-        .chain([program.text])
-        .collect();
+    let texts: Vec<Text> = std_texts.into_iter().map(|t| t.text).collect();
     Loaded {
-        module_map: ModuleMap::new(texts.iter().map(|t| (LibId::Std, t.name.as_str()))),
-        modules: modules.collect(),
+        module_map: std.module_map,
+        modules: std.names.iter().map(|n| std_module(n)).collect(),
         index: (texts.iter().enumerate())
             .map(|(i, t)| (t.name.clone(), i))
             .collect(),

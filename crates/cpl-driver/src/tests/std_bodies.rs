@@ -20,6 +20,11 @@ fn slow_a_std_group_checked_alone_says_what_each_module_does() {
         "std has {} modules to compare",
         whole.len()
     );
+    let loaded = crate::front::load_std(&db);
+    let declared = db.get::<crate::front::queries::StdDeclared>(&()).unwrap().0;
+    assert_eq!(declared.program, cpl_items::decls::NO_PROGRAM);
+    assert_eq!(declared.module_names.len(), loaded.modules.len());
+    assert!(!loaded.index.contains_key(PROGRAM));
     let groups = db.get::<crate::front::StdComponents>(&()).unwrap();
     let mut wrong = Vec::new();
     for c in 0..groups.len() {

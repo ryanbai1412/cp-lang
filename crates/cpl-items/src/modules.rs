@@ -151,6 +151,12 @@ pub struct ModuleMap {
     positions: Arc<BTreeMap<ModRef, ModId>>,
 }
 
+impl cpl_base::show::Show for ModuleMap {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("modules", self.keys.len());
+    }
+}
+
 impl ModuleMap {
     pub fn new<'a>(paths: impl IntoIterator<Item = (LibId, &'a str)>) -> Self {
         let mut occurrences = BTreeMap::new();

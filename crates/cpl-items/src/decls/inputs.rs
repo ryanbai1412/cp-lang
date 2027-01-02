@@ -1,13 +1,14 @@
 //! What a program's declarations read of its own modules, as a value: an edit that leaves it
 //! equal leaves `collect`'s answer equal, so the declarations need not be made again.
 use super::collect::Prepared;
-use super::read::{read_module, ModuleRead};
+use super::read::ModuleRead;
 use crate::modules::Module;
 use crate::records::Written;
 use cpl_base::ids::StableHasher;
 use cpl_syntax::ast::{self, AstNode};
 use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
+use std::sync::Arc;
 
 /// Everything `collect` reads of the modules after std's, with which modules a program loads
 /// and its prelude: the forms, and the three facts it takes from bodies.
@@ -22,11 +23,9 @@ pub struct DeclInputs {
 struct ModInput {
     name: String,
     within: Option<String>,
-    read: ModuleRead,
+    read: Arc<ModuleRead>,
     /// Record shapes, rows and `without` forms, bodies included (`records::written`).
     written: Written,
-    /// Each literal union, as `read`'s hash leaves out its values and where it is.
-    unions: u64,
     /// The items whose fns have type parameters, whole: `domain_params` reads their bodies.
     generic: u64,
 }
@@ -35,6 +34,7 @@ struct ModInput {
 pub fn decl_inputs<'a>(
     std: &Prepared,
     mods: &[Module],
+    reads: Vec<Arc<ModuleRead>>,
     seen: &[bool],
     prelude: impl IntoIterator<Item = (&'a String, &'a String)>,
 ) -> DeclInputs {
@@ -42,13 +42,15 @@ pub fn decl_inputs<'a>(
     let variadics: Vec<(String, Vec<String>)> = (std.variadics.iter().cloned())
         .chain(crate::records::variadics(&mods[from..]))
         .collect();
-    let mods = (mods[from..].iter())
-        .map(|m| ModInput {
+    assert_eq!(reads.len(), mods.len() - from);
+    let mods = mods[from..]
+        .iter()
+        .zip(reads)
+        .map(|(m, read)| ModInput {
             name: m.name.clone(),
             within: m.within.clone(),
-            read: read_module(m),
+            read,
             written: crate::records::written(std::slice::from_ref(m), &variadics),
-            unions: unions(m),
             generic: generic(m),
         })
         .collect();
@@ -60,20 +62,6 @@ pub fn decl_inputs<'a>(
             .map(|(a, b)| (a.clone(), b.clone()))
             .collect(),
     }
-}
-
-fn unions(m: &Module) -> u64 {
-    let mut h = StableHasher::new(0);
-    let mut syms = crate::sym::Syms::default();
-    for it in m.items.iter() {
-        for e in crate::lit_union::enums_in(it.item.syntax(), &mut syms) {
-            (&it.id, syms.text(e.name), e.span.start, e.span.end).hash(&mut h);
-            for v in &e.variants {
-                syms.text(v.name).hash(&mut h);
-            }
-        }
-    }
-    h.finish()
 }
 
 fn generic(m: &Module) -> u64 {

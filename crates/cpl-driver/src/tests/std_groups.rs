@@ -302,7 +302,7 @@ fn fresh_std() -> cpl_db::db::Db {
 #[test]
 fn std_loaded_from_its_artifact_reads_no_std_source() {
     use crate::front::{preload_std, std_artifact, StdCollected, StdDecls, StdImports};
-    use crate::front::{LibManifest, StdParsed, StdRead, StdTexted};
+    use crate::front::{LibManifest, ModuleForms, StdParsed, StdTexted};
     use cpl_db::db::Query as _;
     let lib = crate::tests::derived();
     let made = lib.get::<StdDecls>(&()).unwrap();
@@ -351,7 +351,7 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
     }
     let modules = crate::front::queries::Scope::Std.module_map(&db).unwrap();
     for (m, key) in modules.keys().iter().enumerate() {
-        let own = |db: &cpl_db::db::Db| db.get::<crate::front::StdOwnNames>(key).unwrap();
+        let own = |db: &cpl_db::db::Db| db.get::<crate::front::answers::OwnNamesOf>(key).unwrap();
         assert!(own(&db) == own(&lib), "module {m}'s own names load as made");
     }
     assert!(db.get::<StdDecls>(&()).unwrap().0 == made.0);
@@ -371,7 +371,6 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
     for q in [
         StdCollected::NAME,
         StdParsed::NAME,
-        StdRead::NAME,
         StdDecls::NAME,
         LibManifest::NAME,
         StdImports::NAME,
@@ -379,6 +378,9 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
     ] {
         assert_eq!(computed.get(q), None, "{q}");
     }
+    // One program module was read. All library forms came from the artifact.
+    assert_eq!(computed.get(ModuleForms::NAME), Some(&1));
+    assert_eq!(computed.get(crate::front::ModuleItems::NAME), Some(&1));
     let hashed = computed.get(crate::front::SourceHashed::NAME);
     assert_eq!(hashed, Some(&names.len()), "each std text is hashed once");
 }

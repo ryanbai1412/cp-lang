@@ -4,12 +4,31 @@ use super::{Form, ItemId, TopValue, TopValueId};
 use crate::decls::forms::TyForm;
 use cpl_syntax::ast::{Pattern, Stmt, Type};
 
+pub(super) fn collect(
+    syms: &mut crate::sym::Syms,
+    salt: u64,
+    forms: &[(ItemId, Form)],
+    memo: &std::collections::BTreeSet<&ItemId>,
+) -> std::sync::Arc<Vec<TopValue>> {
+    let values: Vec<_> = forms
+        .iter()
+        .flat_map(|(item, f)| top_values_of(syms, memo.contains(item), salt, item, f))
+        .collect();
+    let ids: std::collections::BTreeSet<_> = values.iter().map(|v| v.id).collect();
+    assert_eq!(
+        ids.len(),
+        values.len(),
+        "internal error: two top-level values hash to one id"
+    );
+    std::sync::Arc::new(values)
+}
+
 /// What a top-level `let` (or `let (domain N, ..) = e`) binds, each name with its id: what
 /// `top_values` holds. A destructured `let (n, q) = e` binds a top value per name (R05.11.1).
 /// A keyed `@memo` fn is a statement whose table lives per test case, so it is a top value too.
-pub(super) fn top_values_of(
+fn top_values_of(
     syms: &mut crate::sym::Syms,
-    keyed: &dyn Fn(&super::super::forms::FnForm, &mut crate::sym::Syms) -> bool,
+    keyed: bool,
     salt: u64,
     item: &ItemId,
     form: &Form,
@@ -19,7 +38,7 @@ pub(super) fn top_values_of(
     } else if let Form::Domain(d) = form {
         (d.patterns().collect(), false, None)
     } else if let Form::Fn(f) = form {
-        if !keyed(f, syms) {
+        if !keyed {
             return Vec::new();
         }
         return vec![TopValue {

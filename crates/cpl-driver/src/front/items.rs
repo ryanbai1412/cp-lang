@@ -159,6 +159,12 @@ pub struct FileNodes {
 }
 
 impl FileNodes {
+    /// Loading a whole file needs every start. Read them together from
+    /// the cut already made by ItemNodes. Individual spans use ItemAt.
+    pub(super) fn items_with_starts(&self) -> impl Iterator<Item = (&ItemId, &GreenNode, u32)> {
+        self.nodes.iter().map(|(id, green, at)| (id, green, *at))
+    }
+
     /// Each item's id, in file order.
     pub fn ids(&self) -> impl Iterator<Item = &ItemId> {
         self.nodes.iter().map(|(id, ..)| id)

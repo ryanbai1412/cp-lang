@@ -189,12 +189,10 @@ crates/cpl-driver/src/front.rs	mod items
 crates/cpl-driver/src/front.rs	mod queries
 crates/cpl-driver/src/front.rs	struct LoadedOnce
 crates/cpl-driver/src/front.rs	struct Loads
-crates/cpl-driver/src/front.rs	struct StdForms
 crates/cpl-driver/src/front.rs	struct StdKeysSalt
 crates/cpl-driver/src/front.rs	struct StdModule
 crates/cpl-driver/src/front.rs	struct StdModules
 crates/cpl-driver/src/front.rs	struct StdParsed
-crates/cpl-driver/src/front.rs	struct StdRead
 crates/cpl-driver/src/front.rs	use std_answers::*
 crates/cpl-driver/src/front.rs	use std_artifact::*
 crates/cpl-driver/src/front.rs	use std_decls::*
@@ -227,7 +225,6 @@ crates/cpl-driver/src/front/std_answers.rs	struct StdDecls
 crates/cpl-driver/src/front/std_answers.rs	struct StdItemRows
 crates/cpl-driver/src/front/std_answers.rs	struct StdLibAnswers
 crates/cpl-driver/src/front/std_answers.rs	struct StdModuleAnswer
-crates/cpl-driver/src/front/std_answers.rs	struct StdOwnNames
 crates/cpl-driver/src/front/std_answers.rs	struct StdSignature
 crates/cpl-driver/src/front/std_artifact.rs	enum Unloaded
 crates/cpl-driver/src/front/std_artifact.rs	enum Unwritten
@@ -782,7 +779,9 @@ crates/cpl-items/src/decls/overload.rs	fn takes_positional
 crates/cpl-items/src/decls/probe.rs	enum Probe
 crates/cpl-items/src/decls/read.rs	fn local_name
 crates/cpl-items/src/decls/read.rs	fn prepare_library
+crates/cpl-items/src/decls/read.rs	fn read_item
 crates/cpl-items/src/decls/read.rs	fn read_module
+crates/cpl-items/src/decls/read.rs	struct ItemRead
 crates/cpl-items/src/decls/read.rs	struct ModuleRead
 crates/cpl-items/src/decls/read.rs	use super::collect::prepare_read
 crates/cpl-items/src/decls/rebuilt.rs	struct Answers

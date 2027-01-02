@@ -44,7 +44,7 @@
 "crates/cpl-engine/src/peep.rs" = 1175
 "crates/cpl-ir/src/ops.rs" = 925
 "crates/cpl-items/src/decls.rs" = 1375
-"crates/cpl-items/src/decls/collect.rs" = 1550
+"crates/cpl-items/src/decls/collect.rs" = 1525
 "crates/cpl-items/src/decls/forms.rs" = 825
 "crates/cpl-items/src/decls/impls.rs" = 1325
 "crates/cpl-items/src/decls/tyconv.rs" = 1200
@@ -100,7 +100,7 @@
 "crates/cpl-items/src/decls/attr_rules.rs::lint_error" = 120
 "crates/cpl-items/src/decls/bounds.rs::bound_ref" = 90
 "crates/cpl-items/src/decls/build.rs::add_fn" = 290
-"crates/cpl-items/src/decls/collect.rs::layer" = 800
+"crates/cpl-items/src/decls/collect.rs::layer" = 790
 "crates/cpl-items/src/decls/domains.rs::domain_params" = 140
 "crates/cpl-items/src/decls/names.rs::name_struct" = 130
 "crates/cpl-items/src/decls/trait_impl.rs::required" = 90
@@ -143,7 +143,7 @@
 "crates/cpl-check/src/unify.rs" = 3
 "crates/cpl-check/src/variants.rs" = 2
 "crates/cpl-items/src/decls.rs" = 47
-"crates/cpl-items/src/decls/collect.rs" = 22
+"crates/cpl-items/src/decls/collect.rs" = 20
 "crates/cpl-items/src/decls/domains.rs" = 2
 "crates/cpl-items/src/decls/impls.rs" = 7
 "crates/cpl-items/src/decls/layer.rs" = 3
@@ -190,13 +190,13 @@
 
 [scope-match]
 "Program" = 32
-"Std" = 55
+"Std" = 53
 
 [shims]
 "xtask/src/arch.rs" = 2
 
 [std-mirror]
-"queries" = 18
+"queries" = 16
 
 [std-names]
 "crates/cpl-ty/src/roles.rs" = 5

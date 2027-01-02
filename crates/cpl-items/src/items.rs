@@ -47,12 +47,14 @@ impl Head {
 }
 
 pub fn items(m: &Module) -> Vec<Head> {
-    (m.items.iter())
-        .map(|it| Head {
-            id: it.id.clone(),
-            decls: vec![decl(&it.item)],
-        })
-        .collect()
+    m.items.iter().map(head).collect()
+}
+
+pub(crate) fn head(it: &crate::modules::Item) -> Head {
+    Head {
+        id: it.id.clone(),
+        decls: vec![decl(&it.item)],
+    }
 }
 
 fn decl(item: &ast::Item) -> Decl {

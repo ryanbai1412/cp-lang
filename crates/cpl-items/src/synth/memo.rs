@@ -25,7 +25,7 @@ pub(crate) fn memo_tables(
 }
 
 /// The one bare word a `@memo(word)` or `@memo_table(word)` names.
-pub(crate) fn attr_word(x: &AttrForm, syms: &mut crate::sym::Syms) -> Option<Sym> {
+fn attr_word(x: &AttrForm, syms: &mut crate::sym::Syms) -> Option<Sym> {
     let args: Vec<next::Arg> = x.node.as_ref()?.args()?.args().collect();
     let [a] = &args[..] else {
         return None;
@@ -34,6 +34,42 @@ pub(crate) fn attr_word(x: &AttrForm, syms: &mut crate::sym::Syms) -> Option<Sym
         return None;
     };
     Some(syms.intern(n.ident()?.text()))
+}
+
+/// Each function answered from a memo table is a top-level statement.
+/// Use the same classification for own names and top-level values.
+pub(crate) fn memo_items<'a>(
+    forms: &'a [(ItemId, Form)],
+    syms: &mut crate::sym::Syms,
+    known: impl Fn(Sym, &crate::sym::Syms) -> bool,
+) -> std::collections::BTreeSet<&'a ItemId> {
+    forms
+        .iter()
+        .filter_map(|(item, form)| {
+            let Form::Fn(f) = form else {
+                return None;
+            };
+            let word = f.memo_word(syms)?;
+            known(word, syms).then_some(item)
+        })
+        .collect()
+}
+
+impl FnForm {
+    /// The table word for a top-level function with a keyable signature
+    /// (R06.4.1). It becomes a statement if its module can see that table.
+    fn memo_word(&self, syms: &mut crate::sym::Syms) -> Option<Sym> {
+        let attr = self.attrs.iter().find(|a| a.attr == Decorator::Memo)?;
+        let word = attr_word(attr, syms)?;
+        let plain = |p: &ParamForm| p.ty.is_some() && !p.mutable && !p.variadic && !p.is_self;
+        let keyable = !self.params.is_empty()
+            && self.params.iter().all(plain)
+            && self.ret.is_some()
+            && self.generics.is_empty()
+            && self.lends.is_none()
+            && !self.yields;
+        keyable.then_some(word)
+    }
 }
 
 /// The name every module sees `@memo(word)`'s table under, whatever it imports: none a program

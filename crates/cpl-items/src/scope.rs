@@ -91,13 +91,15 @@ pub fn own_names(
     }
     let mut out = OwnNames::default();
     out.public.extend(read.public().iter().cloned());
-    let memo: BTreeSet<&ItemId> = (forms.iter())
-        .filter(|(_, f)| {
-            kind == Kind::Program
-                && matches!(f, Form::Fn(f) if memo_keyed(f, memo_words, &mut syms))
-        })
-        .map(|(i, _)| i)
-        .collect();
+    let memo = match kind {
+        Kind::Program => {
+            let local = crate::synth::memo_tables(&[&forms], &mut syms);
+            crate::synth::memo_items(&forms, &mut syms, |w, names| {
+                memo_words.contains(names.text(w)) || local.iter().any(|(key, ..)| *key == w)
+            })
+        }
+        Kind::Library => BTreeSet::new(),
+    };
     let mut ats = Ats::default();
     let mut enums = Vec::new();
     for (item, f) in &forms {
@@ -223,24 +225,6 @@ impl Namer<'_> {
             out.memo_tables.push((w, name));
         }
     }
-}
-
-/// Whether a program's fn `f` is a statement of its top level answered from the memo table its
-/// `@memo(word)` names, rather than a fn (R06.4.1).
-fn memo_keyed(f: &crate::decls::forms::FnForm, words: &BTreeSet<String>, syms: &mut Syms) -> bool {
-    let word = (f.attrs.iter())
-        .find(|x| x.attr == Decorator::Memo)
-        .and_then(|x| crate::synth::attr_word(x, syms));
-    let plain = |p: &crate::decls::forms::ParamForm| {
-        p.ty.is_some() && !p.mutable && !p.variadic && !p.is_self
-    };
-    word.is_some_and(|w| words.contains(syms.text(w)))
-        && !f.params.is_empty()
-        && f.params.iter().all(plain)
-        && f.ret.is_some()
-        && f.generics.is_empty()
-        && f.lends.is_none()
-        && !f.yields
 }
 
 /// A module's `pub` traits' `@free_form` methods are its own `pub` names, so a `use` of the

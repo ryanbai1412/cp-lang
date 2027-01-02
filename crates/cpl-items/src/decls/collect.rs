@@ -470,20 +470,15 @@ fn layer(
         d.memo_homes.insert(w, home);
         tables_at.push((home, at));
     }
-    if is_program {
-        let homes = &d.memo_homes;
-        let keyed = |f: &super::forms::FnForm, s: &mut crate::sym::Syms| memo_keyed(f, homes, s);
-        let values = (read[n - 1].iter())
-            .flat_map(|(item, f)| top_values::top_values_of(&mut d.syms, &keyed, salt, item, f))
-            .collect::<Vec<_>>();
-        let ids: std::collections::HashSet<_> = values.iter().map(|v| v.id).collect();
-        assert_eq!(
-            ids.len(),
-            values.len(),
-            "internal error: two top-level values hash to one id"
-        );
-        d.top_values = Arc::new(values);
-    }
+    let memo = if is_program {
+        let forms = &read[d.program.0];
+        let memo =
+            crate::synth::memo_items(forms, &mut d.syms, |w, _| d.memo_homes.contains_key(&w));
+        d.top_values = top_values::collect(&mut d.syms, salt, forms, &memo);
+        memo
+    } else {
+        Default::default()
+    };
     // Each enum as structs: its own and one per variant (R02.7).
     let mut synth: Vec<Vec<(ItemId, Form)>> = vec![Vec::new(); mods.len()];
     if let Some(c) = core {
@@ -580,9 +575,7 @@ fn layer(
                 }
                 // A program's `@memo(word)` fn is a statement of its top level, whose table
                 // lives per test case; check makes the fn that answers from it (R06.4.1).
-                Form::Fn(f) if mid == d.program && memo_keyed(f, &d.memo_homes, &mut d.syms) => {
-                    main.push(item.clone())
-                }
+                Form::Fn(_) if mid == d.program && memo.contains(item) => main.push(item.clone()),
                 Form::Fn(_) | Form::Impl(_) => pending.push((mid, item.clone(), f, None)),
                 Form::Const {
                     name,
@@ -1512,28 +1505,6 @@ fn read_forms(
         forms.extend(written.map(|form| (it.id.clone(), form)));
     }
     forms.extend(super::read::union_forms(m, reader.syms));
-    forms.extend(super::read::local_structs(m, reader.syms));
+    forms.extend(super::read::local_structs(&m.items, reader.syms));
     (forms, unknown)
-}
-
-/// Whether `f` is a `@memo(word)` fn `word`'s table can key: its word names a `@memo_table`, its
-/// parameters and result are written, none `mut`, `self` or variadic, and it has no type
-/// parameters, yield or lend (R06.4.1).
-fn memo_keyed(
-    f: &super::forms::FnForm,
-    homes: &HashMap<Sym, (usize, Sym)>,
-    syms: &mut crate::sym::Syms,
-) -> bool {
-    let word = (f.attrs.iter())
-        .find(|x| x.attr == crate::attrs::Decorator::Memo)
-        .and_then(|x| crate::synth::attr_word(x, syms));
-    let plain =
-        |p: &super::forms::ParamForm| p.ty.is_some() && !p.mutable && !p.variadic && !p.is_self;
-    word.is_some_and(|w| homes.contains_key(&w))
-        && !f.params.is_empty()
-        && f.params.iter().all(plain)
-        && f.ret.is_some()
-        && f.generics.is_empty()
-        && f.lends.is_none()
-        && !f.yields
 }

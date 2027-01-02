@@ -2,7 +2,7 @@
 //! the separate checks of std bodies.
 use super::*;
 
-/// `std_collected()`: std's declarations, prepared from every module's `std_read` in one pass:
+/// `std_collected()`: std's declarations, prepared from every module's `module_forms` in one pass:
 /// what std's answers ([`StdSignature`] and the rest) read until each is its own query (items.md
 /// I7).
 pub struct StdCollected;
@@ -98,18 +98,24 @@ impl Query for StdShapeWriters {
     }
 }
 
-/// Each std module of `db` and its `std_read`, in `StdModules` order.
+/// Each std module of `db` and its `module_forms`, in `StdModules` order.
 pub(crate) fn std_reads(db: &Db) -> Result<StdReads, DbError> {
-    let names = db.get::<LibManifest>(&LibId::Std)?.names;
-    // Each module is read alone, so they are read side by side first.
-    db.each(&names[..], |db, n| {
-        (db.get::<StdRead>(n), db.get::<StdRecords>(n))
+    let manifest = db.get::<LibManifest>(&LibId::Std)?;
+    let names = &manifest.names;
+    let keys = manifest.module_map.keys();
+    db.each(keys, |db, key| {
+        (
+            db.get::<ModuleForms>(key),
+            db.get::<StdRecords>(&key.path.to_string()),
+        )
     });
-    let mods = (names.iter())
+    let mods = names
+        .iter()
         .map(|n| db.get::<StdParsed>(n).map(|StdModule(p)| p.module()))
         .collect::<Result<_, _>>()?;
-    let reads = (names.iter())
-        .map(|n| db.get::<StdRead>(n).map(|StdForms(r)| r))
+    let reads = keys
+        .iter()
+        .map(|key| db.get::<ModuleForms>(key))
         .collect::<Result<_, _>>()?;
     let records = (names.iter())
         .map(|n| db.get::<StdRecords>(n).map(|StdWritten(r)| r))
