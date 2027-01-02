@@ -1,5 +1,7 @@
 import { type Bucket, create, read, readReport } from './share';
 
+import { library, type PrivateBucket } from './library';
+
 interface Env {
   SHARES: Bucket;
   ASSETS: { fetch(request: Request | string): Promise<Response> };
@@ -11,6 +13,13 @@ const escape = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/library/')) {
+      if (!url.pathname.match(/\/data\/?$/)) {
+        const key = 'account:' + (request.headers.get('cf-connecting-ip') ?? '');
+        if (!(await env.SHARE_LIMIT.limit({ key })).success) return new Response(null, { status: 429 });
+      }
+      return library(request, env.SHARES as Bucket & PrivateBucket);
+    }
     if (request.method === 'POST' && (url.pathname === '/api/share' || url.pathname === '/api/report')) {
       const { success } = await env.SHARE_LIMIT.limit({ key: request.headers.get('cf-connecting-ip') ?? '' });
       if (!success) return new Response('Too many shares; try again in a minute.', { status: 429 });

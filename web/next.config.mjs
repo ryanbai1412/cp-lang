@@ -18,6 +18,7 @@ const config = {
   ...(preview ? {
     async rewrites() {
       return { beforeFiles: [
+        { source: '/api/library/:path*/', destination: `${process.env.CPL_PLAY_ORIGIN}/api/library/:path*/` },
         { source: '/wasm/:path*', destination: `${process.env.CPL_PLAY_ORIGIN}/wasm/:path*` },
       ] };
     },

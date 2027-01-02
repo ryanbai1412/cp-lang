@@ -1,6 +1,9 @@
 'use client';
 
-import { ChevronDown } from 'lucide-react';
+import { Account } from './account';
+import { Workbench } from './workbench';
+import { useLibrary } from './use-library';
+import { ChevronDown, PanelLeft } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { preload, preloadModule } from 'react-dom';
 import { decodeShare, Runner } from '@/components/runner';
@@ -98,8 +101,12 @@ export function Playground({ examples, generator, preview }: { examples: Example
   }
   const [openingExamples] = useState(examples);
   const [initial, setInitial] = useState<{ src: string; in: string; cases?: Sample[] } | null>(null);
+  const tools = current?.generator ?? generator;
+  const ws = useLibrary(initial, tools);
+  const [sidebar, toggle] = useState(false);
   const [notice, setNotice] = useState('');
   useEffect(() => {
+    toggle(matchMedia('(min-width: 1024px)').matches);
     const fallback = { src: openingExamples[0]?.source ?? '', in: openingExamples[0]?.stdin ?? '' };
     const id = /^\/p\/([0-9A-Za-z]{10})\/?$/.exec(location.pathname)?.[1];
     if (!id) return setInitial(decodeShare(location.hash) ?? fallback);
@@ -122,11 +129,14 @@ export function Playground({ examples, generator, preview }: { examples: Example
     return () => pending.abort();
   }, [openingExamples]);
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-3 sm:py-6">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Playground</h1>
+    <main className="mx-auto w-full max-w-[112rem] px-2 py-3 sm:px-5">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="outline" aria-label="Toggle workspace" title="Files and problems" aria-expanded={sidebar} onClick={() => toggle(!sidebar)}><PanelLeft /><span className="lg:hidden">Workspace</span></Button>
+        <h1 className="sr-only mr-auto text-base font-semibold tracking-tight sm:not-sr-only sm:text-lg">Playground</h1>
+        {ws.ready && <span className="ml-auto text-xs text-muted-foreground">{ws.status}</span>}
+        {ws.ready && <Account ws={ws} />}
         <DropdownMenu>
-          <DropdownMenuTrigger asChild disabled={!initial || !picker.length}>
+          <DropdownMenuTrigger asChild disabled={!initial || !picker.length || !ws.ready}>
             <Button variant="outline" size="sm" data-examples={picker.length}>
               Load an example <ChevronDown />
             </Button>
@@ -137,7 +147,7 @@ export function Playground({ examples, generator, preview }: { examples: Example
                 key={e.id}
                 onSelect={() => {
                   setNotice('');
-                  setInitial({ src: e.source, in: e.stdin });
+                  ws.example({ src: e.source, in: e.stdin }, e.id + '.cp');
                 }}
               >
                 {e.title}
@@ -154,10 +164,11 @@ export function Playground({ examples, generator, preview }: { examples: Example
         </details>
       )}
       {notice && <p className="mb-3 text-sm text-muted-foreground">{notice}</p>}
-      {initial ? (
-        <Runner key={JSON.stringify(initial)} source={initial.src} cases={initial.cases ?? [{ input: initial.in }]}
-          compilerPending={pending} generator={current?.generator ?? generator} playgroundLink={false} shareMenu checkOnLoad build />
-      ) : <PlaygroundPlaceholder />}
+      {ws.error && <p role="alert" className="mb-2 text-sm text-destructive">{ws.error} <button className="underline" onClick={ws.flush}>Retry</button></p>}
+      {ws.ready ? <Workbench ws={ws} sidebar={sidebar} toggle={toggle}>
+        {ws.file && <Runner key={ws.file.id} source={ws.file.starter?.source ?? ''} cases={ws.file.starter?.cases ?? [{ input: '' }]}
+          compilerPending={pending} generator={tools} playgroundLink={false} shareMenu checkOnLoad build />}
+      </Workbench> : <PlaygroundPlaceholder />}
     </main>
   );
 }

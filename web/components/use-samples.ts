@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { MAX_CASES, parseCases, verdict, type CaseRun, type Sample } from '@/lib/cases';
-import { useDraft } from '@/lib/draft';
 import { useEditorSettings } from '@/lib/editor-settings';
+import { DraftContext, useDraft } from '@/lib/draft';
 import { useCaseRunner } from './use-case-runner';
 import { useDelayedBusy } from './compiler-status';
 import { toast } from 'sonner';
@@ -16,7 +16,7 @@ export function useSamples(source: string, starter: string, stdin: string, initi
   const legacy = useMemo(() => initial && ({
     initial: initial[0].input, scope: `in:${starter}`, convert: (input: string) => JSON.stringify([{ input }]),
   }), [initial, starter]);
-  const [draft, save] = useDraft(seed, `${initial ? 'cases' : 'in'}:${starter}`, legacy);
+  const [draft, save] = useDraft(seed, `${initial ? 'cases' : 'in'}:${starter}`, legacy, 'cases');
   const cases = useMemo(() => {
     if (!initial) return [{ input: draft }];
     try {
@@ -25,7 +25,12 @@ export function useSamples(source: string, starter: string, stdin: string, initi
       return initial;
     }
   }, [draft, initial]);
-  const [selected, select] = useState(0);
+  const session = useContext(DraftContext)?.session;
+  const [selected, setSelected] = useState(session?.selected ?? 0);
+  const select = (index: number) => {
+    if (session) session.selected = index;
+    setSelected(index);
+  };
   const [records, setRecords] = useState<(CaseRun | undefined)[]>([]);
   const { running, phase, stop, execute: batch } = useCaseRunner(source, cases);
   const busy = useDelayedBusy(running !== null);

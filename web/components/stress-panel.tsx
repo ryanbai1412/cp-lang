@@ -50,8 +50,8 @@ function Result({ result }: { result: Comparison }) {
 }
 
 export default function StressPanel({ starter, solution, scope, selection, tools, debug, add }: Props) {
-  const [brute, setBrute] = useDraft('', 'brute:' + scope);
-  const [generator, setGenerator] = useDraft(starter.body, 'generator:' + scope);
+  const [brute, setBrute] = useDraft('', 'brute:' + scope, undefined, 'brute');
+  const [generator, setGenerator] = useDraft(starter.body, 'generator:' + scope, undefined, 'generator');
   const [seedText, setSeed] = useState('1412');
   const [countText, setCount] = useState('100');
   const [report, setReport] = useState<Report>();

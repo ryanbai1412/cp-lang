@@ -16,41 +16,104 @@ async function resetPlayground() {
   await page.getByRole('menuitem', { name: 'Reset code and cases' }).click();
 }
 
-for (const path of ["/play", "/learn/practice/prime-count"]) {
-  await page.goto(base + path, { waitUntil: "networkidle" });
-  const before = await text();
+await page.addInitScript(([before, stdin]) => {
+  if (!location.pathname.startsWith('/play') || sessionStorage.migrated) return;
+  sessionStorage.migrated = 'true';
+  const hash = (s) => {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+    return (h >>> 0).toString(36);
+  };
+  localStorage.setItem(`cp-draft:${location.pathname}:src::${hash(before)}`, "print(123)");
+  localStorage.setItem(`cp-draft:${location.pathname}:in:${before}:${hash(stdin)}`, "legacy input");
+}, [readFileSync(new URL("../content/landing/hero/input.cp", import.meta.url), "utf8"), readFileSync(new URL("../content/landing/hero/input.in", import.meta.url), "utf8")]);
+for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practice/prime-count"]) {
+  await page.goto(base + path, { waitUntil: path === "/play" ? "domcontentloaded" : "networkidle" });
+  const before = path === "/play" ? readFileSync(new URL("../content/landing/hero/input.cp", import.meta.url), "utf8") : await text();
   if (path === "/play") {
     const input = page.getByLabel("Input", { exact: true });
-    const stdin = await input.inputValue();
-    await page.evaluate(([before, stdin]) => {
-      const hash = (s) => {
-        let h = 0x811c9dc5;
-        for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
-        return (h >>> 0).toString(36);
-      };
-      localStorage.setItem(`cp-draft:${location.pathname}:src::${hash(before)}`, "print(123)");
-      localStorage.setItem(`cp-draft:${location.pathname}:in:${before}:${hash(stdin)}`, "legacy input");
-    }, [readFileSync(new URL("../content/landing/hero/input.cp", import.meta.url), "utf8"), stdin]);
-    await page.reload({ waitUntil: "networkidle" });
+    const stdin = readFileSync(new URL("../content/landing/hero/input.in", import.meta.url), "utf8");
     await until(async () => (await text()) === "print(123)");
     if (await text() !== "print(123)" || await input.inputValue() !== "legacy input") fail("legacy draft lost");
     await resetPlayground();
-    await page.reload({ waitUntil: "networkidle" });
+    await page.getByText("Saved locally", { exact: true }).waitFor();
+    await page.reload();
     if (await input.inputValue() !== stdin) fail("Reset brought back old stdin");
   }
   await editor().click();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.insertText(`\n${mark}`);
-  await until(() => page.evaluate((m) => Object.keys(localStorage).some((k) => k.startsWith("cp-draft:") && localStorage.getItem(k).includes(m)), mark));
-  await page.reload({ waitUntil: "networkidle" });
+  if (path === "/play") await page.getByText("Saved locally", { exact: true }).waitFor();
+  else await until(() => page.evaluate((m) => Object.keys(localStorage).some((k) => k.startsWith("cp-draft:") && localStorage.getItem(k).includes(m)), mark));
+  await page.reload({ waitUntil: path === "/play" ? "domcontentloaded" : "networkidle" });
   await until(async () => (await text()).includes(mark));
   if (!(await text()).includes(mark)) fail(`${path}: the edit is gone after a reload`);
-  if (path === "/play") await resetPlayground();
+  if (path === "/play") {
+    await resetPlayground();
+    await page.getByText("Saved locally", { exact: true }).waitFor();
+  }
   else await page.getByTitle('Reset', { exact: true }).click();
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload({ waitUntil: path === "/play" ? "domcontentloaded" : "networkidle" });
   await until(async () => (await text()).trimEnd() === before.trimEnd());
   if ((await text()).includes(mark)) fail(`${path}: Reset did not forget the edit`);
   if ((await text()).trimEnd() !== before.trimEnd()) fail(`${path}: Reset did not bring back the starting text`);
+}
+{
+  await page.goto(base + '/play/');
+  const button = name => page.getByRole('button', { name, exact: true });
+  const menu = name => page.getByRole('menuitem', { name, exact: true });
+  await button('Contest').click();
+  await page.getByLabel('Codeforces contest ID or URL').fill('2065');
+  await page.getByLabel('Problem indices').fill('A B C1 C2');
+  await button('Create').click();
+  await page.keyboard.press('ControlOrMeta+p');
+  await page.getByLabel('Find file').waitFor();
+  await page.keyboard.type('C2');
+  await page.keyboard.press('Enter');
+  await page.getByRole('link', { name: 'Open problem' }).and(page.locator('[href$="/problem/C2"]')).waitFor();
+  await editor().click();
+  await page.keyboard.insertText('print(42)');
+  await page.getByLabel('Input', { exact: true }).fill('case two');
+  await button('Upsolve').click();
+  await button('Actions for C2.cp').click();
+  await menu('Rename or move').click();
+  await page.getByLabel('Name', { exact: true }).fill('fast.cp');
+  await page.getByRole('combobox', { name: 'Folder' }).selectOption('');
+  await button('Save').click();
+  await button('CF 2065C2').click();
+  await page.getByLabel('Tags', { exact: true }).fill('implementation');
+  await button('Save').click();
+  await button('B.cp').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button('Contest').click();
+  await page.keyboard.press('Escape');
+  await button('Quick open').click();
+  await page.keyboard.type('implementation');
+  await page.keyboard.press('Enter');
+  await page.getByText('print(42)', { exact: true }).waitFor();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await button('Toggle workspace').click();
+  await button('B.cp').first().click();
+  if ((await text()).trim() || await page.getByLabel('Input', { exact: true }).inputValue()) fail('blank files shared state');
+  await button('Problems').click();
+  await page.getByRole('complementary', { name: 'Workspace' }).getByRole('button', { name: 'Upsolve', exact: true }).first().click();
+  await button('CF 2065C2').click();
+  await page.reload();
+  await page.getByText('print(42)', { exact: true }).waitFor();
+  if (await page.getByLabel('Input', { exact: true }).inputValue() !== 'case two') fail('move lost sample');
+  await button('Tried').click();
+  await menu('Solved · save this revision').click();
+  await button('Revisit').click();
+  await button('History').click();
+  await page.getByText(/Accepted · fast.cp/).waitFor({ state: 'attached' });
+  await page.keyboard.press('Escape');
+  await button('Actions for fast.cp').click();
+  await menu('Move to Trash').click();
+  await button('Trash').click();
+  await button('Restore').click();
+  await button('Files').click();
+  await button('fast.cp').first().click();
+  await page.getByText('print(42)', { exact: true }).waitFor();
 }
 if (errors.length) fail(`page errors: ${errors.join("; ")}`);
 console.log("drafts: edits survive a reload on /play and a practice problem; Reset forgets them");

@@ -113,7 +113,7 @@ function Example(props: RunnerProps) {
 function Workspace({ source: initial, setup = '', stdin: initialStdin = '', cases, generator, status, caption, className, editorHeight, playgroundLink = true,
   shareMenu = false, compilerPending = false, checkOnLoad = false, compact = false, run: runnable = true, build: buildable = false }: RunnerProps) {
   const legacy = useMemo(() => cases && ({ initial, scope: `src:${setup}`, convert: (src: string) => src }), [cases, initial, setup]);
-  const [source, setSource] = useDraft(initial, `src:${cases ? JSON.stringify(cases) : setup}`, legacy);
+  const [source, setSource] = useDraft(initial, `src:${cases ? JSON.stringify(cases) : setup}`, legacy, 'source');
   const program = setup ? `${setup}\n${source}` : source;
   const samples = useSamples(program, initial, initialStdin, cases);
   const { result, running, busy } = samples;

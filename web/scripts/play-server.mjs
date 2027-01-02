@@ -1,3 +1,4 @@
+import { playLibrary } from './play-library.mjs';
 // Next proxies /wasm/* here in preview only. Retain immutable generations
 // for the session: even an old tab can lazily start its first run worker.
 import { createHash } from 'node:crypto';
@@ -35,6 +36,7 @@ export function snapshot(root) {
 export function playServer(root, state) {
   return createServer((req, res) => {
     const path = req.url.split('?')[0];
+    if (path.startsWith('/api/library/')) return playLibrary(req, res);
     res.setHeader('Cache-Control', 'no-store');
     if (path === '/wasm/status.json' || path === '/probe') {
       res.setHeader('Content-Type', 'application/json');

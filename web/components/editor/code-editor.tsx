@@ -1,14 +1,14 @@
 'use client';
 
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
-import { defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } from '@codemirror/commands';
+import { defaultKeymap, history, historyField, historyKeymap, indentWithTab, toggleComment } from '@codemirror/commands';
 import { bracketMatching, foldedRanges, indentOnInput, syntaxHighlighting, unfoldEffect } from '@codemirror/language';
 import { findPanel } from './find';
 import { blockIndent, typedIndent } from './indent';
 import { diagnosticCard, diagnosticCardTheme } from './diagnostic-card';
 import { type Diagnostic as CmDiagnostic, lintGutter, setDiagnostics } from '@codemirror/lint';
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
-import { countColumn, EditorState, findColumn, type StateCommand, StateEffect, StateField } from '@codemirror/state';
+import { Annotation, countColumn, EditorState, findColumn, type StateCommand, StateEffect, StateField } from '@codemirror/state';
 import {
   Decoration,
   drawSelection,
@@ -17,7 +17,8 @@ import {
   highlightActiveLineGutter,
   keymap,
 } from '@codemirror/view';
-import { type MutableRefObject, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type MutableRefObject, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { DraftContext } from '@/lib/draft';
 import { useEditorSettings } from '@/lib/editor-settings';
 import { bindings, display, loadBindings, presentation } from './preferences';
 import { severity } from '@/lib/cpl';
@@ -172,10 +173,15 @@ export interface CodeEditorProps {
   reportContext?: ReportContext;
 }
 
+// Applying a restored or synced value must not produce a fresh local edit.
+const externalValue = Annotation.define<boolean>();
+
 export function CodeEditor({ value, onChange, onRun, readOnly, live = true, className, minHeight, checkOnLoad = false, prefix = '', label, formatRef, recorded, selectionRef, reportRef, reportContext }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const { values } = useEditorSettings();
+  const draft = useContext(DraftContext);
+  const session = formatRef ? draft?.session : undefined;
   const [find, setFind] = useState<ReactNode>(null);
   const [keyError, setKeyError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -184,8 +190,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
   callbacks.current = { onChange, onRun, values, reportContext };
 
   useEffect(() => {
-    const state = EditorState.create({
-      doc: value,
+    const config = {
       extensions: [
         presentation.of(display(values)),
         recordedLine,
@@ -221,12 +226,19 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
         ...(live && !readOnly ? [lintGutter()] : []),
         ...(live ? [intelligence(prefix, !readOnly, readOnly ? null : { show: showDiagnostics, onLoad: checkOnLoad })] : []),
         EditorView.updateListener.of((u) => {
-          if (u.docChanged) callbacks.current.onChange?.(u.state.doc.toString());
+          if (u.docChanged && !u.transactions.some(t => t.annotation(externalValue)))
+            callbacks.current.onChange?.(u.state.doc.toString());
         }),
         minHeight ? EditorView.theme({ '.cm-content, .cm-gutter': { minHeight } }) : [],
       ],
-    });
+    };
+    const saved = session?.editor;
+    const fields = { history: historyField };
+    const state = saved && saved.json.doc === value
+      ? EditorState.fromJSON(saved.json, config, fields)
+      : EditorState.create({ ...config, doc: value });
     const v = new EditorView({ state, parent: host.current! });
+    if (saved) v.scrollDOM.scrollTop = saved.top;
     view.current = v;
     const capture = () => {
       const { values, reportContext } = callbacks.current;
@@ -248,6 +260,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
       if (reportRef) reportRef.current = null;
       detach();
       view.current = null;
+      if (session) session.editor = { json: v.state.toJSON(fields), top: v.scrollDOM.scrollTop };
       v.destroy();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -274,7 +287,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
   useEffect(() => {
     const v = view.current;
     if (v && v.state.doc.toString() !== value) {
-      v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: value } });
+      v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: value }, annotations: externalValue.of(true) });
     }
   }, [value]);
 

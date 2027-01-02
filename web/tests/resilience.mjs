@@ -105,7 +105,7 @@ console.log('slow WASM: Run shows the load, Stop clears it, retry finishes');
 await page.route('**/*.wasm', (r) => r.abort());
 await page.goto(base + '/play');
 await run.click();
-const status = page.getByRole('status').first();
+const status = page.getByRole('status').last();
 await status.filter({ hasText: "can't load the compiler" }).waitFor({ timeout: 8000 })
   .catch(() => fail('Run with no cpl.wasm does not say the compiler failed to load'));
 console.log(`wasm down: Run shows ${JSON.stringify(await status.innerText())}`);
