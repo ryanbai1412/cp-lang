@@ -24,7 +24,7 @@ enum Op:
     @tag(3) Delete(id: Query)
 
 var last = 0
-fn decode<D>(x: D) -> D = D.nth((x.ord + last) % D.count)
+fn decode<D: Domain>(x: D) -> D = D.nth((x.ord + last) % D.count)
 
 for q in Query:
     let (op, p): (Op, Pos) = read()
