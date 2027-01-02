@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { navLinks } from '@/lib/layout.shared';
+import { navLinks } from '@/lib/site';
 
 /** The landing's link row, for layouts whose header puts links elsewhere. */
 export function NavLinks() {

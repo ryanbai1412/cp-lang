@@ -8,7 +8,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { NavLinks } from '@/components/nav-links';
 import { PhoneInstall } from '@/components/phone-install';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { navLinks } from '@/lib/layout.shared';
+import { navLinks, site } from '@/lib/site';
 import { cn } from '@/lib/utils';
 
 type Slots = ReturnType<typeof useHomeLayout>['slots'];
@@ -25,7 +25,7 @@ function Bar({ slots, items, menu }: { slots: Slots | ReturnType<typeof useNoteb
   return (
     <div className="mx-auto flex h-14 w-full max-w-(--fd-layout-width) items-center gap-2 px-4 md:px-6">
       <Link href="/" className="inline-flex items-center gap-2.5 font-semibold">
-        CP Lang
+        {site.name}
       </Link>
       <NavLinks />
       <PhoneInstall />

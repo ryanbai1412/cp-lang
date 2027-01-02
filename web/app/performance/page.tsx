@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { bench, type Dist, histogram } from '@/lib/bench';
-import { site } from '@/lib/layout.shared';
+import { bench, histogram } from '@/lib/bench';
+import { site } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Performance',
