@@ -203,6 +203,17 @@ cmd = "cargo xtask tests --check-models"
 files = ["std/*.cp"]
 
 [[suite]]
+id = "diag.rules"
+component = "diag"
+tier = "C"
+budget_s = 120
+reqs = []
+cmd = "cargo nextest run -p cpl-cases-bin --test diag_rules every_diagnostic_meets_the_rules every_rule_faults_the_output_made_to_break_it"
+ci = "python3 scripts/test_map.py --ci main"
+files = ["crates/cpl-cases-bin/tests/diag_rules.rs", "crates/cpl-cases-bin/tests/mutants/**", "crates/cpl-cases-bin/tests/habits/*.cp", "tests/mutations.toml", "tests/quality/rules.tsv", "tests/metrics.toml"]
+reach = ["crates/cpl-diag/src/**", "crates/cpl-own/src/**", "crates/cpl-check/src/**", "crates/cpl-items/src/**", "crates/cpl-syntax/src/**"]
+
+[[suite]]
 id = "std.clean"
 component = "cases"
 tier = "C"

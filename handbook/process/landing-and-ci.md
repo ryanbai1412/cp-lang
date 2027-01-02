@@ -28,6 +28,12 @@ For standard library, checker or ownership edits, run
 standard library function, including bodies the selected models never call.
 This check runs on main and is optional locally.
 
+For changes to diagnostics or the mutation sample, the optional `diag.rules`
+suggestion checks each rule against a known violation and replays the
+sample, habit programs and catalogue triggers. The sample uses the corpus
+revision pinned in `tests/mutations.toml`. Editing a port in the working
+tree leaves that sample frozen.
+
 1. Run the focused tests. Use `cargo xtask cases --changed` for changed
    cases and add `--cxx` for emitter or runtime edits. Review any ledger diff.
 2. Stage the intended change and commit. The hook checks an isolated copy

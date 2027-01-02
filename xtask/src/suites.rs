@@ -450,6 +450,17 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         let check = ids(&["crates/cpl-check/src/place.rs"]);
+        for path in [
+            "tests/mutations.toml",
+            "tests/quality/rules.tsv",
+            "crates/cpl-check/src/oblige.rs",
+            "crates/cpl-diag/src/registry.rs",
+        ] {
+            assert!(
+                ids(&[path]).iter().any(|s| s.starts_with("diag.rules:")),
+                "{path}"
+            );
+        }
         let std_clean = "std.clean: cargo nextest run -p cpl-cases-bin --test std_clean";
         for path in ["std/graph.cp", "crates/cpl-own/src/check/moves.rs"] {
             assert!(ids(&[path]).iter().any(|s| s == std_clean), "{path}");
