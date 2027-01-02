@@ -10,9 +10,10 @@ mod conflicts;
 mod keep;
 mod moves;
 mod place;
+mod reach;
 mod unequal;
-pub(crate) use conflicts::{reach, takes_fn, Reach};
 pub(crate) use keep::globals_named;
+pub(crate) use reach::{reach, takes_fn, Reach};
 
 /// The ownership errors of body `i` of `b`.
 pub(crate) fn body(b: &Bodies, i: usize) -> Vec<Msg> {

@@ -4,6 +4,7 @@
 use super::{Keep, Src, Srcs};
 use crate::check::conflicts::{uses_args, uses_in, uses_of, Use};
 use crate::check::place::{pl, Pl};
+use crate::check::reach::Effects;
 use crate::check::{moves_whole, root, Var};
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
@@ -63,7 +64,7 @@ pub(super) struct Wrote {
 #[derive(Clone, Default, PartialEq, Eq)]
 pub(super) struct Flow {
     loans: BTreeMap<Var, Loan>,
-    fn_vals: BTreeMap<Var, crate::check::conflicts::Touch>,
+    fn_vals: BTreeMap<Var, crate::check::reach::Touch>,
     pub(super) pending: BTreeMap<Var, Vec<Wrote>>,
     pub(super) relent: BTreeSet<Var>,
     pub(super) via: BTreeMap<Var, BTreeSet<Var>>,
@@ -360,12 +361,7 @@ impl Keep<'_> {
     }
     /// Records what calling `v`'s closures touches now that it holds the value of `e`.
     fn bind_fns(&mut self, v: Var, e: &Expr<Ty>) {
-        let t = crate::check::conflicts::bound_touch(self.b, self.at, &self.fn_vals, e);
-        if t.is_empty() {
-            self.fn_vals.remove(&v);
-        } else {
-            self.fn_vals.insert(v, t);
-        }
+        Effects::bind(self.b, &mut self.fn_vals, v, e);
     }
     fn call_effects(
         &mut self,
@@ -373,7 +369,7 @@ impl Keep<'_> {
         g: Option<&Expr<Ty>>,
         site: u32,
     ) {
-        let touch = crate::check::conflicts::call_touch(self.b, self.at, &self.fn_vals, t, g);
+        let touch = Effects::new(self.b, &self.fn_vals).callee_touch(t, g);
         for place in touch.reads.iter().chain(&touch.writes) {
             self.used(place.var);
         }

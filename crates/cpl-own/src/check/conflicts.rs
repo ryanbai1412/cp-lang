@@ -14,33 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod cells;
 mod debug;
-mod reach;
-pub(crate) use reach::{reach, takes_fn, Reach};
-
-/// The places a use reads and writes.
-#[derive(Clone, Default, Debug, PartialEq, Eq)]
-pub(crate) struct Touch {
-    pub(super) reads: BTreeSet<Pl>,
-    pub(super) writes: BTreeSet<Pl>,
-}
-
-impl Touch {
-    pub(super) fn is_empty(&self) -> bool {
-        self.reads.is_empty() && self.writes.is_empty()
-    }
-    pub(super) fn add(&mut self, o: &Touch) {
-        self.reads.extend(o.reads.iter().cloned());
-        self.writes.extend(o.writes.iter().cloned());
-    }
-    /// A variable one of the two writes and the other uses.
-    fn clash(&self, o: &Touch) -> Option<Var> {
-        let hit = |w: &BTreeSet<Pl>, t: &Touch| {
-            let on = |p: &Pl| t.reads.iter().chain(&t.writes).any(|q| p.overlaps(q));
-            w.iter().find(|p| on(p)).map(|p| p.var)
-        };
-        hit(&self.writes, o).or_else(|| hit(&o.writes, self))
-    }
-}
+use super::reach::{Effects, Touch};
 
 /// One argument of a call, as the call touches it.
 struct Part {
@@ -97,6 +71,10 @@ impl<'a> Conflicts<'a> {
             errors: Vec::new(),
         }
     }
+    fn effects(&self) -> Effects<'_> {
+        Effects::new(self.b, &self.vals)
+    }
+
     pub(super) fn run(&mut self) {
         let f = self.f;
         self.pending = initializers(self.b, f);
@@ -172,12 +150,7 @@ impl<'a> Conflicts<'a> {
     fn bind(&mut self, v: Option<Var>, e: &Expr<Ty>) {
         self.expr(e);
         let Some(v) = v else { return };
-        let t = self.value(e);
-        if t.is_empty() {
-            self.vals.remove(&v);
-        } else {
-            self.vals.insert(v, t);
-        }
+        Effects::bind(self.b, &mut self.vals, v, e);
     }
     fn expr(&mut self, e: &Expr<Ty>) {
         match &e.kind {
@@ -228,21 +201,12 @@ impl<'a> Conflicts<'a> {
             }
         }
     }
-    /// What the callee reaches in addition to its explicit arguments.
-    pub(super) fn callee_touch(&self, t: Option<&Target<Ty>>, g: Option<&Expr<Ty>>) -> Touch {
-        let mut touch = self.direct_touch(t);
-        if let Some(g) = g {
-            touch.add(&self.value(g));
-        }
-        touch
-    }
-
     /// R10 for what closures bring: the called fn's captures, a called value's, and each
     /// closure argument's, against the call's other arguments and the lends it runs inside.
     fn call(&mut self, site: u32, t: Option<&Target<Ty>>, g: Option<&Expr<Ty>>, args: &[Arg<Ty>]) {
         self.twice_in_call(site, args);
         let parts: Vec<Part> = args.iter().map(|a| self.part(a)).collect();
-        let callee = self.callee_touch(t, g);
+        let callee = self.effects().callee_touch(t, g);
         // R06.1.7. Follow the same transitive calls as the lend check. Passing
         // a closure alone does not call it, so inspect only the callee here.
         let pending = |p: &&Pl| matches!(p.var, Var::Global(g) if self.pending.contains(&g));
@@ -420,7 +384,7 @@ impl<'a> Conflicts<'a> {
                 writes: on(p),
             }),
             Arg::Value(Passed(_, x)) => {
-                let touch = self.value(x);
+                let touch = self.effects().value(x);
                 if !touch.is_empty() || is_fn(&x.ty) {
                     Part {
                         touch,
@@ -436,80 +400,6 @@ impl<'a> Conflicts<'a> {
                 }
             }
         }
-    }
-    /// What using the value of `e` touches through the closures it is or holds (R05.10.14).
-    /// The variables calling the fn values `e` holds reaches: moving one while `e` lives
-    /// leaves the call a moved-out value (E0607).
-    pub(super) fn reach(&self, e: &Expr<Ty>) -> BTreeSet<Var> {
-        let t = self.value(e);
-        t.reads.iter().chain(&t.writes).map(|p| p.var).collect()
-    }
-    fn value(&self, e: &Expr<Ty>) -> Touch {
-        match &e.kind {
-            EK::WalkBuild { each, .. } => self.value(each),
-            EK::MakeClosure(xs) => match self.b.closure(&e.ty) {
-                Some(k) => {
-                    let caps: Vec<Option<Pl>> = (xs.iter())
-                        .map(|x| named(x).first().and_then(|p| pl(self.b, p)))
-                        .collect();
-                    self.body_touch(&k, &caps, None, &mut BTreeSet::new())
-                }
-                None => Touch::default(),
-            },
-            EK::MakeStruct(xs) => xs.iter().fold(Touch::default(), |mut t, x| {
-                t.add(&self.value(x));
-                t
-            }),
-            EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.value(x),
-            EK::Copy(p) | EK::Move(p) | EK::Pass(p, ..) => {
-                match root(self.b, p).and_then(|v| self.vals.get(&v)) {
-                    Some(t) => t.clone(),
-                    None => self.typed(&e.ty),
-                }
-            }
-            EK::Int(_)
-            | EK::TypeValue(_)
-            | EK::F64(_)
-            | EK::Bool(_)
-            | EK::Kept(..)
-            | EK::Unit
-            | EK::Text(_)
-            | EK::DomLen(_)
-            | EK::DomLo(_)
-            | EK::DomHeld(_)
-            | EK::DomCounted(_)
-            | EK::HasBound(..)
-            | EK::AddrOf(_)
-            | EK::Lent(_)
-            | EK::Tag(_)
-            | EK::Intr(..) => Touch::default(),
-            EK::Call(..) | EK::CallValue(..) => self.typed(&e.ty),
-        }
-    }
-    /// What the closures a value of `t` holds touch, as far as their types tell: top-level
-    /// state, since a lambda's captured locals are its maker's.
-    fn typed(&self, t: &Ty) -> Touch {
-        t.fold_layout(Touch::default(), |t, visit| {
-            if let Some(k) = self.b.closure(t) {
-                self.body_touch(&k, &[], None, &mut BTreeSet::new())
-            } else if let Ty::Fn(_, _, set) = t {
-                let mut touch = Touch::default();
-                let mut seen = BTreeSet::new();
-                for key in self.b.members(set) {
-                    touch.add(&self.body_touch(&key, &[], None, &mut seen));
-                }
-                touch
-            } else if let Ty::Mut(t) = t {
-                visit(t)
-            } else if matches!(t, Ty::Struct(..)) {
-                (self.b.parts(t).iter()).fold(Touch::default(), |mut a, t| {
-                    a.add(&visit(t));
-                    a
-                })
-            } else {
-                Touch::default()
-            }
-        })
     }
     /// Whether a fn value of type `t` takes a fn among its parameters.
     fn takes_fn(&self, t: &Ty) -> bool {
@@ -580,7 +470,7 @@ fn closure_clash(parts: &[Part]) -> Option<Var> {
     None
 }
 
-fn is_fn(t: &Ty) -> bool {
+pub(super) fn is_fn(t: &Ty) -> bool {
     if let Ty::Mut(t) = t {
         return is_fn(t);
     }
@@ -666,33 +556,6 @@ pub(super) fn uses_of<'e>(e: &'e Expr<Ty>, out: &mut Vec<Use<'e>>) {
         | EK::Lent(_)
         | EK::Tag(_) => {}
     }
-}
-
-/// What using the value of `e` in body `i` touches through the closures it holds, where `vals`
-/// says what each variable's closures touch: what a binding of it records.
-pub(super) fn bound_touch(
-    b: &Bodies,
-    i: usize,
-    vals: &BTreeMap<Var, Touch>,
-    e: &Expr<Ty>,
-) -> Touch {
-    let mut c = Conflicts::new(b, i);
-    c.vals = vals.clone();
-    c.value(e)
-}
-
-/// What a call to `t`, or through the fn value `g`, from body `i` reads and writes; `vals` as
-/// in `bound_touch`.
-pub(super) fn call_touch(
-    b: &Bodies,
-    i: usize,
-    vals: &BTreeMap<Var, Touch>,
-    t: Option<&Target<Ty>>,
-    g: Option<&Expr<Ty>>,
-) -> Touch {
-    let mut c = Conflicts::new(b, i);
-    c.vals = vals.clone();
-    c.callee_touch(t, g)
 }
 
 pub(super) fn uses_args<'e>(args: &'e [Arg<Ty>], out: &mut Vec<Use<'e>>) {

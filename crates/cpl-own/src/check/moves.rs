@@ -8,6 +8,7 @@ use cpl_ty::ty::{ByValue, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::place::{field_path, Step};
+use super::reach::Effects;
 use super::Exits;
 
 /// A join keeps every path that may be missing on arrival. Keep the move
@@ -84,7 +85,6 @@ pub(super) struct Moves<'a> {
     report: bool,
     pub(super) errors: Vec<Msg>,
     /// What the fn values each variable holds reach when called.
-    fx: super::conflicts::Conflicts<'a>,
     caps: BTreeMap<Var, BTreeSet<Var>>,
     /// (fn value, what it reaches, where that moved): an error if the fn value is used again.
     pending: Vec<(Var, Var, u32)>,
@@ -104,7 +104,6 @@ impl<'a> Moves<'a> {
             .map(|(_, &(l, _))| l)
             .collect();
         Moves {
-            fx: super::conflicts::Conflicts::new(b, i),
             caps: Default::default(),
             pending: Vec::new(),
             alias: Default::default(),
@@ -486,7 +485,7 @@ impl<'a> Moves<'a> {
         if !self.main || self.moved.range(Var::Global(0)..).next().is_none() {
             return;
         }
-        let touch = self.fx.callee_touch(target, value);
+        let touch = Effects::new(self.b, &BTreeMap::new()).callee_touch(target, value);
         for place in touch.reads.iter().chain(&touch.writes) {
             if matches!(place.var, Var::Global(_)) {
                 self.check_moved(place.var, site, || {
@@ -515,7 +514,7 @@ impl<'a> Moves<'a> {
     }
     /// `v` now holds `e`: what calling it reaches is `e`'s.
     fn held(&mut self, v: Var, e: &Expr<Ty>) {
-        let mut r = self.fx.reach(e);
+        let mut r = Effects::new(self.b, &BTreeMap::new()).reach(e);
         r.remove(&v);
         self.pending.retain(|&(c, ..)| c != v);
         match r.is_empty() {

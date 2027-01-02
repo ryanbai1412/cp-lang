@@ -54,8 +54,8 @@ impl Conflicts<'_> {
         match u {
             Use::Write(_) => true,
             Use::Read(_) => false,
-            Use::Call(t) => !self.direct_touch(Some(t)).writes.is_empty(),
-            Use::CallValue(g) => !self.value(g).writes.is_empty(),
+            Use::Call(t) => !self.effects().direct_touch(Some(t)).writes.is_empty(),
+            Use::CallValue(g) => !self.effects().value(g).writes.is_empty(),
         }
     }
 }

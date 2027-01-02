@@ -52,8 +52,6 @@ struct Life {
 
 pub(super) struct Keep<'a> {
     b: &'a Bodies<'a>,
-    /// This body's index in `b`.
-    at: usize,
     f: &'a Func<Ty>,
     /// Whether this is the file body or its multitest case, whose top-level variables are its own.
     main: bool,
@@ -73,7 +71,7 @@ pub(super) struct Keep<'a> {
     /// What the walks around this point lend for their body; each a lender's cell or a loop.
     walks: Vec<live::Walk>,
     /// What calling each variable's closures touches, as its binding records (R06.2).
-    fn_vals: BTreeMap<Var, crate::check::conflicts::Touch>,
+    fn_vals: BTreeMap<Var, crate::check::reach::Touch>,
     via_fn: bool,
     /// Where the body last read each place into a value: the label of a write it conflicts with.
     read_at: BTreeMap<crate::check::place::Pl, u32>,
@@ -113,7 +111,6 @@ impl<'a> Keep<'a> {
         };
         let mut k = Keep {
             b,
-            at: i,
             f,
             main: matches!(f.key, FuncKey::Main | FuncKey::Case),
             depth: 0,
