@@ -948,7 +948,7 @@ impl<'a> Infer<'a> {
                 return;
             }
         }
-        let (declared, spelled) = l.ty().map(|t| self.spelled_ty(&t, out)).unzip();
+        let (declared, spelled) = l.ty().map(|t| self.spelled_ty(&t, out, false)).unzip();
         let spelled = spelled.flatten();
         if let Some(c) = self.reads_two_ways(&init, l.ty().as_ref(), declared.as_ref()) {
             let v = Self::error_said(at, c);
@@ -1457,63 +1457,6 @@ impl<'a> Infer<'a> {
             ty: Ty::Unit,
             span,
         }
-    }
-    pub(super) fn body_ty(&mut self, t: &next::Type, out: &mut Vec<TStmt>) -> Ty {
-        self.body_ty_open(t, &[], out, false)
-    }
-    /// `t` read with `holes` as type parameters past the fn's own, each then a fresh variable
-    /// for the checker to infer.
-    /// With `arg`, `t` is a written type argument, and a literal or a `const` is that value.
-    pub(super) fn body_ty_open(
-        &mut self,
-        t: &next::Type,
-        holes: &[String],
-        out: &mut Vec<TStmt>,
-        arg: bool,
-    ) -> Ty {
-        let span = self.at(t);
-        let axes = self.name_ranges(t, out);
-        let mut generics = self.b.generics.clone();
-        for h in holes {
-            let h = self.b.env.syms.intern(self.syms, h);
-            generics.push(h);
-        }
-        let at = decls::BodyScope {
-            tables: self.tables,
-            names: self.names,
-            syms: &self.b.env.syms.over(self.syms),
-            m: self.b.module,
-            generics: &generics,
-            doms: self.b_doms(),
-            scoped: &|n: &str| self.owned_named(n),
-            item: self.b.item.clone(),
-            seen: true,
-        };
-        let (ty, errs, seen) = decls::body_type(&at, &axes, t, arg);
-        for (at, name) in seen {
-            self.resolve(at, Resolution::written(name));
-        }
-        self.resolve_owned_paths(t);
-        for e in errs {
-            self.err(span, e);
-        }
-        super::unify::const_errors(self.values, &ty, &mut self.sink);
-        let ty = self.fresh_sets(&ty);
-        let ty = if holes.is_empty() {
-            ty
-        } else {
-            let tys: Vec<Ty> = (0..self.b.generics.len())
-                .map(Ty::Param)
-                .chain(holes.iter().map(|_| self.new_ty(VarKind::Hole, span)))
-                .collect();
-            Subst {
-                tys: &tys,
-                sets: &[],
-            }
-            .ty(&ty)
-        };
-        self.owe_struct_bounds(&ty, true, span);
-        ty
     }
     /// The peak of an array the input alone can fill, at the input bounds (R03.1.9): E0904
     /// compares it with the judge's memory. Only one-domain arrays of fixed-width cells are

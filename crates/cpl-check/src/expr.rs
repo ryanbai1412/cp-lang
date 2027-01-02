@@ -991,7 +991,7 @@ impl<'a> Infer<'a> {
                     return self.unsaid_node(span);
                 };
                 let mut pre = Vec::new();
-                let (ty, spelled) = self.spelled_ty(&t, &mut pre);
+                let (ty, spelled) = self.spelled_ty(&t, &mut pre, true);
                 let v = self.call_by_return(ty, f, &n, &args, span);
                 block(pre, self.spelled_read(v, spelled.as_ref()))
             }

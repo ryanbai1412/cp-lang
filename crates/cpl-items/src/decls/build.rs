@@ -507,6 +507,7 @@ pub(super) fn add_fn(
         self_name,
         rows: Some(&rows),
         ret_slots: None,
+        drawn: false,
         next_set: Some(outer_sets),
         top_ranges: Some(&mut top_ranges),
         any_range: None,

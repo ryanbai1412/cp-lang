@@ -1152,7 +1152,7 @@ core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	run	canoni
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	run	cpp	pass	
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	run	engine	pass	
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	run	interp	pass	
-core-02/a-variant-value-is-not-in-the-design.cp	check	next	pass	E0504: not implemented yet: a variant's value, `Neg = -1` (not in the design) = help: leave the value out: a variant's `Int` is its position; for other numbers 
+core-02/a-variant-value-is-not-in-the-design.cp	check	next	pass	E0504: not implemented yet: a variant's value, `Neg = -1` (not in the design) = help: leave the value out: a variant's `Int` is its position; for other numbers
 core-02/a-while-let-name-moved-each-round-is-bound-each-round.cp	check	next	pass	
 core-02/a-while-let-name-moved-each-round-is-bound-each-round.cp	run	canonical	pass	
 core-02/a-while-let-name-moved-each-round-is-bound-each-round.cp	run	cpp	pass	
@@ -6296,8 +6296,8 @@ core-06/bound-method-receiver-once.cp	run	canonical	pass
 core-06/bound-method-receiver-once.cp	run	cpp	pass
 core-06/bound-method-receiver-once.cp	run	engine	pass
 core-06/bound-method-receiver-once.cp	run	interp	pass
-core-06/brute-fn-is-removed.cp	check	next	pass	E0503: `@brute` was removed in CP Lang 0.3; write `@alt(program)` or `@alt(f)` = help: `@alt(program)` marks a whole slow program for `cpl stress`, `@alt(f)` a 
-core-06/brute-main-is-removed.cp	check	next	pass	E0503: `@brute` was removed in CP Lang 0.3; write `@alt(program)` or `@alt(f)` = help: `@alt(program)` marks a whole slow program for `cpl stress`, `@alt(f)` a 
+core-06/brute-fn-is-removed.cp	check	next	pass	E0503: `@brute` was removed in CP Lang 0.3; write `@alt(program)` or `@alt(f)` = help: `@alt(program)` marks a whole slow program for `cpl stress`, `@alt(f)` a
+core-06/brute-main-is-removed.cp	check	next	pass	E0503: `@brute` was removed in CP Lang 0.3; write `@alt(program)` or `@alt(f)` = help: `@alt(program)` marks a whole slow program for `cpl stress`, `@alt(f)` a
 core-06/callback-before-initialization.cp	check	next	pass	E0205: this call uses `k` before it is initialized
 core-06/capture-uninitialized-at-call.cp	check	next	pass	E0205: `h` uses `k`, which is not set yet where `h` is called
 core-06/captured-fn-param-holds-each-callers-closure.cp	check	next	pass	
@@ -6468,8 +6468,8 @@ core-06/gen-range-value-draws-a-position.cp	run	engine	pass
 core-06/gen-range-value-draws-a-position.cp	run	interp	pass	
 core-06/gen-rooted-old-shape-fixes.cp	check	next	unbuilt	diagnostics offer no rewrite
 core-06/gen-rooted-old-shape-names-variant.cp	check	next	pass	E0201: no `star` in scope, and not in the stdlib (yet) = help: declare it first: `let star = todo`
-core-06/gen-rooted-shape.cp	check	next	wrong-output	wanted exit 0, got 1:
-core-06/gen-rooted-star.cp	check	next	wrong-output	wanted exit 0, got 1:
+core-06/gen-rooted-shape.cp	check	next	pass
+core-06/gen-rooted-star.cp	check	next	pass
 core-06/gen-str-of-alphabet.cp	check	next	wrong-output	wanted exit 0, got 1:
 core-06/gen-struct-own-impl.cp	check	next	pass
 core-06/gen-takes-its-type-from-where-it-goes.cp	check	next	pass	
@@ -6629,10 +6629,10 @@ core-06/lint-hole-from-does-not-use.cp	check	next	pass	E0505: `holes:` of `@lint
 core-06/lint-needs-from-and-to.cp	check	next	pass	E0505: `@lint` takes a name, `from:` and `to:` = help: write `@lint(my_name, from: "x * x", to: "sq(x)")` (or `advice:` for `to`); `from` and `to` are plain str
 core-06/lint-not-on-a-fn.cp	check	next	pass	E0505: `@lint` decorates a fn = help: put it on the fn whose call the lint suggests
 core-06/lint-to-does-not-call-the-fn.cp	check	next	pass	E0505: `to` of `@lint(square_by_hand)` does not call `sq` = help: a library lint suggests the fn it decorates, or drops a needless call of it
-core-06/lint-to-does-not-parse.cp	check	next	pass	E0505: `to` of `@lint(square_by_hand)` is not one expression or statement, or a run of statements = help: write CP Lang code that parses on its own, such as `x 
+core-06/lint-to-does-not-parse.cp	check	next	pass	E0505: `to` of `@lint(square_by_hand)` is not one expression or statement, or a run of statements = help: write CP Lang code that parses on its own, such as `x
 core-06/lint-to-drops-a-hole.cp	check	next	pass	E0505: `to` of `@lint(mul_by_hand)` drops `y`, which `from` matches = help: use every parameter `from` matches in `to`, so the fix keeps what the code computes
 core-06/lint-when-not-a-bound.cp	check	next	pass	E0505: `when:` of `@lint(up_by_hand)` is not holes `from` uses compared with integers = help: write `when: "b >= 1"`: holes `from` uses, each compared with an i
-core-06/list-has-no-indices.cp	check	next	pass	E0203: `List<Int>` has no member `indices` = help: its methods are `add`, `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `buckets`, 
+core-06/list-has-no-indices.cp	check	next	pass	E0203: `List<Int>` has no member `indices` = help: its methods are `add`, `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `buckets`,
 core-06/list-hashes-by-its-elements.cp	check	next	pass	
 core-06/list-hashes-by-its-elements.cp	run	canonical	pass	
 core-06/list-hashes-by-its-elements.cp	run	cpp	pass	
@@ -10038,8 +10038,8 @@ core-10/fn-below-divider-captures-case-names.cp	run	interp	pass
 core-10/grader-crosses-a-sized-list-and-a-grid.cp	check	next	unbuilt	error[E0204]: unknown type `m`
 core-10/grader-crosses-in-declared-width.cp	check	next	wrong-output	missing ["std::pair<std::vector<int>, long long> transaction(long long m);", "void buy_souvenirs(int count, long long p0)"]
 core-10/grader-entry.cp	check	next	pass
-core-10/grader-entry.cp	run	cpp	pass
 core-10/grader-entry.cp	run	canonical	pass
+core-10/grader-entry.cp	run	cpp	pass
 core-10/grader-entry.cp	run	engine	pass
 core-10/grader-entry.cp	run	interp	pass
 core-10/grader-open-range-is-an-error.cp	check	next	pass	E0501: parameter `a` crosses to the judge's grader in a range with an open end, which no C++ integer holds = help: give the range both ends, as `0..=1e9`

@@ -135,6 +135,7 @@ impl Infer<'_> {
                 scoped: &scoped,
                 item: self.b.item.clone(),
                 seen: false,
+                drawn: false,
             };
             let (t, errs) = decls::alias_type(&at, id, targs);
             for e in errs {
@@ -1138,6 +1139,7 @@ impl Infer<'_> {
             scoped: &scoped,
             item: self.b.item.clone(),
             seen: false,
+            drawn: false,
         })
     }
 }

@@ -23,6 +23,7 @@ impl Infer<'_> {
             scoped: &|_| None,
             item: self.b.item.clone(),
             seen: false,
+            drawn: false,
         };
         decls::static_axis(&at, re)
     }
@@ -55,6 +56,7 @@ impl Infer<'_> {
                     scoped: &scoped,
                     item: self.b.item.clone(),
                     seen: false,
+                    drawn: false,
                 };
                 let (t, errs) = decls::range_type(&at, re);
                 for e in errs {

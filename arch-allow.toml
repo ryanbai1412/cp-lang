@@ -32,7 +32,7 @@
 "crates/cpl-check/src/member.rs" = 1300
 "crates/cpl-check/src/pattern.rs" = 1100
 "crates/cpl-check/src/range.rs" = 900
-"crates/cpl-check/src/stmt.rs" = 1750
+"crates/cpl-check/src/stmt.rs" = 1700
 "crates/cpl-check/src/unify.rs" = 1150
 "crates/cpl-driver/src/lib.rs" = 900
 "crates/cpl-driver/src/tests.rs" = 1050

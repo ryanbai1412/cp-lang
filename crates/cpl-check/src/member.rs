@@ -619,7 +619,14 @@ impl<'a> Infer<'a> {
         if let Some(error) = self.hidden_static(m, name, span) {
             return error;
         }
-        if let Some(args) = call.filter(|args| !args.is_empty()) {
+        // With no arguments, the impl's own result still names what a drawn type leaves out:
+        // `gen<Rooted<V>>()`'s order and arc types.
+        let open = |cx: &Self| {
+            let mut vars = Vec::new();
+            cx.open_vars(&self_ty, &mut vars);
+            !vars.is_empty()
+        };
+        if let Some(args) = call.filter(|args| !args.is_empty() || open(self)) {
             if let Some((concrete, given)) = self.constructor_with_defaults(&self_ty, &tr, m, name)
             {
                 return self.call_static_method(concrete, given, name, args, span, Some(&self_ty));

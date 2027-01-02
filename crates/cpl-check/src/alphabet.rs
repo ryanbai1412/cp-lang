@@ -80,9 +80,10 @@ impl Infer<'_> {
         &mut self,
         t: &next::Type,
         out: &mut Vec<TStmt>,
+        drawn: bool,
     ) -> (Ty, Option<Spelled>) {
         let s = spelled(t);
-        let ty = self.body_ty(s.as_ref().map_or(t, |s| &s.base), out);
+        let ty = self.body_ty_in(s.as_ref().map_or(t, |s| &s.base), &[], out, false, drawn);
         if let Some(label) = s.as_ref().and_then(|s| len_label(&s.base)) {
             self.resolve_label(&ty, &label);
         }

@@ -109,6 +109,9 @@ pub(super) struct TyCx<'a> {
     pub(super) rows: Option<&'a std::cell::RefCell<Vec<Row>>>,
     /// When converting a result type: the next result slot.
     pub(super) ret_slots: Option<usize>,
+    /// In a drawn type, as `gen<Rooted<V>>`: each type argument it leaves out or writes `_` is
+    /// a hole the draw's result fills (R06.4.3).
+    pub(super) drawn: bool,
     /// Next implicit set parameter; `None` where a fn type may not appear bare.
     pub(super) next_set: Option<usize>,
     /// In a body: the type the checker gave each axis or range type with run-time ends, by its
@@ -440,7 +443,7 @@ fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
             .and_then(|s| cx.doms.get(&s).cloned())
             .unwrap_or_else(|| said::binder_elsewhere(&cx.item, errors)),
         // A result's `_`, filled in once its struct's domain parameters are known (R02.9.3).
-        Type::Infer(_) if cx.ret_slots.is_some() => Ty::Hole,
+        Type::Infer(_) if cx.ret_slots.is_some() || cx.drawn => Ty::Hole,
         Type::Infer(_) => unbuilt(&cx.item, "Value", errors),
         Type::Alphabet(_) => unbuilt(&cx.item, "Alphabet", errors),
         Type::Literal(l) => match crate::lit_union::union_of(l).and_then(|u| cx.syms.get(&u.0)) {
@@ -674,6 +677,7 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
                 a.push(match named {
                     Some(i) => param(cx, i),
                     None if cx.ret_slots.is_some() => made,
+                    None if cx.drawn => Ty::Hole,
                     None => {
                         said_ty(&cx.item, errors, Msg::verdict(
                             cpl_diag::codes::WRONG_ARG_COUNT,
@@ -681,6 +685,9 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
                         ))
                     }
                 });
+            }
+            if cx.drawn && a.len() < cx.env.n_params(d) {
+                a.resize(cx.env.n_params(d), Ty::Hole);
             }
             // `List` with no `<T>` names no type, as `List<Int, Int>` names none.
             if a.len() != cx.env.n_params(d) {

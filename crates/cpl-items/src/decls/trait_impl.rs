@@ -437,6 +437,7 @@ fn impl_head(
         self_name: None,
         rows: None,
         ret_slots: None,
+        drawn: false,
         next_set: Some(0),
         top_ranges: None,
         any_range: None,

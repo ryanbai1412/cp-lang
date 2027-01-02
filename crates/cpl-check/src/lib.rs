@@ -72,6 +72,7 @@ pub use free::{free_vars, group_free};
 pub use growing::{growing, Grows};
 pub use uses::{ret_cycle, Uses};
 mod answers;
+mod body_ty;
 pub use answers::has_body;
 mod cell;
 mod from_op;

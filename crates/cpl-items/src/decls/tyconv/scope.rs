@@ -16,6 +16,8 @@ pub struct BodyScope<'a> {
     pub item: ItemId,
     /// Whether to record where a name a type writes names a struct or a domain, for the editor.
     pub seen: bool,
+    /// Whether the type is drawn, `gen<T>`'s: a type argument it leaves out is a hole.
+    pub drawn: bool,
 }
 
 impl BodyScope<'_> {
@@ -57,6 +59,7 @@ impl BodyScope<'_> {
             self_name: None,
             rows: None,
             ret_slots: None,
+            drawn: self.drawn,
             next_set: None,
             top_ranges: None,
             any_range: None,
@@ -187,6 +190,7 @@ pub(in crate::decls) fn see_aliases(d: &mut Decls, from: usize) {
             self_name: None,
             rows: None,
             ret_slots: None,
+            drawn: false,
             next_set: Some(0),
             top_ranges: None,
             any_range: None,
