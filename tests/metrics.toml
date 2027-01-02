@@ -10,8 +10,8 @@ check.why-unsaid = { value = 4, direction = "down" }
 diag-quality.damage = { value = 12, direction = "down" }
 diag-quality.editing = { value = 0, direction = "down" }
 diag-quality.outputs = { value = 31, direction = "down" }
-diag-quality.pairs = { value = 13, direction = "down" }
-diag-quality.typed = { value = 211, direction = "down" }
+diag-quality.pairs = { value = 5, direction = "down" }
+diag-quality.typed = { value = 187, direction = "down" }
 diag-quality.typing = { value = 414, direction = "down" }
 diag-quality.warnings = { value = 2, direction = "down" }
 diag-rule.advises-todo = { value = 0, direction = "down" }

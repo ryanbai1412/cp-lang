@@ -3,6 +3,45 @@
 use super::*;
 
 #[test]
+fn swapped_arguments_have_one_reversible_fix() {
+    let decl = "fn pick(k: Int, n: Int, flag: Bool) -> Int = if flag: n else: k\nlet x = 2\n";
+    for (wrong, right) in [
+        ("pick(0, true, x)", "pick(0, x, true)"),
+        ("pick(0, false,\n    12)", "pick(0, 12,\n    false)"),
+    ] {
+        let mut src = format!("{decl}print({wrong})\n");
+        let ds = Opened::new(&src).program().err().expect("refused");
+        assert_eq!(ds.len(), 1, "{ds:?}");
+        assert_eq!(ds[0].code(), Some(cpl_diag::codes::TYPE_MISMATCH.0));
+        assert_eq!(ds[0].labels.len(), 1);
+        let [fix] = &ds[0].fixes[..] else {
+            panic!("{ds:?}")
+        };
+        for (span, text) in fix.edits.iter().rev() {
+            src.replace_range(span.start as usize..span.end as usize, text);
+        }
+        assert_eq!(src, format!("{decl}print({right})\n"));
+        assert!(Opened::new(&src).program().is_ok());
+    }
+}
+
+#[test]
+fn mismatches_are_not_enough_to_guess_a_swap() {
+    let decl = "fn pick(n: Int, flag: Bool) -> Int = if flag: n else: 0\n";
+    for args in [
+        "true, 'a'",
+        "n: true, flag: 1",
+        "not false, 1",
+        "true, 1 + 2",
+    ] {
+        let src = format!("{decl}print(pick({args}))\n");
+        let ds = Opened::new(&src).program().err().expect("refused");
+        assert_eq!(ds.len(), 2, "{src}: {ds:?}");
+        assert!(ds.iter().all(|d| d.fixes.is_empty()), "{src}: {ds:?}");
+    }
+}
+
+#[test]
 fn assigning_a_let_offers_var() {
     let src = "let total = 1\nfn bump() -> Int:\n    total = 2\n    total\nprint(bump())\n";
     let s = Opened::new(src);

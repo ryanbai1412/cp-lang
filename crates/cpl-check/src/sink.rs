@@ -136,6 +136,17 @@ impl Sink {
     pub(super) fn msgs(&self) -> &[Msg] {
         &self.said
     }
+    /// Join two adjacent causes only if no later reference would shift.
+    /// The caller redirects the second error value to the first.
+    pub(super) fn join_last_pair(&mut self, first: u32) -> Option<&mut Msg> {
+        let [_, _] = self.said.get(first as usize..)? else {
+            return None;
+        };
+        let other = self.said.pop()?;
+        let msg = self.said.last_mut()?;
+        msg.notes.extend(other.notes);
+        Some(msg)
+    }
     pub(super) fn last(&self) -> Option<&Msg> {
         self.said.last()
     }

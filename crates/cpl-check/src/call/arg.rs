@@ -29,6 +29,97 @@ pub(crate) enum ArgValue {
     Missing,
 }
 
+impl Infer<'_> {
+    /// `by:` of `f(by:)`: the variable `by`, read as a name written there would be.
+    pub(super) fn punned(&mut self, a: &CallArg, want: Option<&Ty>) -> TExpr {
+        self.name_value(a.label.as_deref().unwrap_or_default(), want, a.at, a.id)
+    }
+
+    /// Only exchange adjacent scalar reads. Moving a call, or crossing another
+    /// argument, could change the order of effects even when the types fit.
+    fn fits_swapped(&mut self, arg: &CallArg, param: &Formal<'_>) -> bool {
+        if arg.label.is_some()
+            || arg.mutable
+            || param.mutable
+            || param.variadic
+            || !matches!(param.why, Why::Param(..))
+            || !matches!(
+                param.ty,
+                Ty::Int | Ty::Bool | Ty::Char | Ty::U64 | Ty::I128 | Ty::F64
+            )
+        {
+            return false;
+        }
+        let Some(x @ (next::Expr::Name(_) | next::Expr::Literal(_))) = arg.written() else {
+            return false;
+        };
+        if matches!(x, next::Expr::Literal(l) if l.pieces().is_some()) {
+            return false;
+        }
+        self.probe(|cx| {
+            let v = cx.expr(x, None);
+            cx.shallow(&v.ty) == param.ty
+                && matches!(
+                    v.kind,
+                    TK::Var(_) | TK::Int(_) | TK::Bool(_) | TK::Float(_) | TK::CharOf(_)
+                )
+        })
+    }
+
+    pub(super) fn check_swap(
+        &mut self,
+        i: usize,
+        args: &[CallArg],
+        slot: &[Option<usize>],
+        formals: &[Formal<'_>],
+        typed: &mut [Option<TArg>],
+    ) {
+        use cpl_diag::msgs::check as m;
+        let direct = |k: usize| {
+            let Ty::Error(Cause::Said(d)) = &typed[k].as_ref()?.expr().ty else {
+                return None;
+            };
+            (d.item == self.b.item).then_some(d)
+        };
+        let (Some(left), Some(right)) = (direct(i), direct(i + 1)) else {
+            return;
+        };
+        let (x, y) = (args[i].value_at(), args[i + 1].value_at());
+        let plain = |k: u32, at| {
+            self.sink.msgs().get(k as usize).is_some_and(|d| {
+                d.code == cpl_diag::codes::TYPE_MISMATCH
+                    && d.at.as_ref() == Some(&self.b.item.at(at))
+                    && d.help.is_none()
+                    && d.fixes.is_empty()
+                    && d.labels.is_empty()
+            })
+        };
+        if right.k != left.k + 1 || !plain(left.k, x) || !plain(right.k, y) {
+            return;
+        }
+        let param = |k| slot.iter().position(|s| *s == Some(k)).map(|p| &formals[p]);
+        let (Some(a), Some(b)) = (param(i), param(i + 1)) else {
+            return;
+        };
+        if a.ty == b.ty || !self.fits_swapped(&args[i], b) || !self.fits_swapped(&args[i + 1], a) {
+            return;
+        }
+        let (first, second) = (self.text(x), self.text(y));
+        let (ta, tb) = (self.show(&a.ty), self.show(&b.ty));
+        let help = m::SWAP_VALUES.say(&[&first, &second]);
+        let edits = vec![(self.b.item.at(x), second), (self.b.item.at(y), first)];
+        let Some(msg) = self.sink.join_last_pair(left.k) else {
+            return;
+        };
+        msg.text = m::SWAPPED_ARGUMENTS.say(&[&ta, &tb]);
+        msg.labels
+            .push((self.b.item.at(y), m::SWAPPED_SECOND.say(&[&ta])));
+        msg.help = Some(help.clone());
+        msg.fixes.push(cpl_base::msg::Fix::new(help, edits));
+        typed[i + 1] = Some(TArg::read(Self::error_said(y, Cause::Said(left.clone()))));
+    }
+}
+
 impl CallArg {
     pub(crate) fn of(a: &next::Arg) -> CallArg {
         let label = a.label().map(|t| t.text().to_string());

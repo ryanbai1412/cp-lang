@@ -13,21 +13,17 @@ let result: Int = match x:
     _ => 1
 print(result)
 --- shown ---
-error[E0302]: expected `Int`, found `Bool`
+error[E0302]: these arguments are in the opposite order: expected `Int`, then `Bool`
   --> case.cp:9:17
   |
 9 |     0 => choose(true, x)
   |                 ^^^^
+  |                       - this `Int` fits the previous parameter
   = note: `choose`'s parameter `n` is `Int`
-
-error[E0302]: expected `Bool`, found `Int`
-  --> case.cp:9:23
-  |
-9 |     0 => choose(true, x)
-  |                       ^
   = note: `choose`'s parameter `flag` is `Bool`
+  = help: swap `true` and `x`
 
-case.cp: 2 errors
+case.cp: 1 error
 --- intended ---
 fn choose(n: Int, flag: Bool) -> Int:
     if flag: n else: 0
@@ -41,8 +37,8 @@ let result: Int = match x:
     _ => 1
 print(result)
 --- fixes ---
-none
+E0302: swap `true` and `x` (restores: true, checks: true)
 --- gates ---
 reported: true
 first-on-change: true
-only-error: false
+only-error: true

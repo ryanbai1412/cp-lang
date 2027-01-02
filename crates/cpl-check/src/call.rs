@@ -811,6 +811,9 @@ impl Infer<'_> {
                         None
                     }
                 };
+                if k > 0 && misbound.is_none() {
+                    self.check_swap(k - 1, args, &slot, formals, &mut typed);
+                }
             }
         }
         self.check_view_args(recv, args, &typed, span);
@@ -1028,10 +1031,6 @@ impl Infer<'_> {
             self.given(&inner, &v.ty, at);
             TArg::read(self.coerce(v, pty, why))
         }
-    }
-    /// `by:` of `f(by:)`: the variable `by`, read as a name written there would be.
-    fn punned(&mut self, a: &CallArg, want: Option<&Ty>) -> TExpr {
-        self.name_value(a.label.as_deref().unwrap_or_default(), want, a.at, a.id)
     }
     pub(super) fn require_mut(&mut self, a: &CallArg, marked: bool, at: Span) {
         if !a.mutable && !marked {

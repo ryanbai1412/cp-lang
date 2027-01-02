@@ -190,6 +190,9 @@ super::msgs! {
     WRONG_ARG_COUNT_LAMBDA_TAKES_PARAMETERS_BUT = WRONG_ARG_COUNT, "lambda takes {} parameters, but `{}` has {}";
     WRONG_ARG_COUNT_THIS_LAMBDA_TAKES_PARAMETERS = WRONG_ARG_COUNT, "this lambda takes {} parameters, but the call passes it {} {}: {}";
     TYPE_MISMATCH_EXPECTED_FOUND = TYPE_MISMATCH, "expected `{}`, found `{}`";
+    SWAPPED_ARGUMENTS = TYPE_MISMATCH, "these arguments are in the opposite order: expected `{}`, then `{}`";
+    SWAPPED_SECOND = TYPE_MISMATCH, "this `{}` fits the previous parameter";
+    SWAP_VALUES = TYPE_MISMATCH, "swap `{}` and `{}`";
     LENT_ESCAPES_WOULD_RETURN_LENT_PARAMETER = LENT_ESCAPES, "{} would return lent parameter `{}` without a `lends` clause";
     LENT_ESCAPES_RETURNS_A_CLOSURE_THAT = LENT_ESCAPES, "{} returns a closure that captures local `{}`, which does not outlive this fn";
     DEBUG_CHANGES_DEBUG_IS_LEFT_OUT = DEBUG_CHANGES, "`debug(..)` is left out of the C++ that `cpl build` writes, and this {}: \
