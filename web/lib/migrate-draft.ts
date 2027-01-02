@@ -1,8 +1,9 @@
 import { draftHash } from './draft';
 import { parseCases } from './cases';
 import { solution } from './workspace';
+import type { Program } from './share';
 
-export type Seed = { src: string; in: string; example?: string; cases?: import('./cases').Sample[] };
+export type Seed = Program & { example?: string };
 
 export function importDraft(seed: Seed, name: string) {
   const cases = seed.cases ?? [{ input: seed.in }];

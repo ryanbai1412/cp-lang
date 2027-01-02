@@ -2,7 +2,7 @@ import { parseCases, type Sample } from './cases';
 
 export const hashPattern = /^[0-9A-Za-z]{10}$/;
 
-interface Program {
+export interface Program {
   src: string;
   in: string;
   cases?: Sample[];
