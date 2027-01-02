@@ -225,8 +225,11 @@ learns from `Mod` that `P` is a constant; std writes `Mod<P>` 415
 times.
 
 Under the rule, the body-only and other-code rows need a bound
-written: 538 cases in std, 3 in the corpus. To settle before the
-step: how many struct-header bounds cover std's cases; and whether a
+written: 538 cases in std, 3 in the corpus. Grouped by where the
+bound would be written, std's 538 are about 185 edits: 52 struct
+headers (covering 401 method cases; `SegTree` and `Bitset` 41
+each), 38 impl headers, 93 free fns and 2 traits. To settle before
+the step: whether a
 struct that stores a parameter as a key only through another struct
 is found without a fixpoint (`keys` recurses through fields to a
 depth of 8 today).
