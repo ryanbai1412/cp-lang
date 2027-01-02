@@ -28,7 +28,7 @@ impl Lw<'_> {
         // submission writes nothing (Rtrace.4).
         let role = |r| self.items.role_fn(r) == Some(f.decl);
         let first = args.first().filter(|_| role(cpl_ty::roles::Role::Debug));
-        let one = if let Some(TArg::Value(x)) = first {
+        let one = if let Some(TArg::Value(_, x)) = first {
             Some(x)
         } else {
             None
@@ -77,11 +77,11 @@ impl Lw<'_> {
             });
             // A check std makes is off where its name is, as one the compiler makes (R09.3.10).
             if let Some(k) = op.check() {
-                let c = mk(EK::Intr(op, a, site));
+                let c = mk(intrinsic::operation(op, a, site));
                 self.checking(k, out, |lw, out| lw.effect(c, out));
                 return mk(EK::Unit);
             }
-            mk(EK::Intr(op, a, site))
+            mk(intrinsic::operation(op, a, site))
         } else {
             Expr {
                 site,
@@ -147,7 +147,6 @@ impl Lw<'_> {
     /// The receiver type a bound's method is picked by; ownership marks it lent where the
     /// receiver is (`cpl_own::lent`).
     pub(super) fn self_ty(recv: &TArg) -> Ty {
-        let (TArg::Value(v) | TArg::Mut(v)) = recv;
-        v.ty.clone()
+        recv.expr().ty.clone()
     }
 }

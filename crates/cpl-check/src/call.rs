@@ -292,11 +292,11 @@ impl Infer<'_> {
     /// is hoisted out of the call.
     fn hold_receiver(&mut self, recv: Option<TArg>, pre: &mut Vec<TStmt>) -> Option<TArg> {
         match recv {
-            Some(TArg::Value(r)) if !pre.is_empty() && !pure(&r) => {
+            Some(TArg::Value(_, r)) if !pre.is_empty() && !pure(&r) => {
                 let mut read = r;
                 let receiver = self.hold_in_place("$recv", &mut read);
                 pre.insert(0, receiver.statement());
-                Some(TArg::Value(read))
+                Some(TArg::read(read))
             }
             r => r,
         }
@@ -305,7 +305,7 @@ impl Infer<'_> {
     fn same_keys(&mut self, args: &[TArg], span: Span) {
         let mut first: Option<crate::DomId> = None;
         for a in args {
-            let (TArg::Value(e) | TArg::Mut(e)) = a;
+            let e = a.expr();
             let Ty::Struct(d, ts, _) = self.shallow(&e.ty) else {
                 continue;
             };
@@ -432,7 +432,7 @@ impl Infer<'_> {
         pre.splice(0..0, doms);
         if args.is_empty() {
             if let Some(to) = self.collection_target(f.decl, want) {
-                if let Some(TArg::Value(source)) = recv {
+                if let Some(TArg::Value(_, source)) = recv {
                     let converted = self.convert_value(to, source, span, Origin::Construct);
                     return block(pre, converted);
                 }
@@ -487,7 +487,7 @@ impl Infer<'_> {
                     self_ty: Box::new(recv.ty.clone()),
                     targs: Box::default(),
                     sets: Box::default(),
-                    recv: Some(Box::new(TArg::Value(recv))),
+                    recv: Some(Box::new(TArg::read(recv))),
                     args,
                 },
                 ty: ret,
@@ -797,7 +797,7 @@ impl Infer<'_> {
                                     lent[k] = Some((hoisted, lend));
                                     Some(place)
                                 }
-                                Err(said) => Some(TArg::Value(Self::error_said(at, said))),
+                                Err(said) => Some(TArg::read(Self::error_said(at, said))),
                             }
                         }
                         _ => {
@@ -821,7 +821,7 @@ impl Infer<'_> {
         // R05.8.2: a read of a cell of what the call lends a cell of reaches its cell the same
         // way, so ownership sees which element each one is.
         for (k, a) in args.iter().enumerate() {
-            let (Some(TArg::Value(v)), None, Some((next::Expr::Index(ix), false, 0))) =
+            let (Some(TArg::Value(_, v)), None, Some((next::Expr::Index(ix), false, 0))) =
                 (&typed[k], &lent[k], lent_index(a))
             else {
                 continue;
@@ -867,7 +867,7 @@ impl Infer<'_> {
                 // A built struct's parts are read one by one, so a name in it (a variadic
                 // pack's) stays the name the struct reads where it is made, not a value moved
                 // into a temp.
-                let Some(TArg::Value(v)) = t else { continue };
+                let Some(TArg::Value(_, v)) = t else { continue };
                 // A read of what the call lends a cell of is read inside the lend, where
                 // ownership sees the two together (R10).
                 let mut used = BTreeSet::new();
@@ -897,11 +897,14 @@ impl Infer<'_> {
         let mut out = Vec::with_capacity(formals.len());
         for (i, f) in formals.iter().enumerate() {
             out.push(match slot[i].and_then(|k| typed[k].take()) {
-                Some(TArg::Value(v)) if f.variadic => TArg::Value(TExpr {
-                    ty: v.ty.clone(),
-                    span: v.span,
-                    kind: TK::Pack(Box::new(v)),
-                }),
+                Some(TArg::Value(mode, v)) if f.variadic => TArg::Value(
+                    mode,
+                    TExpr {
+                        ty: v.ty.clone(),
+                        span: v.span,
+                        kind: TK::Pack(Box::new(v)),
+                    },
+                ),
                 Some(a) => a,
                 None => self.missing_arg(f, span),
             });
@@ -944,7 +947,7 @@ impl Infer<'_> {
             match call_args(&mut call).and_then(|a| a.get_mut(l.slot)) {
                 Some(a) => {
                     *a = if l.read {
-                        TArg::Value(cell)
+                        TArg::read(cell)
                     } else {
                         TArg::Mut(cell)
                     }
@@ -992,7 +995,7 @@ impl Infer<'_> {
                     self.err(a.at, Msg::internal(text));
                 }
                 let v = self.lift_item((**v).clone(), pty);
-                return TArg::Value(self.coerce(v, pty, why));
+                return TArg::read(self.coerce(v, pty, why));
             }
             ArgValue::Punned if pmut => {
                 let n = a.label.as_deref().unwrap_or_default();
@@ -1002,9 +1005,9 @@ impl Infer<'_> {
             ArgValue::Punned => {
                 let v = self.punned(a, Some(pty));
                 let v = self.lift_item(v, pty);
-                return TArg::Value(self.coerce(v, pty, why));
+                return TArg::read(self.coerce(v, pty, why));
             }
-            ArgValue::Missing => return TArg::Value(self.unread(a.at)),
+            ArgValue::Missing => return TArg::read(self.unread(a.at)),
         };
         let at = self.at(x);
         let marked = matches!(x, next::Expr::Mut(_));
@@ -1013,7 +1016,7 @@ impl Infer<'_> {
             x => Some(x.clone()),
         };
         let Some(inner) = inner else {
-            return TArg::Value(self.unread(at));
+            return TArg::read(self.unread(at));
         };
         if pmut {
             let p = self.place(&inner);
@@ -1023,7 +1026,7 @@ impl Infer<'_> {
             let v = self.lift_item(v, pty);
             let v = self.read_at_open(v, pty);
             self.given(&inner, &v.ty, at);
-            TArg::Value(self.coerce(v, pty, why))
+            TArg::read(self.coerce(v, pty, why))
         }
     }
     /// `by:` of `f(by:)`: the variable `by`, read as a name written there would be.

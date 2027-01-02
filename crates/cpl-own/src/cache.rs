@@ -5,6 +5,7 @@ use crate::calls::calls_in;
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
 use cpl_ir::ir::FuncKey;
+use cpl_ir::ir::Passed;
 
 /// R05.10.12: a method holding a lend into a `@cache` field of `self` calls no fn value, which
 /// could reach the struct and write the field under that lend. A rule on the body as written, so
@@ -64,10 +65,13 @@ fn holding(b: &[Stmt<Ty>], lent: &dyn Fn(&Place<Ty>) -> bool, out: &mut Vec<u32>
             Stmt::Region { args, body, .. } => {
                 let held = args.iter().any(|a| match a {
                     Arg::Lend(p) | Arg::View(p) => lent(p),
-                    Arg::Value(Expr {
-                        kind: EK::Pass(p, ..),
-                        ..
-                    }) => lent(p),
+                    Arg::Value(Passed(
+                        _,
+                        Expr {
+                            kind: EK::Pass(p, ..),
+                            ..
+                        },
+                    )) => lent(p),
                     Arg::Value(_) => false,
                 });
                 if held {

@@ -165,7 +165,7 @@ impl Lw<'_> {
     ) -> Vec<Pending<'e>> {
         (recv.into_iter().chain(args))
             .map(|a| match a {
-                TArg::Value(v) => Pending::Value(self.push(s, v, out, Self::operand)),
+                TArg::Value(mode, v) => Pending::Value(*mode, self.push(s, v, out, Self::operand)),
                 TArg::Mut(p) => Pending::Lend(p),
             })
             .collect()
@@ -179,7 +179,7 @@ impl Lw<'_> {
     ) -> Vec<Arg<Ty>> {
         (pending.into_iter())
             .map(|a| match a {
-                Pending::Value(s) => Arg::Value(done.take(s)),
+                Pending::Value(mode, s) => Arg::Value(Passed(mode, done.take(s))),
                 Pending::Lend(p) => Arg::Lend(self.place(p, out)),
             })
             .collect()
@@ -306,7 +306,7 @@ pub(super) struct Sequenced {
 
 /// An argument `Lw::args_into` has seen: a value pushed, or a place lent after every value.
 pub(super) enum Pending<'e> {
-    Value(Slot),
+    Value(ByValue, Slot),
     Lend(&'e TExpr),
 }
 
@@ -335,7 +335,10 @@ pub(super) fn writes_nothing<T: IrStage>(s: &Stmt<T>) -> bool {
     fn quiet<T: IrStage>(e: &Expr<T>) -> bool {
         match &e.kind {
             EK::Intr(i, args, _) => {
-                !i.effectful() && args.iter().all(|a| matches!(a, Arg::Value(v) if quiet(v)))
+                !i.effectful()
+                    && args
+                        .iter()
+                        .all(|a| matches!(a, Arg::Value(v) if quiet(v.as_ref())))
             }
             _ => pure(e),
         }

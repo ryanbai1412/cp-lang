@@ -135,7 +135,7 @@ impl<'a> Infer<'a> {
                     CallArg::held(None, cx.elem(pool, at, span), span)
                 })
                 .collect();
-            cx.call_fn(law, Some(TArg::Value(me)), &args, span, Some(&Ty::Bool))
+            cx.call_fn(law, Some(TArg::read(me)), &args, span, Some(&Ty::Bool))
         };
         self.lambda(
             fresh(2),

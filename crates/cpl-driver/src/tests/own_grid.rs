@@ -141,6 +141,26 @@ fn verdict(src: &str) -> String {
 }
 
 #[test]
+fn named_arguments_move_in_parameter_order_after_the_receiver() {
+    let program =
+        "fn combine(self: List<Int>; seen: List<Int>, var taken: List<Int>, extra: Int = 0) -> Int:
+    self.len + seen.len + taken.len + extra
+fn go() -> Int:
+    var a = [1]
+    var b = [2]
+    var c = [3]
+    let n = a.combine(taken: c, seen: b)
+    n + a.len + b.len
+print(go())
+";
+    assert_eq!(verdict(program), "ok");
+    assert_eq!(
+        verdict(&program.replace("n + a.len + b.len", "n + c.len")),
+        "E0608"
+    );
+}
+
+#[test]
 fn only_a_lent_yield_can_share_an_opaque_value_between_fields() {
     let program = "fn pairs<T>(xs: List<T>, f: T -> T) -> yields lends(xs) (T, T):
     for x in xs:

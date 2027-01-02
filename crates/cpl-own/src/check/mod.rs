@@ -3,7 +3,7 @@
 //! is a heap value unless bound `Copy` (R05.2.4), so a generic body's errors are its own.
 use crate::generic::Bodies;
 use cpl_base::msg::Msg;
-use cpl_ir::ir::{Arg, Exits, Expr, Func, Mode, Place, Stmt, Target, EK};
+use cpl_ir::ir::{Arg, Exits, Expr, Func, Place, Stmt, EK};
 use cpl_ty::ty::Ty;
 
 mod conflicts;
@@ -76,29 +76,6 @@ fn root(b: &Bodies, p: &Place<Ty>) -> Option<Var> {
     }
 }
 
-/// How a call takes each argument, by its callee's signature; `Read` where it can't say.
-fn modes(b: &Bodies, t: &Target<Ty>) -> Vec<Mode> {
-    match t {
-        Target::Fn(r) => b.d.modes(r.decl),
-        Target::Trait { tr, method, .. } => b.d.trait_modes(*tr, *method),
-        Target::Case | Target::Inst(_) | Target::Value(_) => Vec::new(),
-    }
-}
-
-/// How an intrinsic takes each of its `n` arguments: it owns those it stores (R05.2.2).
-fn intr_modes(i: cpl_ty::intr::Intr, n: usize) -> Vec<Mode> {
-    (0..n)
-        .map(|k| {
-            if i.keeps().contains(&k) {
-                Mode::Own
-            } else {
-                Mode::Read
-            }
-        })
-        .collect()
-}
-
-/// The places an expression names, outside the calls it makes.
 /// The places `e` reads into the value it makes, each with the site that reads it.
 fn read_sites<'e>(e: &'e Expr<Ty>, out: &mut Vec<(&'e Place<Ty>, u32)>) {
     match &e.kind {

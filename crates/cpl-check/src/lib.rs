@@ -256,7 +256,7 @@ pub enum TK {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum TArg {
-    Value(TExpr),
+    Value(ByValue, TExpr),
     /// A place lent for the call.
     Mut(TExpr),
 }

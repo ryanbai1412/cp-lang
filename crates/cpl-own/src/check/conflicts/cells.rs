@@ -5,7 +5,7 @@ use super::{Conflicts, Pl};
 use crate::check::unequal::unequal;
 use crate::check::{root, var_name, Var};
 use cpl_diag::codes;
-use cpl_ir::ir::{Arg, Expr, Place, Stmt, EK};
+use cpl_ir::ir::{Arg, Expr, Passed, Place, Stmt, EK};
 use cpl_ty::ty::Ty;
 use std::collections::BTreeSet;
 
@@ -48,7 +48,7 @@ impl Conflicts<'_> {
         })?;
         let key = (args.iter())
             .find_map(|a| match a {
-                Arg::Value(x) => Some(self.key(x)),
+                Arg::Value(Passed(_, x)) => Some(self.key(x)),
                 Arg::Lend(_) | Arg::View(_) => None,
             })
             .unwrap_or(Key::Unknown);
@@ -122,11 +122,14 @@ impl Conflicts<'_> {
                 Arg::Lend(p) => (p, true),
                 Arg::View(p) => (p, false),
                 // A heap place passed is read for the call, as a view is (R4).
-                Arg::Value(Expr {
-                    kind: EK::Pass(p, ..),
-                    ty,
-                    ..
-                }) if !self.b.plain(ty) => (p, false),
+                Arg::Value(Passed(
+                    _,
+                    Expr {
+                        kind: EK::Pass(p, ..),
+                        ty,
+                        ..
+                    },
+                )) if !self.b.plain(ty) => (p, false),
                 Arg::Value(_) => continue,
             };
             let Some(q) = (!in_cell(p)).then(|| super::pl(self.b, p)).flatten() else {

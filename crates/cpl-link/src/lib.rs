@@ -683,7 +683,7 @@ impl Linker<'_> {
     }
     fn arg(&mut self, a: &Arg<Ty>, env: &Env) -> Arg<CTy> {
         match a {
-            Arg::Value(v) => Arg::Value(self.expr(v, env)),
+            Arg::Value(Passed(_, v)) => Arg::Value(self.expr(v, env)),
             Arg::View(p) => Arg::View(self.place(p)),
             Arg::Lend(p) => Arg::Lend(self.place(p)),
         }

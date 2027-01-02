@@ -5,7 +5,7 @@ use super::{Keep, Src, Srcs};
 use crate::check::conflicts::{uses_in, Use};
 use crate::check::{root, Var};
 use crate::generic::Bodies;
-use cpl_ir::ir::{Arg, Expr, Stmt, EK};
+use cpl_ir::ir::{Arg, Expr, Passed, Stmt, EK};
 use cpl_ty::ty::{SetTy, Ty};
 use std::collections::BTreeSet;
 
@@ -56,7 +56,7 @@ impl Keep<'_> {
         };
         let mut s = self.uncaptured(s);
         let from: BTreeSet<usize> = (args.iter().enumerate())
-            .filter(|(_, a)| !matches!(a, Arg::Value(x) if self.b.plain(&x.ty)))
+            .filter(|(_, a)| !matches!(a, Arg::Value(Passed(_, x)) if self.b.plain(&x.ty)))
             .map(|(k, _)| k)
             .collect();
         s.extend(self.lent_by(&from, args));
@@ -89,7 +89,7 @@ impl Keep<'_> {
     /// The fn arguments of a call, each against its parameter's declared fn type.
     pub(super) fn owned_args(&mut self, args: &[Arg<Ty>], tys: &[Ty]) {
         for (a, ty) in args.iter().zip(tys) {
-            if let Arg::Value(x) = a {
+            if let Arg::Value(Passed(_, x)) = a {
                 self.owned_slot(x, ty, x.site);
             }
         }

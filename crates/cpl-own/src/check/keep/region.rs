@@ -1,6 +1,6 @@
 //! A lender's or walk's region (R05.7.7): its item borrows what the call lends, held for the body.
 use super::{root, Keep, Src, Srcs, Var};
-use cpl_ir::ir::{Arg, Mode, Stmt, Target};
+use cpl_ir::ir::{Arg, Mode, Passed, Stmt, Target};
 use cpl_ty::ty::{params_in, FnRef, Ty};
 use std::collections::BTreeSet;
 
@@ -8,15 +8,10 @@ impl Keep<'_> {
     /// Copying a generic value into a cell copies its nested views too.
     /// At the call, the signature ties the value to the writable slot
     /// either directly or through a lender on a bound (R05.2.4).
-    pub(super) fn cell_writes(
-        &mut self,
-        f: &FnRef,
-        args: &[Arg<Ty>],
-        params: &[Ty],
-        modes: &[Mode],
-        site: u32,
-    ) {
-        if !modes.contains(&Mode::Mut) || !f.targs.iter().any(crate::lend::has_marks) {
+    pub(super) fn cell_writes(&mut self, f: &FnRef, args: &[Arg<Ty>], params: &[Ty], site: u32) {
+        if !args.iter().any(|a| a.mode() == Mode::Mut)
+            || !f.targs.iter().any(crate::lend::has_marks)
+        {
             return;
         }
         for (arg, dest) in args.iter().zip(params) {
@@ -27,8 +22,8 @@ impl Keep<'_> {
                 slots.extend(self.b.d.cell_params(f.decl, *k));
             }
             slots.retain(|&i| f.targs.get(i).is_some_and(crate::lend::has_marks));
-            for ((a, param), mode) in args.iter().zip(params).zip(modes) {
-                if *mode != Mode::Read {
+            for (a, param) in args.iter().zip(params) {
+                if a.mode() != Mode::Read {
                     continue;
                 }
                 let mut read = BTreeSet::new();
@@ -38,7 +33,7 @@ impl Keep<'_> {
                 }
                 let srcs = match a {
                     Arg::View(q) => self.held(q),
-                    Arg::Value(x) => self.given(x),
+                    Arg::Value(Passed(_, x)) => self.given(x),
                     Arg::Lend(_) => continue,
                 };
                 self.store_arg(p, a, &srcs, site);
@@ -79,7 +74,12 @@ impl Keep<'_> {
         site: u32,
     ) {
         self.near = site;
-        self.args(args, &[], false);
+        // The region itself holds these loans until the walk ends.
+        for arg in args {
+            if let Arg::Value(Passed(_, x)) = arg {
+                self.expr(x);
+            }
+        }
         let v = Var::Local(var);
         self.born(v, self.depth + 1);
         // A plain item is a copy: it borrows nothing (R05.9.2).

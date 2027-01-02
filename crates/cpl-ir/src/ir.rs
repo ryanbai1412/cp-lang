@@ -15,7 +15,7 @@ pub use places::{read_places, read_places_in, visit_places};
 pub use targets::{visit_calls, visit_targets};
 pub use walk::{visit_exprs, visit_types, Walk};
 
-pub use mode::Mode;
+pub use mode::{Mode, Passed};
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum FuncKey {
@@ -109,7 +109,10 @@ impl<T: IrStage> EventPoint<T> {
 
 /// What a stage's IR names a library const by: generic IR by its item, until link gives each
 /// one a global; after link, nothing, so no backend can be handed a const link has not numbered.
-pub trait IrStage {
+pub trait IrStage: Sized {
+    /// The generic call carries a parameter mode until ownership has checked
+    /// it. Link only needs the expression for the concrete calling convention.
+    type Value: AsRef<Expr<Self>> + AsMut<Expr<Self>> + Clone + std::fmt::Debug + PartialEq;
     type Named: Copy + PartialEq + Eq + std::hash::Hash + std::fmt::Debug + Ord;
     /// A `fields` walk checked once (check.md 5.3a): generic IR has it, linked IR does not.
     type Walk: Copy + PartialEq + Eq + std::hash::Hash + std::fmt::Debug + Ord;
@@ -132,11 +135,13 @@ pub struct Kepts;
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum NoKept {}
 impl IrStage for Ty {
+    type Value = Passed;
     type Named = crate::whole::Named;
     type Walk = Walks;
     type Kept = Kepts;
 }
 impl IrStage for crate::prog::CTy {
+    type Value = Expr<CTy>;
     type Named = NoNamed;
     type Walk = NoWalk;
     type Kept = NoKept;
@@ -232,7 +237,7 @@ pub enum EK<T: IrStage> {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Arg<T: IrStage> {
-    Value(Expr<T>),
+    Value(T::Value),
     /// A place the callee reads where it is. Nothing writes it while the call runs.
     View(Place<T>),
     /// A place the callee may write.
@@ -548,7 +553,7 @@ pub fn writes_args<T: IrStage>(args: &[Arg<T>], l: usize) -> bool {
 }
 fn touches_args<T: IrStage>(args: &[Arg<T>], l: usize, all: Touch) -> bool {
     args.iter().any(|a| match a {
-        Arg::Value(v) => touches_in(v, l, all),
+        Arg::Value(v) => touches_in(v.as_ref(), l, all),
         Arg::Lend(p) => all != Touch::Addr && p.local() == Some(l),
         Arg::View(_) => false,
     })
@@ -624,7 +629,9 @@ pub fn pure<T: IrStage>(e: &Expr<T>) -> bool {
         EK::Intr(i, args, _) => {
             !crate::ops::can_fault(*i)
                 && !i.effectful()
-                && args.iter().all(|a| matches!(a, Arg::Value(v) if pure(v)))
+                && args
+                    .iter()
+                    .all(|a| matches!(a, Arg::Value(v) if pure(v.as_ref())))
         }
         EK::Call(..) | EK::CallValue(..) => false,
     }

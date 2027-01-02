@@ -9,7 +9,7 @@ impl Lw<'_> {
     pub(super) fn ordinal(&mut self, site: Site, x: &TExpr, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
         let v = self.expr(x, out);
         let kind = match held(&x.ty) {
-            Some(h) => EK::Intr(Intr::SubWrap, vec![Arg::Value(v), Arg::Value(h)], 0),
+            Some(h) => EK::Intr(Intr::SubWrap, vec![Arg::read(v), Arg::read(h)], 0),
             None => v.kind,
         };
         Expr {
@@ -50,16 +50,12 @@ impl Lw<'_> {
                     sets: Vec::new(),
                     ctx: 0,
                 };
-                self.spill(int(EK::Call(ord, vec![Arg::Value(v)], site)), out)
+                self.spill(int(EK::Call(ord, vec![Arg::read(v)], site)), out)
             }
             _ => v,
         };
-        let lo = Arg::Value(int(EK::DomLo(x.ty.clone())));
-        let sum = int(EK::Intr(
-            Intr::AddWrap,
-            vec![Arg::Value(int(v.kind)), lo],
-            0,
-        ));
+        let lo = Arg::read(int(EK::DomLo(x.ty.clone())));
+        let sum = int(EK::Intr(Intr::AddWrap, vec![Arg::read(int(v.kind)), lo], 0));
         self.spill(sum, out)
     }
     pub(super) fn dom_from(
@@ -81,7 +77,7 @@ impl Lw<'_> {
         };
         let op = |op, a: Expr<Ty>, b: Expr<Ty>, ty: Ty| Expr {
             site,
-            kind: EK::Intr(op, vec![Arg::Value(a), Arg::Value(b)], 0),
+            kind: EK::Intr(op, vec![Arg::read(a), Arg::read(b)], 0),
             ty,
         };
         let check = |lw: &mut Self, cond: Expr<Ty>, out: &mut Vec<Stmt<Ty>>| {
@@ -135,7 +131,7 @@ impl Lw<'_> {
         };
         let op = |op, a: Expr<Ty>, b: Expr<Ty>, ty: Ty| Expr {
             site,
-            kind: EK::Intr(op, vec![Arg::Value(a), Arg::Value(b)], 0),
+            kind: EK::Intr(op, vec![Arg::read(a), Arg::read(b)], 0),
             ty,
         };
         // Where `v - lo` wraps, the true difference is beyond every cut, and so is the wrapped one:
@@ -174,7 +170,7 @@ impl Lw<'_> {
         };
         let op = |op, a: Expr<Ty>, b: Expr<Ty>, ty: Ty| Expr {
             site,
-            kind: EK::Intr(op, vec![Arg::Value(a), Arg::Value(b)], 0),
+            kind: EK::Intr(op, vec![Arg::read(a), Arg::read(b)], 0),
             ty,
         };
         let (lo, len) = (int(EK::DomLo(t.clone())), int(EK::DomLen(t.clone())));
@@ -215,7 +211,7 @@ impl Lw<'_> {
         };
         let cond = Expr {
             site,
-            kind: EK::Intr(Intr::Below, vec![Arg::Value(v.clone()), Arg::Value(len)], 0),
+            kind: EK::Intr(Intr::Below, vec![Arg::read(v.clone()), Arg::read(len)], 0),
             ty: Ty::Bool,
         };
         self.checking(CheckKind::Domain, out, |_, out| {
@@ -227,7 +223,7 @@ impl Lw<'_> {
             })
         });
         let kind = match held(t) {
-            Some(h) => EK::Intr(Intr::AddWrap, vec![Arg::Value(v), Arg::Value(h)], 0),
+            Some(h) => EK::Intr(Intr::AddWrap, vec![Arg::read(v), Arg::read(h)], 0),
             None => v.kind,
         };
         Expr { site, kind, ty }

@@ -12,7 +12,8 @@
 use crate::calls::each_call;
 use crate::inputs::Cx;
 use cpl_ir::ir::{
-    visit_places, Arg, Expr, Func, FuncKey, GlobalDecl, IrStage, Mode, Place, Stmt, Target, EK,
+    visit_places, Arg, Expr, Func, FuncKey, GlobalDecl, IrStage, Mode, Passed, Place, Stmt, Target,
+    EK,
 };
 use cpl_ty::ty::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -152,10 +153,13 @@ impl Lw<'_> {
         };
         let mut packs = BTreeSet::new();
         each_call(&f.body, &mut |t, args| {
-            if let Some(Arg::Value(Expr {
-                kind: EK::Copy(Place::Local(l)),
-                ..
-            })) = self.pack(t).and_then(|i| args.get(i))
+            if let Some(Arg::Value(Passed(
+                _,
+                Expr {
+                    kind: EK::Copy(Place::Local(l)),
+                    ..
+                },
+            ))) = self.pack(t).and_then(|i| args.get(i))
             {
                 packs.insert(*l);
             }
@@ -361,7 +365,7 @@ impl Lw<'_> {
     fn args(&mut self, fr: &mut Fr, target: &Target<Ty>, args: &mut [Arg<Ty>]) {
         let pack = self.pack(target);
         for (i, a) in args.iter_mut().enumerate() {
-            if let Arg::Value(v) = a {
+            if let Arg::Value(Passed(_, v)) = a {
                 self.expr_in(fr, v, pack == Some(i));
             }
         }
@@ -434,7 +438,7 @@ impl Lw<'_> {
         let holds = self.d.lends(f.decl);
         if !fr.revisit {
             for &i in &holds {
-                if let Some(Arg::Value(v)) = args.get_mut(i) {
+                if let Some(Arg::Value(Passed(_, v))) = args.get_mut(i) {
                     move_in(fr, v);
                 }
             }
@@ -525,7 +529,7 @@ impl Lw<'_> {
             }
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.expr(fr, x),
             EK::Intr(_, args, _) => (args.iter_mut()).for_each(|a| match a {
-                Arg::Value(v) => self.expr(fr, v),
+                Arg::Value(Passed(_, v)) => self.expr(fr, v),
                 Arg::View(_) | Arg::Lend(_) => {}
             }),
             EK::Call(target, args, _) => {
@@ -546,7 +550,7 @@ impl Lw<'_> {
             EK::CallValue(c, xs, _) => {
                 self.expr(fr, c);
                 (xs.iter_mut()).for_each(|a| match a {
-                    Arg::Value(v) => self.expr(fr, v),
+                    Arg::Value(Passed(_, v)) => self.expr(fr, v),
                     Arg::View(_) | Arg::Lend(_) => {}
                 });
             }
@@ -684,13 +688,16 @@ impl Lw<'_> {
     /// The type a lowered argument has, including marks on its place.
     fn arg_ty(&self, fr: &Fr, a: &Arg<Ty>) -> Option<Ty> {
         match a {
-            Arg::Value(Expr {
-                kind: EK::Pass(p, true, _),
-                ..
-            })
+            Arg::Value(Passed(
+                _,
+                Expr {
+                    kind: EK::Pass(p, true, _),
+                    ..
+                },
+            ))
             | Arg::View(p)
             | Arg::Lend(p) => self.place_ty(fr, p),
-            Arg::Value(e) => Some(e.ty.clone()),
+            Arg::Value(Passed(_, e)) => Some(e.ty.clone()),
         }
     }
     /// The type of a place, a lent mark kept where a slot on its path holds one.
@@ -756,7 +763,7 @@ fn move_in(fr: &mut Fr, v: &mut Expr<Ty>) {
 fn placed<T: IrStage>(a: &Arg<T>) -> bool {
     match a {
         Arg::View(_) | Arg::Lend(_) => true,
-        Arg::Value(v) => matches!(v.kind, EK::Pass(_, true, _)),
+        Arg::Value(v) => matches!(v.as_ref().kind, EK::Pass(_, true, _)),
     }
 }
 

@@ -25,10 +25,6 @@ pub trait Cx: cpl_ir::order::Keys {
     fn copy_params(&self, f: FnId) -> BTreeSet<usize>;
     /// The type parameters `t` puts where a struct needs a domain (`[V]Int`): plain too.
     fn domains_in(&self, t: &Ty, out: &mut BTreeSet<usize>);
-    /// How fn `f` takes each parameter, receiver first: read, `mut` or `var` (R05.2.3).
-    fn modes(&self, f: FnId) -> Vec<cpl_ir::ir::Mode>;
-    /// How trait `tr`'s method `m` takes each parameter, receiver first; empty if it has none.
-    fn trait_modes(&self, tr: cpl_ty::ty::TraitId, m: Sym) -> Vec<cpl_ir::ir::Mode>;
     /// Trait `tr`'s declaration of method `m`, whose signature every impl's follows.
     fn trait_method(&self, tr: cpl_ty::ty::TraitId, m: Sym) -> Option<FnId>;
     /// Whether fn `f`'s signature writes `lends`.

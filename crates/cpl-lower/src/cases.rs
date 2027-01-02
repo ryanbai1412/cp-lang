@@ -14,12 +14,12 @@ impl Lw<'_> {
                 let read = || mk(EK::Copy(Place::Local(left)), Ty::Int);
                 let int = |i| mk(EK::Int(i), Ty::Int);
                 let more = mk(
-                    EK::Intr(Intr::Lt, vec![Arg::Value(int(0)), Arg::Value(read())], 0),
+                    EK::Intr(Intr::Lt, vec![Arg::read(int(0)), Arg::read(read())], 0),
                     Ty::Bool,
                 );
                 // Cannot overflow: `left` is above 0.
                 let step = mk(
-                    EK::Intr(Intr::Sub, vec![Arg::Value(read()), Arg::Value(int(1))], 0),
+                    EK::Intr(Intr::Sub, vec![Arg::read(read()), Arg::read(int(1))], 0),
                     Ty::Int,
                 );
                 out.push(Stmt::Loop(

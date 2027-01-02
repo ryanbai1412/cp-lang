@@ -241,23 +241,25 @@ impl Infer<'_> {
                 span,
             }
         };
-        let TArg::Value(mut v) = arg else { return arg };
+        let TArg::Value(_, mut v) = arg else {
+            return arg;
+        };
         if let TK::Pack(mut pack) = v.kind {
             if let TK::Struct(fields) = &mut pack.kind {
                 // With no loans, evaluate the ordinary tuple once in argument
                 // order. Repacking its fields on each walk would turn owned
                 // buffers into borrowed fields that readers may need to clone.
                 if !fields.iter().any(borrowed) {
-                    return TArg::Value(capture(*pack));
+                    return TArg::read(capture(*pack));
                 }
                 // A mixed pack must keep borrowing places through the last walk.
                 *fields = std::mem::take(fields).into_iter().map(capture).collect();
                 v.kind = TK::Pack(pack);
-                return TArg::Value(v);
+                return TArg::read(v);
             }
             v.kind = TK::Pack(pack);
         }
-        TArg::Value(capture(v))
+        TArg::read(capture(v))
     }
 
     /// `MaxSub.of`: a self-less fn of struct `d` named without a call is a fn value (R02.1.3).
@@ -309,7 +311,7 @@ impl Infer<'_> {
         for (i, t) in ps.iter().enumerate() {
             let v = self.temp(&format!("$param{i}"), t.clone());
             ids.extend(Self::bound_slot(v));
-            args.push(TArg::Value(TExpr {
+            args.push(TArg::read(TExpr {
                 kind: TK::Var(v),
                 ty: t.clone(),
                 span,

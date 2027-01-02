@@ -180,7 +180,7 @@ impl Infer<'_> {
             self_ty: Box::new(e.ty.clone()),
             targs: Box::default(),
             sets: Box::default(),
-            recv: Some(Box::new(TArg::Value(e))),
+            recv: Some(Box::new(TArg::read(e))),
             args: Vec::new(),
         };
         TExpr { kind, ty: to, span }

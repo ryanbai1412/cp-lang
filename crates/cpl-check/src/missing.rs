@@ -208,9 +208,8 @@ impl<'a> Infer<'a> {
         call: Option<&[CallArg]>,
         span: Span,
     ) -> Option<Cause> {
-        let (Some(args), TArg::Value(x) | TArg::Mut(x)) = (call, recv) else {
-            return None;
-        };
+        let args = call?;
+        let x = recv.expr();
         let (n, mine) = (args.len(), self.items.f(own.decl));
         let need = mine.params.iter().filter(|p| p.default.is_none()).count();
         if (need..=mine.params.len()).contains(&n) {

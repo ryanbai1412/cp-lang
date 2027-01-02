@@ -84,7 +84,7 @@ impl<'a> Infer<'a> {
             self.hold(recv, "$receiver", &mut setup)
         };
         let body = self.forward(arity, want, span, |cx, args, ret| {
-            cx.call_method(f, TArg::Value(saved), None, Some(args), span, Some(ret))
+            cx.call_method(f, TArg::read(saved), None, Some(args), span, Some(ret))
         });
         if setup.is_empty() {
             return body;

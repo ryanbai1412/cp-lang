@@ -42,7 +42,7 @@ impl Infer<'_> {
             .into_iter()
             .zip(&params)
             .enumerate()
-            .map(|(k, (a, p))| TArg::Value(self.coerce(a, p, Why::Param(decl, k))))
+            .map(|(k, (a, p))| TArg::read(self.coerce(a, p, Why::Param(decl, k))))
             .collect();
         TExpr {
             kind: TK::Call {

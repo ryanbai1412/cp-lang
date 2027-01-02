@@ -61,9 +61,9 @@ impl Infer<'_> {
             None => self.read_member_at(&rt, &i.ty, span),
         };
         let call = match (&rt, read) {
-            (Ty::Param(p), _) => self.bound_call(*p, s, &at, vec![TArg::Value(i)], span),
+            (Ty::Param(p), _) => self.bound_call(*p, s, &at, vec![TArg::read(i)], span),
             (_, Some(decls::Member::Method(m, ts, ss))) => {
-                self.call_member(s, (m, ts, ss), vec![TArg::Value(i)], span, false)
+                self.call_member(s, (m, ts, ss), vec![TArg::read(i)], span, false)
             }
             // A struct that reads as an indexed type indexes as it (R06.4.12).
             _ if self.reads_by_coerce(&s.ty) => {
@@ -641,14 +641,14 @@ impl Infer<'_> {
                     mk(TK::Struct(vec![no, mk(TK::Unset, inner)]), pty)
                 }
             };
-            out.push(TArg::Value(a));
+            out.push(TArg::read(a));
         }
         self.solve();
         let ty = self.ret_ty(&f);
         TExpr {
             kind: TK::Call {
                 f,
-                recv: Some(Box::new(TArg::Value(s))),
+                recv: Some(Box::new(TArg::read(s))),
                 args: out,
             },
             ty,
@@ -711,7 +711,7 @@ impl Infer<'_> {
         if !self.items.index_view(*s) {
             return None;
         }
-        let (TArg::Value(src), params) = (match recv.as_deref() {
+        let (TArg::Value(_, src), params) = (match recv.as_deref() {
             Some(s) => (s, args.as_slice()),
             None => args.split_first()?,
         }) else {
@@ -720,7 +720,7 @@ impl Infer<'_> {
         if self.marks.index_fns(&src.ty).contains(&f.decl) {
             return self.cut_keys(src, params);
         }
-        let [TArg::Value(count)] = params else {
+        let [TArg::Value(_, count)] = params else {
             return None;
         };
         let count = self.exact_key(count)?;
@@ -743,14 +743,14 @@ impl Infer<'_> {
     /// A closed cut passes a range literal, an open cut two optional
     /// endpoints. Only an omitted endpoint inherits the source boundary.
     fn cut_keys(&self, src: &TExpr, params: &[TArg]) -> Option<(i128, i128)> {
-        if let [TArg::Value(range)] = params {
+        if let [TArg::Value(_, range)] = params {
             let TK::Call { f, args, .. } = &range.kind else {
                 return None;
             };
             if self.rows.role_fn(Role::RangeLiteral) != Some(f.decl) {
                 return None;
             }
-            let [TArg::Value(lo), TArg::Value(hi), TArg::Value(step), TArg::Value(end)] =
+            let [TArg::Value(_, lo), TArg::Value(_, hi), TArg::Value(_, step), TArg::Value(_, end)] =
                 args.as_slice()
             else {
                 return None;
@@ -766,7 +766,7 @@ impl Infer<'_> {
                 self.exact_key(hi)? + i128::from(inclusive),
             ));
         }
-        let [TArg::Value(lo), TArg::Value(hi), TArg::Value(end)] = params else {
+        let [TArg::Value(_, lo), TArg::Value(_, hi), TArg::Value(_, end)] = params else {
             return None;
         };
         let TK::Bool(inclusive) = end.kind else {

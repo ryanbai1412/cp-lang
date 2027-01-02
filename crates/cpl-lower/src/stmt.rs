@@ -171,7 +171,7 @@ fn held(ty: &Ty, p: Place<Ty>, out: &mut Vec<Stmt<Ty>>) {
         ty: Ty::Int,
     };
     for (a, b) in [(int(lo), x()), (x(), int(hi))] {
-        let le = EK::Intr(Intr::Le, vec![Arg::Value(a), Arg::Value(b)], 0);
+        let le = EK::Intr(Intr::Le, vec![Arg::read(a), Arg::read(b)], 0);
         out.push(Stmt::Fact(Expr {
             site: 0,
             kind: le,

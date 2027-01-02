@@ -140,8 +140,8 @@ impl Infer<'_> {
         }
         let write = self.items.f(m).self_mode == SelfMode::Mut;
         let recv = match recv {
-            Some(TArg::Value(e)) if write => Some(self.mut_recv(e, span)),
-            Some(TArg::Mut(e)) if !write => Some(TArg::Value(e)),
+            Some(TArg::Value(_, e)) if write => Some(self.mut_recv(e, span)),
+            Some(TArg::Mut(e)) if !write => Some(TArg::read(e)),
             r => r,
         };
         (FnRef { decl: m, ..f }, recv)
@@ -311,7 +311,7 @@ impl Infer<'_> {
         if self.facts.place_pair(f.decl).is_some() {
             return true;
         }
-        let Some(TArg::Value(source)) = recv.as_deref() else {
+        let Some(TArg::Value(_, source)) = recv.as_deref() else {
             return false;
         };
         let name = self.syms.get(&self.items.f(f.decl).name);
@@ -480,7 +480,7 @@ impl Infer<'_> {
                         }),
                     )
                 }
-                TArg::Value(_) | TArg::Mut(_) => Some(receiver),
+                TArg::Value(_, _) | TArg::Mut(_) => Some(receiver),
             }
         } else {
             None

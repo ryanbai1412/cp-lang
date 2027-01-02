@@ -353,7 +353,7 @@ impl<'a> Infer<'a> {
             kind: TK::Call {
                 f,
                 recv: None,
-                args: vec![TArg::Value(arg)],
+                args: vec![TArg::read(arg)],
             },
             ty,
             span,

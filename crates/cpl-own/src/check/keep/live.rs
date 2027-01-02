@@ -6,7 +6,7 @@ use crate::check::conflicts::{pl, uses_args, uses_in, uses_of, Pl, Use};
 use crate::check::{moves_whole, root, Var};
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
-use cpl_ir::ir::{Arg, Expr, Place, Stmt};
+use cpl_ir::ir::{Arg, Expr, Passed, Place, Stmt};
 use cpl_ty::ty::Ty;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -160,12 +160,12 @@ pub(super) fn occurrences(b: &crate::check::Bodies, ss: &[&Vec<Stmt<Ty>>]) -> BT
 
 /// The place of a lender's cell `p[k]`, and its key when that is a literal (R05.8.2).
 fn cell(lend: bool, args: &[Arg<Ty>]) -> Option<(&Place<Ty>, Option<i64>)> {
-    let (true, [a, Arg::Value(k)]) = (lend, args) else {
+    let (true, [a, Arg::Value(Passed(_, k))]) = (lend, args) else {
         return None;
     };
     let p = match a {
         Arg::View(p) | Arg::Lend(p) => p,
-        Arg::Value(e) => {
+        Arg::Value(Passed(_, e)) => {
             let cpl_ir::ir::EK::Pass(p, true, _) = &e.kind else {
                 return None;
             };
@@ -477,7 +477,7 @@ impl Keep<'_> {
         for a in args {
             match a {
                 Arg::View(p) | Arg::Lend(p) => named.push(p),
-                Arg::Value(x) => named.extend(crate::check::named(x)),
+                Arg::Value(Passed(_, x)) => named.extend(crate::check::named(x)),
             }
         }
         let mut out = self.views_of(srcs, &named);

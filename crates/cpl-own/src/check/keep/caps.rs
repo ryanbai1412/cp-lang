@@ -1,9 +1,9 @@
 //! What a call's result takes from its arguments, and what a copied fn borrows: the captures
 //! of its closures, not the place it was copied from (decision 784, R05.10.4).
 
-use super::{modes, root, Keep, Src, Srcs, Var};
-use cpl_ir::ir::{Arg, Expr, Mode, Place, Target, EK};
-use cpl_ty::ty::Ty;
+use super::{root, Keep, Src, Srcs, Var};
+use cpl_ir::ir::{Arg, Expr, Mode, Passed, Place, EK};
+use cpl_ty::ty::{ByValue, Ty};
 
 impl Keep<'_> {
     /// What a closure's lent capture of `p` borrows: the captured variable itself, which the
@@ -23,11 +23,10 @@ impl Keep<'_> {
     }
     /// What the result of a call with no `lends` borrows: what its `var` arguments take, and
     /// what the fns among the others capture when the result can hold a fn.
-    pub(super) fn called(&self, t: &Target<Ty>, args: &[Arg<Ty>], ty: &Ty) -> Srcs {
-        let ms = modes(self.b, t);
-        let mut srcs = self.moved_in(&ms, args);
+    pub(super) fn called(&self, args: &[Arg<Ty>], ty: &Ty) -> Srcs {
+        let mut srcs = self.moved_in(args);
         if self.b.has_fn(ty) {
-            srcs.extend(self.fn_caps(&ms, args));
+            srcs.extend(self.fn_caps(args));
         }
         srcs
     }
@@ -40,21 +39,20 @@ impl Keep<'_> {
         self.given(x)
     }
     /// What the `var` arguments of a call borrow, which its result may hold (R05.7.2).
-    pub(super) fn moved_in(&self, ms: &[Mode], args: &[Arg<Ty>]) -> Srcs {
-        (args.iter().zip(ms))
-            .filter(|(_, m)| **m == Mode::Own)
-            .flat_map(|(a, _)| match a {
-                Arg::Value(x) => self.moved(x),
-                Arg::View(p) => self.view(p),
-                Arg::Lend(_) => Srcs::new(),
+    fn moved_in(&self, args: &[Arg<Ty>]) -> Srcs {
+        args.iter()
+            .filter_map(|arg| match arg {
+                Arg::Value(Passed(ByValue::Own, x)) => Some(x),
+                Arg::Value(_) | Arg::View(_) | Arg::Lend(_) => None,
             })
+            .flat_map(|x| self.moved(x))
             .filter(|s| *s != Src::Static)
             .collect()
     }
     /// What the fns among the lent `args` capture, which a result that can hold a fn may hold
     /// (R05.10.14): what each argument holds, a parameter's own captures standing for it. What
     /// an owning parameter takes is `moved_in`'s.
-    fn fn_caps(&self, ms: &[Mode], args: &[Arg<Ty>]) -> Srcs {
+    fn fn_caps(&self, args: &[Arg<Ty>]) -> Srcs {
         let caps = |srcs: Srcs| {
             (srcs.into_iter()).map(|s| match s {
                 Src::Caller(l) | Src::Local(l) => Src::Caps(Var::Local(l)),
@@ -62,11 +60,11 @@ impl Keep<'_> {
                 Src::Temp | Src::Static | Src::Caps(_) => s,
             })
         };
-        (args.iter().zip(ms))
-            .filter(|(_, m)| **m != Mode::Own)
-            .flat_map(|(a, _)| match a {
+        args.iter()
+            .filter(|a| a.mode() != Mode::Own)
+            .flat_map(|a| match a {
                 Arg::View(p) | Arg::Lend(p) => caps(self.held(p)).collect::<Vec<_>>(),
-                Arg::Value(x) if self.b.has_fn(&x.ty) => caps(self.value(x)).collect(),
+                Arg::Value(Passed(_, x)) if self.b.has_fn(&x.ty) => caps(self.value(x)).collect(),
                 Arg::Value(_) => vec![],
             })
             .filter(|s| *s != Src::Static)

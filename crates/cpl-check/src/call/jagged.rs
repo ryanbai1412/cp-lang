@@ -13,7 +13,7 @@ impl Infer<'_> {
     ) {
         self.b.env.scopes.push(Default::default());
         for (f, a) in formals.iter().zip(out.iter_mut()) {
-            if let (TArg::Value(v), false) = (a, f.variadic) {
+            if let (TArg::Value(_, v), false) = (a, f.variadic) {
                 let ty = v.ty.clone();
                 let tmp = self.bind(f.name, ty.clone());
                 let read = TExpr {
@@ -25,7 +25,7 @@ impl Infer<'_> {
             }
         }
         for (f, a) in formals.iter().zip(out.iter()) {
-            let (Some(w), TArg::Value(v)) = (&f.written, a) else {
+            let (Some(w), TArg::Value(_, v)) = (&f.written, a) else {
                 continue;
             };
             if let Some(checks) = self.spelled_arg(w, v) {

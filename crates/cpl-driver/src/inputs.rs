@@ -145,28 +145,6 @@ impl cpl_own::Cx for OwnView<'_> {
     fn lends(&self, f: FnId) -> BTreeSet<usize> {
         cpl_items::lends::lends(self.0, f)
     }
-    fn modes(&self, f: FnId) -> Vec<cpl_ir::ir::Mode> {
-        use cpl_ir::ir::Mode;
-        let fd = self.0.f(f);
-        let recv = match fd.self_mode {
-            SelfMode::None => None,
-            SelfMode::Value if fd.self_owned => Some(Mode::Own),
-            SelfMode::Value => Some(Mode::Read),
-            SelfMode::Mut => Some(Mode::Mut),
-        };
-        let param = |p: &cpl_items::decls::Param| match (p.owned, p.mutable) {
-            (true, _) => Mode::Own,
-            (false, true) => Mode::Mut,
-            (false, false) => Mode::Read,
-        };
-        recv.into_iter()
-            .chain(fd.params.iter().map(param))
-            .collect()
-    }
-    fn trait_modes(&self, tr: TraitId, m: Sym) -> Vec<cpl_ir::ir::Mode> {
-        let f = self.0.t(tr).methods.get(&m).copied();
-        f.map(|f| cpl_own::Cx::modes(self, f)).unwrap_or_default()
-    }
     fn trait_method(&self, tr: TraitId, m: Sym) -> Option<FnId> {
         self.0.t(tr).methods.get(&m).copied()
     }

@@ -77,7 +77,7 @@ impl Lw<'_> {
                 true => i,
                 false => i.or_zero(),
             };
-            let args = vec![Arg::Value(a.clone()), Arg::Value(b.clone())];
+            let args = vec![Arg::read(a.clone()), Arg::read(b.clone())];
             out.push(Stmt::Let(t, mk(EK::Intr(op, args, site))));
         })
     }
@@ -105,7 +105,7 @@ impl Lw<'_> {
                 Intr::Ge
             }
         };
-        mk(EK::Intr(i, vec![Arg::Value(a), Arg::Value(b)], site))
+        mk(EK::Intr(i, vec![Arg::read(a), Arg::read(b)], site))
     }
     pub(super) fn char_of(
         &mut self,
@@ -116,7 +116,7 @@ impl Lw<'_> {
     ) -> Expr<Ty> {
         let mk = |kind| at(e, site, kind);
         let v = self.expr(x, out);
-        mk(EK::Intr(Intr::CharOf, vec![Arg::Value(v)], site))
+        mk(EK::Intr(Intr::CharOf, vec![Arg::read(v)], site))
     }
     pub(super) fn code_of(
         &mut self,
@@ -127,7 +127,7 @@ impl Lw<'_> {
     ) -> Expr<Ty> {
         let mk = |kind| at(e, site, kind);
         let v = self.expr(x, out);
-        mk(EK::Intr(Intr::CodeOf, vec![Arg::Value(v)], site))
+        mk(EK::Intr(Intr::CodeOf, vec![Arg::read(v)], site))
     }
     pub(super) fn u64_of(
         &mut self,
@@ -138,7 +138,7 @@ impl Lw<'_> {
     ) -> Expr<Ty> {
         let mk = |kind| at(e, site, kind);
         let v = self.expr(x, out);
-        mk(EK::Intr(Intr::ToU64, vec![Arg::Value(v)], site))
+        mk(EK::Intr(Intr::ToU64, vec![Arg::read(v)], site))
     }
     pub(super) fn i128_of(
         &mut self,
@@ -149,7 +149,7 @@ impl Lw<'_> {
     ) -> Expr<Ty> {
         let mk = |kind| at(e, site, kind);
         let v = self.expr(x, out);
-        mk(EK::Intr(Intr::ToI128, vec![Arg::Value(v)], site))
+        mk(EK::Intr(Intr::ToI128, vec![Arg::read(v)], site))
     }
     pub(super) fn not(
         &mut self,
@@ -160,7 +160,7 @@ impl Lw<'_> {
     ) -> Expr<Ty> {
         let mk = |kind| at(e, site, kind);
         let v = self.expr(x, out);
-        mk(EK::Intr(Intr::Not, vec![Arg::Value(v)], site))
+        mk(EK::Intr(Intr::Not, vec![Arg::read(v)], site))
     }
     pub(super) fn neg(
         &mut self,
@@ -179,14 +179,14 @@ impl Lw<'_> {
         self.by_kept(names, &e.ty, site, out, |_, on, t, out| {
             let v = match on.keeps(CheckName::Overflow) {
                 false => {
-                    let zero = Arg::Value(mk(EK::Int(0)));
+                    let zero = Arg::read(mk(EK::Int(0)));
                     mk(EK::Intr(
                         Intr::SubWrap,
-                        vec![zero, Arg::Value(v.clone())],
+                        vec![zero, Arg::read(v.clone())],
                         site,
                     ))
                 }
-                true => mk(EK::Intr(Intr::Neg, vec![Arg::Value(v.clone())], site)),
+                true => mk(EK::Intr(Intr::Neg, vec![Arg::read(v.clone())], site)),
             };
             out.push(Stmt::Let(t, v));
         })

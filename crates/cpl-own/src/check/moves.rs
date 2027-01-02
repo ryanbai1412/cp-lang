@@ -1,10 +1,10 @@
 //! Use after move (R05.5): an owned heap local read whole into a binding, a field or a `var`
 //! parameter is gone until assigned again; reading it before then is an error.
-use super::{intr_modes, is_compound, modes, moves_whole, named, parts, root, whole, Var};
+use super::{is_compound, moves_whole, named, parts, root, whole, Var};
 use crate::generic::Bodies;
 use cpl_base::msg::Msg;
-use cpl_ir::ir::{Arg, Expr, Func, Hands, Mode, Place, Stmt, EK};
-use cpl_ty::ty::Ty;
+use cpl_ir::ir::{Arg, Expr, Func, Hands, Mode, Passed, Place, Stmt, EK};
+use cpl_ty::ty::{ByValue, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::Exits;
@@ -453,26 +453,19 @@ impl<'a> Moves<'a> {
                 self.take_path(p, &x.ty, x.site);
             }
         }
-        let ms = if let EK::Call(t, ..) = &e.kind {
-            modes(self.b, t)
-        } else if let EK::Intr(i, args, _) = &e.kind {
-            intr_modes(*i, args.len())
-        } else {
-            Vec::new()
-        };
-        for (k, a) in args.iter().enumerate() {
-            if let (Arg::Value(x), Some(Mode::Own)) = (a, ms.get(k)) {
-                self.take(x);
-                if let EK::Pass(p, true, _) = &x.kind {
-                    self.take_whole(whole(self.b, p), x.site);
+        for a in args {
+            match a {
+                Arg::Value(Passed(ByValue::Own, x)) => {
+                    self.take(x);
+                    if let EK::Pass(p, true, _) = &x.kind {
+                        self.take_whole(whole(self.b, p), x.site);
+                    }
                 }
-            } else if let (Arg::Value(x), Some(Mode::Read)) = (a, ms.get(k)) {
-                self.lent(x);
-            } else if let (Arg::View(p), Some(Mode::Own)) = (a, ms.get(k)) {
-                self.read(p, e.site);
-                self.take_whole(whole(self.b, p), e.site);
-            } else {
-                self.arg(a, e.site);
+                // Fn values still check the full operand, including wrapper contents.
+                Arg::Value(Passed(ByValue::Read, x)) if !matches!(e.kind, EK::CallValue(..)) => {
+                    self.lent(x)
+                }
+                Arg::Value(_) | Arg::View(_) | Arg::Lend(_) => self.arg(a, e.site),
             }
         }
     }
@@ -551,7 +544,7 @@ impl<'a> Moves<'a> {
     }
     fn arg(&mut self, a: &Arg<Ty>, site: u32) {
         match a {
-            Arg::Value(x) => self.expr(x),
+            Arg::Value(Passed(_, x)) => self.expr(x),
             Arg::View(p) | Arg::Lend(p) => self.read(p, site),
         }
     }

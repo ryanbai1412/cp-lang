@@ -203,8 +203,8 @@ impl<'a> Infer<'a> {
                 self_ty: Box::new(self_ty.clone()),
                 targs: Box::default(),
                 sets: Box::default(),
-                recv: Some(Box::new(TArg::Value(l))),
-                args: r.map(TArg::Value).into_iter().collect(),
+                recv: Some(Box::new(TArg::read(l))),
+                args: r.map(TArg::read).into_iter().collect(),
             },
             ty: self_ty,
             span,
@@ -348,8 +348,8 @@ impl<'a> Infer<'a> {
                         self_ty: Box::new(recv.ty.clone()),
                         targs: Box::default(),
                         sets: Box::default(),
-                        recv: Some(Box::new(TArg::Value(recv))),
-                        args: vec![TArg::Value(arg)],
+                        recv: Some(Box::new(TArg::read(recv))),
+                        args: vec![TArg::read(arg)],
                     },
                     Ty::Bool,
                 )
@@ -384,7 +384,7 @@ impl<'a> Infer<'a> {
                 TK::Call {
                     f,
                     recv: Some(Box::new(recv)),
-                    args: vec![TArg::Value(arg)],
+                    args: vec![TArg::read(arg)],
                 },
                 ty,
             ))
@@ -1256,7 +1256,7 @@ impl Infer<'_> {
             self.guide(&formals[1].ty, &v.ty);
             self.oblige(&f, v.span);
             // The layout a spec gives: its width, its zero fill and its decimals.
-            let mut args = vec![TArg::Mut(read.clone()), TArg::Value(v)];
+            let mut args = vec![TArg::Mut(read.clone()), TArg::read(v)];
             for k in 0..3 {
                 let Some(want) = formals.get(2 + k).map(|p| p.ty.clone()) else {
                     break;
@@ -1267,7 +1267,7 @@ impl Infer<'_> {
                     (_, Some(d)) => mk(TK::Int(i64::from(d)), Ty::Int),
                     (_, None) => self.none_value(Some(&want), span),
                 };
-                args.push(TArg::Value(self.coerce(x, &want, Why::Checked)));
+                args.push(TArg::read(self.coerce(x, &want, Why::Checked)));
             }
             let call = TK::Call {
                 f,

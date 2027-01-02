@@ -637,7 +637,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
     fn args(&mut self, xs: &[Arg<T>], inside: &str) {
         for a in xs {
             match a {
-                Arg::Value(e) => self.expr(e, inside),
+                Arg::Value(e) => self.expr(e.as_ref(), inside),
                 Arg::View(p) | Arg::Lend(p) => self.read(p),
             }
         }
@@ -668,7 +668,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
         };
         for (k, (a, p)) in xs.iter().zip(&g.params).enumerate() {
             let given = match a {
-                Arg::Value(e) => &e.ty,
+                Arg::Value(e) => &e.as_ref().ty,
                 Arg::View(Place::Local(l)) if *l < self.f.locals.len() => &self.f.locals[*l],
                 Arg::View(Place::Global(g)) if *g < self.global_tys.len() => &self.global_tys[*g],
                 _ => continue,

@@ -207,8 +207,7 @@ impl Infer<'_> {
     /// What the checked arguments of a call on an error leave open is that error's.
     pub(super) fn fail_args(&mut self, args: &[TArg], cause: &Cause) {
         for a in args {
-            let (TArg::Value(a) | TArg::Mut(a)) = a;
-            self.fail_open(&a.ty, cause);
+            self.fail_open(&a.expr().ty, cause);
         }
     }
     /// The current mode, with the one call that may be a generator or a lender allowed when `on`.

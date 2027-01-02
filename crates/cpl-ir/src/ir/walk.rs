@@ -78,7 +78,7 @@ pub trait Walk<'f, T: IrStage + 'f> {
     fn args(&mut self, xs: &'f [Arg<T>]) {
         for a in xs {
             match a {
-                Arg::Value(e) => self.expr(e),
+                Arg::Value(e) => self.expr(e.as_ref()),
                 Arg::View(p) | Arg::Lend(p) => self.place(p),
             }
         }

@@ -36,7 +36,7 @@ impl<'a> Infer<'a> {
             _ => None,
         };
         let rest: Vec<TArg> = (vars[1..].iter().cloned())
-            .map(|(v, m)| if m { TArg::Mut(v) } else { TArg::Value(v) })
+            .map(|(v, m)| if m { TArg::Mut(v) } else { TArg::read(v) })
             .collect();
         match b {
             SynthBody::EqFields(fs) => self.fields_cmp(false, &vars, fs, span),
@@ -399,7 +399,7 @@ impl<'a> Infer<'a> {
     ) -> TExpr {
         let args: Vec<CallArg> = (args.into_iter())
             .map(|a| match a {
-                TArg::Value(v) => CallArg::held(None, v, span),
+                TArg::Value(_, v) => CallArg::held(None, v, span),
                 TArg::Mut(v) => CallArg {
                     mutable: true,
                     ..CallArg::held(None, v, span)
@@ -653,7 +653,7 @@ impl<'a> Infer<'a> {
             .map(|(_, token, _)| self.text_value(token.clone(), span))
             .collect();
         let tags = self.list_of(tags, span);
-        let tag = self.method_call(p.clone(), &read_tag, vec![TArg::Value(tags)], span, false);
+        let tag = self.method_call(p.clone(), &read_tag, vec![TArg::read(tags)], span, false);
         let made = (0..variants.len())
             .map(|i| {
                 let payload = self.items.s(e).variants[i].1;

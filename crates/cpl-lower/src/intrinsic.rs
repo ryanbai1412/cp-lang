@@ -1,6 +1,21 @@
 //! Intrinsics named as values, each lowered as a fn calling its operation.
 use super::*;
 
+/// Intrinsics store operands according to the operation's contract, including
+/// when a function value forwards arguments through a generated body.
+pub(super) fn operation(op: Intr, mut args: Vec<Arg<Ty>>, site: Site) -> EK<Ty> {
+    for (index, arg) in args.iter_mut().enumerate() {
+        if let Arg::Value(Passed(mode, _)) = arg {
+            *mode = if op.keeps().contains(&index) {
+                ByValue::Own
+            } else {
+                ByValue::Read
+            };
+        }
+    }
+    EK::Intr(op, args, site)
+}
+
 /// The intrinsics the code lowered so far names as values, each a fn calling its operation.
 pub(super) fn value_intrinsics(lw: &mut Lw) -> Vec<Func<Ty>> {
     let mut made = Vec::new();
@@ -25,7 +40,7 @@ pub(super) fn value_intrinsics(lw: &mut Lw) -> Vec<Func<Ty>> {
         let locals: Vec<Ty> = formals.iter().map(|f| f.1.clone()).collect();
         let args = (locals.iter().enumerate())
             .map(|(l, ty)| {
-                Arg::Value(Expr {
+                Arg::read(Expr {
                     kind: EK::Copy(Place::Local(l)),
                     ty: ty.clone(),
                     site: 0,
@@ -33,7 +48,7 @@ pub(super) fn value_intrinsics(lw: &mut Lw) -> Vec<Func<Ty>> {
             })
             .collect();
         let call = Expr {
-            kind: EK::Intr(op, args, 0),
+            kind: operation(op, args, 0),
             ty: fd.ret.clone(),
             site: 0,
         };

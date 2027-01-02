@@ -10,21 +10,20 @@ impl TExpr {
 
     /// Immediate expression children, in source order.
     pub fn children<'a>(&'a self, f: &mut dyn FnMut(&'a TExpr)) {
-        let arg = |a: &'a TArg| match a {
-            TArg::Value(e) | TArg::Mut(e) => e,
-        };
         match &self.kind {
             TK::Int(_) | TK::Float(_) | TK::Bool(_) | TK::Unit | TK::Var(_) | TK::FnItem(_) => {}
             TK::Itself(_) | TK::ReadInt | TK::DomLen(_) | TK::DomCounted(_) | TK::TypeValue(_) => {}
             TK::HasBound(..) | TK::Text(_) | TK::Unset | TK::Error => {}
             TK::Call { recv, args, .. } | TK::CallTrait { recv, args, .. } => {
-                (recv.iter().map(|r| arg(r)))
-                    .chain(args.iter().map(arg))
+                recv.as_deref()
+                    .into_iter()
+                    .chain(args)
+                    .map(TArg::expr)
                     .for_each(f);
             }
             TK::CallValue { callee, args } => {
                 f(callee);
-                args.iter().for_each(|a| f(arg(a)));
+                args.iter().map(TArg::expr).for_each(f);
             }
             TK::Struct(es) => es.iter().for_each(f),
             TK::Lambda { body, .. } => f(body),
@@ -80,10 +79,11 @@ impl TStmt {
                 if let Callee::Value(c) = callee {
                     f(c);
                 }
-                for a in recv.iter().map(|r| &**r).chain(args) {
-                    let (TArg::Value(e) | TArg::Mut(e)) = a;
-                    f(e);
-                }
+                recv.as_deref()
+                    .into_iter()
+                    .chain(args)
+                    .map(TArg::expr)
+                    .for_each(&mut *f);
                 f(body);
             }
         }

@@ -70,15 +70,14 @@ impl Infer<'_> {
         span: Span,
         want: Option<&Ty>,
     ) -> TExpr {
-        let (TArg::Value(r) | TArg::Mut(r)) = &recv;
+        let r = recv.expr();
         self.explain_by(&r.ty, span);
         if let Some(said) = self.aka_args(&f, &recv, call, span) {
             return Self::error_said(span, said);
         }
         let Some((args, name)) = call.zip(getter) else {
             let decl = f.decl;
-            let (TArg::Value(x) | TArg::Mut(x)) = &recv;
-            let at = (x.span, x.ty.clone());
+            let at = (r.span, r.ty.clone());
             let (v, mut said) =
                 self.said_in(|cx| cx.call_fn(f, Some(recv), call.unwrap_or(&[]), span, want));
             self.fold_diagnostics(decl, at.0, call.unwrap_or_default(), span, &mut said);

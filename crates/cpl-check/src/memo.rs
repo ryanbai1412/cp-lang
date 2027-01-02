@@ -183,8 +183,8 @@ impl Infer<'_> {
                 let table = read(table_v, table_ty.clone());
                 let looked = call(
                     &get_name,
-                    TArg::Value(table.clone()),
-                    vec![TArg::Value(key.clone())],
+                    TArg::read(table.clone()),
+                    vec![TArg::read(key.clone())],
                     get_ctx,
                     got_ty.clone(),
                 );
@@ -193,7 +193,7 @@ impl Infer<'_> {
                 let run = mk(
                     TK::CallValue {
                         callee: Box::new(mk(TK::Itself(body_id), body_ty.clone())),
-                        args: ps.into_iter().map(TArg::Value).collect(),
+                        args: ps.into_iter().map(TArg::read).collect(),
                     },
                     value.clone(),
                 );
@@ -202,7 +202,7 @@ impl Infer<'_> {
                 let keep = call(
                     &set_name,
                     TArg::Mut(table),
-                    vec![TArg::Value(key), TArg::Value(result.clone())],
+                    vec![TArg::read(key), TArg::read(result.clone())],
                     set_ctx,
                     Ty::Unit,
                 );

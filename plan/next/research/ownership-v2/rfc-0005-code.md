@@ -107,31 +107,26 @@ the count of `copy-of-storage` violations, and the metric becomes a rule.
 The typed tree is where 29 copy sites start (`tech-debt.md` D1, D2). Two
 additions fix the cause.
 
-**Arguments carry the declared mode.** Today:
-
-```rust
-enum TArg { Value(TExpr), Mut(TExpr) }
-```
-
-`formal.rs` already knows three modes. Target:
+**Arguments carry the declared mode.** A mutable argument must be
+a place. A value argument may be a read or an ownership transfer.
 
 ```rust
 enum TArg {
-    /// A read-lent parameter: the callee looks at the value.
-    Read(TExpr),
-    /// A `mut` parameter: the callee writes the place.
+    Value(ByValue, TExpr),
     Mut(TExpr),
-    /// A `var` parameter, a stored field, a returned value: the callee keeps it.
-    Own(TExpr),
 }
+enum ByValue { Read, Own }
 ```
 
-Every argument is built by one constructor that takes the formal, so
-calls the checker writes itself (`marked_call_with`, `trait_dispatch`, the
-`@memo` wrapper, derived methods) get the same mode as written ones.
+The checker finishes arguments together in parameter order, once the
+receiver, defaults and any substitutions are known. Written calls and
+generated calls (marked functions, trait dispatch, memo wrappers and
+derived methods) share this step. Generic IR keeps the mode with the
+operand. A viewable place can still be given to an owning parameter.
+Link consumes the expression after the ownership check.
 
-**A hold is a binding, not a copy.** One helper replaces the nine place
-tests and every `$temp` hoist:
+**A hold evaluates an expression once.** A storage query can identify
+the root without proving it safe to evaluate a projection twice.
 
 ```rust
 /// Binds `e` to a temporary so it is evaluated once, and returns a read
@@ -146,9 +141,9 @@ a move when the source is finished. `TK::Owned` is deleted; the stores
 that use it (`a[i] = b[j]`, swaps) become a hold followed by a store, and
 the hold is a move or a lend by the same rule.
 
-`is_place` is one function over `TK`: `Var`, `Field`, `Elem`, `Slot`,
-`Payload`, `Unwrapped` of a place. It is used for diagnostics and for
-`mut` arguments only; nothing uses it to choose between copying and not.
+The checker shares projection and storage-root queries for diagnostics
+and mutable arguments. A read of an indexed item gets its loan from
+the indexing operation. See `steps/P2.md` for the query boundaries.
 
 Lowering then has one rule: a `Let` of a place, a `Read` argument, and a
 projection of a held temporary all lower to `Use`.
@@ -271,7 +266,7 @@ the gates are those of `tech-debt.md`.
 |---|---|---|---|---|
 | P0 | `cpl-ir` census | each compiler-made copy names the checker site or lowering rule that produced it | none | attribution table for the corpus |
 | P1 | `cpl-own`, `cpl-check` | shared IR visitor; mutable typed-tree visitor | none | byte-identical C++ on the 224 workloads |
-| P2 | `cpl-check`, `cpl-lower` | `TArg` with three modes; one argument constructor; `hold`; `is_place` | none | byte-identical C++ |
+| P2 | checker through generic IR and ownership | three argument modes, shared holds and storage queries | none | byte-identical C++ |
 | P3 | `cpl-check`, `cpl-own` | a hold of a place lends; `x?`, tag reads and `match a[i]` use the place; part reads of locals lend (R05.3.5) | stricter errors, fewer copies | 0 new corpus rejects; hoist sites at 0 |
 | P4 | `cpl-own` | `kinds` replaces the three walks' own state; no shadow run in the compiler | none | builds before and after give the same diagnostics and the same ownership decision log on 869 ports and the conformance cases |
 | P5 | `cpl-ir`, `cpl-own`, `cpl-link`, backends | `Use`, `View`, `Lend`, `Holds`, moves of parts; the check returns resolved bodies | fewer copies | rebuild sites at 0; sanitizers; three backends agree |

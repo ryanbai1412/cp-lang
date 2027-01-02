@@ -7,7 +7,7 @@ use super::{named, root, var_name, Var};
 use crate::generic::Bodies;
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
-use cpl_ir::ir::{Arg, EventPoint, Expr, Func, FuncKey, Place, Stmt, Target, EK};
+use cpl_ir::ir::{Arg, EventPoint, Expr, Func, FuncKey, Passed, Place, Stmt, Target, EK};
 use cpl_ty::ty::Ty;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -316,7 +316,7 @@ impl<'a> Conflicts<'a> {
     }
     fn args(&mut self, args: &[Arg<Ty>]) {
         for a in args {
-            if let Arg::Value(x) = a {
+            if let Arg::Value(Passed(_, x)) = a {
                 self.expr(x);
             }
         }
@@ -396,11 +396,14 @@ impl<'a> Conflicts<'a> {
     /// is one call accessing it twice, and one of the two writes it (R9).
     fn written_arg(&mut self, site: u32, callee: &Touch, args: &[Arg<Ty>]) {
         for a in args {
-            let Arg::Value(Expr {
-                kind: EK::Pass(p, _, _),
-                ty,
-                ..
-            }) = a
+            let Arg::Value(Passed(
+                _,
+                Expr {
+                    kind: EK::Pass(p, _, _),
+                    ty,
+                    ..
+                },
+            )) = a
             else {
                 continue;
             };
@@ -503,7 +506,7 @@ impl<'a> Conflicts<'a> {
                 reads: BTreeSet::new(),
                 writes: on(p),
             }),
-            Arg::Value(x) => {
+            Arg::Value(Passed(_, x)) => {
                 let touch = self.value(x);
                 if !touch.is_empty() || is_fn(&x.ty) {
                     Part {
@@ -788,7 +791,7 @@ pub(super) fn uses_args<'e>(args: &'e [Arg<Ty>], out: &mut Vec<Use<'e>>) {
         match a {
             Arg::View(p) => out.push(Use::Read(p)),
             Arg::Lend(p) => out.push(Use::Write(p)),
-            Arg::Value(x) => uses_of(x, out),
+            Arg::Value(Passed(_, x)) => uses_of(x, out),
         }
     }
 }

@@ -207,7 +207,7 @@ impl Infer<'_> {
         } = &e.kind
         {
             let fd = self.items.f(f.decl);
-            let TArg::Value(r) = r.as_ref() else {
+            let TArg::Value(_, r) = r.as_ref() else {
                 return None;
             };
             if !(fd.getter && fd.uses.is_empty() && args.is_empty()) {

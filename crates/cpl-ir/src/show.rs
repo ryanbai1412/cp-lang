@@ -147,7 +147,7 @@ impl<T: IrStage> Shower<'_, T> {
 
     fn args(&self, xs: &[Arg<T>]) -> String {
         let one = |a: &Arg<T>| match a {
-            Arg::Value(e) => self.expr(e),
+            Arg::Value(e) => self.expr(e.as_ref()),
             Arg::View(p) => format!("view {}", self.place(p)),
             Arg::Lend(p) => format!("mut {}", self.place(p)),
         };

@@ -117,7 +117,7 @@ impl<'a> Infer<'a> {
             .into_iter()
             .zip(ptys.iter().enumerate())
             .map(|(a, (k, pty))| match a {
-                TArg::Value(v) => TArg::Value(self.coerce(v, pty, Why::Param(m, k))),
+                TArg::Value(mode, v) => TArg::Value(mode, self.coerce(v, pty, Why::Param(m, k))),
                 m => m,
             })
             .collect();
@@ -126,7 +126,7 @@ impl<'a> Infer<'a> {
         } else if self.facts.writes_cache(m) && !self.program.cold {
             TArg::Mut(recv)
         } else {
-            TArg::Value(recv)
+            TArg::read(recv)
         };
         let ty = self.ret_ty(&f);
         TExpr {
@@ -781,7 +781,7 @@ impl<'a> Infer<'a> {
         let recv = if fd.self_mode == SelfMode::Mut {
             self.mut_recv(recv, span)
         } else {
-            TArg::Value(recv)
+            TArg::read(recv)
         };
         let (mut pre, args, lends, _) =
             self.flat_args(Some(&recv), call.unwrap_or(&[]), &formals, span);

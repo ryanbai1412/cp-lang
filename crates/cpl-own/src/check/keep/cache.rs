@@ -2,7 +2,7 @@
 //! through the receiver may rewrite the field under the lend.
 use super::{Keep, Srcs};
 use cpl_diag::codes;
-use cpl_ir::ir::{Arg, Expr, FuncKey, Place, Target, EK};
+use cpl_ir::ir::{Arg, Expr, FuncKey, Passed, Place, Target, EK};
 use cpl_ty::ty::Ty;
 
 impl Keep<'_> {
@@ -41,7 +41,7 @@ impl Keep<'_> {
                 (args.iter().enumerate())
                     .filter(|(k, _)| lends.contains(k))
                     .find_map(|(_, a)| match a {
-                        Arg::Value(v) => self.cache_lent(v),
+                        Arg::Value(Passed(_, v)) => self.cache_lent(v),
                         Arg::View(p) | Arg::Lend(p) => cached(p),
                     })
             }

@@ -61,7 +61,7 @@ impl Infer<'_> {
         if let Err(cause) = self.lent_to_write(&recv, at) {
             return Self::error_said(at, cause);
         }
-        let args = vec![TArg::Value(k), TArg::Value(v)];
+        let args = vec![TArg::read(k), TArg::read(v)];
         self.call_member(recv, m, args, at, false)
     }
     /// A complete array parameter cannot borrow a partial or computed view.
@@ -313,7 +313,7 @@ impl Infer<'_> {
         out.push(TStmt::Region {
             callee,
             recv: Some(Box::new(TArg::Mut(b))),
-            args: vec![TArg::Value(i)],
+            args: vec![TArg::read(i)],
             var,
             lend: true,
             bound: place_bound,

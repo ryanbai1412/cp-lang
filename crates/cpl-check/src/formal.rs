@@ -4,6 +4,20 @@ use super::call::{ArgValue, CallArg};
 use super::expr::named_params;
 use super::*;
 
+impl TArg {
+    /// Values start as reads. Finishing the call marks the ones passed
+    /// to `var` parameters once the callee and argument order are final.
+    pub(super) fn read(value: TExpr) -> Self {
+        Self::Value(ByValue::Read, value)
+    }
+
+    pub fn expr(&self) -> &TExpr {
+        match self {
+            Self::Value(_, e) | Self::Mut(e) => e,
+        }
+    }
+}
+
 /// A parameter as a call binds it.
 pub(super) struct Formal<'d> {
     pub label: &'d str,

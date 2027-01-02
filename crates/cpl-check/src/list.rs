@@ -121,7 +121,7 @@ impl Infer<'_> {
                 self_ty: Box::new(lty.clone()),
                 targs: Box::new([]),
                 sets: Box::default(),
-                args: vec![TArg::Value(room)],
+                args: vec![TArg::read(room)],
             };
             TStmt::Let(
                 tmp,
@@ -158,7 +158,7 @@ impl Infer<'_> {
                 self_ty: Box::new(l.read.ty.clone()),
                 targs: Box::new([]),
                 sets: Box::default(),
-                args: vec![TArg::Value(v)],
+                args: vec![TArg::read(v)],
             },
             ty: Ty::Unit,
             span,
@@ -587,7 +587,7 @@ impl Infer<'_> {
             self_ty: Box::new(array.clone()),
             targs: Box::new([]),
             sets: Box::default(),
-            args: vec![TArg::Value(v)],
+            args: vec![TArg::read(v)],
         };
         TExpr {
             kind,
@@ -610,10 +610,13 @@ impl Infer<'_> {
         let TK::CallTrait { tr, args, .. } = &init.kind else {
             return None;
         };
-        let [TArg::Value(TExpr {
-            kind: TK::Int(room),
-            ..
-        })] = &args[..]
+        let [TArg::Value(
+            _,
+            TExpr {
+                kind: TK::Int(room),
+                ..
+            },
+        )] = &args[..]
         else {
             return None;
         };

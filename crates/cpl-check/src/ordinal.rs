@@ -31,7 +31,7 @@ impl Infer<'_> {
                 self_ty: Box::new(v.ty.clone()),
                 targs: Box::default(),
                 sets: Box::default(),
-                recv: Some(Box::new(TArg::Value(v))),
+                recv: Some(Box::new(TArg::read(v))),
                 args: Vec::new(),
             },
             ty: Ty::Int,

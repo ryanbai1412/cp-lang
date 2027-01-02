@@ -61,7 +61,7 @@ impl Lw<'_> {
         // A `for` is at the line of what it runs over.
         let first = recv.or(args.first());
         let site = match first {
-            Some(TArg::Value(e) | TArg::Mut(e)) => self.site(e.span),
+            Some(a) => self.site(a.expr().span),
             None => self.site(body.span),
         };
         let a = self.args(recv, args, out);

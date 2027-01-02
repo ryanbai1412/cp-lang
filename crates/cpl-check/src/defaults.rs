@@ -91,7 +91,7 @@ impl Infer<'_> {
     }
     /// An omitted argument takes its default in the declaring module.
     pub(super) fn missing_arg(&mut self, f: &super::formal::Formal, span: Span) -> TArg {
-        TArg::Value(match f.default {
+        TArg::read(match f.default {
             Some((ref e, m, ref item, ref named, owner)) => {
                 if let Some(s) = owner {
                     let targs: Vec<Ty> = named.iter().map(|n| n.1.clone()).collect();

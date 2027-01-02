@@ -47,7 +47,9 @@ impl Linker<'_> {
             return None;
         };
         args.iter().find_map(|a| {
-            let Arg::Value(v) = a else { return None };
+            let Arg::Value(Passed(_, v)) = a else {
+                return None;
+            };
             self.checked_domain(v, env)
         })
     }

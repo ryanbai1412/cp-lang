@@ -148,8 +148,8 @@ impl Infer<'_> {
         }
         // Evaluate the arguments exactly once, even when the domain is empty.
         for arg in std::mem::take(args) {
-            if let TArg::Value(v) = arg {
-                args.push(TArg::Value(self.hold(v, "$input", pre)));
+            if let TArg::Value(_, v) = arg {
+                args.push(TArg::read(self.hold(v, "$input", pre)));
             }
         }
         let span = call.span;

@@ -334,7 +334,7 @@ impl Flow<'_> {
     fn args<T: IrStage>(&mut self, xs: &[Arg<T>], s: &mut Locals) {
         for a in xs {
             match a {
-                Arg::Value(e) => self.expr(e, s),
+                Arg::Value(e) => self.expr(e.as_ref(), s),
                 Arg::View(p) | Arg::Lend(p) => self.read(p, s),
             }
         }

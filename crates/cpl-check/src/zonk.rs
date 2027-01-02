@@ -179,9 +179,26 @@ impl<'a> Infer<'a> {
     pub(super) fn zonk_out(&mut self, t: &Ty) -> Ty {
         self.written(|cx, z| cx.zonk_in(t, z))
     }
-    pub(super) fn zonk_arg(&mut self, a: &mut TArg) {
-        match a {
-            TArg::Value(e) | TArg::Mut(e) => self.zonk_expr(e),
+    /// Both generated and written calls arrive here in parameter order.
+    /// A function value only declares read and mutable parameters (R05.10).
+    fn zonk_args(&mut self, target: Option<FnId>, recv: Option<&mut TArg>, args: &mut [TArg]) {
+        let decl = target.map(|f| self.items.f(f));
+        let mut finish = |arg: &mut TArg, owned: bool| {
+            let e = match arg {
+                TArg::Value(mode, e) => {
+                    *mode = if owned { ByValue::Own } else { ByValue::Read };
+                    e
+                }
+                TArg::Mut(e) => e,
+            };
+            self.zonk_expr(e);
+        };
+        if let Some(receiver) = recv {
+            finish(receiver, decl.is_some_and(|d| d.self_owned));
+        }
+        for (i, arg) in args.iter_mut().enumerate() {
+            let param = decl.and_then(|d| d.params.get(i));
+            finish(arg, param.is_some_and(|p| p.owned));
         }
     }
     pub(super) fn zonk_stmt(&mut self, s: &mut TStmt) {
@@ -226,17 +243,21 @@ impl<'a> Infer<'a> {
                 body,
                 ..
             } => {
-                match callee {
-                    Callee::Fn(f) => *f = self.written(|cx, z| cx.zonk_fnref_in(f, z)),
-                    Callee::Trait(tr, _) => {
-                        tr.args = tr.args.iter().map(|a| self.zonk_out(a)).collect()
+                let target = match callee {
+                    Callee::Fn(f) => {
+                        *f = self.written(|cx, z| cx.zonk_fnref_in(f, z));
+                        Some(f.decl)
                     }
-                    Callee::Value(c) => self.zonk_expr(c),
-                }
-                if let Some(r) = recv {
-                    self.zonk_arg(r);
-                }
-                args.iter_mut().for_each(|a| self.zonk_arg(a));
+                    Callee::Trait(tr, method) => {
+                        tr.args = tr.args.iter().map(|a| self.zonk_out(a)).collect();
+                        self.items.t(tr.tr).methods.get(method).copied()
+                    }
+                    Callee::Value(c) => {
+                        self.zonk_expr(c);
+                        None
+                    }
+                };
+                self.zonk_args(target, recv.as_deref_mut(), args);
                 self.zonk_expr(body);
             }
         }
@@ -287,10 +308,7 @@ impl<'a> Infer<'a> {
             }
             TK::Call { f, recv, args } => {
                 self.zonk_called(f, e.span);
-                if let Some(r) = recv {
-                    self.zonk_arg(r);
-                }
-                args.iter_mut().for_each(|a| self.zonk_arg(a));
+                self.zonk_args(Some(f.decl), recv.as_deref_mut(), args);
             }
             TK::CallTrait {
                 tr,
@@ -299,6 +317,7 @@ impl<'a> Infer<'a> {
                 targs,
                 sets,
                 args,
+                method,
                 ..
             } => {
                 tr.args = tr.args.iter().map(|a| self.zonk_out(a)).collect();
@@ -308,14 +327,12 @@ impl<'a> Infer<'a> {
                     .iter()
                     .map(|s| self.written(|cx, z| cx.zonk_set_in(s, z)))
                     .collect();
-                if let Some(r) = recv {
-                    self.zonk_arg(r);
-                }
-                args.iter_mut().for_each(|a| self.zonk_arg(a));
+                let target = self.items.t(tr.tr).methods.get(method).copied();
+                self.zonk_args(target, recv.as_deref_mut(), args);
             }
             TK::CallValue { callee, args } => {
                 self.zonk_expr(callee);
-                args.iter_mut().for_each(|a| self.zonk_arg(a));
+                self.zonk_args(None, None, args);
             }
             TK::Struct(fs) => fs.iter_mut().for_each(|a| self.zonk_expr(a)),
             TK::Lambda { body, .. } => self.zonk_expr(body),

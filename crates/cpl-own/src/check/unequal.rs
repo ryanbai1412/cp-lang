@@ -1,6 +1,6 @@
 //! What a branch's condition proves about two locals: unequal where it holds or where it fails.
 use super::Var;
-use cpl_ir::ir::{Arg, Expr, Place, EK};
+use cpl_ir::ir::{Arg, Expr, Passed, Place, EK};
 use cpl_ty::ty::Ty;
 
 /// The pair of locals a condition proves unequal where it holds (`i != j`) and where it fails
@@ -14,10 +14,13 @@ pub(crate) struct Unequal {
 /// The pairs of locals condition `c` proves unequal where it holds and where it fails.
 pub(crate) fn unequal(c: &Expr<Ty>) -> Unequal {
     let local = |a: &Arg<Ty>| {
-        let Arg::Value(Expr {
-            kind: EK::Copy(p) | EK::Pass(p, ..),
-            ..
-        }) = a
+        let Arg::Value(Passed(
+            _,
+            Expr {
+                kind: EK::Copy(p) | EK::Pass(p, ..),
+                ..
+            },
+        )) = a
         else {
             return None;
         };

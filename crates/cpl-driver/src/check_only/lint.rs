@@ -122,7 +122,7 @@ fn lint_stmt<'a>(
         ..
     } = stmt
     {
-        if let Some(TArg::Value(src)) = recv.as_deref() {
+        if let Some(TArg::Value(_, src)) = recv.as_deref() {
             record_walk(src, src, walks, hits);
         } else if let Callee::Value(run) = callee {
             // A generator value walks by invoking its stored closure.
@@ -179,7 +179,7 @@ fn indexed_receiver(d: &dyn Signatures, expr: &TExpr) -> Option<VarRef> {
     let TK::Call { f, recv, .. } = &expr.kind else {
         return None;
     };
-    let TArg::Value(src) = recv.as_deref()? else {
+    let TArg::Value(_, src) = recv.as_deref()? else {
         return None;
     };
     let TK::Var(var) = src.kind else { return None };
@@ -215,7 +215,7 @@ fn indexed_read<'a>(
     let (TK::Call { recv, args, .. } | TK::CallTrait { recv, args, .. }) = &call.kind else {
         return;
     };
-    let Some(TArg::Value(base)) = recv.as_deref() else {
+    let Some(TArg::Value(_, base)) = recv.as_deref() else {
         return;
     };
     if args.len() == 1 {
@@ -232,7 +232,7 @@ fn indexed_read<'a>(
     // Distinct constant indices each compute one element. Outside a loop
     // only a repeated constant proves the same work is performed twice.
     if !walk.repeated {
-        let Some(TArg::Value(key)) = args.first() else {
+        let Some(TArg::Value(_, key)) = args.first() else {
             return;
         };
         let TK::Int(index) = key.kind else { return };
@@ -296,7 +296,7 @@ fn consumer<'a>(d: &dyn Signatures, expr: &'a TExpr) -> Option<&'a TExpr> {
     } else {
         return None;
     };
-    let TArg::Value(value) = recv.as_deref()? else {
+    let TArg::Value(_, value) = recv.as_deref()? else {
         return None;
     };
     Some(value)

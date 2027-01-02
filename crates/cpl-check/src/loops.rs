@@ -138,8 +138,7 @@ impl<'a> Infer<'a> {
                 ),
             );
         };
-        let (TArg::Value(r) | TArg::Mut(r)) = recv.as_ref();
-        let mut tys = vec![r.ty.clone()];
+        let mut tys = vec![recv.expr().ty.clone()];
         tys.extend(tr.args.iter().cloned());
         let elem = Subst {
             tys: &tys,
@@ -202,7 +201,7 @@ impl<'a> Infer<'a> {
         let (var, body) = self.walk_each(pats, elem, body, span);
         out.push(TStmt::Region {
             callee: Callee::Trait(tr.clone(), walk),
-            recv: Some(Box::new(TArg::Value(recv))),
+            recv: Some(Box::new(TArg::read(recv))),
             args: Vec::new(),
             var,
             lend: false,

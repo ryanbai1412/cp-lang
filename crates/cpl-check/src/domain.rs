@@ -545,7 +545,7 @@ impl Infer<'_> {
                     args: args.clone(),
                 },
                 method: Sym::of(n),
-                recv: Some(Box::new(TArg::Value(read.clone()))),
+                recv: Some(Box::new(TArg::read(read.clone()))),
                 self_ty: Box::new(r_ty.clone()),
                 targs: Box::new([]),
                 sets: Box::default(),

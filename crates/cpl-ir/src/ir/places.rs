@@ -112,7 +112,7 @@ fn place<T: IrStage>(p: &mut Place<T>, f: &mut impl FnMut(&mut Place<T>)) {
 fn args<T: IrStage>(xs: &mut [Arg<T>], f: &mut impl FnMut(&mut Place<T>)) {
     for a in xs {
         match a {
-            Arg::Value(v) => expr(v, f),
+            Arg::Value(v) => expr(v.as_mut(), f),
             Arg::View(p) | Arg::Lend(p) => place(p, f),
         }
     }

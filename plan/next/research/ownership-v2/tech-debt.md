@@ -266,7 +266,7 @@ Each step lands green on its own and has a gate that is a number.
 |---|---|---|
 | P0 | Copy counter names the compiler temporary behind each copy (done) | attribution table above |
 | P1 | Shared IR visitor in `cpl-own` (checker visitor deferred to its first use in P2) | byte-identical C++ on 869 ports |
-| P2 | Typed tree: place or value, one helper, three argument modes (D1, D2) | byte-identical C++; one typed storage-root query |
+| P2 | Typed tree: storage roots and holds. Three argument modes through generic IR (D1, D2) | byte-identical C++; one typed storage-root query |
 | P3 | Hoists of places become lends; `x?` and tag reads use the place | hoist-family sites at 0 in the counter; 0 corpus ports rejected |
 | P4 | One ownership analysis replaces the three walks (D3). No shadow run in the compiler: builds before and after are compared offline | empty diff of diagnostics and of the ownership decision log on 869 ports and the conformance cases |
 | P5 | Ownership returns resolved bodies; moves out of fields and payloads | rebuild-family sites at 0 |

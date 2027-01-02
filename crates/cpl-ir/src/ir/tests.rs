@@ -1,6 +1,7 @@
 use super::*;
 
 impl IrStage for () {
+    type Value = Expr<()>;
     type Named = NoNamed;
     type Walk = NoWalk;
     type Kept = NoKept;
@@ -82,7 +83,7 @@ fn reading_places_sees_what_visiting_them_sees() {
         vec![
             Arg::View(slot.clone()),
             Arg::Lend(Place::Local(4)),
-            Arg::Value(e(EK::Move(Place::Local(5)))),
+            Arg::read(e(EK::Move(Place::Local(5)))),
         ],
         Site::default(),
     );

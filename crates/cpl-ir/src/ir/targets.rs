@@ -59,7 +59,7 @@ fn target<T: IrStage>(
 fn args<T: IrStage>(xs: &mut [Arg<T>], f: &mut impl FnMut(&mut Target<T>, &[Arg<T>])) {
     for a in xs {
         if let Arg::Value(v) = a {
-            expr(v, f);
+            expr(v.as_mut(), f);
         }
     }
 }
@@ -113,7 +113,7 @@ mod tests {
             site: Site::default(),
         };
         let inner = call(1, vec![]);
-        let outer = call(0, vec![Arg::Value(inner)]);
+        let outer = call(0, vec![Arg::read(inner)]);
         let mut b = vec![Stmt::If(outer, vec![Stmt::Expr(call(2, vec![]))], vec![])];
         visit_targets(&mut b, &mut |t| {
             if let Target::Inst(i) = t {

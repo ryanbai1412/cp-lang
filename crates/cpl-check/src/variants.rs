@@ -129,7 +129,7 @@ impl Infer<'_> {
                 self_ty: Box::new(v.ty.clone()),
                 targs: Box::default(),
                 sets: Box::default(),
-                recv: Some(Box::new(TArg::Value(v))),
+                recv: Some(Box::new(TArg::read(v))),
                 args: Vec::new(),
             },
             to,
@@ -218,7 +218,7 @@ impl Infer<'_> {
         let (mut pre, fields, ..) = self.flat_args(None, args, &formals, span);
         let fields = (fields.into_iter())
             .map(|a| match a {
-                TArg::Value(v) | TArg::Mut(v) => v,
+                TArg::Value(_, v) | TArg::Mut(v) => v,
             })
             .collect();
         let made = TExpr {
@@ -652,7 +652,7 @@ pub(super) fn from_int_call(
             targs: Box::default(),
             sets: Box::default(),
             recv: None,
-            args: vec![TArg::Value(v)],
+            args: vec![TArg::read(v)],
         },
         ty: to,
     }

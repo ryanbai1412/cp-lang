@@ -99,7 +99,7 @@ impl Infer<'_> {
 
     /// The cause of the first argument in error: the call it is given to is the error too.
     pub(super) fn arg_fault(&self, args: &[TArg]) -> Option<Cause> {
-        self.error_in(args.iter().map(|(TArg::Value(v) | TArg::Mut(v))| v))
+        self.error_in(args.iter().map(TArg::expr))
     }
     /// A call whose arguments failed: it keeps a `declared` result no argument decides
     /// (`add(total,` is an `Int`, check.md 4.3), else it is the error.
@@ -291,7 +291,7 @@ impl Infer<'_> {
             ctx,
             tr: r,
             method: Sym::of(method),
-            recv: Some(Box::new(TArg::Value(recv))),
+            recv: Some(Box::new(TArg::read(recv))),
             self_ty: Box::new(ty),
             targs: Box::new([]),
             sets: Box::default(),

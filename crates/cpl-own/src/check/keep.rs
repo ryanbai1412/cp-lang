@@ -2,12 +2,12 @@
 //! parameter (lent by the caller), a local it views, a temporary, or top-level state. A value
 //! may be stored only where every source outlives the storage, returned only from parameters
 //! the signature's `lends` names, and never given to a parameter that takes ownership.
-use super::{intr_modes, modes, root, var_name, Var};
+use super::{root, var_name, Var};
 use crate::generic::Bodies;
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
-use cpl_ir::ir::{Arg, Expr, Func, FuncKey, Mode, Place, Stmt, Target, EK};
-use cpl_ty::ty::{FnId, Ty};
+use cpl_ir::ir::{Arg, Expr, Func, FuncKey, Mode, Passed, Place, Stmt, Target, EK};
+use cpl_ty::ty::{ByValue, FnId, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod cache;
@@ -418,19 +418,17 @@ impl<'a> Keep<'a> {
             }
             EK::MakeUnion(_, x) => self.expr(x),
             EK::Call(t, args, _) => {
-                let ms = modes(self.b, t);
                 // A closure given to a plain-typed result is still held by it (R06.2).
-                let made =
-                    (args.iter()).any(|a| matches!(a, Arg::Value(x) if caps::makes_closure(x)));
-                self.args(args, &ms, made || !self.b.plain(&e.ty));
+                let made = (args.iter())
+                    .any(|a| matches!(a, Arg::Value(Passed(_, x)) if caps::makes_closure(x)));
+                self.args(args, made || !self.b.plain(&e.ty));
                 if let Target::Fn(f) = t {
                     let params = self.b.d.param_tys(f.decl);
-                    self.cell_writes(f, args, &params, &ms, e.site);
+                    self.cell_writes(f, args, &params, e.site);
                     self.owned_args(args, &params);
                 }
             }
-            EK::Intr(i, args, _) => self.args(args, &intr_modes(*i, args.len()), false),
-            EK::CallValue(_, args, _) => self.args(args, &[], false),
+            EK::Intr(_, args, _) | EK::CallValue(_, args, _) => self.args(args, false),
             EK::Int(_)
             | EK::TypeValue(_)
             | EK::F64(_)
@@ -485,22 +483,18 @@ impl<'a> Keep<'a> {
         }
     }
     /// The arguments of a call whose result can hold what its `var` arguments borrow when `ret`.
-    fn args(&mut self, args: &[Arg<Ty>], ms: &[Mode], ret: bool) {
-        for (k, a) in args.iter().enumerate() {
-            let owns = ms.get(k) == Some(&Mode::Own);
-            let (srcs, site) = match a {
-                Arg::Value(x) => {
-                    self.expr(x);
-                    if !owns {
-                        continue;
-                    }
-                    self.moved_out(x, x.site);
-                    (self.given(x), x.site)
-                }
-                // A place viewed where the callee takes ownership: the value stays the source's.
-                Arg::View(p) if owns => (self.view(p), self.near),
-                Arg::View(_) | Arg::Lend(_) => continue,
+    fn args(&mut self, args: &[Arg<Ty>], ret: bool) {
+        for a in args {
+            let Arg::Value(Passed(mode, x)) = a else {
+                continue;
             };
+            self.expr(x);
+            if *mode != ByValue::Own {
+                continue;
+            }
+            self.moved_out(x, x.site);
+            let srcs = self.given(x);
+            let site = x.site;
             // A callee keeps an owned value only in what it writes or returns, so a borrowing
             // one stores into each place lent to it (R8): `a.push(by(x))` makes `a` borrow `by`,
             // and `Some(x)` borrows what `x` does (R05.7.2).
@@ -616,7 +610,7 @@ impl<'a> Keep<'a> {
                 } else if self.b.d.declares_lends(f) {
                     self.lent_by(&self.b.d.lends(f), args)
                 } else {
-                    self.called(t, args, &e.ty)
+                    self.called(args, &e.ty)
                 }
             }
             EK::Int(_)
@@ -674,7 +668,7 @@ impl<'a> Keep<'a> {
             .filter(|(k, _)| from.contains(k))
             .flat_map(|(_, a)| match a {
                 Arg::View(p) | Arg::Lend(p) => self.view(p),
-                Arg::Value(x) => {
+                Arg::Value(Passed(_, x)) => {
                     // A lent argument (`by(self[k])`) borrows the place it names.
                     if let EK::Copy(p)
                     | EK::Move(p)

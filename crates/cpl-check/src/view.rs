@@ -40,7 +40,7 @@ fn projection(cx: &Infer<'_>, view: &TExpr) -> Option<(FnId, VarRef)> {
     {
         return None;
     }
-    let [TArg::Value(key)] = args.as_slice() else {
+    let [TArg::Value(_, key)] = args.as_slice() else {
         return None;
     };
     let key = if let TK::Struct(parts) = &key.kind {
@@ -111,7 +111,7 @@ impl Infer<'_> {
         else {
             return None;
         };
-        let (TArg::Value(base), [TArg::Value(key)]) = (base.as_ref(), args.as_slice()) else {
+        let (TArg::Value(_, base), [TArg::Value(_, key)]) = (base.as_ref(), args.as_slice()) else {
             return None;
         };
         let TK::Call {
@@ -122,7 +122,7 @@ impl Infer<'_> {
         else {
             return None;
         };
-        let TArg::Value(grid) = recv.as_ref() else {
+        let TArg::Value(_, grid) = recv.as_ref() else {
             return None;
         };
         let cut = if Some(f.decl) == self.rows.role_fn(Role::RowViews) {
@@ -197,7 +197,7 @@ impl Infer<'_> {
         } else if self.facts.writes_cache(m) && place && !self.program.cold {
             TArg::Mut(recv)
         } else {
-            TArg::Value(recv)
+            TArg::read(recv)
         }
     }
 
@@ -218,7 +218,7 @@ impl Infer<'_> {
         else {
             return None;
         };
-        let TArg::Value(src) = recv.as_ref() else {
+        let TArg::Value(_, src) = recv.as_ref() else {
             return None;
         };
         if !self.items.index_view(*s) || !self.marks.index_fns(&src.ty).contains(&f.decl) {
@@ -279,7 +279,7 @@ impl Infer<'_> {
         else {
             return None;
         };
-        let TArg::Value(src) = recv.as_ref() else {
+        let TArg::Value(_, src) = recv.as_ref() else {
             return None;
         };
         let (root, _) = place_path(src)?;
@@ -322,15 +322,15 @@ impl Infer<'_> {
             .chain(recv.map(|value| (value, None)))
             .enumerate();
         for (i, (arg, syntax)) in arguments.clone() {
-            let (TArg::Mut(expr) | TArg::Value(expr)) = arg;
+            let expr = arg.expr();
             let Some((root, path)) = self.view_source(expr).and_then(place_path) else {
                 continue;
             };
             for (j, (other, written)) in arguments.clone() {
-                if i == j || matches!((arg, other), (TArg::Value(_), TArg::Value(_))) {
+                if i == j || matches!((arg, other), (TArg::Value(_, _), TArg::Value(_, _))) {
                     continue;
                 }
-                let (TArg::Mut(other) | TArg::Value(other)) = other;
+                let other = other.expr();
                 let second = self.view_source(other);
                 let Some((base, fields)) = place_path(second.unwrap_or(other)) else {
                     continue;
@@ -468,7 +468,7 @@ impl Infer<'_> {
                 let v = self.expr_for(x, Some(Want::new(want, why)));
                 let v = self.lift_item(v, want);
                 let v = self.read_at_open(v, want);
-                TArg::Value(self.coerce_read_why(v, want, why))
+                TArg::read(self.coerce_read_why(v, want, why))
             }
             ArgValue::Written(_) | ArgValue::Checked(_) | ArgValue::Punned | ArgValue::Missing => {
                 self.arg(a, want, false, why)

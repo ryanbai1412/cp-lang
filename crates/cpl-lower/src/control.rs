@@ -119,8 +119,8 @@ impl Lw<'_> {
             kind: EK::Intr(
                 if through { Intr::Le } else { Intr::Lt },
                 vec![
-                    Arg::Value(read(var.clone())),
-                    Arg::Value(read(Place::Local(h))),
+                    Arg::read(read(var.clone())),
+                    Arg::read(read(Place::Local(h))),
                 ],
                 0,
             ),
@@ -130,7 +130,7 @@ impl Lw<'_> {
             site: 0,
             kind: EK::Intr(
                 Intr::Le,
-                vec![Arg::Value(start), Arg::Value(read(var.clone()))],
+                vec![Arg::read(start), Arg::read(read(var.clone()))],
                 0,
             ),
             ty: Ty::Bool,
@@ -212,7 +212,7 @@ fn flag(kind: EK<Ty>) -> Expr<Ty> {
 /// has made, where it wraps unsigned, with no overflow in C++.
 fn counter_step(var: Place<Ty>, h: usize, go: Option<usize>) -> Vec<Stmt<Ty>> {
     let read = |p: Place<Ty>| {
-        Arg::Value(Expr {
+        Arg::read(Expr {
             site: 0,
             kind: EK::Copy(p),
             ty: Ty::Int,
@@ -223,7 +223,7 @@ fn counter_step(var: Place<Ty>, h: usize, go: Option<usize>) -> Vec<Stmt<Ty>> {
         let left = EK::Intr(Intr::Ne, vec![read(var.clone()), read(Place::Local(h))], 0);
         next.push(Stmt::Assign(Place::Local(go), flag(left)));
     }
-    let one = Arg::Value(Expr {
+    let one = Arg::read(Expr {
         site: 0,
         kind: EK::Int(1),
         ty: Ty::Int,

@@ -61,9 +61,6 @@ impl Infer<'_> {
     /// The trait fn `e` calls, as its trait and name, and its receiver: a call of a bound's fn,
     /// of the trait's own fn, or of an impl's.
     fn trait_fn_call<'e>(&self, e: &'e TExpr) -> Option<((TraitId, Sym), &'e TExpr)> {
-        let arg = |r: &'e TArg| match r {
-            TArg::Value(r) | TArg::Mut(r) => r,
-        };
         if let TK::CallTrait {
             tr,
             method,
@@ -71,7 +68,7 @@ impl Infer<'_> {
             ..
         } = &e.kind
         {
-            return Some(((tr.tr, *method), arg(r)));
+            return Some(((tr.tr, *method), r.expr()));
         }
         let TK::Call {
             f, recv: Some(r), ..
@@ -85,7 +82,7 @@ impl Infer<'_> {
             decls::Owner::Trait(tr) => tr,
             decls::Owner::Struct(_) => return None,
         };
-        Some(((tr, Sym::of(&d.name)), arg(r)))
+        Some(((tr, Sym::of(&d.name)), r.expr()))
     }
     /// `assert c` or `assert c, m`: a key test is a `bounds` check, any other an assert (R09.3).
     pub(super) fn assert_stmt(&mut self, a: &next::AssertStmt, span: Span, out: &mut Vec<TStmt>) {
@@ -129,7 +126,7 @@ impl Infer<'_> {
         let call = TK::Call {
             f,
             recv: None,
-            args: vec![TArg::Value(v)],
+            args: vec![TArg::read(v)],
         };
         Some(TExpr {
             kind: call,

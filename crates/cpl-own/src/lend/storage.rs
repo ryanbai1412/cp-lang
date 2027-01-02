@@ -1,7 +1,7 @@
 //! Give mutable bindings and their initializers the layout their writes
 //! require. A new mark requests another forward walk of this body only.
 use super::{has_marks, mark_lent, Fr, Lw};
-use cpl_ir::ir::{Arg, Expr, Place, Stmt, Target, EK};
+use cpl_ir::ir::{Arg, Expr, Passed, Place, Stmt, Target, EK};
 use cpl_ty::ty::{FnRef, Subst, TraitId, Ty};
 
 impl Lw<'_> {
@@ -103,7 +103,7 @@ impl Lw<'_> {
         args: &mut [Arg<Ty>],
     ) {
         for (param, arg) in params.iter().zip(args) {
-            if let Arg::Value(v) = arg {
+            if let Arg::Value(Passed(_, v)) = arg {
                 self.value(fr, v, &sub.ty(param), false);
             }
         }
@@ -253,7 +253,7 @@ impl Lw<'_> {
                 // Never turn a copy requested by lowering into a view.
                 let mut bound = false;
                 for (param, arg) in sig.params.iter().zip(args) {
-                    let (Ty::Param(k), Arg::Value(v)) = (param, arg) else {
+                    let (Ty::Param(k), Arg::Value(Passed(_, v))) = (param, arg) else {
                         continue;
                     };
                     let EK::Pass(Place::Local(l), view, site) = &mut v.kind else {

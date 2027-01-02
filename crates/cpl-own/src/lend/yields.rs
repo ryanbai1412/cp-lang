@@ -2,8 +2,8 @@
 //! duration of a synchronous yield. Link presents the declared record to
 //! the consumer, so retaining it still copies the backing storage.
 use crate::inputs::Cx;
-use cpl_ir::ir::{Arg, Expr, Func, Hands, Mode, Place, Stmt, Target, EK};
-use cpl_ty::ty::Ty;
+use cpl_ir::ir::{Arg, Expr, Func, Hands, Mode, Passed, Place, Stmt, Target, EK};
+use cpl_ty::ty::{ByValue, Ty};
 
 pub(super) fn borrow_views(d: &dyn Cx, f: &mut Func<Ty>) {
     let Some((hands @ Hands::Owned, Ty::Struct(id, args, _))) = &mut f.region else {
@@ -95,7 +95,7 @@ fn source_pass<'a>(
     let EK::Call(Target::Fn(target), args, _) = &mut call.kind else {
         return None;
     };
-    let (Arg::Value(first), rest) = args.split_first_mut()? else {
+    let (Arg::Value(Passed(ByValue::Read, first)), rest) = args.split_first_mut()? else {
         return None;
     };
     let EK::Pass(Place::Local(p), view, _) = &mut first.kind else {
@@ -105,10 +105,9 @@ fn source_pass<'a>(
     if !read(*p)
         || !rest
             .iter()
-            .all(|a| matches!(a, Arg::Value(e) if matches!(e.ty, Ty::Int | Ty::Bool)))
+            .all(|a| matches!(a, Arg::Value(Passed(_, e)) if matches!(e.ty, Ty::Int | Ty::Bool)))
         || !d.declares_lends(id)
         || !d.lends(id).contains(&0)
-        || d.modes(id).first() != Some(&Mode::Read)
         || !matches!(d.param_tys(id).first(), Some(Ty::Param(_)))
     {
         return None;

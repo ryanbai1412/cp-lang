@@ -98,9 +98,9 @@ impl Infer<'_> {
             span,
         };
         let fd = self.items.f(m);
-        let recv = (self.b.env.self_local).map(|l| Box::new(TArg::Value(var(l, Ty::Param(0)))));
+        let recv = (self.b.env.self_local).map(|l| Box::new(TArg::read(var(l, Ty::Param(0)))));
         let args = (params.iter().zip(&fd.params))
-            .map(|(&l, p)| TArg::Value(var(l, p.ty.clone())))
+            .map(|(&l, p)| TArg::read(var(l, p.ty.clone())))
             .collect();
         let n = self.items.t(tr).defaults.len();
         TExpr {
@@ -224,7 +224,7 @@ impl Infer<'_> {
             kind: TK::Call {
                 f,
                 recv: None,
-                args: vec![TArg::Value(arg)],
+                args: vec![TArg::read(arg)],
             },
             ty: ret,
             span,
