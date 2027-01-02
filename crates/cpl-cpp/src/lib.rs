@@ -113,7 +113,7 @@ impl<'a> Emit<'a> {
                 e.name(t);
             }
             // An aggregate built in place may have no local of its type.
-            visit_exprs(f, &mut |x| {
+            visit_exprs(&f.body, &mut |x| {
                 if matches!(
                     x.kind,
                     EK::MakeStruct(_) | EK::MakeClosure(_) | EK::MakeUnion(..) | EK::Lent(_)

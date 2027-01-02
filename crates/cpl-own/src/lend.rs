@@ -190,7 +190,7 @@ impl Lw<'_> {
         // A closure can precede the write that determines a captured
         // container's layout. Mark its body once the captures have settled.
         if fr.has_closures {
-            cpl_ir::ir::visit_exprs(&f, &mut |e| {
+            cpl_ir::ir::visit_exprs(&f.body, &mut |e| {
                 if let (EK::MakeClosure(xs), Ty::Clo(c)) = (&e.kind, &e.ty) {
                     if let CloRef::Lambda(id, ..) = **c {
                         self.lambda(&fr, id, xs);

@@ -3,7 +3,7 @@
 
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
-use cpl_ir::ir::{Arg, Expr, Func, FuncKey, IrStage, Stmt, Target, EK};
+use cpl_ir::ir::{visit_exprs, Expr, Func, FuncKey, IrStage, Stmt, Target, EK};
 use cpl_ty::ty::Ty;
 
 /// A lender lends one place on every path through it: its one expression, or a `lend mut`
@@ -252,59 +252,11 @@ fn walked<'s>(ss: &'s [Stmt<Ty>], out: &mut Vec<&'s Target<Ty>>) {
 
 /// The site of the first expression of `b` that `hit` takes, outermost first.
 fn site_of<T: IrStage>(b: &[Stmt<T>], hit: &dyn Fn(&Expr<T>) -> bool) -> Option<usize> {
-    fn ex<T: IrStage>(e: &Expr<T>, hit: &dyn Fn(&Expr<T>) -> bool) -> Option<usize> {
-        if hit(e) {
-            return Some(e.site as usize);
+    let mut site = None;
+    visit_exprs(b, &mut |e| {
+        if site.is_none() && hit(e) {
+            site = Some(e.site as usize);
         }
-        let args = |xs: &[Arg<T>]| {
-            xs.iter().find_map(|a| match a {
-                Arg::Value(v) => ex(v, hit),
-                Arg::View(_) | Arg::Lend(_) => None,
-            })
-        };
-        match &e.kind {
-            EK::WalkBuild { each, .. } => ex(each, hit),
-            EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().find_map(|x| ex(x, hit)),
-            EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => ex(x, hit),
-            EK::Intr(_, xs, _) | EK::Call(_, xs, _) => args(xs),
-            EK::CallValue(g, xs, _) => ex(g, hit).or_else(|| args(xs)),
-            EK::Copy(_)
-            | EK::Move(_)
-            | EK::TypeValue(_)
-            | EK::Pass(..)
-            | EK::AddrOf(_)
-            | EK::Lent(_)
-            | EK::Tag(_)
-            | EK::Int(_)
-            | EK::F64(_)
-            | EK::Bool(_)
-            | EK::Kept(..)
-            | EK::Unit
-            | EK::Text(_)
-            | EK::DomLen(_)
-            | EK::DomLo(_)
-            | EK::DomHeld(_)
-            | EK::DomCounted(_)
-            | EK::HasBound(..) => None,
-        }
-    }
-    b.iter().find_map(|s| match s {
-        Stmt::Walk { body, .. } => site_of(body, hit),
-        Stmt::Let(_, e) | Stmt::Assign(_, e) => ex(e, hit),
-        Stmt::Expr(e) | Stmt::Yield(e) | Stmt::Fact(e) | Stmt::Check { cond: e, .. } => ex(e, hit),
-        Stmt::Return(e) => e.as_ref().and_then(|e| ex(e, hit)),
-        Stmt::If(c, x, y) => ex(c, hit)
-            .or_else(|| site_of(x, hit))
-            .or_else(|| site_of(y, hit)),
-        Stmt::Loop(x, y, _) => site_of(x, hit).or_else(|| site_of(y, hit)),
-        Stmt::Switch(c, arms) => ex(c, hit).or_else(|| arms.iter().find_map(|a| site_of(a, hit))),
-        Stmt::Region { args: xs, body, .. } => (xs.iter())
-            .find_map(|a| match a {
-                Arg::Value(v) => ex(v, hit),
-                Arg::View(_) | Arg::Lend(_) => None,
-            })
-            .or_else(|| site_of(body, hit)),
-        Stmt::Event(cpl_ir::ir::EventPoint { vals: xs, .. }) => xs.iter().find_map(|x| ex(x, hit)),
-        Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Break | Stmt::Continue => None,
-    })
+    });
+    site
 }

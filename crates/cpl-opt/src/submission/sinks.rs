@@ -74,7 +74,7 @@ fn buffers(
     observed: &mut BTreeSet<CTy>,
 ) -> bool {
     let mut known = true;
-    visit_exprs(f, &mut |e| {
+    visit_exprs(&f.body, &mut |e| {
         // The backend substitutes @fast at the call site and skips its body.
         let (op, args) = if let EK::Intr(op, args, _) = &e.kind {
             (*op, args)

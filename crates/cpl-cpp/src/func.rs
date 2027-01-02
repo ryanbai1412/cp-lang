@@ -225,7 +225,7 @@ impl<'a> Emit<'a> {
         // Release guards run outside the body, and a stored pointer can
         // outlive its block even if the last direct use is inside it.
         let mut pinned = BTreeSet::from_iter(f.drops.iter().copied());
-        visit_exprs(f, &mut |e| {
+        visit_exprs(&f.body, &mut |e| {
             if let EK::AddrOf(p) | EK::Lent(p) = &e.kind {
                 pinned.extend(p.local());
             }

@@ -26,14 +26,14 @@ pub fn visit_types<'f>(
 }
 
 /// Calls `ex` on every expression in a generic or linked body, outermost first.
-pub fn visit_exprs<'f, T: IrStage>(f: &'f Func<T>, ex: &mut impl FnMut(&'f Expr<T>)) {
+pub fn visit_exprs<'f, T: IrStage>(b: &'f [Stmt<T>], ex: &mut impl FnMut(&'f Expr<T>)) {
     struct Expressions<F>(F);
     impl<'f, T: IrStage + 'f, F: FnMut(&'f Expr<T>)> Walk<'f, T> for Expressions<F> {
         fn expression(&mut self, e: &'f Expr<T>) {
             (self.0)(e);
         }
     }
-    Expressions(ex).block(&f.body);
+    Expressions(ex).block(b);
 }
 
 /// A walk of a body that reads it: `block` visits every statement in order and every

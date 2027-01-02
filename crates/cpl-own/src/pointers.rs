@@ -7,7 +7,9 @@
 //! cell of a read param's storage returns it lent, and a binding of such a result (`a[p]` in
 //! `a[p][j]`) is lent while nothing writes, moves or releases its source.
 use crate::lower::{plain, Types};
-use cpl_ir::ir::{addressed, visit_places, writes, Arg, Expr, Func, Mode, Place, Stmt, Target, EK};
+use cpl_ir::ir::{
+    addressed, visit_exprs, visit_places, writes, Arg, Expr, Func, Mode, Place, Stmt, Target, EK,
+};
 use cpl_ir::prog::CTy;
 use cpl_ty::intr::Intr;
 use std::collections::{BTreeMap, BTreeSet};
@@ -179,7 +181,7 @@ fn window(b: &[Stmt<CTy>], v: usize, total: usize) -> Option<&[Stmt<CTy>]> {
 fn disturbs(b: &[Stmt<CTy>], r: usize) -> bool {
     let mut hit = writes(b, r);
     let whole = |q: &Place| *q == Place::Local(r);
-    scan_exprs(b, &mut |e| {
+    visit_exprs(b, &mut |e| {
         hit |= matches!(&e.kind, EK::Copy(q) | EK::Move(q) | EK::Pass(q, ..) if whole(q));
     });
     hit
@@ -278,7 +280,7 @@ fn views(
         }
         _ => {}
     });
-    scan_exprs(&f.body, &mut |e| match &e.kind {
+    visit_exprs(&f.body, &mut |e| match &e.kind {
         EK::AddrOf(q) | EK::Lent(q) => touched.extend(q.local()),
         EK::Intr(_, xs, _) | EK::Call(_, xs, _) | EK::CallValue(_, xs, _) => {
             for a in xs {
@@ -317,43 +319,6 @@ fn scan(b: &[Stmt<CTy>], f: &mut impl FnMut(&Stmt<CTy>)) {
             _ => {}
         }
     }
-}
-
-fn scan_exprs(b: &[Stmt<CTy>], f: &mut impl FnMut(&Expr<CTy>)) {
-    fn expr(e: &Expr<CTy>, f: &mut impl FnMut(&Expr<CTy>)) {
-        f(e);
-        match &e.kind {
-            EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| expr(x, f)),
-            EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => expr(x, f),
-            EK::Intr(_, xs, _) | EK::Call(_, xs, _) => args(xs, f),
-            EK::CallValue(g, xs, _) => {
-                expr(g, f);
-                args(xs, f);
-            }
-            _ => {}
-        }
-    }
-    fn args(xs: &[Arg<CTy>], f: &mut impl FnMut(&Expr<CTy>)) {
-        for a in xs {
-            if let Arg::Value(v) = a {
-                expr(v, f);
-            }
-        }
-    }
-    scan(b, &mut |s| match s {
-        Stmt::Let(_, e)
-        | Stmt::Assign(_, e)
-        | Stmt::Expr(e)
-        | Stmt::Yield(e)
-        | Stmt::Fact(e)
-        | Stmt::Return(Some(e))
-        | Stmt::If(e, ..)
-        | Stmt::Switch(e, _)
-        | Stmt::Check { cond: e, .. } => expr(e, f),
-        Stmt::Region { args: xs, .. } => args(xs, f),
-        Stmt::Event(ev) => ev.vals.iter().for_each(|x| expr(x, f)),
-        _ => {}
-    });
 }
 
 /// Rewrites a body: a call returning a pointer is held in a pointer temporary and read
