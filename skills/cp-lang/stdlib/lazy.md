@@ -36,7 +36,7 @@ Many `LazyTreap` sequences in one shared node pool, so splitting one in two or a
 - `fn get(mut self, s: ForestSeq, pos: 0..) -> T where F: Clone, T: Clone` — \(O(\log n)\) expected; The element at 0-based position `pos` of `s`, with its pending tags applied.; traps: when `pos < 0` or `pos >= len(s)`
 - `fn to_list(self, s: ForestSeq) -> List<T> where F: Clone, T: Clone` — \(O(n)\); Every element of `s` in order, with pending tags applied.; traps: when `s` is not from this forest
 
-## `struct Rope<D, T: Clone>`
+## `struct Rope<D: Domain, T: Clone>`
 
 Implicit-key rope over a domain `D` supporting \(O(\log n)\) expected cut, paste, reverse, range tag `apply`, path queries, and point `get`.
 

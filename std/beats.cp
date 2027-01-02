@@ -29,7 +29,7 @@ struct BeatsView:
 /// Supports `chmin`, `chmax`, `add`, `sum`, `min_val`, `max_val`, and `get`.
 ///
 /// example: `var t = BeatsSegTree([5, 1, 4]); t.chmin(0..3, 3); t.all_sum == 7`
-pub struct BeatsSegTree<D>:
+pub struct BeatsSegTree<D: Domain>:
     s: List<Int>
     mx1: List<Int>
     mn1: List<Int>

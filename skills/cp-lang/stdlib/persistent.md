@@ -33,7 +33,7 @@ One version of a `Versioned` store read through it, from `v.within(store)`.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether `D` has no position.
 - `@get fn items(self) -> yields lends(self) (D, T)` — \(O(\lvert D \rvert \log \lvert D \rvert)\); Visit every position with its value.; traps: when `store` did not make this version
 
-## `struct PersistentSegTree<D, T: Sub + Clone>(m: Monoid<T>)`
+## `struct PersistentSegTree<D: Domain, T: Sub + Clone>(m: Monoid<T>)`
 
 Path-copying persistent segment tree over a domain `D` and monoid `Monoid<T>`.
 
@@ -59,7 +59,7 @@ Static range k-th smallest and range rank queries over `[D]T`.
 - `fn count_lt(self, r: Range<D>, x: T) -> Int where T: Ord` — \(O(\log n)\); The number of elements of `a` over `r` that are less than `x`.; traps: when a non-empty `r` reaches outside `D`
 - `fn count_in(self, r: Range<D>, lo_v: T, hi_v: T) -> Int where T: Ord` — \(O(\log n)\); The number of elements of `a` over `r` in `lo_v ..= hi_v` (both ends inclusive); 0 when `lo_v > hi_v`.; traps: when a non-empty `r` reaches outside `D`
 
-## `struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>)`
+## `struct PersistentLazySegTree<D: Domain, T: Clone, F: Clone>(act: Action<T, F>)`
 
 \(O(q \log \lvert D \rvert)\) space.
 
@@ -71,7 +71,7 @@ Static range k-th smallest and range rank queries over `[D]T`.
 - `fn get(self, v: Version<PersistentLazySegTree<D, T, F>>, i: D) -> T` — \(O(\log n)\); The value at position `i` in version `v`, with every applied tag accounted for.; traps: when `i` is not in `D`, or `v` did not come from this tree
 - `fn all(self, v: Version<PersistentLazySegTree<D, T, F>>) -> lends T` — \(O(1)\); The fold of every position in version `v`, read from its root.; traps: when `v` did not come from this tree
 
-## `struct PersistentArray<D, T: Clone>`
+## `struct PersistentArray<D: Domain, T: Clone>`
 
 Persistent array over domain `D`: \(O(\log \lvert D \rvert)\) `get` and path-copying `set`.
 
@@ -80,7 +80,7 @@ Persistent array over domain `D`: \(O(\log \lvert D \rvert)\) `get` and path-cop
 - `fn get(self, v: Version<PersistentArray<D, T>>, i: D) -> lends T` — \(O(\log n)\); The value at position `i` in version `v`.; traps: when `i` is not in `D`, or `v` did not come from this array
 - `fn set(mut self, v: Version<PersistentArray<D, T>>, i: D, var x: T) -> Version<PersistentArray<D, T>>` — \(O(\log n)\) time and memory; A new version equal to `v` with position `i` set to `x`; `v` is unchanged.; traps: when `i` is not in `D`, or `v` did not come from this array
 
-## `struct PMultiset<D>`
+## `struct PMultiset<D: Domain>`
 
 A hashed persistent multiset over domain `D`, an immutable value whose nodes live in a `PArena<PMultiset<D>>` the caller holds and passes to every call that reads or adds nodes.
 

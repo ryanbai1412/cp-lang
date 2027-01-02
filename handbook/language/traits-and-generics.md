@@ -108,6 +108,13 @@ what it leaves out, closures included, is the trait's, and a type it writes
 that differs from the trait's is an error at the impl, not in a later
 generic call (decision 785).
 
+If `G<V>` stores a table keyed by `V`, both `fn a(g: G<V>)` and
+`fn a<V>(g: G<V>)` can use `V.count`. The signature gives the compiler
+the key type. When the only clue is in the body, write the bound, as in
+`fn size<V: Domain>() -> Int = V.count`. Write `V: Ordered` for steps
+such as `v.next`. Adding a method that walks `V` leaves the bounds on
+every other method alone (decision 816, R08.2.14).
+
 **Lost.** C++ templates (check on instantiation) and C++20 concepts as an
 opt-in: when bounds are optional, library code skips them and the error
 wall returns.
@@ -365,3 +372,4 @@ print(total(a), a[0].u)
 
 - 2026-11-23: first version.
 - 2026-12-02: an impl's fn restates its trait fn's signature (decision 785).
+- 2027-01-02: infer domain parameters from signatures (decision 816).

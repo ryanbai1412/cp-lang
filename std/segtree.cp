@@ -669,7 +669,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// let w: [D]Int = [1, 2, 3]
     /// SegTree<D, Int>.of(+, i => w[i] * 2).all == 12
     /// ```
-    pub fn of<M: FromOp<T>>(op: M, f: D -> T) -> SegTree<D, T, F>:
+    pub fn of<M: FromOp<T>>(op: M, f: D -> T) -> SegTree<D, T, F> where D: Domain:
         var s = SegTree<D, T, F>.new(Monoid<T>.of(op), [D] i => f(i))
         s.source = f
         s
@@ -687,7 +687,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// s.refresh(D(1))
     /// s.all == 14
     /// ```
-    pub fn refresh(mut self, i: D):
+    pub fn refresh(mut self, i: D) where D: Domain:
         assert source != None  // only a tree built with `of` has a formula
         let f = source!
         self.set(i, f(i))
@@ -698,7 +698,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// traps: when `i` is outside `D`
     /// example: `SegTree(+, [4, 5, 6]).get(1) == 5`
     /// example: `var s = SegTree(act: assign, a: [1, 2, 3]); s.apply(0..2, Some(9)); s.get(1) == 9`
-    pub fn get(self, i: D) -> lends T:
+    pub fn get(self, i: D) -> lends T where D: Domain:
         if sparse_layout:
             let x = self.slot(i.ord)
             var (p, nl, nr) = (1, 0, size)
@@ -744,7 +744,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
         to: "t.set(i, t[i])",
         holes: "t, f",
     )
-    pub fn set(mut self, i: D, x: T):
+    pub fn set(mut self, i: D, x: T) where D: Domain:
         let p = self.place(i)
         t[p] = x
         self.pull(i)
@@ -755,13 +755,13 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// cost: \(O(\log \lvert D \rvert)\) per write
     /// traps: when `i` is outside `D`
     /// example: `var s = SegTree(+, [1, 2, 3]); s.at(0) += 5; s.all == 11`
-    pub fn at(mut self, i: D) -> lends mut T:
+    pub fn at(mut self, i: D) -> lends mut T where D: Domain:
         let p = self.place(i)
         lend mut t[p]
         self.pull(i)
 
     // The leaf for `i`, with every tag above it pushed down (and, with `over:`, its path made).
-    fn place(mut self, i: D) -> Int:
+    fn place(mut self, i: D) -> Int where D: Domain:
         if not sparse_layout:
             let p = size + i.ord
             if act != None:
@@ -785,7 +785,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
                 nl = mid
         p
 
-    fn pull(mut self, i: D):
+    fn pull(mut self, i: D) where D: Domain:
         if sparse_layout:
             self.pull_path(1, 0, size, self.slot(i.ord))
             return
@@ -800,7 +800,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// cost: \(O(\log \lvert D \rvert)\) plus one call of `f`
     /// traps: when `i` is outside `D`
     /// example: `var s = SegTree(+, [1, 2, 3]); s.update(2, x => x * 10); s.all == 33`
-    pub fn update(mut self, i: D, f: T -> T):
+    pub fn update(mut self, i: D, f: T -> T) where D: Domain:
         self.set(i, f(self.get(i)))
 
     /// The fold of every position, left to right.
@@ -1258,7 +1258,7 @@ pub struct MergeSortTree<D, T>:
 /// \log \lvert C \rvert)\). \(O(\lvert R \rvert \cdot \lvert C \rvert)\) space.
 ///
 /// example: `SegTree2D<0..2, 0..3, Int>(+, fill: 2).all == 12`
-pub struct SegTree2D<R, C, T>(m: Monoid<T>):
+pub struct SegTree2D<R: Domain, C: Domain, T>(m: Monoid<T>):
     t: List<T>
 
     fn fold_row(self, i: Int, cl: Int, ch: Int) -> T:
@@ -1579,7 +1579,7 @@ pub struct WaveletMatrix<D>:
 /// trees, or a segment tree over the given values' ranks) over `[D]T`.
 ///
 /// example: `var t = DynamicOrderTree([1, 2, 4]); t.set(1, 5); t.kth(0..3, 1) == Some(4)`
-pub struct DynamicOrderTree<D, T>:
+pub struct DynamicOrderTree<D: Domain, T>:
     n: Len
     val: List<T> = []
     // `bit[j]` for `j >= 1` holds the values at positions `j - (j & -j)..j`; `bit[0]` holds
@@ -1761,7 +1761,7 @@ pub struct MergeSeg<D>:
 /// \(O(\log \lvert D \rvert)\) amortized.
 ///
 /// example: `var p = MergeSegs<0..8>(); let s = p.merge(p.singleton(1), p.singleton(6)); p.first_ge(s, 2) == Some(6)`
-pub struct MergeSegs<D>:
+pub struct MergeSegs<D: Domain>:
     ls: List<0..=2_000_000_000> = [0]
     rs: List<0..=2_000_000_000> = [0]
 
@@ -1893,7 +1893,7 @@ struct MergeNode<Z>:
 /// node 0 being the shared all-zero tree.
 ///
 /// example: `domain D = 0..4; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 9); p.get(t, D(3)) == 9`
-pub struct MergeTrees<D, Z: Add + Mul + Clone>:
+pub struct MergeTrees<D: Domain, Z: Add + Mul + Clone>:
     _nodes: List<MergeNode<Z>>
 
     /// An empty pool.
@@ -2126,7 +2126,7 @@ fn merge_sort_and_sparse_segtree_match_brute():
 
 // Inspect the aggregate and the logical leaves, including pending updates. A sparse tree
 // can cover billions of positions, so never enumerate it. Bound the dense preview too.
-impl Inspect for SegTree<D, T: Inspect, F>:
+impl Inspect for SegTree<D: Domain, T: Inspect, F>:
     fn inspect(self, mut out: Str, fmt: Fmt):
         out.append("SegTree(n={self.count}")
         if self.sparse_layout: out.append(", start={self.base}")
@@ -2142,7 +2142,7 @@ impl Inspect for SegTree<D, T: Inspect, F>:
             out.push(']')
         out.push(')')
 
-impl Show for SegTree<D, T: Show, F>:
+impl Show for SegTree<D: Domain, T: Show, F>:
     /// Every position's value, with tags applied, space-separated; a sparse tree (built with `over:`) shows its size and fold.
     ///
     /// example: `var s = SegTree(+, [4, 5, 6]); s.set(1, 9); "{s}" == "4 9 6"`
@@ -2150,12 +2150,12 @@ impl Show for SegTree<D, T: Show, F>:
     fn show(s):
         if s.sparse_layout: return "{s.count} positions, all {s.all}"
         var out = ""
-        for i in 0..D.count():
+        for i in 0..s.count:
             if not out.is_empty: out += " "
             out += "{s.get(D.at(i))}"
         out
 
-impl Show for MergeSortTree<D, T: Show>:
+impl Show for MergeSortTree<D: Domain, T: Show>:
     /// The values it was built from, space-separated in position order.
     ///
     /// example: `"{MergeSortTree([3, 1, 4])}" == "3 1 4"`
@@ -2166,7 +2166,7 @@ impl Show for MergeSortTree<D, T: Show>:
             out += "{t.data[t.beg[t.size + i]]}"
         out
 
-impl<R, C, T: Show> Show for SegTree2D<R, C, T>:
+impl<R: Domain, C: Domain, T: Show> Show for SegTree2D<R, C, T>:
     /// Every cell's value, space-separated within a row, rows separated by ` / `.
     ///
     /// example: `var g = SegTree2D<0..2, 0..2, Int>(+, fill: 1); g.set(1, 0, 7); "{g}" == "1 1 / 7 1"`
@@ -2179,7 +2179,7 @@ impl<R, C, T: Show> Show for SegTree2D<R, C, T>:
                 out += "{g.get(R(r), C(c))}"
         out
 
-impl Show for WaveletMatrix<D>:
+impl Show for WaveletMatrix<D: Domain>:
     /// The values it was built from, space-separated in position order.
     ///
     /// example: `"{WaveletMatrix([3, 1, 4])}" == "3 1 4"`
@@ -2236,10 +2236,10 @@ impl<D: Positions, T, F> RangeApply<D, F> for SegTree<D, T, F>:
 
 /// `st[i]` reads position `i` (`get`) and `st[i] = x`, `st[i] += y` write it through `at`
 /// (spec/lib/ops-ranges.md).
-impl<D: Positions, T, F> IndexGet<D, T> for SegTree<D, T, F>:
+impl<D: Domain + Positions, T, F> IndexGet<D, T> for SegTree<D, T, F>:
     fn at(self, i: D) -> lends T = self.get(i)
 
-impl<D: Positions, T, F> IndexMut<D, T> for SegTree<D, T, F>:
+impl<D: Domain + Positions, T, F> IndexMut<D, T> for SegTree<D, T, F>:
     fn at(mut self, i: D) -> lends mut T:
         let p = self.place(i)
         lend mut t[p]

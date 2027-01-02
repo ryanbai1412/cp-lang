@@ -117,6 +117,19 @@ impl crate::Infer<'_> {
         facts.binder(node).is_some()
     }
 
+    pub(super) fn written_fn(
+        &self,
+        item: &cpl_base::ids::ItemId,
+        decl: Span,
+    ) -> Option<next::FnDecl> {
+        self.bodies
+            .item(item)?
+            .syntax()
+            .descendants()
+            .filter_map(next::FnDecl::cast)
+            .find(|f| f.syntax().span() == decl || f.signature_span() == decl)
+    }
+
     /// Records that each parameter's name in the header of fn `id`, whose body is `body`, binds
     /// its variable, the receiver's among them: a read of one is then named from that fact.
     pub(super) fn bind_header(
@@ -132,11 +145,7 @@ impl crate::Infer<'_> {
         let params: Vec<(String, LocalId)> = (slots.iter().chain(&env.self_local))
             .map(|&l| (env.locals[l].name.clone(), l))
             .collect();
-        let fd = self.bodies.item(item).and_then(|it| {
-            (it.syntax().descendants())
-                .filter_map(next::FnDecl::cast)
-                .find(|f| f.syntax().span() == decl || f.signature_span() == decl)
-        });
+        let fd = self.written_fn(item, decl);
         let Some(list) = fd.and_then(|f| f.params()) else {
             return Vec::new();
         };

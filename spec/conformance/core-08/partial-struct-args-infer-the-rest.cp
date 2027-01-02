@@ -4,7 +4,7 @@
 // do for `G.mk(..)`.
 struct G<V: Domain, A>:
     arcs: List<A>
-    fn mk<S: Indexed<E, R>, E, R: (u: V, ..), B>(edges: S, keep: R -> B = r => r) -> G<V, B>:
+    fn mk<S: Indexed<E, R>, E: Domain, R: (u: V, ..), B>(edges: S, keep: R -> B = r => r) -> G<V, B>:
         G<V, B>([keep(edges[e]) for e in edges.keys])
 domain V = 0..3
 let es = [(u: V(0), w: 2)]

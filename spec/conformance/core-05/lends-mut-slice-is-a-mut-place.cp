@@ -13,7 +13,7 @@ struct Bag:
     fn part(mut self, l: Int, r: Int) -> lends mut Slice<List<Int>>:
         lend mut xs[l..r]
 
-fn flip<S: IndexedMut>(mut s: S) = s.reverse()
+fn flip<S: IndexedMut<K, T>, K: Domain, T>(mut s: S) = s.reverse()
 var b = Bag([V] v => 9 - Int(v), [9, 8, 7, 6, 5])
 b.window(V(0), V(4)).sort()
 print(b.cnt)

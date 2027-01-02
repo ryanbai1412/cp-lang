@@ -1001,7 +1001,7 @@ pub struct LazyForest<T, F>:
 /// tag `apply`, path queries, and point `get`. \(O(n)\) space.
 ///
 /// example: `var t = Rope<0..4, Int>(fill: 6); t.get(3) == 6`
-pub struct Rope<D, T: Clone>:
+pub struct Rope<D: Domain, T: Clone>:
     var n: Len
     mg: ?((T, T) -> T) = None
     val: List<T> = []

@@ -6,7 +6,7 @@ Subsets of a small domain as one machine word: the mask of mask DP with its doma
 
 In prelude (no `use` needed): `Subset`.
 
-## `struct Subset<B>(var bits: U64)`
+## `struct Subset<B: Domain>(var bits: U64)`
 
 A subset of a domain `B` of at most 64 members, stored as one word.
 

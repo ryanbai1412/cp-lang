@@ -37,62 +37,87 @@ pub(super) fn fresh_results(d: &mut Decls, from: usize) {
     }
 }
 
-/// `t` keys by parameter `i`, also through a struct whose own parameter in that place is a
-/// domain: `self: Dsu<V>`.
-fn keys(d: &dyn Items, t: &Ty, domain: TraitId, i: usize, depth: usize) -> bool {
-    let go = |t: &Ty| depth < 8 && keys(d, t, domain, i, depth + 1);
-    match t {
-        Ty::Struct(s, ts, _) => {
-            ts.iter().any(go)
-                || (ts.iter().enumerate()).any(|(k, a)| {
-                    (d.s(*s)
-                        .bounds
-                        .iter()
-                        .any(|(i, r)| *i == k && r.tr == domain)
-                        && domain_at(d, a, domain, i, depth))
-                        || (*a == Ty::Param(i)
-                            && depth < 8
-                            && (d.s(*s).fields.iter())
-                                .any(|(_, f)| keys(d, f, domain, k, depth + 1)))
-                })
-        }
-        Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => go(e),
-        Ty::Fn(ps, r, _) => ps.iter().chain([&**r]).any(go),
-        _ => false,
-    }
+/// Follow only the slots a signature passes its parameter to. A field
+/// can lead back to the same struct through another parameter, so the
+/// node in this search is a (struct, parameter) pair.
+fn keys(d: &dyn Items, t: &Ty, domain: TraitId, i: usize) -> bool {
+    let mut slots = Vec::new();
+    key_slots(d, t, domain, i, &mut slots);
+    reaches_domain(d, domain, slots)
 }
-/// `P` in a domain's place is one, and so is a part of it that `P`'s `Domain` impl bounds by
-/// `Domain`: `V` in `[(V, V)]T` (R04.2.11).
-fn domain_at(d: &dyn Items, t: &Ty, domain: TraitId, i: usize, depth: usize) -> bool {
+
+fn key_slots(d: &dyn Items, t: &Ty, domain: TraitId, i: usize, slots: &mut Vec<(StructId, usize)>) {
+    if let Ty::Struct(s, args, _) = t {
+        for (k, a) in args.iter().enumerate() {
+            if domain_at(d, a, domain, i) {
+                slots.push((*s, k));
+            }
+        }
+    }
+    t.each_part(&mut |part| {
+        if let cpl_ty::walk::Part::Ty(inner) = part {
+            key_slots(d, inner, domain, i, slots);
+        }
+    });
+}
+
+fn reaches_domain(d: &dyn Items, domain: TraitId, mut slots: Vec<(StructId, usize)>) -> bool {
+    let mut seen = HashSet::new();
+    while let Some((s, k)) = slots.pop() {
+        if !seen.insert((s, k)) {
+            continue;
+        }
+        let decl = d.s(s);
+        if decl
+            .bounds
+            .iter()
+            .any(|(i, b)| *i == k && is_domain(d, b.tr, domain))
+        {
+            return true;
+        }
+        for (_, field) in &decl.fields {
+            key_slots(d, field, domain, k, &mut slots);
+        }
+    }
+    false
+}
+
+/// The argument itself, or a factor required by its domain impl
+/// (e.g. both V and E in [(V, E)]Int). Recursion descends written
+/// arguments only, never the layout of an instantiated type.
+fn domain_at(d: &dyn Items, t: &Ty, domain: TraitId, i: usize) -> bool {
     let Ty::Struct(s, ts, _) = t else {
         return *t == Ty::Param(i);
     };
-    depth < 8
-        && (d.impls_by_trait(domain).iter()).any(|&m| {
-            let m = d.imp(m);
-            let Ty::Struct(f, ps, _) = &m.for_ else {
-                return false;
-            };
-            m.trait_.tr == domain && f == s && (ps.iter().zip(ts)).any(|(p, a)| {
-                matches!(p, Ty::Param(j) if m.bounds.iter().any(|(b, r)| b == j && r.tr == domain))
-                    && domain_at(d, a, domain, i, depth + 1)
-            })
+    d.impls_by_trait(domain).iter().any(|&m| {
+        let m = d.imp(m);
+        let Ty::Struct(f, ps, _) = &m.for_ else {
+            return false;
+        };
+        f == s && ps.iter().zip(ts).any(|(p, a)| {
+            matches!(p, Ty::Param(j) if m.bounds.iter().any(|(b, r)| b == j && is_domain(d, r.tr, domain)))
+                && domain_at(d, a, domain, i)
         })
+    })
 }
 
-/// `s`'s parameter `k` is a domain: a field keys by it, as `at: [Pre]V` does, or it is bounded so.
-fn domain_param_of(d: &dyn Items, s: StructId, k: usize, domain: TraitId) -> bool {
-    d.s(s)
-        .bounds
-        .iter()
-        .any(|(i, r)| *i == k && is_domain(d, r.tr, domain, 0))
-        || (d.s(s).fields.iter()).any(|(_, f)| keys(d, f, domain, k, 0))
-}
-
-/// Trait `t` is `Domain` or refines it, as `Ordered(Domain)` does.
-fn is_domain(d: &dyn Items, t: TraitId, domain: TraitId, depth: usize) -> bool {
-    t == domain
-        || (depth < 8 && (d.t(t).supers.iter()).any(|r| is_domain(d, r.tr, domain, depth + 1)))
+/// Only trait identities matter here. A cycle can keep changing the
+/// arguments of a supertrait without introducing a new trait.
+fn is_domain(d: &dyn Items, t: TraitId, domain: TraitId) -> bool {
+    if t == domain {
+        return true;
+    }
+    let mut seen = HashSet::new();
+    let mut pending = vec![t];
+    while let Some(tr) = pending.pop() {
+        if tr == domain {
+            return true;
+        }
+        if seen.insert(tr) {
+            pending.extend(d.t(tr).supers.iter().map(|r| r.tr));
+        }
+    }
+    false
 }
 
 /// `f`'s result `t` with each `_` in a struct's domain place made a fresh domain of `f`'s item:
@@ -128,7 +153,7 @@ fn fill(
         }
         let nth = *next;
         *next += 1;
-        if domain_param_of(d, *s, k, domain) {
+        if reaches_domain(d, domain, vec![(*s, k)]) {
             made.push((nth, format!("{}.{}", f.name, d.s(*s).generics[k])));
             *a = Ty::Dom(cpl_ty::ty::DomId {
                 item: f.item.clone(),
@@ -149,347 +174,53 @@ pub(super) fn hole_slots(t: &Ty) -> u32 {
         .sum()
 }
 
-/// A table in the owner's representation needs its key type to implement
-/// Domain at every call, even when a constructor hides the table. In contrast,
-/// a method name like `count` in a body can also come from another trait.
-fn signature_domains(d: &mut Decls, k: FnId, domain: TraitId, used: &[usize]) {
-    let f = &d.fns[k];
-    let fields = match f.owner {
-        Some(Owner::Struct(s)) => &d.structs[s].fields[..],
-        _ => &[],
-    };
-    let mut added = Vec::new();
-    let mut required = Vec::new();
-    for i in 0..f.generics.len() {
-        let stored = fields.iter().any(|(_, t)| keys(d, t, domain, i, 0));
-        if stored
-            && !f
-                .bounds
-                .iter()
-                .chain(&f.implied)
-                .any(|(j, b)| *j == i && is_domain(d, b.tr, domain, 0))
-        {
-            required.push((
-                i,
-                TraitRef {
-                    tr: domain,
-                    args: Vec::new(),
-                },
-            ));
-        }
-        if stored
-            || used.contains(&i)
-            || matches!(f.owner, Some(Owner::Impl(m)) if d.impls[m].for_ == Ty::AnyRange(i))
-            || f.params
-                .iter()
-                .map(|p| &p.ty)
-                .chain([&f.ret])
-                .chain(&f.self_ty)
-                .any(|t| keys(d, t, domain, i, 0))
-        {
-            added.push(i);
-        }
-    }
-    d.fns[k].implied.extend(required);
-    if !added.is_empty() {
-        d.domain_params.insert(k, added);
-    }
-}
-
-/// A type parameter in a place whose struct bounds it by `Domain`, in a fn's signature or in its
-/// owner's fields, is a domain parameter (`struct Dsu<V>: parent: [V]V`, `Range<D>`): its body
-/// may use what every domain has (R04.2). So is one passed where a trait bound's parameter is
-/// one (`S: Indexed<D, T>`, whose `keys` is a `Range<D>`), and the `Self` of an `impl for _..=_`,
-/// which only range types meet. An owner's stored keys also become caller obligations.
-pub(super) fn domain_params(
-    d: &mut Decls,
-    from: usize,
-    bodies: &HashMap<FnId, cpl_syntax::ast::FnBody>,
-) {
+/// Infer each function independently. Its owner contributes written
+/// bounds and stored key positions, including keys hidden by a constructor.
+/// Only the latter need an extra caller obligation.
+pub(super) fn domain_params(d: &mut Decls, from: usize) {
     let Some(domain) = d.roles.domain else {
         return;
     };
-    // A parameter whose body names one of `Domain`'s fns on it (`D.nth(k)`), or indexes a table
-    // or an array by it (`[V] v => e`, `var s: [V]Int`), or walks it (`for v in V`), is one (R04.4.30).
-    // One that names one of `Ordered`'s steps on it (`D.at(x)`) is ordered too (R04.2.31).
-    use cpl_syntax::ast::{self as next, AstNode, GenericArg, Type};
-    let dom_fns: Vec<Sym> = d.traits[domain].methods.keys().copied().collect();
-    let steps: Vec<Sym> = (d.roles.order.iter())
-        .flat_map(|tr| d.traits[tr].methods.keys().copied())
-        .collect();
-    let syms = &d.syms;
-    let uses = |f: &FnDecl, body: Option<&next::FnBody>| -> (Vec<usize>, Vec<usize>) {
-        let (mut found, mut ordered) = (Vec::new(), Vec::new());
-        // Only a fn's own parameters are found, so a fn with none has no body to walk.
-        let Some(body) = body.filter(|_| !f.generics.is_empty()) else {
-            return (found, ordered);
-        };
-        let node = match body {
-            next::FnBody::Block(b) => b.syntax().clone(),
-            next::FnBody::Expr(e) => e.syntax().clone(),
-        };
-        let generic = |t: &cpl_syntax::tree::SyntaxToken| {
-            let s = syms.get(t.text())?;
-            f.generics.iter().position(|g| *g == s)
-        };
-        // `[V]`: a parameter that indexes a table or an array written in the body is a domain.
-        let index = |dims: Option<next::Dims>, found: &mut Vec<usize>| {
-            for a in dims.iter().flat_map(|d| d.args().collect::<Vec<_>>()) {
-                let GenericArg::Type(Type::Path(p)) = a else {
-                    continue;
-                };
-                if p.generic_args().is_some_and(|g| g.args().next().is_some()) {
-                    continue;
-                }
-                let segs: Vec<_> = p.segments().collect();
-                let [seg] = &segs[..] else {
-                    continue;
-                };
-                if let Some(i) = generic(seg).filter(|i| !found.contains(i)) {
-                    found.push(i);
-                }
-            }
-        };
-        for n in node.descendants() {
-            if let Some(l) = next::LetStmt::cast(n.clone()) {
-                if let Some(Type::Array(a)) = l.ty() {
-                    index(a.dims(), &mut found);
-                }
-            } else if let Some(t) = next::TableExpr::cast(n.clone()) {
-                index(t.syntax().children().find_map(next::Dims::cast), &mut found);
-            } else if let Some(next::Expr::Name(w)) = (next::ForClause::cast(n.clone()))
-                .and_then(|c| c.iter())
-                .or_else(|| next::CompClause::cast(n.clone()).and_then(|c| c.iter()))
-            {
-                // `for v in V`: a parameter walked as a value is a domain.
-                if let Some(i) = w
-                    .ident()
-                    .as_ref()
-                    .and_then(generic)
-                    .filter(|i| !found.contains(i))
-                {
-                    found.push(i);
-                }
-            } else if let Some(fe) = next::FieldExpr::cast(n) {
-                let (Some(next::Expr::Name(b)), Some(m)) = (fe.base(), fe.name()) else {
-                    continue;
-                };
-                let Some(i) = b.ident().as_ref().and_then(generic) else {
-                    continue;
-                };
-                let m = syms.get(m.text());
-                let step = m.is_some_and(|m| steps.contains(&m));
-                if (step || m.is_some_and(|m| dom_fns.contains(&m))) && !found.contains(&i) {
-                    found.push(i);
-                }
-                if step && !ordered.contains(&i) {
-                    ordered.push(i);
-                }
-            }
-        }
-        (found, ordered)
-    };
-    let (used, ordered): (Vec<Vec<usize>>, Vec<Vec<usize>>) = (from..d.fns.len())
-        .map(|r| d.fns.id_at(r))
-        .map(|k| uses(&d.fns[k], bodies.get(&k)))
-        .unzip();
-    // A parameter written with bounds has the order they give it, and no more.
-    for (k, mut os) in ordered.into_iter().enumerate() {
-        os.retain(|i| {
-            !d.fns[d.fns.id_at(from + k)]
+    for row in from..d.fns.len() {
+        let k = d.fns.id_at(row);
+        let f = &d.fns[k];
+        let mut inferred = Vec::new();
+        let mut required = Vec::new();
+        for i in 0..f.generics.len() {
+            let bounded = f
                 .bounds
                 .iter()
-                .any(|(p, _)| p == i)
-        });
-        if !os.is_empty() {
-            d.ordered_params.insert(d.fns.id_at(from + k), os);
-        }
-    }
-    for (r, used) in (from..).zip(&used) {
-        signature_domains(d, d.fns.id_at(r), domain, used);
-    }
-    by_struct(d, from, &|k| bodies.get(&k), domain);
-    // Through bounds, until no trait's or fn's domain parameters grow.
-    loop {
-        // A trait's parameter is a domain when one of its methods uses it as one, or when it is
-        // passed to a supertrait's domain parameter. A supertrait's args are in `Self` and the
-        // trait's own parameters: `IndexedMut<K, T>: Indexed<K, T>` passes `Param(1)` as `K`.
-        fn trait_dom(d: &Decls, tr: TraitId, p: usize, depth: usize) -> bool {
-            let t = &d.traits[tr];
-            (t.methods.values())
-                .any(|m| (d.domain_params.get(m)).is_some_and(|ds| ds.contains(&(p + 1))))
-                || (depth < 8
-                    && (t.supers.iter()).any(|sup| {
-                        (sup.args.iter().enumerate()).any(|(q, a)| {
-                            *a == Ty::Param(p + 1) && trait_dom(d, sup.tr, q, depth + 1)
-                        })
-                    }))
-        }
-        let mut grew = false;
-        for r in 0..d.fns.len() {
-            let k = d.fns.id_at(r);
-            let more: Vec<usize> = (d.fns[k].bounds.iter())
-                .flat_map(|(_, r)| {
-                    (r.args.iter().enumerate()).filter_map(move |(p, a)| match a {
-                        Ty::Param(j) => Some((r.tr, p, *j)),
-                        _ => None,
-                    })
-                })
-                .filter(|&(tr, p, _)| trait_dom(d, tr, p, 0))
-                .map(|(_, _, j)| j)
-                .collect();
-            let ds = d.domain_params.entry(k).or_default();
-            for j in more {
-                if !ds.contains(&j) {
-                    ds.push(j);
-                    grew = true;
-                }
+                .chain(&f.implied)
+                .any(|(j, b)| *j == i && is_domain(d, b.tr, domain));
+            let stored = matches!(f.owner, Some(Owner::Struct(s))
+                if d.structs[s].fields.iter().any(|(_, t)| keys(d, t, domain, i)));
+            if stored && !bounded {
+                required.push((
+                    i,
+                    TraitRef {
+                        tr: domain,
+                        args: Vec::new(),
+                    },
+                ));
+            }
+            if bounded
+                || stored
+                || matches!(f.owner, Some(Owner::Impl(m)) if d.impls[m].for_ == Ty::AnyRange(i))
+                || f.params
+                    .iter()
+                    .map(|p| &p.ty)
+                    .chain([&f.ret])
+                    .chain(&f.self_ty)
+                    .any(|t| keys(d, t, domain, i))
+            {
+                inferred.push(i);
             }
         }
-        if !grew {
-            break;
+        d.fns[k].implied.extend(required);
+        if !inferred.is_empty() {
+            d.domain_params.insert(k, inferred);
         }
     }
-    d.domain_params.retain(|_, ds| !ds.is_empty());
-}
-
-/// Each struct a body names with one of `f`'s parameters among its type arguments (`Dsu<V>()`,
-/// `var s: Dsu<V>`): the struct's name, the place `k` and the parameter `i`.
-fn struct_places(
-    d: &Decls,
-    f: &FnDecl,
-    body: Option<&cpl_syntax::ast::FnBody>,
-) -> Vec<(String, usize, usize)> {
-    use cpl_syntax::ast::{self as next, AstNode, GenericArg, Type};
-    let mut out = Vec::new();
-    let Some(body) = body.filter(|_| !f.generics.is_empty()) else {
-        return out;
-    };
-    let node = match body {
-        next::FnBody::Block(b) => b.syntax().clone(),
-        next::FnBody::Expr(e) => e.syntax().clone(),
-    };
-    let lone = |p: &next::PathType| {
-        let segs: Vec<_> = p.segments().collect();
-        (segs.len() == 1).then(|| segs[0].text().to_string())
-    };
-    for n in node.descendants() {
-        let (name, args) = if let Some(g) = next::GenericExpr::cast(n.clone()) {
-            let Some(next::Expr::Name(b)) = g.base() else {
-                continue;
-            };
-            let Some(t) = b.ident() else {
-                continue;
-            };
-            (t.text().to_string(), g.args())
-        } else if let Some(p) = next::PathType::cast(n) {
-            let Some(name) = lone(&p) else {
-                continue;
-            };
-            (name, p.generic_args())
-        } else {
-            continue;
-        };
-        for (k, a) in args
-            .iter()
-            .flat_map(|g| g.args().collect::<Vec<_>>())
-            .enumerate()
-        {
-            let GenericArg::Type(Type::Path(p)) = a else {
-                continue;
-            };
-            let i = (p.generic_args().is_none())
-                .then(|| lone(&p))
-                .flatten()
-                .and_then(|n| d.syms.get(&n))
-                .and_then(|s| f.generics.iter().position(|g| *g == s));
-            if let Some(i) = i {
-                out.push((name.clone(), k, i));
-            }
-        }
-    }
-    out
-}
-
-/// A parameter the body puts in a struct's domain place is one: `Dsu<V>()`, whose methods walk
-/// `V`.
-fn place_domains<'a>(
-    d: &mut Decls,
-    from: usize,
-    body_of: &dyn Fn(FnId) -> Option<&'a cpl_syntax::ast::FnBody>,
-    in_struct: &dyn Fn(StructId, usize) -> bool,
-    domain: TraitId,
-) {
-    let placed: Vec<Vec<(String, usize, usize)>> = (from..d.fns.len())
-        .map(|r| d.fns.id_at(r))
-        .map(|k| struct_places(d, &d.fns[k], body_of(k)))
-        .collect();
-    for (r, uses) in (from..).zip(&placed) {
-        let k = d.fns.id_at(r);
-        let m = d.fns[k].module;
-        let domain_place = |n: &str, j: usize| {
-            d.struct_named(m, n)
-                .is_some_and(|s| in_struct(s, j) || domain_param_of(d, s, j, domain))
-        };
-        let more: Vec<usize> = (uses.iter())
-            .filter(|(n, j, _)| domain_place(n, *j))
-            .map(|(_, _, i)| *i)
-            .collect();
-        if more.is_empty() {
-            continue;
-        }
-        let ds = d.domain_params.entry(k).or_default();
-        for i in more {
-            if !ds.contains(&i) {
-                ds.push(i);
-            }
-        }
-    }
-}
-
-/// A struct's parameter that one of its methods treats as a domain is one in all of them, and in
-/// every fn whose body puts a parameter in that place.
-fn by_struct<'a>(
-    d: &mut Decls,
-    from: usize,
-    body_of: &dyn Fn(FnId) -> Option<&'a cpl_syntax::ast::FnBody>,
-    domain: TraitId,
-) {
-    let mut of_struct: HashMap<StructId, Vec<usize>> = HashMap::new();
-    let mut by_fn: Vec<(&FnId, &Vec<usize>)> = d.domain_params.iter().collect();
-    by_fn.sort_by_cached_key(|(f, _)| d.fns.row_of(**f));
-    for (f, ds) in by_fn {
-        if let Some(Owner::Struct(s)) = d.fns[f].owner {
-            let n = d.structs[s].generics.len();
-            let js = of_struct.entry(s).or_default();
-            js.extend(
-                ds.iter()
-                    .filter(|&&j| j < n && !js.contains(&j))
-                    .collect::<Vec<_>>(),
-            );
-        }
-    }
-    for r in from..d.fns.len() {
-        let k = d.fns.id_at(r);
-        let Some(Owner::Struct(s)) = d.fns[k].owner else {
-            continue;
-        };
-        let Some(js) = of_struct.get(&s) else {
-            continue;
-        };
-        let ds = d.domain_params.entry(k).or_default();
-        for &j in js {
-            if !ds.contains(&j) {
-                ds.push(j);
-            }
-        }
-    }
-    let in_struct = |s, j| {
-        of_struct
-            .get(&s)
-            .is_some_and(|js: &Vec<usize>| js.contains(&j))
-    };
-    place_domains(d, from, body_of, &in_struct, domain);
 }
 
 /// The program's top-level domains, which its declarations may name before each statement runs.

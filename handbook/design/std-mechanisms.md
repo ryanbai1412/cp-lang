@@ -15,15 +15,15 @@ compiler still knows a std name.
 ## By example: `Subset<B>`
 
 ```cp
-pub struct Subset<B>:
+pub struct Subset<B: Domain>:
     bits: U64
 
-impl Index for Subset<B>:
+impl Index for Subset<B: Domain>:
     let count = subset_count(B.count)
     @get fn ord(self) -> Int = Int(bits)
     fn nth(k: Int) -> Subset<B> = Subset(U64(k))
 
-impl Subset<B>:
+impl Subset<B: Domain>:
     pub fn each(self) -> yields B:
         for b in self.items:
             yield b

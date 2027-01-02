@@ -22,7 +22,7 @@ pub struct Mark(at: 0..=2_000_000_000)
 /// operation is \(O(\log n)\) and each `unite` costs one entry of memory until it is undone.
 ///
 /// example: `var d = Dsu<0..4>(); d.unite(0, 1); d.unite(2, 3); d.components == 2`
-pub struct Dsu<V>:
+pub struct Dsu<V: Domain>:
     @cache p: List<-2_147_483_648..=2_147_483_647>
     pub var parts: Int
     /// Pairs `[child_ord, old_neg_size]` pushed flat since the first `mark`.
@@ -796,7 +796,7 @@ pub struct DsuNode<V>:
 /// reads nodes of the arena that built it.
 ///
 /// example: `use std.persistent.{PArena}; domain V = 0..4; var ar = PArena<DsuNode<V>>(); let d = PersistentDsu<V>.new(mut ar); let e = d.unite(mut ar, 1, 3); e.same(ar, 1, 3) and not d.same(ar, 1, 3)`
-pub struct PersistentDsu<V>:
+pub struct PersistentDsu<V: Domain>:
     _root: Id<DsuNode<V>>
 
     /// The version where every position of `V` is alone, built in `ar`.
@@ -1151,7 +1151,7 @@ fn roots_and_values_yield_one_entry_per_component():
     vs.sort()
     assert vs == [6, 6, 9]
 
-impl Show for Dsu<V: Show>:
+impl Show for Dsu<V: Domain + Show>:
     fn show(d):
         var out = ""
         for v in V:
@@ -1214,7 +1214,7 @@ impl Show for DsuNode<V>:
 /// lives no longer than either and copies nothing.
 ///
 /// example: `use std.persistent.{PArena}; domain V = 0..4; var ar = PArena<DsuNode<V>>(); let d = PersistentDsu<V>.new(mut ar); let e = d.unite(mut ar, 1, 3); "{e.within(ar)}" == "0 1 2 1"`
-pub struct PersistentDsuWithin<V>(ar: PArena<DsuNode<V>>, dsu: PersistentDsu<V>):
+pub struct PersistentDsuWithin<V: Domain>(ar: PArena<DsuNode<V>>, dsu: PersistentDsu<V>):
     /// The number of positions, `V.count`.
     ///
     /// cost: \(O(1)\)
@@ -1257,7 +1257,7 @@ impl Show for PersistentDsu<V>:
     fn show(d) = "version at node {d._root.raw}"
 
 // Follow parent links without path compression, including during rollback.
-impl Inspect for Dsu<V: Inspect>:
+impl Inspect for Dsu<V: Domain + Inspect>:
     fn inspect(self, mut out: Str, fmt: Fmt):
         out.append("Dsu(components={self.components}, roots=[")
         for i in 0..min(V.count, 16):

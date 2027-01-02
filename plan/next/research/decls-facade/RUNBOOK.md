@@ -59,7 +59,7 @@ and Devin accountable for anything that lands.
 | S2 module queries | in progress | `steps/S2.md`. Keep the collector's row order when two functions compete for a lookup. Item ids sort by name. |
 | S3a local item queries | needs research | Q: for each builder in `collect.rs::layer`, its exact inputs; read `decls/{members, method_index, decl_tables, inputs, restate, context, probe, alias_where, fn_ty}.rs` (not read) |
 | S3b struct sets | needs research | Q: the lattice and where `StructSetsOf` already is one |
-| D domain rule | needs research | decided (signature only) and measured, PLAN 2.7. about 185 edits in std. Q: the fix's text and where it writes the bound; `keys`' recursion without a fixpoint |
+| D domain rule | implemented, comparing corpus | `steps/D.md`. R08.2.14, RFC 0005. Checked all 63 std modules and all 36 edited cases. |
 | S4a lookup | needs research | Q: every consumer of each index and whether build order differs from source order there |
 | S4b coherence | needs a spike | `read-coherence.md` says what exists, what is still cross-item, the spike and its pass condition. Read the files it lists, then run the spike |
 | S4c records, constants | needs research | Q: does check or link enumerate record shapes; how a row trait is met (`synth.rs`); the over-26-fields case |

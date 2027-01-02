@@ -2,6 +2,55 @@
 use super::*;
 
 impl Infer<'_> {
+    /// `T.MIN` where no bound of `T` gives `MIN` but a trait does: a body is checked against its
+    /// bounds alone (R08.2.2), so the error names the bound to write.
+    pub(super) fn unbound_static(
+        &mut self,
+        i: usize,
+        name: Called<'_>,
+        call: Option<&[CallArg]>,
+        span: Span,
+    ) -> TExpr {
+        let t = self.show(&Ty::Param(i));
+        let mut givers: Vec<&str> = (name
+            .sym
+            .map_or_else(Vec::new, |s| self.methods.traits_declaring(s))
+            .into_iter())
+        .map(|tr| self.items.t(tr))
+        .filter(|tr| !tr.alias)
+        .filter(|tr| {
+            (member_of(&tr.methods, name))
+                .is_some_and(|m| self.items.f(m).self_mode == SelfMode::None)
+        })
+        .map(|tr| tr.name.as_str())
+        .collect();
+        givers.sort_unstable();
+        givers.dedup();
+        let shown = givers
+            .iter()
+            .map(|g| format!("`{t}: {g}`"))
+            .collect::<Vec<_>>();
+        let m = &name.text;
+        let has = match self.bound_traits(i).is_empty() {
+            true => "has none",
+            false => "has no bound that does",
+        };
+        let help = match shown.is_empty() {
+            true => format!(
+                "no trait gives a `fn {m}` without `self`: declare one and bound `{t}` by it"
+            ),
+            false => format!("write {}", shown.join(" or ")),
+        };
+        let mut msg = Msg::verdict(
+            cpl_diag::codes::MISSING_IMPL,
+            format!("`{t}.{m}` needs a bound on `{t}` that gives `{m}`, and `{t}` {has} (R08.2.2)"),
+        );
+        msg.fixes
+            .extend(self.domain_member_fix(&Ty::Param(i), name, call, true));
+        let said = self.fail_help(span, msg, Some(help));
+        Self::error_said(span, said)
+    }
+
     /// `Int.zero`, or `F.zero` in a default where `F` names the call's type: a self-less fn of a
     /// trait the named type implements. None for a name that is a value, a struct or no type.
     pub(super) fn named_type_static(

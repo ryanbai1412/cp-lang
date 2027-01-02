@@ -230,7 +230,7 @@ pub fn back<D: Domain>(self: D, k: Int) -> ?D = self.offset(-k)
 /// `D.count` of them. The keys-only half of a `RingSlice`, so it needs no array.
 ///
 /// example: `[3, 4, 5].ring.span(2, 2).at == Some(2)`
-pub struct RingRange<D>():
+pub struct RingRange<D: Domain>():
     pub at: ?D = None
     n: Len = 0
 

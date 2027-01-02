@@ -6,7 +6,7 @@ fn holds<T>(xs: List<T>, p: T -> Bool) -> Bool:
     for x in xs:
         if not p(x): return false
     true
-fn tally<D>(p: D -> Bool) -> Int:
+fn tally<D: Domain>(p: D -> Bool) -> Int:
     var n = 0
     for x in D:
         if p(x): n += 1

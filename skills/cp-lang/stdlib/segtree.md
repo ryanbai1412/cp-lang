@@ -25,12 +25,12 @@ Point update and range fold.
 - `fn fold(self, r: Range<D>) -> T` — \(O(\log \lvert D \rvert)\); The fold of the values in `r`, left to right: `op(op(a[l], a[l + 1]), ...)`.; traps: when a non-empty `r` reaches outside `D`
 - `fn right_while(self, from: Cut<D>, ok: T -> Bool) -> Cut<D>` — \(O(\log \lvert D \rvert)\); The last cut `d` at or right of `from` such that `ok(fold(from..d))` holds.; traps: when `ok(identity)` is false
 - `fn left_while(self, to: Cut<D>, ok: T -> Bool) -> Cut<D>` — \(O(\log \lvert D \rvert)\); The first cut `d` at or left of `to` such that `ok(fold(d..to))` holds.; traps: when `ok(identity)` is false
-- `fn of<M: FromOp<T>>(op: M, f: D -> T) -> SegTree<D, T, F>` — \(O(\lvert D \rvert)\), calling `f` once per position in key order; A tree whose position `i` holds `f(i)`.
-- `fn refresh(mut self, i: D)` — \(O(\log \lvert D \rvert)\) plus one call of `f`; Recompute position `i` as `f(i)` with the formula given to `of`, and update its ancestors.; traps: when `i` is outside `D`, or the tree was not built with `of`
-- `fn get(self, i: D) -> lends T` — \(O(1)\); \(O(\log \lvert D \rvert)\) on a tree with `act:`; The value at position `i`, with every tag applied.; traps: when `i` is outside `D`
-- `fn set(mut self, i: D, x: T)`
-- `fn at(mut self, i: D) -> lends mut T` — \(O(\log \lvert D \rvert)\) per write; Position `i` as a writable place: `st.at(i) += x`, `st.at(i) max= x`.; traps: when `i` is outside `D`
-- `fn update(mut self, i: D, f: T -> T)` — \(O(\log \lvert D \rvert)\) plus one call of `f`; Replace the value `v` at `i` with `f(v)`; `set(i, f(get(i)))` in one walk.; traps: when `i` is outside `D`
+- `fn of<M: FromOp<T>>(op: M, f: D -> T) -> SegTree<D, T, F> where D: Domain` — \(O(\lvert D \rvert)\), calling `f` once per position in key order; A tree whose position `i` holds `f(i)`.
+- `fn refresh(mut self, i: D) where D: Domain` — \(O(\log \lvert D \rvert)\) plus one call of `f`; Recompute position `i` as `f(i)` with the formula given to `of`, and update its ancestors.; traps: when `i` is outside `D`, or the tree was not built with `of`
+- `fn get(self, i: D) -> lends T where D: Domain` — \(O(1)\); \(O(\log \lvert D \rvert)\) on a tree with `act:`; The value at position `i`, with every tag applied.; traps: when `i` is outside `D`
+- `fn set(mut self, i: D, x: T) where D: Domain`
+- `fn at(mut self, i: D) -> lends mut T where D: Domain` — \(O(\log \lvert D \rvert)\) per write; Position `i` as a writable place: `st.at(i) += x`, `st.at(i) max= x`.; traps: when `i` is outside `D`
+- `fn update(mut self, i: D, f: T -> T) where D: Domain` — \(O(\log \lvert D \rvert)\) plus one call of `f`; Replace the value `v` at `i` with `f(v)`; `set(i, f(get(i)))` in one walk.; traps: when `i` is outside `D`
 - `@get fn all(self) -> lends T` — \(O(1)\); The fold of every position, left to right.
 - `@get fn monoid(self) -> lends Monoid<T>` — \(O(1)\); The operation the tree folds with, as its `(id, op)` pair.
 - `fn try_fold(self, r: Range<D>) -> ?T` — \(O(\log \lvert D \rvert)\); The fold of `r`, or `None` when `r` is empty; for operations whose identity is only a sentinel.; traps: when a non-empty `r` reaches outside `D`
@@ -50,7 +50,7 @@ Static merge-sort tree for orthogonal 2D range counting over `[D]T`.
 - `fn first_ge(self, r: Range<D>, x: T) -> lends ?T where T: Ord` — \(O(\log^2 \lvert D \rvert)\); The smallest value in `r` that is `>= x`, or `None`.; traps: when a non-empty `r` reaches outside `D`
 - `fn last_le(self, r: Range<D>, x: T) -> lends ?T where T: Ord` — \(O(\log^2 \lvert D \rvert)\); The largest value in `r` that is `<= x`, or `None`.; traps: when a non-empty `r` reaches outside `D`
 
-## `struct SegTree2D<R, C, T>(m: Monoid<T>)`
+## `struct SegTree2D<R: Domain, C: Domain, T>(m: Monoid<T>)`
 
 Iterative 2D segment tree: point update and rectangle fold in \(O(\log \lvert R \rvert \cdot \log \lvert C \rvert)\).
 
@@ -74,7 +74,7 @@ Wavelet matrix over non-negative integer values: \(O(\log V)\) range k-th smalle
 - `fn next_val(self, r: Range<D>, x: Int) -> ?Int` — \(O(\log V)\); The smallest value in `r` that is `> x`, or `None`.; traps: when a non-empty `r` reaches outside `D`
 - `fn quantile_sum(self, r: Range<D>, k: Int) -> Int` — \(O(\log V)\); The sum of the `k` smallest values in `r`, with repeats.; traps: when `k` is outside `0..=r.len`, or a non-empty `r` reaches outside `D`
 
-## `struct DynamicOrderTree<D, T>`
+## `struct DynamicOrderTree<D: Domain, T>`
 
 \(O(\lvert D \rvert \log^2 \lvert D \rvert)\) space, or \(O(\lvert vs \rvert + \lvert D \rvert \log \lvert vs \rvert)\) built with `values: vs`.
 
@@ -89,7 +89,7 @@ Wavelet matrix over non-negative integer values: \(O(\log V)\) range k-th smalle
 
 One set of positions of `D` in a `MergeSegs<D>` pool: a handle, so copying it is O(1).
 
-## `struct MergeSegs<D>`
+## `struct MergeSegs<D: Domain>`
 
 A pool of mergeable sets of positions of `D`, each stored as a sparse binary segment tree whose nodes the sets share.
 
@@ -103,7 +103,7 @@ A pool of mergeable sets of positions of `D`, each stored as a sparse binary seg
 
 One tree of values in a `MergeTrees<D, Z>` pool: a handle, so copying it is O(1).
 
-## `struct MergeTrees<D, Z: Add + Mul + Clone>`
+## `struct MergeTrees<D: Domain, Z: Add + Mul + Clone>`
 
 A pool of sparse segment trees over `D` holding values `Z`, each with a whole-tree multiply tag.
 

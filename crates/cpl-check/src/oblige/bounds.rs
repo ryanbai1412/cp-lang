@@ -2,6 +2,38 @@
 use super::*;
 
 impl Infer<'_> {
+    /// Offer a local signature edit only when the role's trait is in scope
+    /// by its own name. A method must not change its owner's constraints.
+    pub(crate) fn domain_bound_fix(&self, ty: &Ty, tr: TraitId) -> Option<cpl_base::msg::Fix> {
+        let Ty::Param(i) = self.shallow_ref(ty) else {
+            return None;
+        };
+        let f = self.items.f(self.b.decl?);
+        if *i < f.owner_generics || self.bound_traits(*i).iter().any(|b| b.tr == tr) {
+            return None;
+        }
+        let bound = &self.items.t(tr).name;
+        if self.named(self.b.module, bound) != Some(decls::Named::Trait(tr)) {
+            return None;
+        }
+        let param = self.items.text(*f.generics.get(*i)?);
+        let params = self.written_fn(&f.item, f.span.span)?.generics()?;
+        let p = params
+            .params()
+            .find(|p| p.name().is_some_and(|n| n.text() == param))?;
+        if p.is_const() || p.is_domain() {
+            return None;
+        }
+        let (at, replacement) = match p.bound() {
+            Some(b) => (b.syntax().span().start, format!("{bound} + ")),
+            None => (p.name()?.span().end, format!(": {bound}")),
+        };
+        Some(cpl_base::msg::Fix::new(
+            format!("bound `{param}` by `{bound}`"),
+            vec![(f.item.at(Span::new(at, at)), replacement)],
+        ))
+    }
+
     /// The traits the fn being checked bounds its type parameter `i` by, with their supertraits (R08.1.1).
     pub(crate) fn bound_traits(&self, i: usize) -> Vec<TraitRef> {
         self.bounds_of(i, true)
@@ -21,12 +53,7 @@ impl Infer<'_> {
             .map(|(_, r)| r.clone())
             .collect();
         let dom = implied && self.facts.domain_params(decl).contains(&i);
-        let ordered = implied && self.facts.ordered_params(decl).contains(&i);
-        let implied = [
-            self.rows.role_trait(Role::Positions).filter(|_| dom),
-            self.rows.role_trait(Role::Order).filter(|_| ordered),
-        ];
-        for tr in implied.into_iter().flatten() {
+        if let Some(tr) = self.rows.role_trait(Role::Positions).filter(|_| dom) {
             let r = TraitRef {
                 tr,
                 args: Vec::new(),

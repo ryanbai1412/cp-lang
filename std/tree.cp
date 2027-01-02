@@ -4094,7 +4094,7 @@ pub struct KruskalTree<V, N, W: Ord>:
     /// ties: `domain V = 0..3; let es: [0..2](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 1, v: 2, w: 3)]; let (domain N, kt) = kruskal_tree(es, w: e => es[e].w); kt.w[kt.top(1, e => es[e].w < 5)] == Some(3)`
     /// traps: never
     /// example: `domain V = 0..3; let es: [0..2](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 1, v: 2, w: 3)]; let (domain N, kt) = kruskal_tree(es, w: e => es[e].w); kt.w[kt.top(1, e => es[e].w < 5)] == Some(3) and kt.top(0, e => false) == kt.leaf[0]`
-    pub fn top<E>(self, v: V, ok: E -> Bool) -> N =
+    pub fn top<E: Domain>(self, v: V, ok: E -> Bool) -> N =
         links.jump_while(leaf[v], x => x == leaf[v] or ok(E.nth(edge[x])))!
 
     /// For every node, `op` folded over the `leaf` values of the leaves under it.

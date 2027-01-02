@@ -458,7 +458,7 @@ fn a_cell_of_a_list_of_lists_reads_its_row_in_place() {
 /// would copy the whole row per cell, a quadratic scan per bit.
 #[test]
 fn a_computed_index_in_an_update_reads_the_row_in_place() {
-    let src = "fn update<S: IndexedMut<K, Int>, K>(mut row: S):\n    let ks = row.keys\n\
+    let src = "fn update<S: IndexedMut<K, Int>, K: Domain>(mut row: S):\n    let ks = row.keys\n\
                \x20   for i in 0..row.len: row[ks.nth(i)] += row[ks.nth(i | 1)]\n\
                domain K = 0..4\nvar row = [K.subsets]0\nupdate(mut row)\nprint(row.len)\n";
     let c = compile(src, &Roots::std(), false, None, Checks::NONE).expect("builds");

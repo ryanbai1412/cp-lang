@@ -10,7 +10,7 @@ In prelude (no `use` needed): `Dsu`, `DsuOf`, `ParityDsu`, `PotentialDsu`.
 
 A point in the history of a structure that can step back in time, returned by `mark()` and taken by `undo_to`.
 
-## `struct Dsu<V>`
+## `struct Dsu<V: Domain>`
 
 Union-find with path halving and union by size.
 
@@ -94,7 +94,7 @@ Domain-indexed array `[D]T` with `Mark` rollback.
 
 One node of a `PersistentDsu<V>`'s path-copied array: a leaf holds one position's parent and, at a root, its set's size; an inner node holds its two halves.
 
-## `struct PersistentDsu<V>`
+## `struct PersistentDsu<V: Domain>`
 
 One version of a persistent disjoint-set union over domain `V`: an immutable value whose nodes live in a `PArena<DsuNode<V>>` the caller holds and passes to every call.
 
@@ -105,7 +105,7 @@ One version of a persistent disjoint-set union over domain `V`: an immutable val
 - `fn size(self, ar: PArena<DsuNode<V>>, v: V) -> Int` — \(O(\log^2 n)\); The number of positions in `v`'s set, `v` included.
 - `fn unite(self, mut ar: PArena<DsuNode<V>>, a: V, b: V) -> PersistentDsu<V>` — \(O(\log^2 n)\) time and \(O(\log n)\) arena nodes; A new version with the sets of `a` and `b` merged; `self` is unchanged.
 
-## `struct PersistentDsuWithin<V>(ar: PArena<DsuNode<V>>, dsu: PersistentDsu<V>)`
+## `struct PersistentDsuWithin<V: Domain>(ar: PArena<DsuNode<V>>, dsu: PersistentDsu<V>)`
 
 A `PersistentDsu` version read through its `PArena`, from `d.within(ar)`.
 

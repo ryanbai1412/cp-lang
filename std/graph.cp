@@ -261,7 +261,7 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
         from: "var adj: [d]List<(Int, Int)> = []\nfor _ in 0..m:\n    let (x, y, c): (R, R, W) = read()\n    adj[x].push((y, c))",
         to: "domain V = R\nlet es: [0..m](u: V, v: V, w: W) = read()\nlet adj = Graph.directed(es, keep: arc => (arc.to, arc.w))",
     )
-    pub fn directed<S: Indexed<E, R>, E, R: (u: V, v: V, ..), B: Target<V>>(
+    pub fn directed<S: Indexed<E, R>, E: Domain, R: (u: V, v: V, ..), B: Target<V>>(
         edges: S,
         keep: EdgeArc<V, E, R> -> B = a => a,
     ) -> Graph<V, B>:
@@ -312,7 +312,7 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
         to: "Graph.undirected(es)",
         holes: "g, u, v, w",
     )
-    pub fn undirected<S: Indexed<E, R>, E, R: (u: V, v: V, ..), B: Target<V>>(
+    pub fn undirected<S: Indexed<E, R>, E: Domain, R: (u: V, v: V, ..), B: Target<V>>(
         edges: S,
         keep: EdgeArc<V, E, R> -> B = a => a,
     ) -> Graph<V, B>:
@@ -487,7 +487,7 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
     /// order: increasing `e`
     /// traps: never
     /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 1, v: 0), (u: 0, v: 2)]; Graph.undirected(es).edges().collect() == [Edge(0, 0, 1), Edge(1, 0, 2)] and Graph.directed(es).edges().collect() == [Edge(0, 1, 0), Edge(1, 0, 2)]`
-    pub fn edges<E>(self) -> yields Edge<V, E> where A: Edged<E>:
+    pub fn edges<E: Domain>(self) -> yields Edge<V, E> where A: Edged<E>:
         var seen: [E]Bool = false
         var us: [E]?V = None
         var vs: [E]?V = None
@@ -614,7 +614,7 @@ impl<V: Domain, A: Target<V>> IndexGet<V, Slice<List<A>>> for Graph<V, A>:
 /// traps: never
 /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; peel(g) == [0, 1, 2, 3]`
 /// example: `domain V = 0..3; let g: [V]List<V> = [[1], [2], [1]]; peel(g) == [0]`
-pub fn peel<V, G: Next<V>>(
+pub fn peel<V: Domain, G: Next<V>>(
     g: G,
     ready: ?(V -> Bool) = None,
     on_remove: ?((V, G.Arc) -> ()) = None,
@@ -665,7 +665,7 @@ pub fn peel<V, G: Next<V>>(
 /// traps: never
 /// example: `domain V = 0..3; let g: [V]List<V> = [[], [0], [0]]; topo(g) == Some([1, 2, 0])`
 /// example: `domain V = 0..3; let g: [V]List<V> = [[1], [2], [0]]; topo(g) == None`
-pub fn topo<V>(g: Next<V>) -> ?List<V>:
+pub fn topo<V: Domain>(g: Next<V>) -> ?List<V>:
     var indeg: [V]Int = 0
     for u in V:
         for a in g.out(u): indeg[a.to] += 1
@@ -1172,11 +1172,11 @@ fn components_of_an_undirected_graph():
         for a in V:
             for b in V: assert (comp[a] == comp[b]) == d.same(a, b)
 
-fn random_edges<V, E>() -> [E](u: V, v: V):
+fn random_edges<V: Domain, E>() -> [E](u: V, v: V):
     [E] e => (u: V.nth(rand(0, V.count - 1)), v: V.nth(rand(0, V.count - 1)))
 
 /// Are `a` and `b` connected when edge `skip` and vertex `gone` are removed?
-fn linked<V: Eq, E>(edges: [E](u: V, v: V), a: V, b: V, skip: ?E, gone: ?V) -> Bool:
+fn linked<V: Domain, E>(edges: [E](u: V, v: V), a: V, b: V, skip: ?E, gone: ?V) -> Bool:
     var d = Dsu<V>()
     for e in E:
         if e != skip and edges[e].u != gone and edges[e].v != gone: d.unite(edges[e].u, edges[e].v)
@@ -1790,7 +1790,7 @@ pub fn closure<V, W: Clone + Eq, A: FromOp<W>, M: FromOp<W>>(
     to: "let cyc = find_cycle(g) != None",
     holes: "n",
 )
-pub fn find_cycle<V>(g: Next<V>) -> ?List<V>:
+pub fn find_cycle<V: Domain>(g: Next<V>) -> ?List<V>:
     let out = [V] v => [a.to for a in g.out(v)]
     var state: [V]Int = 0  // 0 unseen, 1 on the dfs path, 2 finished
     var path: List<(V, Int)> = []
@@ -1826,7 +1826,7 @@ pub fn find_cycle<V>(g: Next<V>) -> ?List<V>:
 /// order: keyed by `E`
 /// traps: in checked builds, when the graph is not undirected (an arc without its reverse on the same `e`)
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2), (u: 2, v: 1)]; bridges(Graph.undirected(es)) == [true, false, false]`
-pub fn bridges<V, E>(g: EdgedNext<V, E>) -> [E]Bool:
+pub fn bridges<V: Domain, E>(g: EdgedNext<V, E>) -> [E]Bool:
     var tin: [V]?Int = None
     var low: [V]Int = 0
     var is_bridge: [E]Bool = false
@@ -1912,7 +1912,7 @@ pub struct Walk<V, E>:
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2), (u: 2, v: 0)]; euler_walk(es, directed: false)!.vertices.collect() == [0, 1, 2, 0]`
 /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 2, v: 1), (u: 1, v: 0)]; euler_walk(es, directed: false)!.vertices.collect() == [0, 1, 2]`
 /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 0, v: 2)]; euler_walk(es, directed: true) == None`
-pub fn euler_walk<V, E>(edges: [E](u: V, v: V), directed: Bool) -> ?Walk<V, E>:
+pub fn euler_walk<V: Domain, E>(edges: [E](u: V, v: V), directed: Bool) -> ?Walk<V, E>:
     let g = if directed: Graph.directed(edges) else: Graph.undirected(edges)
     var surplus: [V]Int = 0
     for e in E:
@@ -2385,7 +2385,7 @@ fn dfs_walk<V, G: Next<V>>(
 /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; reachable(g, from: [V(0)]).collect() == [0, 1, 3, 2]`
 /// example: `domain V = 0..5; let g: [V]List<V> = [[1], [0, 2], [1], [], []]; reachable(complement(g), from: [V(0)]).collect() == [0, 2, 3, 4, 1]`
 /// example: `domain V = 0..3; let g: [V]List<V> = [[], [0], []]; reachable(g, from: [V(1), V(2)]).collect() == [1, 0, 2]`
-pub fn reachable<V, G: Next<V>, S: Seq<V>>(g: G, from: S) -> yields V:
+pub fn reachable<V: Domain, G: Next<V>, S: Seq<V>>(g: G, from: S) -> yields V:
     var seen: [V]Bool = false
     if G: ReachesUnvisited:
         var unvisited = V.collect()
@@ -2544,7 +2544,7 @@ pub fn johnson<V, W: Summand>(
 /// traps: on a negative weight
 /// example: `domain V = 0..2; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 0, w: 1)]; k_shortest(Graph.directed(es), from: [V(0)], to: V(1), k: 3) == [1, 3, 5]`
 /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 7)]; k_shortest(Graph.directed(es), from: [V(0)], to: V(1), k: 3) == [7]`
-pub fn k_shortest<V, W: Summand>(
+pub fn k_shortest<V: Domain, W: Summand>(
     g: WeightedNext<V, W>,
     from: Seq<V>,
     to: V,
@@ -2600,7 +2600,7 @@ pub fn k_shortest<V, W: Summand>(
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 2, v: 0, w: 1), (u: 0, v: 1, w: 1), (u: 1, v: 0, w: -2)]; negative_cycle(Graph.directed(es))!.len == 2`
 /// example: `domain V = 0..2; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 0, w: -1)]; negative_cycle(Graph.directed(es)) == None`
-pub fn negative_cycle<V, W: Summand, G: WeightedNext<V, W>>(g: G) -> ?List<G.Arc> where W.Sum: Add + Ord:
+pub fn negative_cycle<V: Domain, W: Summand, G: WeightedNext<V, W>>(g: G) -> ?List<G.Arc> where W.Sum: Add + Ord:
     var dist: [V]W.Sum = W.none
     var par: [V]?V = None
     var par_arc: [V]?G.Arc = None
@@ -2638,7 +2638,7 @@ pub fn negative_cycle<V, W: Summand, G: WeightedNext<V, W>>(g: G) -> ?List<G.Arc
 /// traps: never
 /// example: `domain V = 0..2; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 0, w: 3), (u: 1, v: 1, w: 5)]; min_mean_cycle(Graph.directed(es)) == Some((sum: 4, len: 2))`
 /// example: `domain V = 0..2; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 0, w: 2), (u: 0, v: 1, w: 1), (u: 1, v: 0, w: 3)]; min_mean_cycle(Graph.directed(es)) == Some((sum: 2, len: 1))`
-pub fn min_mean_cycle<V>(g: WeightedNext<V, Int>) -> ?(sum: Int, len: Int):
+pub fn min_mean_cycle<V: Domain>(g: WeightedNext<V, Int>) -> ?(sum: Int, len: Int):
     let n = V.count
     if n == 0: return None
     var dp: List<[V]?Int> = []
@@ -2696,7 +2696,7 @@ pub fn min_mean_cycle<V>(g: WeightedNext<V, Int>) -> ?(sum: Int, len: Int):
 /// traps: never
 /// example: `domain V = 0..3; let g: [V]List<V> = [[1], [2], [0]]; girth(g, directed: true) == Some(3)`
 /// example: `domain V = 0..3; let g: [V]List<V> = [[1], [0, 2], [1]]; girth(g, directed: false) == None`
-pub fn girth<V>(g: Next<V>, directed: Bool) -> ?Int:
+pub fn girth<V: Domain>(g: Next<V>, directed: Bool) -> ?Int:
     let out = [V] v => [a.to for a in g.out(v)]
     var best: ?Int = None
     for s in V:
@@ -2728,7 +2728,7 @@ pub fn girth<V>(g: Next<V>, directed: Bool) -> ?Int:
 /// traps: never
 /// example: `domain V = 0..3; let g: [V]List<V> = [[], [0], []]; smallest_topo(g) == Some([1, 0, 2])`
 /// example: `domain V = 0..2; let g: [V]List<V> = [[1], [0]]; smallest_topo(g) == None`
-pub fn smallest_topo<V>(g: Next<V>) -> ?List<V>:
+pub fn smallest_topo<V: Domain>(g: Next<V>) -> ?List<V>:
     var indeg: [V]Int = 0
     for u in V:
         for a in g.out(u): indeg[a.to] += 1
@@ -2816,7 +2816,7 @@ pub fn reach_sets<V>(g: Next<V>) -> [V]Bitset<V>:
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..4; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2), (u: 2, v: 0), (u: 2, v: 1)]; scc_times(es) == [Some(2), Some(2), Some(2), Some(3)]`
 /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V) = [(u: 0, v: 1)]; scc_times(es) == [None]`
-pub fn scc_times<V, E>(arcs: [E](u: V, v: V)) -> [E]?Int:
+pub fn scc_times<V: Domain, E>(arcs: [E](u: V, v: V)) -> [E]?Int:
     let n = V.count
     let m = E.count
     var ans: [E]?Int = None
@@ -3027,7 +3027,7 @@ pub fn scc_times<V, E>(arcs: [E](u: V, v: V)) -> [E]?Int:
 /// order: `links` by block, then the block's vertex order
 /// traps: never
 /// example: `domain V = 0..3; let g: [V]List<V> = [[1], [0, 2], [1]]; let (domain B, links) = block_cut_tree(g); B.count == 2 and links == [(b: B(0), v: V(1)), (b: B(1), v: V(1))]`
-pub fn block_cut_tree<V>(g: Next<V>) -> (domain B, links: List<(b: B, v: V)>):
+pub fn block_cut_tree<V: Domain>(g: Next<V>) -> (domain B, links: List<(b: B, v: V)>):
     var adj: [V]List<V> = []
     for u in V:
         for a in g.out(u):
@@ -3223,7 +3223,7 @@ pub fn complement<V, G: Next<V>>(var missing: G) -> Complement<V, G> = Complemen
 /// traps: never
 /// example: `domain V = 0..3; let g: [V]List<V> = [[1, 2], [0, 2], [0, 1]]; odd_cycle(g) == Some([0, 1, 2])`
 /// example: `domain V = 0..3; let g: [V]List<V> = [[1], [0, 2], [1]]; odd_cycle(g) == None`
-pub fn odd_cycle<V>(g: Next<V>) -> ?List<V>:
+pub fn odd_cycle<V: Domain>(g: Next<V>) -> ?List<V>:
     let out = [V] v => [a.to for a in g.out(v)]
     var side: [V]?Bool = None
     var par: [V]?V = None
@@ -3360,7 +3360,7 @@ pub fn dominators<V>(g: Next<V>, root: V) -> [V]?V:
 /// traps: never
 /// example: `domain V = 0..3; let g: [V]List<V> = [[1, 2], [0, 2], [0, 1]]; triangles(g).collect() == [(0, 1, 2)]`
 /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2, 3], [0, 2, 3], [0, 1, 3], [0, 1, 2]]; triangles(g).count() == 4`
-pub fn triangles<V: Ord>(g: Next<V>) -> yields (V, V, V):
+pub fn triangles<V: Domain + Ord>(g: Next<V>) -> yields (V, V, V):
     let deg = [V] v => g.out(v).count()
     let up = [V] u => [a.to for a in g.out(u) if (deg[u], u) < (deg[a.to], a.to)]
     var mark: [V]?V = None
@@ -3480,7 +3480,7 @@ pub fn de_bruijn(k: 1.., n: Int) -> List<Int>:
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 2, w: 2), (u: 0, v: 2, w: 2)]; kruskal(es) == (total: 3, take: [true, true, false])`
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 2, w: 2), (u: 0, v: 2, w: 2)]; kruskal(es, by: e => desc(e.w)).take == [false, true, true]`
-pub fn kruskal<V, E, W: Summand, R: (u: V, v: V, w: W, ..), K: Ord>(
+pub fn kruskal<V: Domain, E, W: Summand, R: (u: V, v: V, w: W, ..), K: Ord>(
     edges: [E]R,
     by: R -> K = e => e.w,
 ) -> (total: W.Sum, take: [E]Bool) where W.Sum: Add:
@@ -3781,7 +3781,7 @@ fn min_mean_cycle_matches_every_closed_walk():
         assert min_mean_cycle(g) == best
 
 /// The lightest arborescence by trying every choice of entering arc.
-fn brute_arborescence<V, E>(es: [E](u: V, v: V, w: Int), root: V) -> ?Int:
+fn brute_arborescence<V: Domain, E>(es: [E](u: V, v: V, w: Int), root: V) -> ?Int:
     var best: ?Int = None
     var pick: [V]?E = None
     brute_pick(es, root, 0, mut pick, mut best)
@@ -3813,7 +3813,7 @@ fn brute_pick<V, E>(es: [E](u: V, v: V, w: Int), root: V, i: Int, mut pick: [V]?
 /// order: keyed by `E`
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2), (u: 2, v: 0)]; spanning_forest(Graph.undirected(es)) == [true, false, true]`
-pub fn spanning_forest<V, E>(g: EdgedNext<V, E>) -> [E]Bool:
+pub fn spanning_forest<V: Domain, E>(g: EdgedNext<V, E>) -> [E]Bool:
     var in_tree: [E]Bool = false
     var dsu = Dsu<V>()
     for u in V:
@@ -3996,7 +3996,7 @@ pub struct Functional<V>:
 /// \(O(\log n)\) amortized per edge: 2-edge-connectivity under edge insertions.
 ///
 /// example: `domain V = 0..2; var b = IncrementalBridges<V>(); b.add(V(0), V(1)); b.same(V(0), V(1)) and not b.two_edge_same(V(0), V(1))`
-pub struct IncrementalBridges<V>:
+pub struct IncrementalBridges<V: Domain>:
     pub var bridges: Int
     _par: List<?Int>
     _cc: List<Int>
@@ -4171,7 +4171,7 @@ pub fn only<V, G: Next<V>>(
 /// `g.only(keep)`; see `only`. Implements every arc capability `G` has.
 ///
 /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; let g = Graph.directed(es); let h = g.only(keep: v => v != 2); h.deg(0) == 1 and h.deg(1) == 0`
-pub struct Only<V, G: Next<V>>(g: G, keep: V -> Bool, from: V -> Bool):
+pub struct Only<V: Domain, G: Next<V>>(g: G, keep: V -> Bool, from: V -> Bool):
     /// The number of arcs out of `u` the view keeps.
     ///
     /// cost: \(O(\deg u)\) in `g`

@@ -5,7 +5,7 @@
 domain V = 0..3
 struct S<B>():
     x: Int
-impl Index for S<B>:
+impl Index for S<B: Domain>:
     let count = f(B.count)
     @get fn ord(self) -> Int = x
     fn nth(k: Int) -> S<B> = S(k)

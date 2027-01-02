@@ -563,7 +563,7 @@ pub fn reversed<S: Bidir<T>, T>(self: S) -> List<T> where T: Clone = self.rev.co
 /// empty: `var a: List<Int> = []; a.reverse(); a == []`
 /// traps: when `range` falls outside the keys
 /// example: `var a = [1, 2, 3]; a.reverse(); a == [3, 2, 1]`
-pub fn reverse<S: IndexedMut>(mut self: S, range: ?Range<Int> = None):
+pub fn reverse<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, range: ?Range<Int> = None):
     var lo = 0
     var hi = self.len
     if let r = range:
@@ -601,7 +601,10 @@ pub fn dedup<T: Eq>(mut self: List<T>):
 /// order: increasing keys of `self`
 /// traps: never
 /// example: `[3, 1, 4, 4, 5].record_highs().collect() == [0, 2, 4]`
-pub fn record_highs<D, T, K: Ord>(self: Indexed<D, T>, by: T -> lends K = x => x) -> yields D:
+pub fn record_highs<D: Domain, T, K: Ord>(
+    self: Indexed<D, T>,
+    by: T -> lends K = x => x,
+) -> yields D:
     var best: ?K = None
     for i in self.keys:
         let k = by(self[i])
@@ -1022,7 +1025,11 @@ pub fn subtract<T: Ord>(mut self: Set<T>, o: Set<T>):
 /// empty: `var a: List<Int> = []; a.rotate_left(3); a == []`
 /// traps: when `range` falls outside the keys
 /// example: `var a = [1, 2, 3, 4]; a.rotate_left(1); a == [2, 3, 4, 1]`
-pub fn rotate_left<S: IndexedMut>(mut self: S, k: Int, range: ?Range<Int> = None):
+pub fn rotate_left<S: IndexedMut<D, T>, D: Domain, T>(
+    mut self: S,
+    k: Int,
+    range: ?Range<Int> = None,
+):
     var lo = 0
     var hi = self.len
     if let r = range:
@@ -1043,7 +1050,11 @@ pub fn rotate_left<S: IndexedMut>(mut self: S, k: Int, range: ?Range<Int> = None
 /// empty: `var a: List<Int> = []; a.rotate_right(3); a == []`
 /// traps: when `range` falls outside the keys
 /// example: `var a = [1, 2, 3, 4]; a.rotate_right(1); a == [4, 1, 2, 3]`
-pub fn rotate_right<S: IndexedMut>(mut self: S, k: Int, range: ?Range<Int> = None):
+pub fn rotate_right<S: IndexedMut<D, T>, D: Domain, T>(
+    mut self: S,
+    k: Int,
+    range: ?Range<Int> = None,
+):
     rotate_left(mut self, -k, range:)
 
 /// A new list rotated left by `k`: what was at offset `k % len` comes first.
@@ -1427,7 +1438,7 @@ fn sorted_cut<S: Positional<T>, T, J: Ord>(s: S, target: J, by: T -> lends J, pa
 /// otherwise unsorted input gives an unspecified key
 /// example: `[1, 3, 3, 5].first_ge(2) == Some(1)`
 /// example: `[1, 3, 3, 5].first_ge(6) == None`
-pub fn first_ge<S: Indexed<K, T>, K, T, J: Ord>(
+pub fn first_ge<S: Indexed<K, T>, K: Domain, T, J: Ord>(
     self: S,
     target: J,
     by: T -> lends J = x => x,
@@ -1446,7 +1457,7 @@ pub fn first_ge<S: Indexed<K, T>, K, T, J: Ord>(
 /// otherwise unsorted input gives an unspecified key
 /// example: `[1, 3, 3, 5].first_gt(3) == Some(3)`
 /// example: `"abbd".first_gt('b') == Some(3)`
-pub fn first_gt<S: Indexed<K, T>, K, T, J: Ord>(
+pub fn first_gt<S: Indexed<K, T>, K: Domain, T, J: Ord>(
     self: S,
     target: J,
     by: T -> lends J = x => x,
@@ -1465,7 +1476,11 @@ pub fn first_gt<S: Indexed<K, T>, K, T, J: Ord>(
 /// otherwise unsorted input gives an unspecified key
 /// example: `[1, 3, 3, 5].last_le(4) == Some(2)`
 /// example: `"abbd".last_le('c') == Some(2)`
-pub fn last_le<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> lends J = x => x) -> ?K:
+pub fn last_le<S: Indexed<K, T>, K: Domain, T, J: Ord>(
+    self: S,
+    target: J,
+    by: T -> lends J = x => x,
+) -> ?K:
     let i = sorted_cut(self, target, by, true)
     if i > 0: Some(self.keys.nth(i - 1)) else: None
 
@@ -1480,7 +1495,11 @@ pub fn last_le<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> lend
 /// otherwise unsorted input gives an unspecified key
 /// example: `[1, 3, 3, 5].last_lt(3) == Some(0)`
 /// example: `[1, 3, 3, 5].last_lt(1) == None`
-pub fn last_lt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> lends J = x => x) -> ?K:
+pub fn last_lt<S: Indexed<K, T>, K: Domain, T, J: Ord>(
+    self: S,
+    target: J,
+    by: T -> lends J = x => x,
+) -> ?K:
     let i = sorted_cut(self, target, by, false)
     if i > 0: Some(self.keys.nth(i - 1)) else: None
 
@@ -2697,7 +2716,10 @@ impl Bidir<(T, U)> for Zipped<A: Positional<T> + Bidir<T>, B: Positional<U>, T, 
                 let pair = (p._0, second.nth(i))
                 yield (pair, Remade(src: p._1, val: pair))
 
-impl IndexGet<D, (T, U)> for Zipped<A: Indexed<D, T>, B: Positional<U>, T, U>:
+impl<A: Indexed<D, T>, B: Positional<U>, D: Domain, T, U> IndexGet<D, (
+    T,
+    U,
+)> for Zipped<A, B, T, U>:
     fn at(
         self,
         i: D,
@@ -2763,7 +2785,7 @@ pub struct Rev<S>(base: S):
     /// order: walk order of `self`; keeps the source's keys
     /// traps: when `k < 0` or `k >= 2^31`
     /// example: `List([1, 2, 3].rev.take(2)) == [3, 2]`
-    pub fn take<D, T>(
+    pub fn take<D: Domain, T>(
         self,
         k: Len,
     ) -> lends Rev<Slice<S>> where S: Indexed<D, T> = self.src.take_last(k).rev
@@ -2776,7 +2798,7 @@ pub struct Rev<S>(base: S):
     /// order: walk order of `self`; keeps the source's keys
     /// traps: when `k < 0` or `k >= 2^31`
     /// example: `List([1, 2, 3].rev.drop(1)) == [2, 1]`
-    pub fn drop<D, T>(
+    pub fn drop<D: Domain, T>(
         self,
         k: Len = 1,
     ) -> lends Rev<Slice<S>> where S: Indexed<D, T> = self.src.drop_last(k).rev
@@ -2789,7 +2811,7 @@ pub struct Rev<S>(base: S):
     /// order: walk order of `self`; keeps the source's keys
     /// traps: when `k < 0` or `k >= 2^31`
     /// example: `List([1, 2, 3].rev.take_last(2)) == [2, 1]`
-    pub fn take_last<D, T>(
+    pub fn take_last<D: Domain, T>(
         self,
         k: Len,
     ) -> lends Rev<Slice<S>> where S: Indexed<D, T> = self.src.take(k).rev
@@ -2802,7 +2824,7 @@ pub struct Rev<S>(base: S):
     /// order: walk order of `self`; keeps the source's keys
     /// traps: when `k < 0` or `k >= 2^31`
     /// example: `List([1, 2, 3].rev.drop_last(1)) == [3, 2]`
-    pub fn drop_last<D, T>(
+    pub fn drop_last<D: Domain, T>(
         self,
         k: Len = 1,
     ) -> lends Rev<Slice<S>> where S: Indexed<D, T> = self.src.drop(k).rev
@@ -2827,7 +2849,7 @@ impl Bidir<T> for Rev<S: Bidir<T>>:
 impl Sized for Rev<S: Sized>:
     @get fn len(self) -> Int = self.src.len
 
-impl Keyed<D, T> for Rev<S: Indexed<D, T>>:
+impl<S: Indexed<D, T>, D: Domain, T> Keyed<D, T> for Rev<S>:
     /// \(O(\mathit{len})\). Visit every element with its source key, in walk order: the
     /// source's last key first (R07.3.2).
     ///
@@ -2866,7 +2888,7 @@ impl Keyed<D, (D, T)> for Items<S: Indexed<D, T>>:
     fn items(self) -> yields lends(self) (D, (D, T)) where D: Clone:
         for (k, x) in src.items: yield (k.clone(), (k, x))
 
-impl Bidir<(D, T)> for Items<S: Indexed<D, T>>:
+impl<S: Indexed<D, T>, D: Domain, T> Bidir<(D, T)> for Items<S>:
     type Hit = Entry<D, (D, T)>
     fn iter_rev(self) -> yields lends(self) (D, T):
         for k in src.keys.rev: yield (k, src.at(k))
@@ -2875,7 +2897,7 @@ impl Bidir<(D, T)> for Items<S: Indexed<D, T>>:
             let pair = (k, src.at(k))
             yield (pair, Entry(key: k, val: pair))
 
-impl Positional<(D, T)> for Items<S: Indexed<D, T>>:
+impl<S: Indexed<D, T>, D: Domain, T> Positional<(D, T)> for Items<S>:
     fn nth(self, k: Int) -> lends(self) (D, T):
         let i = src.keys.nth(k)
         (i, src.at(i))
@@ -3026,7 +3048,7 @@ impl<S: Indexed<K, T>, K: Domain, T> Positional<T> for Slice<S>:
     /// `(0..len)[k]` is `k`, read as a key so one outside the slice traps R0101 (R07.4.5).
     fn nth(self, k: Int) -> lends T = self.src.nth(self.lo + (0..self.len)[k])
 
-impl Slice<S: Indexed<K, T>>:
+impl<S: Indexed<K, T>, K: Domain, T> Slice<S>:
     /// Read the cell at a source key in this slice.
     ///
     /// cost: \(O(1)\)
@@ -3087,7 +3109,7 @@ impl<S: Indexed<K, T>, K: Domain, T> Window for Slice<S>:
 /// cost: \(O(n)\)
 /// traps: never
 /// example: `[5, 6, 7][1..].to_list() == [6, 7]`
-pub fn to_list<S: Indexed<K, T>, K, T: Clone>(self: Slice<S>) -> List<T> = self.collect()
+pub fn to_list<S: Indexed<K, T>, K: Domain, T: Clone>(self: Slice<S>) -> List<T> = self.collect()
 
 /// A borrowed view of one grid row. `g[r]` and `g.rows[r]` use the grid's
 /// column keys, even when columns start at 1. `g[r].sorted()` returns a
@@ -3364,7 +3386,7 @@ pub struct Stepped<S: Positional<T>, T>(pub src: S, pub k: Int, pub from: Int = 
     /// cost: \(O(1)\)
     /// traps: unless `i` is a key the stride visits (`first`, `first + k`, ...), naming them
     /// example: `[10, 20, 30, 40, 50].step(2).at(4) == 50`
-    pub fn at<K>(self, i: K) -> lends T uses checks where S: Indexed<K, T>:
+    pub fn at<K: Domain>(self, i: K) -> lends T uses checks where S: Indexed<K, T>:
         check_key(i in self.keys)
         src.at(i)
 
@@ -3373,7 +3395,7 @@ pub struct Stepped<S: Positional<T>, T>(pub src: S, pub k: Int, pub from: Int = 
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `4 in [10, 20, 30, 40, 50].step(2).keys and not (1 in [10, 20, 30, 40, 50].step(2).keys)`
-    @get pub fn keys<K>(self) -> StepKeys where S: Indexed<K, T>:
+    @get pub fn keys<K: Domain>(self) -> StepKeys where S: Indexed<K, T>:
         StepKeys(if src.len == 0: 0 else: src.keys.first!.ord, src.len, k, from)
 
 /// The keys a `step(k)` view visits, made by its `keys`: of the `n` source keys from position
@@ -4029,7 +4051,7 @@ fn nth_mut<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, i: Int) -> lends mut 
 /// empty: `domain K = 0..2; var a: List<(k: K, s: Str)> = []; a.counting_sort(by: p => p.k); a == []`
 /// ties: `domain K = 0..2; var a = [(k: K(1), s: "b"), (k: K(1), s: "a")]; a.counting_sort(by: p => p.k); [p.s for p in a] == ["b", "a"]`
 /// traps: never
-pub fn counting_sort<S: IndexedMut<D, T>, D: Domain, T, K>(mut self: S, by: T -> K):
+pub fn counting_sort<S: IndexedMut<D, T>, D: Domain, T, K: Domain>(mut self: S, by: T -> K):
     let n = self.len
     var start: [K]Int = 0
     for i in 0..n: start[by(self.nth(i))] += 1
@@ -5223,7 +5245,7 @@ fn clamp_count(k: Int, n: Int) -> Int:
 
 // Callers already have valid ordinals. A trailing empty piece on a
 // nonempty source sits at its last key, as with the cut k..k.
-fn piece<S: Indexed<D, T>, D: Domain, T>(s: S, i: Int, j: Int) -> lends Slice<S>:
+fn piece<S: Indexed>(s: S, i: Int, j: Int) -> lends Slice<S>:
     if i == j and i > 0 and i == s.len: return Slice(s, i - 1, i - 1)
     Slice(s, i, j)
 
@@ -5848,7 +5870,7 @@ impl<S: Positional<T>, T> Seq<T> for Stepped<S, T>:
         for j in 0..self.len: yield self.nth(j)
 
 /// `s.step(k)[i]` reads source key `i`, which must be on the stride (R04a.9.3).
-impl<S: Indexed<K, T>, K, T> IndexGet<K, T> for Stepped<S, T>:
+impl<S: Indexed<K, T>, K: Domain, T> IndexGet<K, T> for Stepped<S, T>:
     fn at(self, k: K) -> lends T = self.at(k)
 
 impl<S: Positional<T>, T> Bidir<T> for Stepped<S, T>:

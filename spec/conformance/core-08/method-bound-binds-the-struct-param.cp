@@ -2,7 +2,7 @@
 // rule: 08.3
 // A bound `S: Indexed<K, T>` binds the names it uses from what `S` is, in a free fn and in a
 // static method alike, the struct's own `T` included.
-fn first_key<S: Indexed<E, R>, E, R>(xs: S) -> ?E = xs.keys.first
+fn first_key<S: Indexed<E, R>, E: Domain, R>(xs: S) -> ?E = xs.keys.first
 struct Box<T: Ord>:
     n: Int
     src: List<T>

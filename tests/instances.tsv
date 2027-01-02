@@ -1,6 +1,6 @@
-case	insts	widest	fns
 callee-edit/owned-result.a.cp	44	3	44
 callee-edit/owned-result.b.cp	40	3	40
+case	insts	widest	fns
 core-01/a-coalesce-right-of-a-max-assign.cp	44	2	44
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	43	3	43
 core-01/a-literal-builds-a-programs-own-type.cp	35	3	35
@@ -512,7 +512,7 @@ core-04/after-before-pieces.cp	38	2	38
 core-04/after-before-walk.cp	42	2	42
 core-04/all-is-every-position-in-walk-order.cp	41	3	41
 core-04/an-array-over-an-anonymous-range-takes-int.cp	38	2	38
-core-04/an-inline-product-type-arg-is-a-domain-in-the-callee.cp	74	3	74
+core-04/an-inline-product-type-arg-is-a-domain-in-the-callee.cp	68	3	68
 core-04/an-int-becomes-a-struct-by-its-from-int.cp	31	2	31
 core-04/an-int-cut-is-a-cut-of-a-lists-range.cp	48	2	48
 core-04/an-int-cut-past-a-lists-range-traps.cp	48	2	48
@@ -601,7 +601,7 @@ core-04/domain-sort-by-key.cp	92	3	92
 core-04/domain-subsets-array-and-loop.cp	58	2	58
 core-04/domain-subsets-needs-no-import.cp	68	2	68
 core-04/domain-through-a-value-is-a-domain.cp	205	12	205
-core-04/e1-generic-param-takes-slice.cp	58	2	58
+core-04/e1-generic-param-takes-slice.cp	54	2	54
 core-04/e1-list-copy-fix.cp	45	2	45
 core-04/e2-table-keyed-like-input.cp	73	2	73
 core-04/empty-array-literal-fits-empty-domain.cp	43	3	43
@@ -650,7 +650,7 @@ core-04/h-step-skipped-key-traps.cp	47	2	47
 core-04/half-open-cut-range-piece.cp	54	2	54
 core-04/if-let-at-just-outside.cp	32	2	32
 core-04/inline-product-domain-is-seq.cp	54	2	54
-core-04/inline-range-array-keys-start-at-its-first-key.cp	60	3	60
+core-04/inline-range-array-keys-start-at-its-first-key.cp	54	3	54
 core-04/int-array-slice-keeps-keys.cp	92	6	92
 core-04/int-range-cut-is-value.cp	50	2	50
 core-04/int-range-ends-are-int-cuts.cp	91	2	91
@@ -663,19 +663,19 @@ core-04/keys-of-domain-keyed-array.cp	57	2	57
 core-04/library-domain-count-trap-names-sizing-site-release.cp	51	1	51
 core-04/library-domain-count-trap-names-sizing-site.cp	51	1	51
 core-04/library-domain-cxx-names-apart.cp	46	3	46
-core-04/library-domain-generic-members.cp	58	4	58
+core-04/library-domain-generic-members.cp	53	4	53
 core-04/library-domain-generic.cp	53	3	53
 core-04/library-domain-nth-out-of-range.cp	52	1	52
 core-04/library-domain-ord-checked.cp	38	1	38
 core-04/library-domain-own-show.cp	50	3	50
 core-04/library-domain-seq.cp	68	6	68
-core-04/library-domain-sized-after-every-base.cp	54	2	54
+core-04/library-domain-sized-after-every-base.cp	47	1	47
 core-04/library-domain-sized-after-read.cp	61	2	61
 core-04/library-domain-sized-in-the-branch-taken.cp	77	2	77
-core-04/library-domain-sized-per-generic-fn.cp	76	2	76
-core-04/library-domain-sized-per-instance.cp	75	2	75
+core-04/library-domain-sized-per-generic-fn.cp	69	2	69
+core-04/library-domain-sized-per-instance.cp	68	2	68
 core-04/library-domain-sized-where-first-used.cp	71	2	71
-core-04/library-domain-walk-queries.cp	79	4	79
+core-04/library-domain-walk-queries.cp	76	4	76
 core-04/library-domain-walk-visits-each.cp	48	2	48
 core-04/library-domain-walk.cp	54	3	54
 core-04/library-type-into-int-and-f64.cp	86	5	86
@@ -748,7 +748,7 @@ core-04/product-table-empty-list-takes-expected-element.cp	50	3	50
 core-04/product-tuple-part-outside-factor-traps.cp	38	2	38
 core-04/product-type-array-is-the-parts-array.cp	53	3	53
 core-04/product-walk-offsets.cp	50	2	50
-core-04/range-arg-is-domain-when-nth-used.cp	31	1	31
+core-04/range-arg-is-domain-when-nth-used.cp	27	1	27
 core-04/range-bound-from-capped-lets.cp	59	2	59
 core-04/range-bounding-cuts.cp	36	1	36
 core-04/range-clip.cp	47	2	47
@@ -1261,7 +1261,7 @@ core-06/interactor-without-parameters-reads-the-hidden-test.cp	29	1	29
 core-06/lambda-annotated-params.cp	26	1	26
 core-06/lambda-nested-tuple-param.cp	27	1	27
 core-06/lambda-pair-params-destructure.cp	37	2	37
-core-06/lambda-unpacks-record-and-product.cp	61	2	61
+core-06/lambda-unpacks-record-and-product.cp	60	2	60
 core-06/lambda-unpacks-tuple-vertex.cp	94	4	94
 core-06/lambda-unpacks-tuple.cp	52	3	52
 core-06/laws-sample-leaves-a-run-unchanged.cp	25	1	25
@@ -1449,7 +1449,7 @@ core-07/indexed-mut-slice-nested.cp	73	6	73
 core-07/indexed-mut-slice.cp	56	2	56
 core-07/indexed-mut-subslice.cp	57	4	57
 core-07/indexed-param-fn-value.cp	49	2	49
-core-07/indexed-param-keeps-view-keys.cp	67	2	67
+core-07/indexed-param-keeps-view-keys.cp	63	2	63
 core-07/indexed-param-search-answers-entry.cp	74	3	74
 core-07/indexed-param-takes-views.cp	66	3	66
 core-07/indexed-views.cp	49	3	49
@@ -1669,6 +1669,7 @@ core-08/defaulted-op-param-folds-by-its-impl.cp	124	7	124
 core-08/derived-bounds-follow-field-impls.cp	50	3	50
 core-08/derived-impl-meets-its-supertrait-bounds.cp	57	3	57
 core-08/derived-structural.cp	72	3	72
+core-08/domain-from-signature.cp	38	2	38
 core-08/domain-kind-param.cp	41	2	41
 core-08/empty-field-walk.cp	30	2	30
 core-08/explicit-conversion.cp	29	1	29
@@ -2528,7 +2529,7 @@ next/d_cut_01_int_cut_neighbours.cp	55	2	55
 next/d_cut_02_half_open_domain_cut_ends.cp	53	5	53
 next/d_cut_03_closed_domain_steps.cp	59	7	59
 next/d_dom_01_fresh_domain_is_a_domain.cp	74	5	74
-next/d_dom_02_walked_param_is_a_domain.cp	53	2	53
+next/d_dom_02_walked_param_is_a_domain.cp	46	2	46
 next/d_index_01_branching_key.cp	62	3	62
 next/d_index_01_two_key_cell_method.cp	49	3	49
 next/d_range_01_anonymous_key_reads_as_int.cp	65	2	65
@@ -2577,7 +2578,7 @@ next/n_bits_04_and_to_the_lowest_pattern_traps.cp	29	1	29
 next/n_blanket_chain_01_domain_param_is_ord.cp	39	3	39
 next/n_block_domain_stays_inside.cp	30	1	30
 next/n_bound_01_an_unknown_bound_type_fixes_no_impl.cp	65	4	65
-next/n_bound_01_bare_bound_learns_arguments.cp	53	2	53
+next/n_bound_01_bare_bound_learns_arguments.cp	51	2	51
 next/n_bound_01_if_bound_per_instance.cp	55	5	55
 next/n_bound_01_impl_args_keep_their_sets.cp	42	2	42
 next/n_bound_02_for_walks_through_the_bound.cp	50	2	50
@@ -2627,7 +2628,7 @@ next/n_domain_members.cp	121	14	121
 next/n_domain_ord.cp	54	4	54
 next/n_domain_over_count.cp	42	2	42
 next/n_domain_over_sequence.cp	67	6	67
-next/n_domain_param_table_01_indexes_by_it.cp	68	5	68
+next/n_domain_param_table_01_indexes_by_it.cp	62	5	62
 next/n_domain_product.cp	68	3	68
 next/n_domain_product3.cp	61	3	61
 next/n_domain_product_alias.cp	79	5	79
@@ -2636,7 +2637,7 @@ next/n_domain_product_named.cp	74	4	74
 next/n_domain_product_range.cp	76	6	76
 next/n_domain_product_read.cp	78	3	78
 next/n_domain_table_cuts.cp	53	2	53
-next/n_domain_trait_01.cp	42	2	42
+next/n_domain_trait_01.cp	36	2	36
 next/n_domain_view_for.cp	58	2	58
 next/n_else_tail_inline_if_gives_its_value.cp	36	4	36
 next/n_engine_01_inlined_lender_runs_body_in_place.cp	69	2	69
@@ -2788,7 +2789,7 @@ next/n_pattern_02_domain_patterns_test_membership.cp	42	3	42
 next/n_pattern_03_string_literal_patterns.cp	42	2	42
 next/n_place_01_mut_place_bindings.cp	62	4	62
 next/n_position_01_param_int_reaches_ord.cp	66	4	66
-next/n_position_arith.cp	68	6	68
+next/n_position_arith.cp	65	6	65
 next/n_q_01_question_extent.cp	41	2	41
 next/n_rand_01_rand_draws_one_stream_on_every_engine.cp	39	4	39
 next/n_range_01_step_is_its_own_member.cp	48	2	48
@@ -2864,7 +2865,7 @@ next/n_trait_typed_param.cp	39	2	39
 next/n_trap_01_call_stack_names_inlined_calls.cp	50	1	50
 next/n_trap_02_call_stack_in_a_loop_body.cp	36	2	36
 next/n_tuple_01_field_fn_called.cp	33	2	33
-next/n_tyargs_value_01_generic_domain_named.cp	100	7	100
+next/n_tyargs_value_01_generic_domain_named.cp	93	7	93
 next/n_typeof_01_fn_item_impls.cp	51	5	51
 next/n_typeof_02_bare_and_is_a_fn_item.cp	32	1	32
 next/n_u64_01_wraps_and_compares_unsigned.cp	50	8	50
@@ -3199,7 +3200,7 @@ std-flow/min-cut-source-side.cp	118	6	118
 std-flow/new-flow-graph-has-no-arcs.cp	66	5	66
 std-flow/new-flow-graph-over-product-has-no-arcs.cp	126	5	126
 std-flow/push-relabel-matches-dinic.cp	102	5	102
-std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	208	14	208
+std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	194	14	194
 std-geometry/angle.cp	158	11	158
 std-geometry/area2-128-empty-and-huge.cp	46	2	46
 std-geometry/area2-orientation.cp	42	3	42
@@ -3284,7 +3285,7 @@ std-graph/bridges-single-edge.cp	138	7	138
 std-graph/clique-complete.cp	127	4	127
 std-graph/clique.cp	271	9	271
 std-graph/closure-graph-vertex-from-seeds.cp	56	2	56
-std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	484	22	484
+std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	454	22	454
 std-graph/complement-of-complete-empty.cp	74	3	74
 std-graph/components-isolated.cp	78	4	78
 std-graph/condense-one-component-has-no-arcs.cp	98	6	98
@@ -3344,7 +3345,7 @@ std-graph/matrix-closure-no-arcs.cp	87	3	87
 std-graph/matrix-keeps-ordered-weights.cp	81	4	81
 std-graph/min-mean-cycle-acyclic-is-none.cp	135	6	135
 std-graph/negative-cycle-none.cp	123	6	123
-std-graph/next-lambda-explicit-domain.cp	61	3	61
+std-graph/next-lambda-explicit-domain.cp	55	3	55
 std-graph/odd-cycle-bipartite-none.cp	68	3	68
 std-graph/only-keep-none.cp	55	3	55
 std-graph/only-out-over-record-arc-type.cp	202	12	202
@@ -3372,7 +3373,7 @@ std-graph/spanning-tree-disconnected-traps.cp	149	10	149
 std-graph/target-and-next-answer-every-graph-form.cp	104	8	104
 std-graph/topo-cycle-none.cp	71	3	71
 std-graph/topo-self-loop.cp	60	3	60
-std-graph/traversals-paths-and-cuts-match-brute.cp	869	43	869
+std-graph/traversals-paths-and-cuts-match-brute.cp	851	43	851
 std-graph/triangles-none-on-square.cp	78	4	78
 std-graph/two-color-disconnected.cp	102	6	102
 std-graph/two-edge-components-bridge-path.cp	152	8	152
@@ -3970,7 +3971,7 @@ std-rand/derive-draws-a-5-tuple.cp	40	5	40
 std-rand/derive-draws-a-user-struct-field-by-field.cp	39	4	39
 std-rand/draw-subset.cp	93	4	93
 std-rand/float-in-unit-interval.cp	33	1	33
-std-rand/free-shuffle-is-a-std-body.cp	74	5	74
+std-rand/free-shuffle-is-a-std-body.cp	70	5	70
 std-rand/perm-into-declared-domain.cp	92	4	92
 std-rand/perm-is-a-permutation.cp	90	4	90
 std-rand/record-of-domains-draws-on-old-cpl-stream.cp	62	8	62

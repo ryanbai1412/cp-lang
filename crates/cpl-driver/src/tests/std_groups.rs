@@ -544,7 +544,6 @@ pub(super) fn decls_differ(
         operator_methods,
         literals,
         domain_params,
-        ordered_params,
         coercions,
         view_fns,
         memo_homes,

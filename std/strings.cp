@@ -101,7 +101,7 @@ pub fn ends_with<S: Indexed<KS, T>, P: Indexed<KP, T>, KS, KP, T: Eq>(self: S, p
 /// example: `"banana".search('n') == Some(2)`
 /// example: `"banana"[2..].search('a') == Some(3)`
 /// example: `"banana".search("x") == None`
-pub fn search<S: Indexed<K, T>, K, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K:
+pub fn search<S: Indexed<K, T>, K: Domain, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K:
     for k in find_all(self, p.needle()): return Some(k)
     None
 
@@ -117,7 +117,7 @@ pub fn search<S: Indexed<K, T>, K, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K:
 /// example: `"banana".rsearch("an") == Some(3)`
 /// example: `"banana".rsearch('a') == Some(5)`
 /// example: `"ab".rsearch("") == Some(1)`
-pub fn rsearch<S: Indexed<K, T>, K, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K:
+pub fn rsearch<S: Indexed<K, T>, K: Domain, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K:
     var last: ?K = None
     for k in find_all(self, p.needle()): last = Some(k)
     last
@@ -480,7 +480,10 @@ fn failure_lengths<S: Indexed<K, T>, K, T: Eq>(s: S) -> List<Int>:
 /// traps: never
 /// example: `"aaaa".find_all("aa").collect() == [0, 1, 2]`
 /// example: `"ab".find_all("").collect() == [0, 1]`
-pub fn find_all<S: Indexed<K, T>, P: Indexed<L, T>, K, L, T: Eq>(self: S, pat: P) -> yields K:
+pub fn find_all<S: Indexed<K, T>, P: Indexed<L, T>, K: Domain, L, T: Eq>(
+    self: S,
+    pat: P,
+) -> yields K:
     if pat.is_empty:
         for k in self.keys: yield k
         return
@@ -629,7 +632,7 @@ pub fn overlap<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Eq>(a: A, b: B) 
 /// order: increasing keys; the first is the first key of `s`
 /// traps: never
 /// example: `lyndon_factorization("banana") == [0, 1, 3, 5]`
-pub fn lyndon_factorization<S: Indexed<K, T>, K, T: Ord>(s: S) -> List<K>:
+pub fn lyndon_factorization<S: Indexed<K, T>, K: Domain, T: Ord>(s: S) -> List<K>:
     let n = s.len
     var starts: List<K> = []
     var i = 0
@@ -654,7 +657,7 @@ pub fn lyndon_factorization<S: Indexed<K, T>, K, T: Ord>(s: S) -> List<K>:
 /// traps: never
 /// example: `min_rotation("baca") == Some(3)`
 /// example: `min_rotation("abab") == Some(0)`
-pub fn min_rotation<S: Indexed<K, T>, K, T: Ord>(s: S) -> ?K:
+pub fn min_rotation<S: Indexed<K, T>, K: Domain, T: Ord>(s: S) -> ?K:
     let n = s.len
     if n == 0: return None
     var (a, b) = (0, 1)
@@ -681,7 +684,7 @@ pub fn min_rotation<S: Indexed<K, T>, K, T: Ord>(s: S) -> ?K:
 /// traps: never
 /// example: `max_rotation("baca") == Some(2)`
 /// example: `max_rotation("abab") == Some(1)`
-pub fn max_rotation<S: Indexed<K, T>, K, T: Ord>(s: S) -> ?K:
+pub fn max_rotation<S: Indexed<K, T>, K: Domain, T: Ord>(s: S) -> ?K:
     let n = s.len
     if n == 0: return None
     var (a, b) = (0, 1)
@@ -705,7 +708,7 @@ pub fn max_rotation<S: Indexed<K, T>, K, T: Ord>(s: S) -> ?K:
 /// not a container: an automaton; `len` counts states, which are walked by `step`.
 ///
 /// example: `KmpAutomaton<Char>("aba").len == 4`
-pub struct KmpAutomaton<A>:
+pub struct KmpAutomaton<A: Domain>:
     alpha: Count
     goto: List<Count>
     pi: List<Count>
@@ -812,7 +815,7 @@ pub struct KmpAutomaton<A>:
 /// order: increasing start
 /// traps: never
 /// example: `"abab".shift_and("ab").collect() == [0, 2]`
-pub fn shift_and<S: Indexed<K, T>, P: Indexed<L, T>, K, L, T: Hash + Eq + Clone>(
+pub fn shift_and<S: Indexed<K, T>, P: Indexed<L, T>, K: Domain, L, T: Hash + Eq + Clone>(
     self: S,
     pat: P,
 ) -> yields K:
@@ -857,7 +860,7 @@ pub fn shift_and<S: Indexed<K, T>, P: Indexed<L, T>, K, L, T: Hash + Eq + Clone>
 /// traps: never
 /// example: `"abcab".find_all_wildcard("a?").collect() == [0, 3]`
 /// example: `"a?c".find_all_wildcard("ab").collect() == []`
-pub fn find_all_wildcard<S: Indexed<K, Char>, P: Indexed<L, Char>, K, L>(
+pub fn find_all_wildcard<S: Indexed<K, Char>, P: Indexed<L, Char>, K: Domain, L>(
     self: S,
     pat: P,
     wildcard: Char = '?',
@@ -981,7 +984,7 @@ pub struct Palindromes(pub odd: List<Len>, even: List<Len>, first: Int = 0):
 /// traps: never
 /// example: `manacher("abba").count() == 6`
 /// example: `manacher("aba").odd == [1, 2, 1]`
-pub fn manacher<S: Indexed<K, T>, K, T: Eq>(s: S) -> Palindromes:
+pub fn manacher<S: Indexed<K, T>, K: Domain, T: Eq>(s: S) -> Palindromes:
     let n = s.len
     var odd: List<Len> = List.filled(n, 0)
     var even: List<Len> = List.filled(n, 0)
@@ -1788,7 +1791,7 @@ pub struct RollingHash:
 /// Built in \(O(R \cdot C)\); `rect(rows, cols)` is \(O(1)\) and returns a `HashVal`.
 ///
 /// example: `domain R = 0..2; domain C = 0..3; "{Hash2D<R, C>((r, c) => r.ord + c.ord)}" == "2x3 grid"`
-pub struct Hash2D<R, C>(bases: (Int, Int)):
+pub struct Hash2D<R: Domain, C: Domain>(bases: (Int, Int)):
     stride: Int
     pre1: List<0..=RH_M2>
     pre2: List<0..=RH_M2>
@@ -2058,7 +2061,7 @@ pub struct RollingHash61:
 /// not a container: `len` is the hashed string's length; it holds hashes, not elements.
 ///
 /// example: `DynamicHash<Int>("abcd").len == 4`
-pub struct DynamicHash<D>:
+pub struct DynamicHash<D: Domain>:
     bases: (Int, Int)
     tok1: List<Int>
     tok2: List<Int>
@@ -2212,7 +2215,7 @@ fn dh_sum(tree: List<Int>, e: Int, m: Int) -> Int:
 /// not a container: an automaton; `len` counts states, which are walked by `step`.
 ///
 /// example: `var a = SuffixAutomaton<Char>(); a.push('b'); a.len == 2`
-pub struct SuffixAutomaton<A>:
+pub struct SuffixAutomaton<A: Domain>:
     alpha: Count
     next: List<Slot>
     links: List<Slot>
@@ -2610,7 +2613,7 @@ pub fn lcs_all<A: Hashable, S: Seq<A>>(words: List<S>) -> Int:
 /// not a container: an automaton; `len` counts states, which are walked by `step`.
 ///
 /// example: `var t = PalindromicTree<Char>(); t.push('a'); t.len == 3`
-pub struct PalindromicTree<A>:
+pub struct PalindromicTree<A: Domain>:
     alpha: Count
     next: List<Slot>
     slink: List<Count>
@@ -2916,7 +2919,7 @@ pub struct PalindromicTree<A>:
 /// Dynamic trie over alphabet domain `A`. \(O(\lvert \mathit{word} \rvert)\) per lookup, \(O(\lvert \mathit{word} \rvert \cdot \lvert A \rvert)\) per `add`; flat `|A|`-stride table.
 ///
 /// example: `var t = Trie<Char>(); t.add("ab"); t.root == 0`
-pub struct Trie<A>:
+pub struct Trie<A: Domain>:
     alpha: Count
     var next: List<Slot>
     var ends: List<Count>
@@ -3165,7 +3168,7 @@ pub struct Trie<A>:
 /// not a container: an automaton; `len` counts states, which are walked by `step`.
 ///
 /// example: `AhoCorasick<Char>(["ab", "bc"]).root == 0`
-pub struct AhoCorasick<A>:
+pub struct AhoCorasick<A: Domain>:
     width: Count
     column: List<Count>
     goto: List<Slot>
@@ -3396,7 +3399,7 @@ pub struct AhoCorasick<A>:
 /// not a container: an automaton; `len` counts patterns, which are walked by `step`.
 ///
 /// example: `var a = DynamicAhoCorasick<Char>(); a.add("ab"); not a.is_empty`
-pub struct DynamicAhoCorasick<A>:
+pub struct DynamicAhoCorasick<A: Domain>:
     alpha: Count
     pub var n: Len
     stored: Trie<A>
@@ -4274,7 +4277,7 @@ impl Show for KmpAutomaton<A>:
     /// example: `"{KmpAutomaton<Char>("aba")}" == "4 states"`
     fn show(k) = "{k.len} states"
 
-impl Show for Hash2D<R, C>:
+impl Show for Hash2D<R: Domain, C: Domain>:
     /// The size of the grid it hashes, as `rows x cols grid`.
     ///
     /// example: `domain R = 0..2; domain C = 0..4; "{Hash2D<R, C>((r, c) => c.ord)}" == "2x4 grid"`

@@ -42,6 +42,35 @@ fn mismatches_are_not_enough_to_guess_a_swap() {
 }
 
 #[test]
+fn a_body_only_domain_use_offers_a_bound_that_checks() {
+    for (src, expected) in [
+        ("fn size<D>(d: D) -> Int = D.count", "D: Domain"),
+        ("fn pos<D>(d: D) -> ?D = D.at(1)", "D: Ordered"),
+        (
+            "fn step<D: Domain>(d: D) -> ?D = d.next",
+            "D: Ordered + Domain",
+        ),
+    ] {
+        let src = format!("domain V = 0..2\n{src}\nprint(1)\n");
+        let errors = Opened::new(&src).program().err().expect("missing bound");
+        let edit = errors
+            .iter()
+            .flat_map(|d| &d.fixes)
+            .find(|fix| fix.title.starts_with("bound "))
+            .unwrap_or_else(|| panic!("{src}: {errors:?}"));
+        let [(at, new)] = edit.edits.as_slice() else {
+            panic!("{edit:?}")
+        };
+        let mut fixed = src.clone();
+        fixed.replace_range(at.start as usize..at.end as usize, new);
+        assert!(fixed.contains(expected), "{fixed}");
+        if let Err(ds) = Opened::new(&fixed).program() {
+            panic!("{fixed}: {ds:?}");
+        }
+    }
+}
+
+#[test]
 fn assigning_a_let_offers_var() {
     let src = "let total = 1\nfn bump() -> Int:\n    total = 2\n    total\nprint(bump())\n";
     let s = Opened::new(src);

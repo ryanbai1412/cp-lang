@@ -24,7 +24,7 @@ Point add and range sum over anything with `+` and `-` (`Int`, `Mod<P>`).
 - `fn first_gt(self, target: T) -> ?Cut<D> where T: Ord + Zero` — \(O(\log \lvert D \rvert)\); The smallest cut `b` with `prefix(b) > target`, or `None` when the whole sum is at most `target`.; traps: never (negative values give an unspecified cut, not a trap)
 - `fn clear(mut self) where T: Zero` — \(O(\lvert D \rvert)\); Reset every value to zero, keeping the domain and the allocation.
 
-## `struct Fenwick2D<R, C, T: Add + Sub>`
+## `struct Fenwick2D<R: Domain, C: Domain, T: Add + Sub>`
 
 Point add and rectangle sum on a grid.
 
@@ -35,7 +35,7 @@ Point add and rectangle sum on a grid.
 - `fn get(self, r: R, c: C) -> T where T: Zero` — \(O(\log \lvert R \rvert \log \lvert C \rvert)\); The current value of the cell `(r, c)`.; traps: when `r` is outside `R` or `c` is outside `C`
 - `fn clear(mut self) where T: Zero` — \(O(\lvert R \rvert \lvert C \rvert)\); Reset every cell to zero, keeping the domains and the allocation.
 
-## `struct DualFenwick<D, T: Add + Sub>`
+## `struct DualFenwick<D: Domain, T: Add + Sub>`
 
 Range add and point get via a difference Fenwick tree.
 
@@ -44,7 +44,7 @@ Range add and point get via a difference Fenwick tree.
 - `fn get(self, i: D) -> T where T: Zero` — \(O(\log \lvert D \rvert)\); The current value at position `i`: its initial value plus every `x` added over a range containing `i`.; traps: when `i` is outside `D`
 - `fn clear(mut self) where T: Zero` — \(O(\lvert D \rvert)\); Reset every value to zero, keeping the domain and the allocation.
 
-## `struct RangeFenwick<D>`
+## `struct RangeFenwick<D: Domain>`
 
 Range add and range sum over `Int` with two difference Fenwick trees (`d[i]` and `i * d[i]`): `RangeFenwick<D>()` starts at zero and `RangeFenwick<D>(a)` from an array.
 
@@ -54,7 +54,7 @@ Range add and range sum over `Int` with two difference Fenwick trees (`d[i]` and
 - `fn fold(self, r: Range<D>) -> Int` — \(O(\log \lvert D \rvert)\); The sum over the positions of `r`.; traps: when a non-empty `r` reaches outside `D`
 - `fn clear(mut self)` — \(O(\lvert D \rvert)\); Reset every value to zero, keeping the domain and the allocation.
 
-## `struct XorFenwick<D, T: BitXor>`
+## `struct XorFenwick<D: Domain, T: BitXor>`
 
 Point xor and range xor: `XorFenwick<D, T>()` starts at zero and `XorFenwick<D, T>(a)` from an array, in \(O(n)\).
 

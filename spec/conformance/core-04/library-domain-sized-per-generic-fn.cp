@@ -3,7 +3,7 @@
 // rule: 04.2.26
 // R04.2.26: a library domain over a fn's domain parameter is sized for each instance of the fn.
 struct Sub<B>(bits: Int)
-impl Index for Sub<B>:
+impl Index for Sub<B: Domain>:
     let count = 1 << B.count
     @get fn ord(self) -> Int = bits
     fn nth(k: Int) -> Sub<B> = Sub(k)

@@ -18,7 +18,7 @@ fn windows_before(n: Int, k: Int) -> Int = k * (n + 1) - ((1 << k) - 1)
 /// the range is non-empty and returns `T` directly. Sums are not idempotent; use `Fenwick` or `prefix` for those.
 ///
 /// example: `SparseTable(min, [3, 1, 4]).fold(0..3) == 1`
-pub struct SparseTable<D, T>(op: (T, T) -> T):
+pub struct SparseTable<D: Domain, T>(op: (T, T) -> T):
     n: Len
     table: List<T>
 
@@ -124,7 +124,7 @@ pub fn idempotent<T: Eq>(op: (T, T) -> T, xs: List<T>) -> Bool:
 /// `MaxSub`, string concatenation). Asserts `not r.is_empty`.
 ///
 /// example: `DisjointSparseTable((a, b) => a + b, [1, 2, 4, 8]).fold(1..4) == 14`
-pub struct DisjointSparseTable<D, T>(op: (T, T) -> T):
+pub struct DisjointSparseTable<D: Domain, T>(op: (T, T) -> T):
     n: Len
     offsets: List<Int>
     table: List<T>
@@ -246,7 +246,7 @@ fn rectangle_level(h: Int, w: Int, widths: Int, kr: Int, kc: Int) -> Int =
 /// idempotent operation (`min`, `max`, `gcd`, `&`, `|`).
 ///
 /// example: `domain R = 0..2; domain C = 0..3; SparseTable2D(max, [R, C] (r, c) => r.ord + c.ord).fold(0..2, 0..3) == 3`
-pub struct SparseTable2D<R, C, T>(op: (T, T) -> T):
+pub struct SparseTable2D<R: Domain, C: Domain, T>(op: (T, T) -> T):
     table: List<T>
     h: Int
     w: Int

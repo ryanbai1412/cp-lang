@@ -7,5 +7,5 @@ fn count<E>(items: List<E>, keep: E -> Bool) -> Int where E: Clone:
         if keep(e):
             n += 1
     n
-fn pick<E>(v: Int, ok: E -> Bool) -> Int = if ok(E.nth(v)): 1 else: 0
+fn pick<E: Domain>(v: Int, ok: E -> Bool) -> Int = if ok(E.nth(v)): 1 else: 0
 print(count([], keep: e => true), pick(0, e => true))

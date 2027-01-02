@@ -76,7 +76,6 @@ reads! { d;
     FnFactsOverloads(a0: FnId) => <Decls as views::FnFacts>::overloads(d, *a0).to_vec();
     FnFactsDomainParams(a0: FnId) => <Decls as views::FnFacts>::domain_params(d, *a0).to_vec();
     FnFactsValueParams(a0: FnId) => <Decls as views::FnFacts>::value_params(d, *a0).to_vec();
-    FnFactsOrderedParams(a0: FnId) => <Decls as views::FnFacts>::ordered_params(d, *a0).to_vec();
     FnFactsMemoClear(a0: FnId) => <Decls as views::FnFacts>::memo_clear(d, *a0);
     FnFactsRetHole(a0: FnId) => <Decls as views::FnFacts>::ret_hole(d, *a0);
     FnFactsRefused(a0: FnId) => <Decls as views::FnFacts>::refused(d, *a0);
@@ -290,10 +289,6 @@ fn fn_read(rows: &SigRows, r: &Read) -> Result<Option<Got>, DbError> {
         rows.of_fn(*f, &|d, _| got(d.value_params.clone()))?
     } else if let Read::FnFactsDomainParams(f) = r {
         rows.of_fn(*f, &|_, x| got(x.domain_params.clone().unwrap_or_default()))?
-    } else if let Read::FnFactsOrderedParams(f) = r {
-        rows.of_fn(*f, &|_, x| {
-            got(x.ordered_params.clone().unwrap_or_default())
-        })?
     } else if let Read::FnFactsMemoClear(f) = r {
         rows.of_fn(*f, &|_, x| got(x.memo_clear))?
     } else if let Read::FnFactsRetHole(f) = r {
@@ -421,11 +416,10 @@ mod tests {
     fn a_row_read_from_its_signature_is_the_row_decls_has() {
         let db = crate::tests::warm();
         let d = crate::front::queries::declared(&db, &Scope::Std).unwrap();
-        let fn_reads: [fn(FnId) -> Read; 10] = [
+        let fn_reads: [fn(FnId) -> Read; 9] = [
             Read::ItemsF,
             Read::FnFactsValueParams,
             Read::FnFactsDomainParams,
-            Read::FnFactsOrderedParams,
             Read::FnFactsMemoClear,
             Read::FnFactsRetHole,
             Read::FnFactsRefused,

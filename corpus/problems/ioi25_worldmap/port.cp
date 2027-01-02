@@ -15,7 +15,7 @@
 // The judge form is dream.cp's `@grader fn create_map`, linked with dream.tests/grader.cpp;
 // the port reads the sample grader's stdin so `cpl stress` and the --max gate run it alone.
 // Bounds: t: 1..=50; n: 1..=40; m: 0..=780; ab: [m](a: 1..=n, b: 1..=n)
-fn create_map<V, E>(pairs: [E](u: V, v: V)) -> [V.count * 2][V.count * 2]V:
+fn create_map<V: Domain, E>(pairs: [E](u: V, v: V)) -> [V.count * 2][V.count * 2]V:
     let n = V.count
     let g = Graph.undirected(pairs)
     let (tree, tree_edge) = g.dfs_tree(root: V.first!)

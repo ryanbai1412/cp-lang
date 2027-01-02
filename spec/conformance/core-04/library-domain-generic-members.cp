@@ -2,7 +2,7 @@
 // rule: 04.2.27
 // R04.2.27: a generic struct's instance `Sub<V>` has the domain members and walk of a library domain.
 struct Sub<B>(bits: Int)
-impl Index for Sub<B>:
+impl Index for Sub<B: Domain>:
     let count = 1 << B.count
     @get fn ord(self) -> Int = bits
     fn nth(k: Int) -> Sub<B> = Sub(k)

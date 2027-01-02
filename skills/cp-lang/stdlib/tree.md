@@ -267,7 +267,7 @@ Fields: `leaf: [V]N`, `w: [N]?W`.
 
 - `@get fn tree(self) -> Rooted<N, _, _>` — \(O(n)\); builds the `Rooted` on every read, so bind it once: `let t = kt.tree`; The nodes as a `Rooted` forest over `N`: subtree ranges, LCA and folds.
 - `fn reach(self, v: V, limit: W) -> N` — \(O(\log n)\); The highest node above `leaf[v]` whose weight is at most `limit` (`leaf[v]` itself when None is); its leaves are what `v` reaches by edges of weight at most `limit`.
-- `fn top<E>(self, v: V, ok: E -> Bool) -> N` — \(O(\log n)\) calls of `ok`; The highest node above `leaf[v]` whose merging edge, and every one below it, satisfies `ok`.
+- `fn top<E: Domain>(self, v: V, ok: E -> Bool) -> N` — \(O(\log n)\) calls of `ok`; The highest node above `leaf[v]` whose merging edge, and every one below it, satisfies `ok`.
 - `fn up<T, M: FromOp<T>>(self, op: M, leaf: V -> T) -> [N]T where T: Clone` — \(O(n)\) calls of `op` and `leaf`; For every node, `op` folded over the `leaf` values of the leaves under it.
 - `fn bottleneck(self, a: V, b: V) -> lends ?W` — \(O(\log n)\); The least possible largest edge weight on a path from `a` to `b`: the weight of their lowest common ancestor.
 

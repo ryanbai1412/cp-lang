@@ -28,13 +28,13 @@ A seeded random source, for a run you can replay: `Rng.new(seed)` gives the same
 - `fn float(mut self) -> F64` — \(O(1)\); A uniformly random `F64` in `[0, 1)`: the top 53 bits of `next()` times `2^-53`.
 - `fn chance(mut self, p: F64) -> Bool` — \(O(1)\); True with probability `p`: `float() < p`.
 - `fn pick<S: Positional<T>, T: Clone>(mut self, xs: S) -> ?T` — \(O(1)\); A random element of `xs` at position `int(0, xs.len - 1)`.
-- `fn shuffle<S: IndexedMut>(mut self, mut a: S)` — \(O(n)\); Shuffle `a` in place using Fisher-Yates.
+- `fn shuffle<S: IndexedMut<D, T>, D: Domain, T>(mut self, mut a: S)` — \(O(n)\); Shuffle `a` in place using Fisher-Yates.
 - `fn perm<D>(mut self) -> [D]D` — \(O(n)\); A random permutation of the domain `D`, as a `[D]D`.
 - `fn sample<S: Positional<T>, T: Clone>(mut self, k: Int, from: S) -> List<T>` — \(O(\lvert \mathit{from} \rvert)\); `k` elements of `from` at distinct positions in random order.; traps: when `k` is not in `0..=from.len`
 
 ## Functions
 
-- `fn shuffle<S: IndexedMut>(mut a: S)` — \(O(n)\); Shuffle `a` in place, uniformly (Fisher-Yates), drawing from the program's `rand` stream.
+- `fn shuffle<S: IndexedMut<D, T>, D: Domain, T>(mut a: S)` — \(O(n)\); Shuffle `a` in place, uniformly (Fisher-Yates), drawing from the program's `rand` stream.
 
 ## Example
 

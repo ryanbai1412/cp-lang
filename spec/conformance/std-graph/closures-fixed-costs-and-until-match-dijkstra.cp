@@ -70,9 +70,9 @@ fn until_stops_at_the_target_with_its_exact_distance():
                 until: x => x == t,
             )
             assert closer_settled([V] v => fd[v], [V] v => fc[v], t)
-fn random_edges<V, E>() -> [E](u: V, v: V):
+fn random_edges<V: Domain, E>() -> [E](u: V, v: V):
     [E] e => (u: V.nth(rand(0, V.count - 1)), v: V.nth(rand(0, V.count - 1)))
-fn linked<V, E>(edges: [E](u: V, v: V), a: V, b: V, skip: ?E, gone: ?V) -> Bool:
+fn linked<V: Domain, E>(edges: [E](u: V, v: V), a: V, b: V, skip: ?E, gone: ?V) -> Bool:
     var d = Dsu<V>()
     for e in E:
         if e != skip and edges[e].u != gone and edges[e].v != gone: d.unite(edges[e].u, edges[e].v)

@@ -842,13 +842,7 @@ fn layer(
     }
     super::imports::record_uses(&mut d, &sc, built);
     super::decorated::record_decorators(&mut d, &sc, built);
-    // Each fn's body as body_of reads it, a written body or an impl `let`'s value alike.
-    let mut bodies = HashMap::new();
-    for it in built.iter().flat_map(|m| m.items.iter()) {
-        let made = (d.fns_of(&it.id).iter()).filter_map(|&f| Some((f, body_of(&d, f, &it.item)?)));
-        bodies.extend(made);
-    }
-    domain_params(&mut d, fns_from, &bodies);
+    domain_params(&mut d, fns_from);
     super::value_params::infer_values(&mut d.fns, &d.structs, &d.impls, fns_from);
     fresh_results(&mut d, fns_from);
     let lookup = Impls::of(&d);

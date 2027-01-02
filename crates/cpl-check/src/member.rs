@@ -383,51 +383,27 @@ impl<'a> Infer<'a> {
         };
         Some(self.call_method(f, recv, None, Some(rest), span, want))
     }
-    /// `T.MIN` where no bound of `T` gives `MIN` but a trait does: a body is checked against its
-    /// bounds alone (R08.2.2), so the error names the bound to write. None when no trait has a
-    /// self-less fn `name`.
-    fn unbound_static(&mut self, t: &str, name: Called<'_>, bound_free: bool, span: Span) -> TExpr {
-        let mut givers: Vec<&str> = (name
-            .sym
-            .map_or_else(Vec::new, |s| self.methods.traits_declaring(s))
-            .into_iter())
-        .map(|tr| self.items.t(tr))
-        .filter(|tr| !tr.alias)
-        .filter(|tr| {
-            (member_of(&tr.methods, name))
-                .is_some_and(|m| self.items.f(m).self_mode == SelfMode::None)
+    pub(super) fn domain_member_fix(
+        &self,
+        ty: &Ty,
+        name: Called<'_>,
+        call: Option<&[CallArg]>,
+        is_static: bool,
+    ) -> Option<cpl_base::msg::Fix> {
+        if !matches!(self.shallow_ref(ty), Ty::Param(_)) {
+            return None;
+        }
+        [Role::Positions, Role::Order].into_iter().find_map(|role| {
+            let tr = self.rows.role_trait(role)?;
+            let m = member_of(&self.items.t(tr).methods, name)?;
+            let f = self.items.f(m);
+            if (f.self_mode == SelfMode::None) != is_static || !takes(f, call) {
+                return None;
+            }
+            self.domain_bound_fix(ty, tr)
         })
-        .map(|tr| tr.name.as_str())
-        .collect();
-        givers.sort_unstable();
-        givers.dedup();
-        let shown = givers
-            .iter()
-            .map(|g| format!("`{t}: {g}`"))
-            .collect::<Vec<_>>();
-        let m = &name.text;
-        let has = match bound_free {
-            true => "has none",
-            false => "has no bound that does",
-        };
-        let help = match shown.is_empty() {
-            true => format!(
-                "no trait gives a `fn {m}` without `self`: declare one and bound `{t}` by it"
-            ),
-            false => format!("write {}", shown.join(" or ")),
-        };
-        let said = self.fail_help(
-            span,
-            Msg::verdict(
-                cpl_diag::codes::MISSING_IMPL,
-                format!(
-                    "`{t}.{m}` needs a bound on `{t}` that gives `{m}`, and `{t}` {has} (R08.2.2)"
-                ),
-            ),
-            Some(help),
-        );
-        Self::error_said(span, said)
     }
+
     /// `Pair<V>.count(p)`: a member a generic domain type lacks is its walk's, as `Two.count(p)`
     /// is for one with no type parameters (R04.2.27).
     fn walks_at(&mut self, d: StructId, written: &[next::Type], name: Called<'_>) -> bool {
@@ -472,7 +448,9 @@ impl<'a> Infer<'a> {
             let Some((tr, m)) = found else {
                 if let Some(help) = self.lacked_trait_help(&Ty::Param(i), name) {
                     let text = format!("`{n}` has no member `{}`", name.text);
-                    let msg = Msg::verdict(cpl_diag::codes::UNKNOWN_FIELD, text);
+                    let mut msg = Msg::verdict(cpl_diag::codes::UNKNOWN_FIELD, text);
+                    msg.fixes
+                        .extend(self.domain_member_fix(&t, name, call, true));
                     let said = self.fail_help(span, msg, Some(help));
                     return Some(Self::error_said(span, said));
                 }
@@ -480,8 +458,7 @@ impl<'a> Infer<'a> {
                 if self.domain_param(&Ty::Param(i)) {
                     return None;
                 }
-                let bound_free = self.bound_traits(i).is_empty();
-                return Some(self.unbound_static(&n, name, bound_free, span));
+                return Some(self.unbound_static(i, name, call, span));
             };
             return Some(self.static_call(Ty::Param(i), tr, m, name, call, span));
         }

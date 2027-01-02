@@ -4,7 +4,7 @@
 // R04.2.26: a `count` that reads a type argument is fixed once that domain is sized, per instance, in a function body too.
 struct Sub<B>(bits: Int)
 
-impl Index for Sub<B>:
+impl Index for Sub<B: Domain>:
     let count = 1 << B.count
     @get fn ord(self) -> Int = bits
     fn nth(k: Int) -> Sub<B> = Sub(k)

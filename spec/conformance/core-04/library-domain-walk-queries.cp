@@ -2,7 +2,7 @@
 // rule: 04.2.20
 // R04.2.20: a library domain is the Seq of its walk; find, count(p), min(by:), rev, comprehensions and for run over the walk.
 struct Sub<B>(bits: Int)
-impl Index for Sub<B>:
+impl Index for Sub<B: Domain>:
     let count = 1 << B.count
     @get fn ord(self) -> Int = bits
     fn nth(k: Int) -> Sub<B> = Sub(k)

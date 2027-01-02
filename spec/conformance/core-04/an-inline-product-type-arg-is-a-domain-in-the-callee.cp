@@ -5,9 +5,9 @@
 // comprehension, a `sum` and a list walk all of them.
 domain V = [2]
 domain W = [3]
-fn positions<D>() -> Int = count(true for x in D)
-fn total<D>() -> Int = sum(1 for x in D)
-fn cells<D>() -> Int = [x for x in D].len
-fn tally<D>(p: D -> Bool) -> Int = count(p(x) for x in D)
+fn positions<D: Domain>() -> Int = count(true for x in D)
+fn total<D: Domain>() -> Int = sum(1 for x in D)
+fn cells<D: Domain>() -> Int = [x for x in D].len
+fn tally<D: Domain>(p: D -> Bool) -> Int = count(p(x) for x in D)
 print(positions<(V, W)>(), total<(V, W)>(), cells<(V, W)>())
 print(tally<(V, V)>((u, v) => u <= v))

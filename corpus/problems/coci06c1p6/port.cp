@@ -16,7 +16,7 @@ domain Row = 1..=rows
 domain Col = 1..=cols
 let g: [Row, Col]Char = read()
 
-fn flip<D>(i: D) -> D = D.nth(D.count - 1 - i.ord)
+fn flip<D: Domain>(i: D) -> D = D.nth(D.count - 1 - i.ord)
 let bases = (rand(1 << 20, 1 << 29), rand(1 << 20, 1 << 29))
 let seen = Hash2D<Row, Col>((r, c) => g[r, c].ord, bases:)
 let turned = Hash2D<Row, Col>((r, c) => g[flip(r), flip(c)].ord, bases:)

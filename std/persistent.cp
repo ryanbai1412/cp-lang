@@ -151,7 +151,7 @@ pub struct VersionWithin<S: Versioned<D, T>, D: Domain, T>(store: S, v: Version<
 /// `set` and `update` return a new `Version` in \(O(\log n)\) time and memory; `fold` and `get` take \(O(\log n)\).
 ///
 /// example: `var t = PersistentSegTree(+, a: [2, 4, 6]); let v = t.set(t.base, 0, 9); t.all(t.base) == 12 and t.all(v) == 19`
-pub struct PersistentSegTree<D, T: Sub + Clone>(m: Monoid<T>):
+pub struct PersistentSegTree<D: Domain, T: Sub + Clone>(m: Monoid<T>):
     left: List<0..=2_000_000_000>
     right: List<0..=2_000_000_000>
     val: List<T>
@@ -556,7 +556,7 @@ pub struct RangeKth<D, T>:
 /// every `apply`/`set` returns a new `Version` in \(O(\log \lvert D \rvert)\) time and memory.
 ///
 /// example: `var t = PersistentLazySegTree(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: [2, 4, 6]); let v = t.apply(t.base, 1..3, 3); t.all(t.base) == 12 and t.all(v) == 18`
-pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
+pub struct PersistentLazySegTree<D: Domain, T: Clone, F: Clone>(act: Action<T, F>):
     left: List<0..=2_000_000_000>
     right: List<0..=2_000_000_000>
     val: List<T>
@@ -703,7 +703,7 @@ pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
 /// \(O(q \log \lvert D \rvert)\) space.
 ///
 /// example: `var p = PersistentArray(a: [3, 5, 7]); let v = p.set(p.base, 1, 0); let w = p.set(p.base, 1, 9); p.get(v, 1) == 0 and p.get(w, 1) == 9`
-pub struct PersistentArray<D, T: Clone>:
+pub struct PersistentArray<D: Domain, T: Clone>:
     left: List<0..=2_000_000_000>
     right: List<0..=2_000_000_000>
     val: List<T>
@@ -803,7 +803,7 @@ pub struct PersistentArray<D, T: Clone>:
 /// the arena that built it.
 ///
 /// example: `var ar = PArena<PMultiset<0..8>>(); let a = PMultiset<0..8>.empty().with(mut ar, 5); let b = a.with(mut ar, 2); a.count(ar, 2) == 0 and b.count(ar, 2) == 1`
-pub struct PMultiset<D>:
+pub struct PMultiset<D: Domain>:
     var _len: Int = 0
     var _hash: U64 = U64(0)
     var _l: ?Id<PMultiset<D>> = None
@@ -920,7 +920,7 @@ pub struct PMultiset<D>:
         else: n._r = Some(ar.alloc(kid(ar, _r).step(mut ar, k, d, mid, hi)))
         n
 
-impl<D> Seq<D> for PMultisetWithin<D>:
+impl<D: Domain> Seq<D> for PMultisetWithin<D>:
     /// Visit every element, one per copy, skipping empty subtrees.
     ///
     /// cost: \(O(\min(\mathit{len}, \lvert D \rvert) \log \lvert D \rvert + \mathit{len})\)
@@ -1070,7 +1070,7 @@ impl Show for Version<S>:
     /// example: `var t = PersistentSegTree(+, a: [1, 2, 3]); "{t.base}" == "version @5"`
     fn show(v) = "version @{v.root}"
 
-impl Show for PersistentSegTree<D, T: Sub + Show>:
+impl Show for PersistentSegTree<D: Domain, T: Sub + Show>:
     /// The base version's values in key order, space-separated.
     ///
     /// example: `var t = PersistentSegTree(+, a: [1, 2, 3]); "{t}" == "1 2 3"`
@@ -1081,7 +1081,7 @@ impl Show for PersistentSegTree<D, T: Sub + Show>:
             out += "{t.get(t.base, D(i))}"
         out
 
-impl Show for PersistentLazySegTree<D, T: Show, F>:
+impl Show for PersistentLazySegTree<D: Domain, T: Show, F>:
     /// The base version's values in key order, space-separated.
     ///
     /// example: `var t = PersistentLazySegTree(Action<Int, Int>(apply: (d, x, span) => x + d * span), a: [1, 2, 3]); "{t}" == "1 2 3"`
@@ -1092,7 +1092,7 @@ impl Show for PersistentLazySegTree<D, T: Show, F>:
             out += "{t.get(t.base, D(i))}"
         out
 
-impl Show for PersistentArray<D, T: Show>:
+impl Show for PersistentArray<D: Domain, T: Show>:
     /// The base version's values in key order, space-separated.
     ///
     /// example: `var t = PersistentArray(a: [4, 5, 6]); "{t}" == "4 5 6"`
@@ -1103,7 +1103,7 @@ impl Show for PersistentArray<D, T: Show>:
             out += "{t.get(t.base, D(i))}"
         out
 
-impl Show for RangeKth<D, T: Show>:
+impl Show for RangeKth<D: Domain, T: Show>:
     /// The values it was built from, in key order, space-separated.
     ///
     /// example: `"{RangeKth([5, 1, 4, 2])}" == "5 1 4 2"`

@@ -14,7 +14,7 @@ In prelude (no `use` needed): `Len`, `RealRange`, `RingRange`.
 
 `lo..hi` over reals, what `0.0..8.0` is (decision 456).
 
-## `struct RingRange<D>()`
+## `struct RingRange<D: Domain>()`
 
 A run of positions of `D` read cyclically, possibly wrapping past the last position, at most `D.count` of them.
 

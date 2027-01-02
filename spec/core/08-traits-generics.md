@@ -251,6 +251,17 @@ struct Pair<A, B = Int>: a: A, b: B
   instantiation. Ownership is checked the same way (R05.2.4), and so is a
   `fields` walk (R08.2.13): a body's errors never depend on a caller's
   types. (R08.2.2)
+- A function infers a domain parameter from its signature alone. A bound
+  on the function or its enclosing declaration can give `Domain` directly
+  or through a supertrait. In a receiver, parameter or result type, follow
+  struct arguments into their bounds and stored fields. A key position
+  gives `Domain` to its parameter, including the factors required by a
+  product key. Thus if `G<V>` stores `[V]Int`, both `fn a(g: G<V>)` and
+  `fn a<V>(g: G<V>)` can use `V.count`. The caller of a struct method
+  must supply the domains of the struct's stored keys. Uses in bodies,
+  other methods and the methods of a trait named in a bound contribute
+  nothing. For a walk confined to the body write `V: Domain`. For steps
+  write `V: Ordered` (R04.2.31). (R08.2.14)
 - Everything is monomorphized; there are no vtables and no `dyn`. (R08.2.3)
 - A generic fn may not reach itself, directly or mutually, at a type that
   grows on every call: `wrap([x], n - 1)` inside `wrap<T>` would need

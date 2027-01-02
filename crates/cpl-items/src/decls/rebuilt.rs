@@ -214,9 +214,6 @@ impl Decls {
             if let Some(p) = &x.domain_params {
                 self.domain_params.insert(k, p.clone());
             }
-            if let Some(p) = &x.ordered_params {
-                self.ordered_params.insert(k, p.clone());
-            }
             set(x.coercion, &mut self.coercions);
             set(x.view, &mut self.view_fns);
             set(x.from_op, &mut self.from_op);

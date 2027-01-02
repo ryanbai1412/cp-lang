@@ -784,10 +784,8 @@ pub struct Decls {
     /// `@literal("[]")` and `@literal("[;]")`: the trait a list literal and an array fill build
     /// through (R01.8.8).
     pub literals: Vec<(Sym, TraitId)>,
-    /// Per fn, the type parameters that key an array it names: domain parameters (R04.2).
+    /// Per fn, domain parameters from its bounds and signature (R04.2).
     pub domain_params: HashMap<FnId, Vec<usize>>,
-    /// The domain parameters whose body steps on them, so they meet `Ordered` (R04.2.31).
-    pub ordered_params: HashMap<FnId, Vec<usize>>,
     /// Core's `@coerce` fns: each converts a value of its parameter's type where its result's
     /// type is wanted (R04.8.10).
     pub coercions: Vec<FnId>,

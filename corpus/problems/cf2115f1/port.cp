@@ -146,7 +146,7 @@ fn query_treap(u: ?Pos, l: Int) -> ?Query:
 var root: ?Pos = Pos.fold_from(None, (r, p) => merge_treap(r, p))
 
 var last = 0
-fn decode<D>(x: D) -> D = D.nth((x.ord + last) % D.count)
+fn decode<D: Domain>(x: D) -> D = D.nth((x.ord + last) % D.count)
 
 for q in Query:
     let (op, p): (Op, Pos) = read()

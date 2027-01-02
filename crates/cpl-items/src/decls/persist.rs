@@ -294,7 +294,6 @@ persist!(FnFacts {
     rejected_body,
     refused,
     domain_params,
-    ordered_params,
     coercion,
     view,
     from_op,

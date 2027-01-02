@@ -6,7 +6,7 @@ Segment Tree Beats (Ji Driver) for range chmin, chmax, add, sum, min, and max.  
 
 In prelude (no `use` needed): `BeatsSegTree`.
 
-## `struct BeatsSegTree<D>`
+## `struct BeatsSegTree<D: Domain>`
 
 Segment Tree Beats over a domain `D` of `Int` values.
 

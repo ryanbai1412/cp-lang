@@ -5,7 +5,7 @@
 domain V = 2..9
 let v = V(3)
 print(v + 1, v - 1, v - V(4), V.last! - 1)
-fn below<R>(p: R) -> ?R = R.at(p + 1)
+fn below<R: Ordered>(p: R) -> ?R = R.at(p + 1)
 fn gap<D: Domain>(a: D, b: D) -> Int = b - a
 print(gap(V(2), V(5)), yes(below(V(8)) == None))
 struct P(x: Int):

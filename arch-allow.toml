@@ -9,8 +9,8 @@
 "crates/cpl-driver/src/check_cx.rs" = 2
 "crates/cpl-driver/src/check_only.rs" = 2
 "crates/cpl-driver/src/consts.rs" = 4
-"crates/cpl-driver/src/db_items.rs" = 33
-"crates/cpl-driver/src/db_items/read.rs" = 39
+"crates/cpl-driver/src/db_items.rs" = 32
+"crates/cpl-driver/src/db_items/read.rs" = 38
 "crates/cpl-driver/src/dump.rs" = 3
 "crates/cpl-driver/src/front/queries.rs" = 6
 "crates/cpl-driver/src/index.rs" = 6
@@ -22,7 +22,7 @@
 "crates/cpl-driver/src/lib.rs" = 1
 
 [decls-whole]
-"calls" = 17
+"calls" = 16
 
 [driver-surface]
 "crates/cpl-driver/src/lib.rs" = 12
@@ -99,8 +99,7 @@
 "crates/cpl-items/src/decls/attr_rules.rs::lint_error" = 120
 "crates/cpl-items/src/decls/bounds.rs::bound_ref" = 90
 "crates/cpl-items/src/decls/build.rs::add_fn" = 290
-"crates/cpl-items/src/decls/collect.rs::layer" = 750
-"crates/cpl-items/src/decls/domains.rs::domain_params" = 140
+"crates/cpl-items/src/decls/collect.rs::layer" = 740
 "crates/cpl-items/src/decls/names.rs::name_struct" = 130
 "crates/cpl-items/src/decls/trait_impl.rs::required" = 90
 "crates/cpl-items/src/decls/trait_impl.rs::trait_impl" = 280
@@ -141,8 +140,8 @@
 "crates/cpl-check/src/top.rs" = 1
 "crates/cpl-check/src/unify.rs" = 3
 "crates/cpl-check/src/variants.rs" = 2
-"crates/cpl-items/src/decls.rs" = 35
-"crates/cpl-items/src/decls/collect.rs" = 8
+"crates/cpl-items/src/decls.rs" = 34
+"crates/cpl-items/src/decls/collect.rs" = 7
 "crates/cpl-items/src/decls/domains.rs" = 2
 "crates/cpl-items/src/decls/impls.rs" = 7
 "crates/cpl-items/src/decls/layer.rs" = 3
@@ -250,7 +249,7 @@
 "crates/cpl-items/src/decls.rs" = 5
 "crates/cpl-items/src/decls/attr_rules.rs" = 11
 "crates/cpl-items/src/decls/collect.rs" = 18
-"crates/cpl-items/src/decls/domains.rs" = 4
+"crates/cpl-items/src/decls/domains.rs" = 1
 "crates/cpl-items/src/decls/forms.rs" = 4
 "crates/cpl-items/src/decls/impls.rs" = 16
 "crates/cpl-items/src/decls/inherent.rs" = 1

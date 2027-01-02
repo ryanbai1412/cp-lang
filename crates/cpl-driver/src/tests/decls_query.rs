@@ -27,6 +27,88 @@ fn across(src: &str) -> (bool, usize) {
     (before == after, db.computed()["decls"])
 }
 
+/// An impl `let` reads the same header bounds as a written method.
+#[test]
+fn an_impl_let_needs_the_domain_on_its_header() {
+    use super::{compile, raw, Checks, Roots};
+
+    let src = "struct Sub<B>(bits: Int)\nimpl Index for Sub<B>:\n    let count = 1 << B.count\n    @get fn ord(self) -> Int = bits\n    fn nth(k: Int) -> Sub<B> = Sub(k)\ndomain V = 0..3\nprint(Sub<V>.count)\n";
+    let errors = compile(src, &Roots::std(), true, None, Checks::CHECKED)
+        .err()
+        .expect("missing domain bound");
+    assert!(errors
+        .iter()
+        .any(|d| d.message.contains("`B.count` needs a bound")));
+    let bounded = src.replace("for Sub<B>", "for Sub<B: Domain>");
+    let c = compile(&bounded, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
+    assert_eq!(raw(&c).output, "8\n");
+}
+
+#[test]
+fn a_generic_body_cannot_change_a_domain_signature() {
+    let src = "fn size<D>(d: D) -> Int = 0\n";
+    let (db, root) = held(src);
+    let read = || db.get::<Declared>(&root).unwrap();
+    let before = read();
+    db.set::<Source>(root.clone(), src.replace("0", "D.count").into())
+        .unwrap();
+    assert!(before == read());
+    assert_eq!(db.computed()[Declared::NAME], 1);
+    db.set::<Source>(root.clone(), src.replace("<D>", "<D: Domain>").into())
+        .unwrap();
+    assert!(before != read());
+    assert_eq!(db.computed()[Declared::NAME], 2);
+}
+
+#[test]
+fn domain_slots_follow_signatures_through_long_paths_and_cycles() {
+    let mut src = String::from("struct Layer0<V>(values: [V]Int)\ntrait Step0(Domain)\n");
+    for i in 1..=12 {
+        let prev = i - 1;
+        src.push_str(&format!(
+            "struct Layer{i}<V>(inner: Layer{prev}<V>)\ntrait Step{i}(Step{prev})\n"
+        ));
+    }
+    src.push_str(concat!(
+        "struct Pair<A, B>(link: List<Pair<B, A>>, data: [A]Int)\n",
+        "struct Ring<T>(link: List<Ring<T>>)\n",
+        "struct Other<T>:\n",
+        "    fn sibling(self, a: [T]Int) -> Int = T.count\n",
+        "    fn plain(self) -> Int = 0\n",
+        "fn implicit(g: Layer12<V>) -> Int = V.count\n",
+        "fn explicit<V>(g: Layer12<V>) -> Int = V.count\n",
+        "fn bounded<V: Step12>(v: V) -> Int = V.count\n",
+        "fn product<A, B>(a: [(A, B)]Int) -> Int = A.count + B.count\n",
+        "fn recursive<A, B>(p: Pair<A, B>) -> Int = B.count\n",
+        "fn cycle<T>(r: Ring<T>) -> Int = 0\n",
+        "fn result<V>() -> Layer12<V> = result()\n",
+    ));
+    let (db, root) = held(&src);
+    let d = db.get::<Declared>(&root).unwrap().0;
+    for (name, expected) in [
+        ("implicit", &[0][..]),
+        ("explicit", &[0]),
+        ("bounded", &[0]),
+        ("product", &[0, 1]),
+        ("recursive", &[0, 1]),
+        ("cycle", &[]),
+        ("result", &[0]),
+        ("sibling", &[0]),
+        ("plain", &[]),
+    ] {
+        let f = d
+            .fns
+            .ids()
+            .find(|&f| d.fns[f].module == d.program && d.fns[f].name == name)
+            .unwrap_or_else(|| panic!("missing {name}"));
+        assert_eq!(
+            d.domain_params.get(&f).map_or(&[][..], Vec::as_slice),
+            expected,
+            "{name}"
+        );
+    }
+}
+
 #[test]
 fn a_body_edit_leaves_decls_equal() {
     let longer = BASE.replace("x + 1", "x * 10 + (x - 1)");

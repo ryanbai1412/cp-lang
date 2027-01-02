@@ -8685,6 +8685,7 @@ core-08/blanket-impl.cp	run	canonical	pass
 core-08/blanket-impl.cp	run	cpp	pass	
 core-08/blanket-impl.cp	run	engine	pass	
 core-08/blanket-impl.cp	run	interp	pass	
+core-08/body-cannot-infer-domain.cp	check	next	pass	E0606: `V.count` needs a bound on `V` that gives `count`, and `V` has none (R08.2.2) = help: write `V: Domain` or `V: Index` or `V: Positions`
 core-08/bodyless-domain-impl-takes-the-trait-default.cp	check	next	pass	
 core-08/bodyless-domain-impl-takes-the-trait-default.cp	run	canonical	pass	
 core-08/bodyless-domain-impl-takes-the-trait-default.cp	run	cpp	pass	
@@ -8810,6 +8811,11 @@ core-08/derived-structural.cp	run	canonical	pass
 core-08/derived-structural.cp	run	cpp	pass	
 core-08/derived-structural.cp	run	engine	pass	
 core-08/derived-structural.cp	run	interp	pass	
+core-08/domain-from-signature.cp	check	next	pass
+core-08/domain-from-signature.cp	run	canonical	pass
+core-08/domain-from-signature.cp	run	cpp	pass
+core-08/domain-from-signature.cp	run	engine	pass
+core-08/domain-from-signature.cp	run	interp	pass
 core-08/domain-kind-param.cp	check	next	pass	
 core-08/domain-kind-param.cp	run	canonical	pass	
 core-08/domain-kind-param.cp	run	cpp	pass	

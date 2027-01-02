@@ -6,7 +6,7 @@ A dense set of positions of a domain, 64 per word.
 
 In prelude (no `use` needed): `Bitset`.
 
-## `struct Bitset<D>`
+## `struct Bitset<D: Domain>`
 
 One bit per position of `D`, in `ceil(K / 64)` words.
 

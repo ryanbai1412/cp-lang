@@ -42,7 +42,7 @@ impl<B: Domain> Seq<B> for Subset<B>:
 /// example: `domain B = 0..4; let a = Subset<B>.empty.with(1).with(3); let b = Subset<B>.empty.with(2).with(3); (a & b) == Subset<B>.single(B(3))`
 /// example: `domain B = 0..3; type A = B.subsets; let masks: [2]A = read(); Int(masks[0] & masks[1]) == 4` (stdin `5 6`)
 @member(subsets)
-pub struct Subset<B>(var bits: U64):
+pub struct Subset<B: Domain>(var bits: U64):
     /// The empty subset. There is no `{}` literal: `{}` is an empty block.
     ///
     /// cost: \(O(1)\)
@@ -223,7 +223,7 @@ impl<B: Domain + Finite> Finite for Subset<B>
 /// A subset's position among the `2^n` subsets of `B`, for at most 25 values.
 ///
 /// trap: `domain B = 0..26; Subset<B>.count`
-impl Index for Subset<B>:
+impl Index for Subset<B: Domain>:
     let count = subset_count(B.count)
     @get fn ord(self) -> Int = Int(bits)
     fn nth(k: Int) -> Subset<B> = Subset(U64(k))

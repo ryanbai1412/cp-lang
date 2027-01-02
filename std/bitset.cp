@@ -7,7 +7,7 @@ use std.range.{Len}
 use std.seq.{Seq, take_all, sum}
 use std.show.{Fmt, Inspect}
 
-impl<D> Seq<D> for Bitset<D>:
+impl<D: Domain> Seq<D> for Bitset<D>:
     /// The positions in the set, in increasing order; `for v in b` walks the same sequence.
     ///
     /// cost: \(O(K / 64 + \mathit{len})\) to walk, \(O(1)\) per member amortized
@@ -29,7 +29,7 @@ impl<D> Seq<D> for Bitset<D>:
 /// Single-bit operations are \(O(1)\); whole-set operations are \(O(K / 64)\).
 ///
 /// example: `domain D = 0..8; var b = Bitset<D>(); b.add(D(2)); b.len == 1`
-pub struct Bitset<D>:
+pub struct Bitset<D: Domain>:
     @bits w: List<U64>
     // The member count, or -1 after a word-parallel op until `len` is asked for.
     var n: Int
@@ -1834,7 +1834,7 @@ impl Show for XorTrie:
             out += "{x}"
         out
 
-impl Inspect for Bitset<D: Inspect>:
+impl Inspect for Bitset<D: Domain + Inspect>:
     fn inspect(self, mut out: Str, fmt: Fmt):
         out.append("Bitset(n={D.count}, set=[")
         var shown = 0

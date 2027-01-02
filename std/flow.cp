@@ -808,7 +808,7 @@ fn alternating_layers<L, R>(adj: [L]List<R>, mate: [L]?R, back: [R]?L) -> [L]?La
 /// let m = max_weight_matching<L, R>(weight: (_, r) => Int(r))
 /// m.total == 1 and m.mate == [1]
 /// ```
-pub fn max_weight_matching<L, R>(weight: (L, R) -> Int) -> (total: Int, mate: [L]R):
+pub fn max_weight_matching<L, R: Domain>(weight: (L, R) -> Int) -> (total: Int, mate: [L]R):
     let mate = hungarian<L, R>((l, r) => -weight(l, r))
     (total: sum(weight(l, mate[l]) for l in L), mate:)
 
@@ -828,13 +828,13 @@ pub fn max_weight_matching<L, R>(weight: (L, R) -> Int) -> (total: Int, mate: [L
 /// let m = min_weight_matching<L, R>(weight: (l, r) => w[l][r])
 /// m.total == 4 and m.mate == [0, 1]
 /// ```
-pub fn min_weight_matching<L, R>(weight: (L, R) -> Int) -> (total: Int, mate: [L]R):
+pub fn min_weight_matching<L, R: Domain>(weight: (L, R) -> Int) -> (total: Int, mate: [L]R):
     let mate = hungarian<L, R>(weight)
     (total: sum(weight(l, mate[l]) for l in L), mate:)
 
 /// Minimum-cost assignment of rows `L` into columns `R` with potentials `u`, `v`; row and
 /// column 0 are the sentinel of the e-maxx formulation, so indices are 1-based inside.
-fn hungarian<L, R>(cost: (L, R) -> Int) -> [L]R:
+fn hungarian<L, R: Domain>(cost: (L, R) -> Int) -> [L]R:
     let (n, m) = (L.count, R.count)
     assert n <= m
     var u = List.filled(n + 1, 0)
@@ -1291,7 +1291,7 @@ pub fn max_weight_general_matching<V, E>(
 /// let es: [E](u: V, v: V, lo: Int, hi: Int) = [(u: 0, v: 1, lo: 1, hi: 1)]
 /// circulation(es) == None
 /// ```
-pub fn circulation<V, E>(arcs: [E](u: V, v: V, lo: Int, hi: Int)) -> ?[E]Int:
+pub fn circulation<V: Domain, E>(arcs: [E](u: V, v: V, lo: Int, hi: Int)) -> ?[E]Int:
     let r = bounded_flow(arcs, None, 0) ?? return None
     r.flow
 
@@ -1315,7 +1315,7 @@ pub fn circulation<V, E>(arcs: [E](u: V, v: V, lo: Int, hi: Int)) -> ?[E]Int:
 /// let es: [E](u: V, v: V, lo: Int, hi: Int) = [(u: 0, v: 1, lo: 3, hi: 3), (u: 1, v: 2, lo: 0, hi: 2)]
 /// max_bounded_flow(es, 0, 2) == None
 /// ```
-pub fn max_bounded_flow<V, E>(
+pub fn max_bounded_flow<V: Domain, E>(
     arcs: [E](u: V, v: V, lo: Int, hi: Int),
     s: V,
     t: V,
@@ -1336,7 +1336,7 @@ pub fn max_bounded_flow<V, E>(
 /// let es: [E](u: V, v: V, lo: Int, hi: Int) = [(u: 0, v: 1, lo: 1, hi: 3), (u: 1, v: 2, lo: 0, hi: 2)]
 /// min_bounded_flow(es, 0, 2) == Some((value: 1, flow: [1, 1]))
 /// ```
-pub fn min_bounded_flow<V, E>(
+pub fn min_bounded_flow<V: Domain, E>(
     arcs: [E](u: V, v: V, lo: Int, hi: Int),
     s: V,
     t: V,
@@ -1346,7 +1346,7 @@ pub fn min_bounded_flow<V, E>(
 /// Lower bounds by demands: send `lo` on every arc up front, then route each vertex's
 /// excess from a super source to a super sink. With `ends`, an unbounded `t -> s` arc
 /// makes the problem a circulation; `sense` then pushes more `s -> t` (1) or back (-1).
-fn bounded_flow<V, E>(
+fn bounded_flow<V: Domain, E>(
     arcs: [E](u: V, v: V, lo: Int, hi: Int),
     ends: ?(V, V),
     sense: Int,
@@ -1796,7 +1796,7 @@ fn weighted_general_matching_matches_brute_force():
                 if u.ord < v.ord: total += wt[u][v]
         assert total == got.total
 
-fn all_bounded_flows<V, E>(
+fn all_bounded_flows<V: Domain, E>(
     arcs: [E](u: V, v: V, lo: Int, hi: Int),
     s: ?V,
     t: ?V,
@@ -2094,7 +2094,7 @@ pub struct Matching<L, R>:
 /// let es: [E](l: L, r: R, w: Int) = [(l: 0, r: 0, w: 5), (l: 0, r: 1, w: 3), (l: 1, r: 0, w: 4)]
 /// best_matching(es, size: Some(3)) == None and best_matching(es, min: true)!.total == 0
 /// ```
-pub fn best_matching<L, R, E>(
+pub fn best_matching<L, R: Domain, E>(
     edges: [E](l: L, r: R, w: Int),
     size: ?Int = None,
     min: Bool = false,
@@ -2203,7 +2203,10 @@ pub fn stable_matching<L, R>(pref_l: [L]List<R>, pref_r: [R]List<L>) -> [L]?R:
 /// let es: [E](l: L, r: R) = [(l: 0, r: 0), (l: 0, r: 1), (l: 1, r: 0)]
 /// edge_coloring(es) == (colors: 2, color: [1, 0, 0])
 /// ```
-pub fn edge_coloring<L, R, E>(edges: [E](l: L, r: R)) -> (colors: Int, color: [E]Int):
+pub fn edge_coloring<L: Domain, R: Domain, E>(edges: [E](l: L, r: R)) -> (
+    colors: Int,
+    color: [E]Int,
+):
     var deg_l: [L]Int = 0
     var deg_r: [R]Int = 0
     for e in E:
@@ -2240,7 +2243,7 @@ pub fn edge_coloring<L, R, E>(edges: [E](l: L, r: R)) -> (colors: Int, color: [E
         at_r[r][a] = Some(e)
     (colors: k, color:)
 
-fn random_prefs<A, B>() -> [A]List<B>:
+fn random_prefs<A, B: Domain>() -> [A]List<B>:
     [A] _ =>
         var p = [b for b in B if rand(0, 3) > 0]
         for i in 1..p.len:
@@ -2535,7 +2538,7 @@ impl Matroid<E> for ColorMatroid<E, C>:
 /// let es: [E](u: V, v: V, lo: Int, hi: Int, cost: Int) = [(u: 0, v: 1, lo: 1, hi: 1, cost: 0)]
 /// min_cost_circulation(es) == None
 /// ```
-pub fn min_cost_circulation<V, E>(
+pub fn min_cost_circulation<V: Domain, E>(
     arcs: [E](u: V, v: V, lo: Int, hi: Int, cost: Int)
 ) -> ?(cost: Int, flow: [E]Int):
     let base = circulation([E] e => (u: arcs[e].u, v: arcs[e].v, lo: arcs[e].lo, hi: arcs[e].hi)) ??

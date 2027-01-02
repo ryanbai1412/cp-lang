@@ -6,7 +6,7 @@ Sparse table: \(O(1)\) range folds of a fixed array (range minimum query, RMQ).
 
 In prelude (no `use` needed): `SparseTable`.
 
-## `struct SparseTable<D, T>(op: (T, T) -> T)`
+## `struct SparseTable<D: Domain, T>(op: (T, T) -> T)`
 
 `SparseTable<V, Int>(min, a)`: built in \(O(n \log n)\) time and memory, `fold` is \(O(1)\).
 
@@ -16,7 +16,7 @@ In prelude (no `use` needed): `SparseTable`.
 - `fn get(self, i: D) -> lends T` — \(O(1)\); The original value at position `i` (level 0 of the table).; traps: when `i` is outside `D`
 - `@get fn all(self) -> T` — \(O(1)\); The fold of every position of `D`; `fold(D.all)`.; traps: when `D` is empty
 
-## `struct DisjointSparseTable<D, T>(op: (T, T) -> T)`
+## `struct DisjointSparseTable<D: Domain, T>(op: (T, T) -> T)`
 
 Disjoint sparse table: \(O(n \log n)\) build and memory, \(O(1)\) range fold for ANY associative operation — no idempotence and no inverse required (matrix products, `Mod<P>` products, `MaxSub`, string concatenation).
 
@@ -26,7 +26,7 @@ Disjoint sparse table: \(O(n \log n)\) build and memory, \(O(1)\) range fold for
 - `fn get(self, i: D) -> lends T` — \(O(1)\); The original value at position `i`.; traps: when `i` is outside `D`
 - `@get fn all(self) -> lends T` — \(O(1)\); The fold of every position of `D`, left to right; `fold(D.all)`.; traps: when `D` is empty
 
-## `struct SparseTable2D<R, C, T>(op: (T, T) -> T)`
+## `struct SparseTable2D<R: Domain, C: Domain, T>(op: (T, T) -> T)`
 
 \(O(\lvert R \rvert \cdot \lvert C \rvert \cdot \log \lvert R \rvert \cdot \log \lvert C \rvert)\) build and memory; \(O(1)\) rectangle fold for any associative, idempotent operation (`min`, `max`, `gcd`, `&`, `\|`).
 

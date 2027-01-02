@@ -229,17 +229,17 @@ Under the rule, the body-only and other-code rows need a bound
 written: 538 cases in std, 3 in the corpus. Grouped by where the
 bound would be written, std's 538 are about 185 edits: 52 struct
 headers (covering 401 method cases; `SegTree` and `Bitset` 41
-each), 38 impl headers, 93 free fns and 2 traits. To settle before
-the step: whether a
-struct that stores a parameter as a key only through another struct
-is found without a fixpoint (`keys` recurses through fields to a
-depth of 8 today).
+each), 38 impl headers, 93 free fns and 2 traits. Those estimates
+include false positives. For instance, a `Positions` bound supplies
+`count` on a segment tree. Only the methods that use domain operations
+need a stronger bound.
 
-This is a language change: handbook and spec text (R04.4.30 and
-R04.2), an RFC, a `decisions.md` entry, a diagnostic with a fix that
-writes the bound, and a migration of std, the corpus and the docs.
-Order: land as a warning with the fix; migrate; make it an error in
-the change that deletes the inference from bodies.
+The implementation walks pairs of struct and parameter index, so it
+can follow a stored key through a recursive type that swaps arguments.
+Supertraits use a separate visited set of trait ids. RFC 0005 and
+R08.2.14 describe the rule. The compiler, library, examples and ports
+move together in one change. Existing missing-bound diagnostics offer
+an edit for named function parameters, with no transitional warning.
 
 ### 2.8 Diagnostics and constants
 
@@ -314,10 +314,10 @@ as the last reader is gone.
 |---|---|---|---|
 | S0 | Gates: ratchets, `items_equal`, exact early-cutoff tests, baselines | 2 days | in progress, `steps/S0.md` |
 | S1 | `LibId`, `ModRef`, `OrderKey`, delete the test-only declaration builder, retain body groups. S2 removes the placeholder program. | 1 week | `steps/S1.md` |
-| S2 | Module queries keyed by `ModRef`: items, own names, exports, scope; `ItemForms(item)`; `ItemMarks`, `ModIndex` | 1 week | needs research |
+| S2 | Module queries keyed by `ModRef`: items, own names, exports, scope; `ItemForms(item)`; `ItemMarks`, `ModIndex` | 1 week | `steps/S2.md` |
 | S3a | Local item queries: heads, signatures, impl heads, inherent fns, derived-impl forms, the late item-local passes | 2 weeks | needs research |
 | S3b | Struct set counts as a fixpoint query | 1 week | needs research |
-| D | The domain rule (2.7): warn with fix, migrate, error | 2 weeks | decided and measured; needs research |
+| D | The domain rule (2.7), diagnostic fixes and migration | 2 weeks | `steps/D.md` |
 | S4a | `Lookup` with `OrderKey` and duplicate diagnostics | 1 week | needs research |
 | S4b | `Coherence(mods, trait)`, `ImplRef` | 2 weeks | needs a spike |
 | S4c | Records on demand, `ConstValue` | 1 week | needs research |

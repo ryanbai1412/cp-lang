@@ -3,10 +3,10 @@
 use std.graph.{cut_vertices, directed_of_pairs}
 use std.seq.{sorted}
 
-fn random_edges<V, E>() -> [E](u: V, v: V):
+fn random_edges<V: Domain, E>() -> [E](u: V, v: V):
     [E] e => (u: V.nth(rand(0, V.count - 1)), v: V.nth(rand(0, V.count - 1)))
 
-fn linked<V: Eq, E>(edges: [E](u: V, v: V), a: V, b: V, skip: ?E, gone: ?V) -> Bool:
+fn linked<V: Domain, E>(edges: [E](u: V, v: V), a: V, b: V, skip: ?E, gone: ?V) -> Bool:
     var d = Dsu<V>()
     for e in E:
         if e != skip and edges[e].u != gone and edges[e].v != gone: d.unite(edges[e].u, edges[e].v)

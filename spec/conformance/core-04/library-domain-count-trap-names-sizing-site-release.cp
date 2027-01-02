@@ -3,7 +3,7 @@
 // rule: 09.4.5
 // tool: run --release
 // file: cp.toml "[libs]\nkit = \"kit\"\n"
-// file: kit/m.cp "pub struct P<A>(i: Int)\nimpl Index for P<A>:\n    let count = sized(A.count)\n    @get fn ord(self) -> Int = i\n    fn nth(k: Int) -> P<A> = P(k)\nfn sized(n: Int) -> Int:\n    with checks(asserts: on):\n        assert n <= 25, \"too big\"\n    n\n"
+// file: kit/m.cp "pub struct P<A>(i: Int)\nimpl Index for P<A: Domain>:\n    let count = sized(A.count)\n    @get fn ord(self) -> Int = i\n    fn nth(k: Int) -> P<A> = P(k)\nfn sized(n: Int) -> Int:\n    with checks(asserts: on):\n        assert n <= 25, \"too big\"\n    n\n"
 // has: "line 13: too big"
 // has: "note: kit/m.cp:8: inside `sized`"
 // R09.4.5: the C++ names the same sizing line as the interpreter, with the library's line as a note.

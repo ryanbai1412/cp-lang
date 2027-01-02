@@ -332,8 +332,6 @@ pub trait FnFacts {
     fn domain_params(&self, f: FnId) -> &[usize];
     /// The params of `f` that are one value each, read as an `Int` (`P` of `Mod<P>`).
     fn value_params(&self, f: FnId) -> &[usize];
-    /// The params of `f` whose type is ordered.
-    fn ordered_params(&self, f: FnId) -> &[usize];
     /// The `.clear` of `@memo` fn `f`.
     fn memo_clear(&self, f: FnId) -> Option<FnId>;
     /// Whether `f`'s return type has holes its body fills.
@@ -664,9 +662,6 @@ impl FnFacts for Decls {
     }
     fn value_params(&self, f: FnId) -> &[usize] {
         &self.fns[f].value_params
-    }
-    fn ordered_params(&self, f: FnId) -> &[usize] {
-        self.ordered_params.get(&f).map_or(&[], Vec::as_slice)
     }
     fn memo_clear(&self, f: FnId) -> Option<FnId> {
         self.memo_clears.get(&f).copied()

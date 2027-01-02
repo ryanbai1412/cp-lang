@@ -6,7 +6,7 @@
 // reads without `()`.
 struct Two<B>(i: Int):
     @get fn none() -> Two<B> = Two(0)
-impl Index for Two<B>:
+impl Index for Two<B: Domain>:
     let count = 2 * B.count
     @get fn ord(self) -> Int = i
     fn nth(k: Int) -> Two<B> = Two(k)

@@ -4,14 +4,11 @@ use super::collect::Prepared;
 use super::read::ModuleRead;
 use crate::modules::Module;
 use crate::records::Written;
-use cpl_base::ids::StableHasher;
-use cpl_syntax::ast::{self, AstNode};
 use std::collections::BTreeMap;
-use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 /// Everything `collect` reads of the modules after std's, with which modules a program loads
-/// and its prelude: the forms, and the three facts it takes from bodies.
+/// and its prelude, including forms and record shapes found inside bodies.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct DeclInputs {
     mods: Vec<ModInput>,
@@ -26,8 +23,6 @@ pub struct DeclInputs {
 struct ModInput {
     name: String,
     within: Option<String>,
-    /// The items whose fns have type parameters, whole: `domain_params` reads their bodies.
-    generic: u64,
 }
 
 /// What `collect(std, mods, seen, prelude)` reads of `mods` past std's.
@@ -52,7 +47,6 @@ pub fn decl_inputs<'a>(
         .map(|m| ModInput {
             name: m.name.clone(),
             within: m.within.clone(),
-            generic: generic(m),
         })
         .collect();
     DeclInputs {
@@ -65,21 +59,6 @@ pub fn decl_inputs<'a>(
             .map(|(a, b)| (a.clone(), b.clone()))
             .collect(),
     }
-}
-
-fn generic(m: &Module) -> u64 {
-    let mut h = StableHasher::new(0);
-    for it in m.items.iter() {
-        let syntax = it.item.syntax();
-        if syntax
-            .descendants()
-            .any(|n| ast::GenericParams::cast(n).is_some())
-        {
-            it.id.hash(&mut h);
-            syntax.each_token(|start, text| (start, text).hash(&mut h));
-        }
-    }
-    h.finish()
 }
 
 impl cpl_base::show::Show for DeclInputs {

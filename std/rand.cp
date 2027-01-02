@@ -93,7 +93,7 @@ impl<D: Domain> Gen for Range<D>:
 /// traps: never
 /// example: `var a = [3, 1, 2]; shuffle(mut a); a.sorted() == [1, 2, 3]`
 /// example: `var a = [9]; shuffle(mut a); a == [9]`
-pub fn shuffle<S: IndexedMut>(mut a: S):
+pub fn shuffle<S: IndexedMut<D, T>, D: Domain, T>(mut a: S):
     for i in (1..a.len).rev: a.swap_idx(i, rand(0, i))
 
 /// `gen<Perm<V>>()`: every permutation of `V` equally likely.
@@ -193,7 +193,7 @@ pub struct Rng(var s: U64):
     /// traps: never
     /// example: `var r = Rng(2); var a = [3, 1, 2]; r.shuffle(mut a); a.sorted() == [1, 2, 3]`
     /// example: `var r = Rng(2); var a = [9]; r.shuffle(mut a); a == [9]`
-    pub fn shuffle<S: IndexedMut>(mut self, mut a: S):
+    pub fn shuffle<S: IndexedMut<D, T>, D: Domain, T>(mut self, mut a: S):
         for i in (1..a.len).rev: a.swap_idx(i, self.int(0, i))
     /// A random permutation of the domain `D`, as a `[D]D`.
     ///

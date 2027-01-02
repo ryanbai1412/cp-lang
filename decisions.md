@@ -10914,3 +10914,12 @@ The only std use of `@reject` made a generic length helper fail on booleans thro
 any number of callers. Remove the decorator and inherited restrictions. A future
 lint can advise at a call where the element type is already known to be `Bool`
 and the predicate was omitted. A generic helper over `Seq<T>` has no such evidence.
+
+## 816. Infer domain parameters from signatures (check, 2027-01-02)
+
+Ryan chose signature inference for both `fn a(g: G<V>)` and
+`fn a<V>(g: G<V>)`. A parameter occurring as a stored key of `G` is a
+domain in either spelling. A body can use an unrelated trait's `count`
+or `at`. Inferring capabilities from that spelling changed the callable
+interface on a body edit. Require a written bound when the signature
+provides none (R08.2.14, RFC 0005).

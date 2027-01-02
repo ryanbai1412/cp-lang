@@ -212,7 +212,7 @@ pub struct Fenwick<D: Ordered, T: Add + Sub>:
 /// memory is (R + 1) * (C + 1) values.
 ///
 /// example: `var f = Fenwick2D<0..2, 0..3, Int>(); f.add(1, 2, 7); f.fold(0..2, 1..3) == 7`
-pub struct Fenwick2D<R, C, T: Add + Sub>:
+pub struct Fenwick2D<R: Domain, C: Domain, T: Add + Sub>:
     t: List<T>
 
     /// An all-zero 2-D Fenwick tree over the grid `R` by `C`.
@@ -297,7 +297,7 @@ pub struct Fenwick2D<R, C, T: Add + Sub>:
 /// `add` and `get` are \(O(\log n)\); memory is n + 1 values.
 ///
 /// example: `var d = DualFenwick([1, 2, 3]); d.add(1..3, 4); d.get(2) == 7`
-pub struct DualFenwick<D, T: Add + Sub>:
+pub struct DualFenwick<D: Domain, T: Add + Sub>:
     t: List<T>
 
     /// A range-add, point-get Fenwick tree over `D`: all zeros, or holding the values of `a` when
@@ -368,7 +368,7 @@ pub struct DualFenwick<D, T: Add + Sub>:
 /// `LazySegTree` over `AddSum`.
 ///
 /// example: `var f = RangeFenwick([1, 2, 3]); f.add(0..2, 4); f.fold(0..3) == 14`
-pub struct RangeFenwick<D>:
+pub struct RangeFenwick<D: Domain>:
     base: List<Int>
     b1: List<Int>
     b2: List<Int>
@@ -449,7 +449,7 @@ pub struct RangeFenwick<D>:
 /// own inverse, so a range is one prefix xored with another.
 ///
 /// example: `XorFenwick([3, 1, 3]).xor(0..3) == 1`
-pub struct XorFenwick<D, T: BitXor>:
+pub struct XorFenwick<D: Domain, T: BitXor>:
     t: List<T>
 
     /// A xor Fenwick tree over `D`: all zeros, or holding the values of `a` when given.
@@ -736,7 +736,7 @@ impl Show for Fenwick<D: Ordered, T: Add + Sub + Zero + Show>:
             out += "{f.get(i)}"
         out
 
-impl Show for Fenwick2D<R, C, T: Add + Sub + Zero + Show>:
+impl Show for Fenwick2D<R: Domain, C: Domain, T: Add + Sub + Zero + Show>:
     /// The current grid, one row of values per line.
     ///
     /// example: `domain R = 0..2; domain C = 0..2; var f = Fenwick2D<R, C, Int>(); f.add(R(1), C(0), 5); "{f}" == "0 0\n5 0"`
@@ -751,7 +751,7 @@ impl Show for Fenwick2D<R, C, T: Add + Sub + Zero + Show>:
             out += row
         out
 
-impl Show for DualFenwick<D, T: Add + Sub + Zero + Show>:
+impl Show for DualFenwick<D: Domain, T: Add + Sub + Zero + Show>:
     /// The current values in key order, space-separated.
     ///
     /// example: `var d = DualFenwick([1, 2, 3]); d.add(1..3, 5); "{d}" == "1 7 8"`
@@ -762,7 +762,7 @@ impl Show for DualFenwick<D, T: Add + Sub + Zero + Show>:
             out += "{f.get(i)}"
         out
 
-impl Show for RangeFenwick<D>:
+impl Show for RangeFenwick<D: Domain>:
     /// The current values in key order, space-separated.
     ///
     /// example: `var f = RangeFenwick([1, 2, 3]); f.add(0..2, 4); "{f}" == "5 6 3"`
@@ -773,7 +773,7 @@ impl Show for RangeFenwick<D>:
             out += "{f.fold(i..=i)}"
         out
 
-impl Show for XorFenwick<D, T: BitXor + Zero + Show>:
+impl Show for XorFenwick<D: Domain, T: BitXor + Zero + Show>:
     /// The current values in key order, space-separated.
     ///
     /// example: `var f = XorFenwick([1, 2, 3]); f.add(2, 1); "{f}" == "1 2 2"`

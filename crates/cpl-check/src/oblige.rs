@@ -364,7 +364,14 @@ impl Infer<'_> {
         {
             return said;
         }
-        let (msg, help) = self.missing_message(&root, &rr);
+        let (mut msg, help) = self.missing_message(&root, &rr);
+        if matches!(root, Ty::Param(_))
+            && [Role::Positions, Role::Order]
+                .into_iter()
+                .any(|role| self.rows.role_trait(role) == Some(rr.tr))
+        {
+            msg.fixes.extend(self.domain_bound_fix(&root, rr.tr));
+        }
         let stated = (rr.tr == r.tr).then(|| self.stated_on(why, r)).flatten();
         let said = self.say_unmet((&root, &rr), span.clone(), why, msg, (help, stated));
         self.b.once.remember_unmet(span, &root, rr.tr, &said);
@@ -702,13 +709,7 @@ impl Infer<'_> {
     /// meet: `impl<D: Domain> Eq for D` gives every `D: Domain` its `==`.
     /// A domain parameter (`Decls::domain_params`) meets `Domain` and what `Domain` gives.
     pub(super) fn blanket(&self, i: usize, tr: TraitId) -> bool {
-        let mut have: Vec<TraitId> = self.bound_traits(i).iter().map(|h| h.tr).collect();
-        if (self.b.decl).is_some_and(|f| self.facts.domain_params(f).contains(&i)) {
-            have.extend(self.rows.role_trait(Role::Positions));
-        }
-        if (self.b.decl).is_some_and(|f| self.facts.ordered_params(f).contains(&i)) {
-            have.extend(self.rows.role_trait(Role::Order));
-        }
+        let have = self.bound_traits(i).iter().map(|h| h.tr).collect();
         solve::blanket_holds(self.items, have, tr)
     }
 }

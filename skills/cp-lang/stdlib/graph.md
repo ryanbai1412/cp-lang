@@ -53,8 +53,8 @@ A fixed graph in compressed sparse row form: n + 1 offsets and one arcs list, th
 
 Fields: `start: [V.cuts]Len`, `arcs: List<A>`.
 
-- `fn directed<S: Indexed<E, R>, E, R: (u: V, v: V, ..), B: Target<V>>(edges: S, keep: EdgeArc<V, E, R> -> B = a => a) -> Graph<V, B>`
-- `fn undirected<S: Indexed<E, R>, E, R: (u: V, v: V, ..), B: Target<V>>(edges: S, keep: EdgeArc<V, E, R> -> B = a => a) -> Graph<V, B>`
+- `fn directed<S: Indexed<E, R>, E: Domain, R: (u: V, v: V, ..), B: Target<V>>(edges: S, keep: EdgeArc<V, E, R> -> B = a => a) -> Graph<V, B>`
+- `fn undirected<S: Indexed<E, R>, E: Domain, R: (u: V, v: V, ..), B: Target<V>>(edges: S, keep: EdgeArc<V, E, R> -> B = a => a) -> Graph<V, B>`
 - `fn of(arcs: Seq<(from: V, arc: A)>) -> Graph<V, A>` — \(O(n + m)\); A graph from `(from, arc)` pairs: `arc` is stored as one of `from`'s arcs.
 - `fn at(self, u: V) -> lends Slice<List<A>>` — \(O(1)\); `g[u]`: the arcs out of `u` as an `Indexed` view, without copying.
 - `fn matrix<W: MatrixWeight>(self) -> [V, V]?W.Cost where A: Weighted<W>, W.Cost: Ord` — \(O(n^2 + m)\) time, \(O(n^2)\) memory; The weight matrix: `d[u, v]` is the least `.w` over the arcs `u -> v`, `None` without one.
@@ -65,7 +65,7 @@ Fields: `start: [V.cuts]Len`, `arcs: List<A>`.
 - `fn contains(self, u: V, v: V) -> Bool` — \(O(\deg u)\); True when some arc `u -> v` exists.
 - `fn lists(self) -> [V]List<V>` — \(O(n + m)\); The targets of every vertex as plain lists, `lists()[u] == next(u).collect()`: the shape `std.flow` matchings take.
 - `fn hops(self) -> [V, V]Int` — \(O(n (n + m))\) time, \(O(n^2)\) memory; The fewest arcs between every ordered pair, by a BFS from each vertex; `0` on the diagonal.; traps: when some vertex cannot reach another
-- `fn edges<E>(self) -> yields Edge<V, E> where A: Edged<E>` — \(O(n + m)\) for the whole walk, all of it before the first edge: it marks every edge; Every edge once, as `Edge(e, u, v)`.
+- `fn edges<E: Domain>(self) -> yields Edge<V, E> where A: Edged<E>` — \(O(n + m)\) for the whole walk, all of it before the first edge: it marks every edge; Every edge once, as `Edge(e, u, v)`.
 - `fn peel(self, ready: ?(V -> Bool) = None, on_remove: ?((V, A) -> ()) = None) -> List<V>` — \(O(n + m)\) plus the calls of `ready` and `on_remove`; `peel(g, ready:, on_remove:)` as a method; see the free `peel`.
 - `fn transpose(self) -> Graph<V, A> where A: Clone` — \(O(n + m)\); Every arc `u -> a.to` reversed to `a.to -> u`, its other fields kept (`(..a, to: u)`).
 
@@ -135,7 +135,7 @@ Fields: `next: [V]V`.
 - `fn dist(self, a: V, b: V) -> ?Int` — \(O(\log n)\); The fewest steps from `a` to `b`, or `None` if the walk from `a` never reaches `b`; `dist(a, a) == Some(0)`.
 - `fn cycles(self) -> List<List<V>>` — \(O(n)\); Every cycle once, each in walk order from its smallest vertex.
 
-## `struct IncrementalBridges<V>`
+## `struct IncrementalBridges<V: Domain>`
 
 \(O(\log n)\) amortized per edge: 2-edge-connectivity under edge insertions.
 
@@ -148,7 +148,7 @@ Fields: `next: [V]V`.
 
 \(O(1)\): one edge of a `Graph`: its id and its ends (as built for a directed graph, first in `V` order for an undirected one).
 
-## `struct Only<V, G: Next<V>>(g: G, keep: V -> Bool, from: V -> Bool)`
+## `struct Only<V: Domain, G: Next<V>>(g: G, keep: V -> Bool, from: V -> Bool)`
 
 `g.only(keep)`; see `only`.
 
@@ -158,8 +158,8 @@ Fields: `next: [V]V`.
 ## Functions
 
 - `fn arc_len<A>(a: A) -> Int` — \(O(1)\); The length of arc `a` as every graph algorithm reads it: `a.w` for a [`Weighted`] arc, 1 otherwise.
-- `fn peel<V, G: Next<V>>(g: G, ready: ?(V -> Bool) = None, on_remove: ?((V, G.Arc) -> ()) = None) -> List<V>` — \(O(n + m)\) plus the calls of `ready` and `on_remove`; Kahn's peeling: repeatedly removes a vertex with no arcs left coming in, and returns the vertices in removal order.
-- `fn topo<V>(g: Next<V>) -> ?List<V>` — \(O(n + m)\); A topological order (every arc goes forward in it), or `None` if there is a directed cycle: a `peel` that removed every vertex.
+- `fn peel<V: Domain, G: Next<V>>(g: G, ready: ?(V -> Bool) = None, on_remove: ?((V, G.Arc) -> ()) = None) -> List<V>` — \(O(n + m)\) plus the calls of `ready` and `on_remove`; Kahn's peeling: repeatedly removes a vertex with no arcs left coming in, and returns the vertices in removal order.
+- `fn topo<V: Domain>(g: Next<V>) -> ?List<V>` — \(O(n + m)\); A topological order (every arc goes forward in it), or `None` if there is a directed cycle: a `peel` that removed every vertex.
 - `fn scc<V>(g: Next<V>) -> (domain C, comp: [V]C)` — \(O(n + m)\); The strongly connected components, as a fresh domain `C` and each vertex's component.
 - `fn directed_of_pairs<V: Domain>(edges: List<(V, V)>) -> Graph<V, V>` — \(O(n + m)\) time; memory is `n + 1` offsets and one list of `m` arcs, no list per vertex; `Graph.directed` on a plain list of `(u, v)` pairs: no edge domain, and each arc is the target vertex itself.
 - `fn undirected_of_pairs<V: Domain>(edges: List<(V, V)>) -> Graph<V, V>` — \(O(n + m)\) time; memory is `n + 1` offsets and one list of `2m` arcs, no list per vertex; `Graph.undirected` on a plain list of `(u, v)` pairs: each pair gives arcs both ways, each arc the target vertex itself.
@@ -178,36 +178,36 @@ Fields: `next: [V]V`.
 - `fn bellman_ford<V, W: Summand, G: WeightedNext<V, W>>(g: G, from: Seq<(V, W.Sum)>) -> ?Paths<V, W.Sum, G.Arc> where W.Sum: Add + Ord + Clone` — \(O(n m)\); Shortest distances with any weights, from `(vertex, starting distance)` pairs, or `None` when a source reaches a negative cycle (cycles no source reaches are ignored).
 - `fn floyd_warshall<V, W: Eq + Clone, A: FromOp<W>, M: FromOp<W>>(mut d: [V, V]?W, over: Semiring<A, M> = Semiring(min, +)) -> Bool` — \(O(n^3)\) time, no extra memory; All-pairs shortest distances, in place: `d[u, v]` starts as the direct weight (`None`: no edge, usually from `g.matrix()`) and ends as the distance.
 - `fn closure<V, W: Clone + Eq, A: FromOp<W>, M: FromOp<W>>(self: [V, V]?W, over: Semiring<A, M> = Semiring(min, +)) -> ?[V, V]?W` — \(O(n^3)\) time, \(O(n^2)\) memory; The value form of `floyd_warshall`, as `sorted` is to `sort`: a new matrix closed under `over:`, or `None` on a negative cycle.
-- `fn find_cycle<V>(g: Next<V>) -> ?List<V>`
-- `fn bridges<V, E>(g: EdgedNext<V, E>) -> [E]Bool` — \(O(n + m)\); Which edges are bridges: removing one disconnects its ends.; traps: in checked builds, when the graph is not undirected (an arc without its reverse on the same `e`)
-- `fn euler_walk<V, E>(edges: [E](u: V, v: V), directed: Bool) -> ?Walk<V, E>` — \(O(n + m)\); A walk that uses every edge exactly once (Hierholzer's algorithm), or `None` if there is None.; traps: when `edges` is empty and `V` is empty
+- `fn find_cycle<V: Domain>(g: Next<V>) -> ?List<V>`
+- `fn bridges<V: Domain, E>(g: EdgedNext<V, E>) -> [E]Bool` — \(O(n + m)\); Which edges are bridges: removing one disconnects its ends.; traps: in checked builds, when the graph is not undirected (an arc without its reverse on the same `e`)
+- `fn euler_walk<V: Domain, E>(edges: [E](u: V, v: V), directed: Bool) -> ?Walk<V, E>` — \(O(n + m)\); A walk that uses every edge exactly once (Hierholzer's algorithm), or `None` if there is None.; traps: when `edges` is empty and `V` is empty
 - `fn dfs<V, G: Next<V>>(g: G, from: Seq<V>, seen: ?mut [V]Bool = None, prune: ?(V -> Bool) = None) -> yields Visit<V, G.Arc> where G.Arc: Clone` — \(O(n + m)\) total, \(O(1)\) per step; A depth-first walk from each vertex of `from` in turn, yielding `Enter(v, via:)` when `v` is discovered, `Again(from, via)` for an arc into an already discovered vertex, and `Exit(v, via:)` when `v` is finished.
-- `fn reachable<V, G: Next<V>, S: Seq<V>>(g: G, from: S) -> yields V` — \(O(n)\) for `seen`, then \(O(1)\) per reached vertex and per arc out of one; Every vertex reachable from `from`, each once, sources included.
+- `fn reachable<V: Domain, G: Next<V>, S: Seq<V>>(g: G, from: S) -> yields V` — \(O(n)\) for `seen`, then \(O(1)\) per reached vertex and per arc out of one; Every vertex reachable from `from`, each once, sources included.
 - `fn dial<V, G: WeightedNext<V, Int>>(g: G, from: Seq<V>, max_w: Int, until: V -> Bool = v => false) -> Paths<V, Int, G.Arc>` — \(O(n + m + \mathit{max\_w} + \mathit{d\_max})\); Shortest distances for integer weights in `0..=max_w` with a bucket queue (Dial), from every vertex of `from` at distance 0.; traps: on a weight outside `0..=max_w`, when it is read
 - `fn johnson<V, W: Summand>(g: WeightedNext<V, W>) -> ?[V, V]?W.Sum where W.Sum: Add + Sub + Ord + Clone` — \(O(n m \log m)\); All-pairs shortest distances with negative arcs: one Bellman-Ford from a virtual source joined to every vertex, then a Dijkstra per vertex on the reweighted arcs.
-- `fn k_shortest<V, W: Summand>(g: WeightedNext<V, W>, from: Seq<V>, to: V, k: Int) -> List<W.Sum> where W.Sum: Add + Ord + Clone` — \(O((n + m) \log n + k \log k)\); The lengths of the `k` shortest walks from any vertex of `from` to `to` (Eppstein).; traps: on a negative weight
-- `fn negative_cycle<V, W: Summand, G: WeightedNext<V, W>>(g: G) -> ?List<G.Arc> where W.Sum: Add + Ord` — \(O(n m)\); Some cycle of negative total weight, as its arcs in walking order, or `None`.
-- `fn min_mean_cycle<V>(g: WeightedNext<V, Int>) -> ?(sum: Int, len: Int)` — \(O(n m)\); The least mean weight over all directed cycles, as `(sum, len)` of a cycle achieving it (Karp), or `None` on an acyclic graph.
-- `fn girth<V>(g: Next<V>, directed: Bool) -> ?Int` — \(O(n m)\), a BFS from every vertex; The length of a shortest cycle (the girth), or `None` if there is None.
-- `fn smallest_topo<V>(g: Next<V>) -> ?List<V>` — \(O((n + m) \log n)\); The lexicographically smallest topological order (vertex order), by a min-heap instead of `topo`'s queue; `None` if there is a cycle.
+- `fn k_shortest<V: Domain, W: Summand>(g: WeightedNext<V, W>, from: Seq<V>, to: V, k: Int) -> List<W.Sum> where W.Sum: Add + Ord + Clone` — \(O((n + m) \log n + k \log k)\); The lengths of the `k` shortest walks from any vertex of `from` to `to` (Eppstein).; traps: on a negative weight
+- `fn negative_cycle<V: Domain, W: Summand, G: WeightedNext<V, W>>(g: G) -> ?List<G.Arc> where W.Sum: Add + Ord` — \(O(n m)\); Some cycle of negative total weight, as its arcs in walking order, or `None`.
+- `fn min_mean_cycle<V: Domain>(g: WeightedNext<V, Int>) -> ?(sum: Int, len: Int)` — \(O(n m)\); The least mean weight over all directed cycles, as `(sum, len)` of a cycle achieving it (Karp), or `None` on an acyclic graph.
+- `fn girth<V: Domain>(g: Next<V>, directed: Bool) -> ?Int` — \(O(n m)\), a BFS from every vertex; The length of a shortest cycle (the girth), or `None` if there is None.
+- `fn smallest_topo<V: Domain>(g: Next<V>) -> ?List<V>` — \(O((n + m) \log n)\); The lexicographically smallest topological order (vertex order), by a min-heap instead of `topo`'s queue; `None` if there is a cycle.
 - `fn dag_fold<V, T, M: FromOp<T>, G: Next<V>>(g: G, init: V -> T, step: (T, G.Arc) -> T, op: M) -> ?[V]T` — \(O(n + m)\); DP over a DAG in topological order.
 - `fn count_paths<T: Add + Zero + One, V>(g: Next<V>, from: Seq<V>) -> ?[V]T` — \(O(n + m)\); The number of paths from a vertex of `from` to every `v` of a DAG, in `T` (a modular type keeps it exact).; traps: on overflow of `T`, as its arithmetic does
 - `fn reach_sets<V>(g: Next<V>) -> [V]Bitset<V>` — \(O(n m / 64)\) time, \(O(n^2 / 64)\) memory; Reachability of every pair as bitset rows: `r[u].contains(v)` when some path of zero or more arcs leads from `u` to `v`, so every `u` reaches itself.
-- `fn scc_times<V, E>(arcs: [E](u: V, v: V)) -> [E]?Int` — \(O(m \log m)\), divide and conquer over time; Offline incremental SCC: the arcs of `arcs` are added in order, and `t[e]` is the first index `i >= e` such that after adding arcs `0..=i` the ends of `e` share a strongly connected component, or `None` if they never do.
-- `fn block_cut_tree<V>(g: Next<V>) -> (domain B, links: List<(b: B, v: V)>)` — \(O(n + m)\); The block-cut tree of an undirected simple graph: `B` numbers the blocks as the DFS (roots in vertex order, arcs in arc order) closes them, deepest first, as `blocks` does, and `links` joins each block to the cut vertices it contains.
+- `fn scc_times<V: Domain, E>(arcs: [E](u: V, v: V)) -> [E]?Int` — \(O(m \log m)\), divide and conquer over time; Offline incremental SCC: the arcs of `arcs` are added in order, and `t[e]` is the first index `i >= e` such that after adding arcs `0..=i` the ends of `e` share a strongly connected component, or `None` if they never do.
+- `fn block_cut_tree<V: Domain>(g: Next<V>) -> (domain B, links: List<(b: B, v: V)>)` — \(O(n + m)\); The block-cut tree of an undirected simple graph: `B` numbers the blocks as the DFS (roots in vertex order, arcs in arc order) closes them, deepest first, as `blocks` does, and `links` joins each block to the cut vertices it contains.
 - `fn blocks<V: Domain, E>(g: EdgedNext<V, E>) -> (domain B, block: [E]B)` — \(O(n + m)\); The biconnected block of every edge: edges, not vertices, are partitioned, so a cut vertex lies in several blocks and parallel edges share one.; traps: in checked builds, when the graph is not undirected (an arc without its reverse on the same `e`)
 - `fn complement<V, G: Next<V>>(var missing: G) -> Complement<V, G>` — \(O(1)\); The `Complement` of `missing`, as a view; see there.
-- `fn odd_cycle<V>(g: Next<V>) -> ?List<V>` — \(O(n + m)\); An odd cycle witnessing that an undirected graph is not bipartite, or `None` when it is (exactly when `two_color` is `None`).
+- `fn odd_cycle<V: Domain>(g: Next<V>) -> ?List<V>` — \(O(n + m)\); An odd cycle witnessing that an undirected graph is not bipartite, or `None` when it is (exactly when `two_color` is `None`).
 - `fn dominators<V>(g: Next<V>, root: V) -> [V]?V` — \(O((n + m) \alpha)\); The immediate dominator of every vertex reachable from `root` (Lengauer-Tarjan): the last vertex other than `v` that every path from `root` to `v` passes.
-- `fn triangles<V: Ord>(g: Next<V>) -> yields (V, V, V)` — \(O(m \sqrt m)\) total, \(O(1)\) per item; Every triangle of an undirected simple graph once.
+- `fn triangles<V: Domain + Ord>(g: Next<V>) -> yields (V, V, V)` — \(O(m \sqrt m)\) total, \(O(1)\) per item; Every triangle of an undirected simple graph once.
 - `fn max_clique<V: Ord>(adj: [V]Bitset<V>) -> List<V>` — \(O(3^{n/3})\) worst case; A maximum clique of the undirected graph given as bitset rows (Bron-Kerbosch with pivoting); `n` up to about 64 in contests.
 - `fn chromatic_number<V>(adj: [V]Bitset<V>) -> Int` — \(O(2^n n)\); The fewest colours such that no edge joins two vertices of one colour, by inclusion-exclusion over independent sets.
 - `fn de_bruijn(k: 1.., n: Int) -> List<Int>` — \(O(k^n)\); The de Bruijn sequence over `0..k` of order `n`: a cyclic sequence of length `k^n` in which every length-`n` word appears once.; traps: when `k < 1` or `n < 1`
-- `fn kruskal<V, E, W: Summand, R: (u: V, v: V, w: W, ..), K: Ord>(edges: [E]R, by: R -> K = e => e.w) -> (total: W.Sum, take: [E]Bool) where W.Sum: Add` — \(O(m \log m)\); A minimum spanning forest by Kruskal, as its total weight and the chosen edges.
+- `fn kruskal<V: Domain, E, W: Summand, R: (u: V, v: V, w: W, ..), K: Ord>(edges: [E]R, by: R -> K = e => e.w) -> (total: W.Sum, take: [E]Bool) where W.Sum: Add` — \(O(m \log m)\); A minimum spanning forest by Kruskal, as its total weight and the chosen edges.
 - `fn prim<V, W: Ord + Summand>(w: [V, V]?W) -> ?(total: W.Sum, parent: [V]?V) where W.Sum: Add` — \(O(n^2)\); A minimum spanning tree of the dense graph `w` (Prim without a heap), rooted at `V.first`; `None` if it is disconnected.
 - `fn boruvka<V, C, W: Summand>(cheapest: ([V]Int) -> List<?(u: V, v: V, w: W)>) -> (total: W.Sum, edges: List<(u: V, v: V)>) where W.Sum: Add` — \(O(n \log n)\) plus the calls of `cheapest`: \(O(\log n)\) rounds, each \(O(n)\); A minimum spanning forest by Boruvka rounds, for implicit complete graphs (xor MST, Manhattan MST).; traps: when `cheapest` returns a list whose length is not the number of components
 - `fn arborescence<V, E, W: Summand, R: (u: V, v: V, w: W, ..)>(edges: [E]R, root: V) -> ?(total: W.Sum, parent: [V]?E) where W.Sum: Add + Sub + Zero + Ord + Clone` — \(O(m \log n)\); A minimum spanning arborescence rooted at `root` (Chu-Liu / Edmonds with leftist heaps): `parent[v]` is the edge entering `v`, `None` at `root`.
-- `fn spanning_forest<V, E>(g: EdgedNext<V, E>) -> [E]Bool` — \(O(n + m)\); A spanning forest of an undirected graph as chosen edges: vertices in vertex order, each vertex's arcs in arc order, taking every arc that joins two trees (Kruskal order without weights, by a `Dsu`).
+- `fn spanning_forest<V: Domain, E>(g: EdgedNext<V, E>) -> [E]Bool` — \(O(n + m)\); A spanning forest of an undirected graph as chosen edges: vertices in vertex order, each vertex's arcs in arc order, taking every arc that joins two trees (Kruskal order without weights, by a `Dsu`).
 - `fn adjacency<S: Seq<R>, R: (u: V, v: V, ..), V>(arcs: S) -> [V]List<V>` — \(O(n + m)\); `directed_of_pairs` on named `(u, v)` arcs: neighbour lists indexed by vertex.
 - `fn only<V, G: Next<V>>(self: G, var keep: V -> Bool = v => true, var from: V -> Bool = v => true) -> lends Only<V, G>` — \(O(1)\) to make; `keep` and `from` run per arc walked; The graph restricted to the vertices `keep` accepts: arcs from or to a dropped vertex are skipped as `out` walks.
 

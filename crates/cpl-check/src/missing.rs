@@ -80,7 +80,8 @@ impl<'a> Infer<'a> {
         let help = help.or_else(|| self.members_listed(rt, name.text));
         let text = format!("`{}` has no member `{}`", self.show(rt), name.text);
         let mut msg = Msg::verdict(cpl_diag::codes::UNKNOWN_FIELD, text);
-        msg.fixes.extend(fix);
+        msg.fixes
+            .extend(fix.or_else(|| self.domain_member_fix(rt, name, call, false)));
         let said = self.fail_help(span, msg, help);
         Self::error_said(span, said)
     }

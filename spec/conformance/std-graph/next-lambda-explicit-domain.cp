@@ -1,7 +1,7 @@
 // expect: ok, output "3\n3"
 // rule: std.graph.Next
 use std.graph.{Next}
-fn arcs<V>(g: Next<V>) -> Int:
+fn arcs<V: Domain>(g: Next<V>) -> Int:
     var t = 0
     for v in V: t += g.out(v).count()
     t

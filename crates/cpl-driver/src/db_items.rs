@@ -462,10 +462,6 @@ impl views::FnFacts for DbItems<'_> {
         self.read(Read::FnFactsValueParams(f));
         <Decls as views::FnFacts>::value_params(self.whole(), f)
     }
-    fn ordered_params(&self, f: FnId) -> &[usize] {
-        self.read(Read::FnFactsOrderedParams(f));
-        <Decls as views::FnFacts>::ordered_params(self.whole(), f)
-    }
     fn memo_clear(&self, f: FnId) -> Option<FnId> {
         self.answer(Read::FnFactsMemoClear(f), |w| {
             <Decls as views::FnFacts>::memo_clear(w, f)

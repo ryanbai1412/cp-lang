@@ -629,7 +629,7 @@ pub enum SosOver = Sub | Sup
 /// example: `var a = [1, 2, 3, 4]; sos(mut a); a == [1, 3, 4, 10]`
 /// example: `var a = [1, 2, 3, 4]; sos(mut a, over: Sup); a == [10, 6, 7, 4]`
 /// example: `var a = [1, 3, 4, 10]; sos(mut a, inverse: true); a == [1, 2, 3, 4]`
-pub fn sos<S: IndexedMut<K, T>, K, T: Add + Sub>(
+pub fn sos<S: IndexedMut<K, T>, K: Domain, T: Add + Sub>(
     mut a: S,
     over: SosOver = Sub,
     inverse: Bool = false,

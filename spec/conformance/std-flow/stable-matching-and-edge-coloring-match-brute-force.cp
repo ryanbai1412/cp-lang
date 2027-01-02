@@ -1,7 +1,7 @@
 // expect: ok, output "YES"
 use std.flow.{stable_matching, edge_coloring}
 
-fn random_prefs<A, B>() -> [A]List<B>:
+fn random_prefs<A, B: Domain>() -> [A]List<B>:
     [A] _ =>
         var p = [b for b in B if rand(0, 3) > 0]
         for i in 1..p.len:
