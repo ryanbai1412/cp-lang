@@ -805,7 +805,20 @@ export function intelligence(
 
   return [
     // In the page body, so an editor that scrolls its own content can't clip them.
-    tooltips({ parent: document.body }),
+    tooltips({
+      parent: document.body,
+      tooltipSpace(view) {
+        const doc = view.dom.ownerDocument;
+        const { clientHeight: bottom, clientWidth: right } = doc.documentElement;
+        let top = 0;
+        if (!view.dom.closest('[data-expanded=true]')) {
+          for (const nav of doc.querySelectorAll('#nd-nav, #nd-subnav')) {
+            top = Math.max(top, nav.getBoundingClientRect().bottom);
+          }
+        }
+        return { left: 0, right, top, bottom };
+      },
+    }),
     server,
     hover,
     inspection,
@@ -869,9 +882,9 @@ export function intelligence(
     }),
     EditorView.theme({
       ".cm-definition-link": { cursor: "pointer", textDecoration: "underline", textUnderlineOffset: "0.18em" },
-      // The editor is an isolated stacking context. Raise it above the split
-      // pane's handle only while a tooltip extends across the divider.
-      "&:has(.cm-tooltip)": { zIndex: 20 },
+      // CodeMirror's body portal must clear the expanded workspace (45)
+      // but stay behind settings and other dialogs (50).
+      "&:has(.cm-tooltip)": { zIndex: 46 },
       ".cm-tooltip": {
         backgroundColor: "var(--popover)",
         color: "var(--popover-foreground)",

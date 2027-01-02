@@ -121,7 +121,8 @@ const card = await page.evaluate(() => {
     coloured: c.querySelectorAll(".cm-card-example span[class]").length,
     docs: c.querySelector(".cm-card-foot a")?.getAttribute("href") ?? "",
     links: [...c.querySelectorAll("a")].map((a) => a.getAttribute("href")),
-    inside: box.top >= 0 && box.bottom <= innerHeight && box.right <= innerWidth,
+    inside: box.top >= document.querySelector("#nd-nav").getBoundingClientRect().bottom &&
+      box.bottom <= innerHeight && box.right <= innerWidth,
     raw: /\\\(|```|\]\(/.test(c.textContent),
   };
 });

@@ -188,7 +188,8 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
 
   return (
     <div className={cn('not-prose overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm', className,
-      expanded && 'fixed inset-1 z-50 flex flex-col shadow-[0_0_0_100vmax_var(--background)] sm:inset-3 lg:inset-4')}
+      expanded && 'fixed inset-1 z-45 flex flex-col shadow-[0_0_0_100vmax_var(--background)] sm:inset-3 lg:inset-4')}
+      data-expanded={expanded || undefined}
       onKeyDownCapture={(e) => {
         if (!cases) return;
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {

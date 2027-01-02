@@ -63,6 +63,19 @@ const budget = 3000;
 if (latency > budget) fail(`first playground diagnostic exceeds ${budget} ms`);
 if (wasm !== 1) fail(`expected one shared compiler download, saw ${wasm}`);
 
+await page.getByRole('button', { name: 'Expand playground' }).click();
+await page.getByRole('button', { name: 'Format', exact: true }).hover();
+await page.getByRole('tooltip').filter({ hasText: 'Format' }).waitFor();
+await editor.locator('.cm-lintRange-error').first().hover();
+await page.waitForFunction(() => {
+  const card = document.querySelector('.cm-diag-card');
+  if (!card) return false;
+  const rect = card.getBoundingClientRect();
+  return card.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+}, null, { timeout: 5000 });
+await restore.click();
+await editor.focus();
+
 // Its fix is a quick fix (Ctrl+.: `textDocument/codeAction` on the selection).
 await page.keyboard.press('Home');
 await page.keyboard.press('Shift+End');
