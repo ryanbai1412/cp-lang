@@ -3,7 +3,7 @@
 
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
-use cpl_ir::ir::{visit_exprs, Expr, Func, FuncKey, IrStage, Stmt, Target, EK};
+use cpl_ir::ir::{visit_exprs, Arg, Expr, Func, FuncKey, IrStage, Stmt, Target, Walk, EK};
 use cpl_ty::ty::Ty;
 
 /// A lender lends one place on every path through it: its one expression, or a `lend mut`
@@ -130,14 +130,17 @@ pub(crate) fn yields_refs(b: &crate::generic::Bodies, g: &Func<Ty>) -> bool {
 
 /// The declared generators body `g`'s `for`s walk.
 pub(crate) fn walked_fns(g: &Func<Ty>) -> std::collections::BTreeSet<cpl_ty::ty::FnId> {
-    let mut ts = Vec::new();
-    walked(&g.body, &mut ts);
-    (ts.into_iter())
-        .filter_map(|t| match t {
-            Target::Fn(r) => Some(r.decl),
-            Target::Trait { .. } | Target::Case | Target::Inst(_) | Target::Value(_) => None,
-        })
-        .collect()
+    struct Walked(std::collections::BTreeSet<cpl_ty::ty::FnId>);
+    impl<'f> Walk<'f, Ty> for Walked {
+        fn region(&mut self, t: &'f Target<Ty>, _: &'f [Arg<Ty>]) {
+            if let Target::Fn(r) = t {
+                self.0.insert(r.decl);
+            }
+        }
+    }
+    let mut walked = Walked(Default::default());
+    walked.block(&g.body);
+    walked.0
 }
 
 // A closure over a fn's own `var`, made in body `g`.
@@ -236,20 +239,6 @@ fn kept_item(
 }
 
 // A generator value is a closure whose body walks the generator called.
-fn walked<'s>(ss: &'s [Stmt<Ty>], out: &mut Vec<&'s Target<Ty>>) {
-    for s in ss {
-        if let Stmt::Region { target, body, .. } = s {
-            out.push(target);
-            walked(body, out);
-        } else if let Stmt::If(_, x, y) | Stmt::Loop(x, y, _) = s {
-            walked(x, out);
-            walked(y, out);
-        } else if let Stmt::Switch(_, arms) = s {
-            arms.iter().for_each(|a| walked(a, out));
-        }
-    }
-}
-
 /// The site of the first expression of `b` that `hit` takes, outermost first.
 fn site_of<T: IrStage>(b: &[Stmt<T>], hit: &dyn Fn(&Expr<T>) -> bool) -> Option<usize> {
     let mut site = None;
