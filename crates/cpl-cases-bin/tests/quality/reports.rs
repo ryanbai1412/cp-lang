@@ -88,6 +88,7 @@ print(size_at(v => adj[v], 0))
 
 pub(super) fn examples() -> Vec<Case> {
     [
+        ("syntax/range-equals", "print((1..=|5|).len)\n", "=5"),
         (
             "wrong-tuple/field-count",
             "use std.algebra.FromOp
@@ -222,7 +223,11 @@ if let key = zs.first_ge(x): print(abs(|zs[key]| - x))
 pub(super) fn requires_repair(id: &str) -> bool {
     matches!(
         id,
-        "syntax/inline-if" | "syntax/xor" | "field-called/dist" | "field-called/adjacent"
+        "syntax/inline-if"
+            | "syntax/range-equals"
+            | "syntax/xor"
+            | "field-called/dist"
+            | "field-called/adjacent"
     )
 }
 

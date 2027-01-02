@@ -22,6 +22,15 @@ impl Parser<'_> {
                     "",
                 ));
             self.leaf(NodeKind::Error);
+        } else if inclusive && self.at(T::Eq) && expr::begins_operand(self.nth(1)) {
+            let extra = self.span();
+            self.diagnostics.push(
+                msgs::syntax::EXTRA_RANGE_EQ
+                    .error(extra, &[])
+                    .with_help("write `lo..=hi` to include both ends")
+                    .with_fix("remove the extra `=`", extra, ""),
+            );
+            self.leaf(NodeKind::Error);
         }
     }
 

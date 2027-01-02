@@ -1,0 +1,21 @@
+cell: syntax/range-equals
+target: 11..13 (bytes)
+--- program ---
+print((1..==5).len)
+--- shown ---
+error[E0102]: an inclusive range has just one `=` after `..`
+  --> case.cp:1:12
+  |
+1 | print((1..==5).len)
+  |            ^
+  = help: write `lo..=hi` to include both ends
+
+case.cp: 1 error
+--- intended ---
+print((1..=5).len)
+--- fixes ---
+E0102: remove the extra `=` (restores: true, checks: true)
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true
