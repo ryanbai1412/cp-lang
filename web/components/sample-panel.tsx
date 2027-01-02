@@ -157,7 +157,7 @@ function CaseStrip({ samples, building, focusInput, hasBrute }: { hasBrute: bool
               onClick={() => { samples.select(i); reveal(i); }}>
               {!compact && 'Case '}{i + 1}
             </Button>
-            <div className="relative right-0.5 grid size-6 place-items-center">
+            {(multiple || icon) && <div className="relative right-0.5 grid size-6 place-items-center">
               {icon && <span className={cn('pointer-events-none absolute grid place-items-center [&_svg]:size-3.5',
                 canClose && 'group-hover/case:invisible group-has-[:focus-visible]/case:invisible',
                 canClose && selected && 'pointer-coarse:invisible')}>{icon}</span>}
@@ -165,11 +165,11 @@ function CaseStrip({ samples, building, focusInput, hasBrute }: { hasBrute: bool
                 <Button variant="ghost" size="icon-xs" aria-label={`Remove case ${i + 1}`}
                   className={cn('border-2 border-transparent bg-clip-padding text-muted-foreground transition-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-inset motion-safe:transition-colors motion-safe:duration-150 dark:hover:bg-foreground/10',
                     !icon && 'motion-safe:transition-[color,background-color,opacity]',
-                    'pointer-events-none opacity-0 group-hover/case:pointer-events-auto group-hover/case:opacity-100 group-has-[:focus-visible]/case:pointer-events-auto group-has-[:focus-visible]/case:opacity-100',
+                    (!selected || icon) && 'pointer-events-none opacity-0 group-hover/case:pointer-events-auto group-hover/case:opacity-100 group-has-[:focus-visible]/case:pointer-events-auto group-has-[:focus-visible]/case:opacity-100',
                     selected && 'pointer-coarse:pointer-events-auto pointer-coarse:opacity-100')}
                   onClick={() => remove(i)}><X /></Button>
               </Hint>}
-            </div>
+            </div>}
           </div>;
         })}
       </div>

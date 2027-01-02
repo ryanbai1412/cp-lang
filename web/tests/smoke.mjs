@@ -221,8 +221,15 @@ if (await input.inputValue() !== '6\n' || await expected.inputValue() !== '42') 
 if (await button('Remove case 1').count() || await button('Run case 1').count()) fail('redundant actions for one case');
 const strip = page.getByRole('group', { name: 'Select case' });
 const height = (await strip.boundingBox()).height;
+if (!await button('Case 1: Idle').evaluate(el => el.offsetWidth === el.parentElement.offsetWidth))
+  fail('single idle case reserves an empty close slot');
 await button('Add case').click();
 await input.fill('99');
+await input.hover();
+await waitForCloseOpacity('1');
+if (await button('Remove case 1').evaluate(el => getComputedStyle(el).opacity !== '0'))
+  fail('inactive case shows a close button at rest');
+if (process.env.CASE_SHOTS) await page.screenshot({ path: `${process.env.CASE_SHOTS}/rest.png` });
 await button('Run case 2').click();
 await button('Case 2: Done').waitFor();
 const background = button('Case 1: Idle');
