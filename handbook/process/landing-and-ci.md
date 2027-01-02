@@ -54,8 +54,9 @@ A missing time means there is no local JUnit or case timing for that test.
    handbook, spec, docs, standard library and site content run the formatter
    check on CP code blocks. Parser, item and checker edits
    also run the diagnostic marker tests. Those edits and changes to
-   ownership or diagnostics replay the diagnostic examples listed as
-   debt, so a newly working example prompts removal of its entry. Checker edits run
+   ownership or diagnostics replay the examples for unimplemented forms
+   and the diagnostic examples listed as debt. When a feature starts
+   working, the check flags its stale example or debt entry. Checker edits run
    `cargo xtask cases --unbuilt --check` to catch unsupported programs
    turning into incorrect rejections. For standard library edits, the hook
    checks the same summaries, examples and cost labels as the site build

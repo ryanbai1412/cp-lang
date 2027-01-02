@@ -3,7 +3,7 @@
 //! right per spec but the compiler is not is owed by a `tests/debt.toml` item `registry: <code>`,
 //! and must still fail, so the item goes once the compiler catches up.
 use cpl_api::{Cancel, Change, Depth, FileId, Limits, RunEnd, RunInput, Severity, Workspace};
-use cpl_diag::registry::{CodeInfo, REGISTRY};
+use cpl_diag::registry::{unbuilt, CodeInfo, REGISTRY};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -83,17 +83,19 @@ fn every_emitted_code_has_an_exact_trigger_and_a_clean_fix() {
 }
 
 #[test]
-fn registry_debt_still_fails() {
+fn registry_debt_and_unbuilt_examples() {
     check_examples(true);
 }
 
-fn check_examples(debt_only: bool) {
+fn check_examples(focused: bool) {
     let owed = owed();
     // Lint codes come back with `cpl lint` in release 2 (tests/debt.toml: /lints).
     let entries: Vec<&CodeInfo> = REGISTRY
         .iter()
         .filter(|i| !i.code.0.starts_with('L'))
-        .filter(|i| owed.contains(i.code.0) == debt_only)
+        // Implementing a feature can retire its "not built yet" example.
+        // Check these with the debt examples on every front-end edit.
+        .filter(|i| (owed.contains(i.code.0) || unbuilt(i.code)) == focused)
         .collect();
     let mut changes = Vec::new();
     for info in &entries {
@@ -111,6 +113,7 @@ fn check_examples(debt_only: bool) {
     let mut wrong = Vec::new();
     for info in &entries {
         let code = info.code.0;
+        let in_debt = owed.contains(code);
         let fix = if info.fix.is_empty() {
             Vec::new()
         } else {
@@ -124,7 +127,7 @@ fn check_examples(debt_only: bool) {
         } else {
             let trigger = codes(&snapshot, info, "trigger");
             let ok = trigger == [code] && fix.is_empty();
-            if !ok && !debt_only {
+            if !ok && !in_debt {
                 wrong.push(format!(
                     "{code}: trigger gives {trigger:?}, fix gives {fix:?}"
                 ));
@@ -134,13 +137,13 @@ fn check_examples(debt_only: bool) {
         if silent && !ok {
             wrong.push(format!("{code}: fix gives {fix:?}"));
         }
-        if ok && debt_only {
+        if ok && in_debt {
             wrong.push(format!(
                 "{code} passes now: drop it from its tests/debt.toml item"
             ));
         }
     }
-    if debt_only {
+    if focused {
         for code in &owed {
             if !entries.iter().any(|i| i.code.0 == code) {
                 wrong.push(format!(
