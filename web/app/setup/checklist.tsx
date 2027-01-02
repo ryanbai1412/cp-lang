@@ -2,9 +2,8 @@
 
 import { Check, Download } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import published from "@/generated/downloads.json";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import facts from "@/lib/facts.json";
 import { cn } from "@/lib/utils";
@@ -21,8 +20,9 @@ function Code({ children }: { children: string }) {
 
 type Channel = { jetbrains?: { url: string; size: number } };
 
-function JetBrainsDownloads() {
-  const channels: Record<string, Channel> = published;
+type Channels = Record<string, Channel>;
+
+function JetBrainsDownloads({ channels }: { channels: Channels }) {
   return (
     <div className="mt-2 flex flex-wrap gap-2">
       {Object.entries(channels).map(([name, { jetbrains }]) =>
@@ -48,7 +48,7 @@ function Soon() {
   );
 }
 
-const editors: { id: string; name: string; body: ReactNode }[] = [
+const editorChoices = (channels: Channels) => [
   {
     id: "vscode",
     name: "VS Code",
@@ -166,7 +166,7 @@ const editors: { id: string; name: string; body: ReactNode }[] = [
           plugin, which you install from the Marketplace first.
           Marketplace install <Soon />.
         </p>
-        <JetBrainsDownloads />
+        <JetBrainsDownloads channels={channels} />
         <p className="mt-3">
           Then Settings → Plugins → ⚙ → Install Plugin from Disk, pick the zip
           as it is, and restart. A <code>.cp</code> file gets diagnostics,
@@ -182,7 +182,7 @@ const editors: { id: string; name: string; body: ReactNode }[] = [
   },
 ];
 
-const steps: { id: string; title: string; body: ReactNode }[] = [
+const setupSteps = (editors: ReturnType<typeof editorChoices>) => [
   {
     id: "install",
     title: "Install cpl",
@@ -297,7 +297,8 @@ const steps: { id: string; title: string; body: ReactNode }[] = [
   },
 ];
 
-export function Checklist() {
+export function Checklist({ channels }: { channels: Channels }) {
+  const steps = setupSteps(editorChoices(channels));
   const [done, setDone] = useState<Record<string, boolean>>({});
   useEffect(() => {
     try {

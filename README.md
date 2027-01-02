@@ -137,11 +137,14 @@ Linux is the reference.
 ## Local playground
 
 After setup, run `pnpm dev:play` from the root or `web/` and open
-[the playground](http://localhost:3000/play/). The first run needs GitHub
-release metadata and the Rust `wasm32-unknown-unknown` target. It builds the
-native CLI and browser compiler as needed, then serves examples checked by
-the snippet gate. Restart after compiler or example edits. CSS edits reload
-live and reuse both caches on restart.
+[the playground](http://localhost:3000/play/). Set `PORT` to change ports.
+With Rust's `wasm32-unknown-unknown` target and dependencies installed,
+preview works offline. It builds the native CLI and browser compiler as
+needed and checks the landing examples.
+
+CSS and React edits reload live. Saving compiler, std or example changes
+reruns the affected stages and restarts Next. Refresh the tab to load the
+new compiler. If a rebuild fails, fix the error and save to retry.
 
 For the full site, `pnpm --dir web build` packages the extension and runs
 the publishing gate, including browser comparisons and the corpus.

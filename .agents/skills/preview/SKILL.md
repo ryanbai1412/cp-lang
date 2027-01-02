@@ -7,9 +7,9 @@ description: Start, refresh, verify and share a local CP Lang website preview fo
 
 From the repository root, start `pnpm dev:play` in a dedicated background
 shell. Keep the server alive for the user. The default port is 3000.
-On a fresh machine follow README Setup through `pnpm install`. The first
-run needs the pinned Rust toolchain, `wasm32-unknown-unknown` and network
-access to GitHub release metadata.
+Set `PORT` to override it and adjust the checks below.
+On a fresh machine follow README Setup through `pnpm install`. With the
+pinned Rust toolchain and `wasm32-unknown-unknown`, preview works offline.
 
 ## Verify before sharing
 
@@ -36,8 +36,9 @@ This workflow needs no deployment or CI run.
 ## Refresh and recover
 
 - CSS edits reload live. On restart, expect cached wasm, gen-tools and gate stages.
-- After compiler, std or landing example changes, restart with the same command.
-  It rebuilds stale artifacts and checks landing examples with the native runner.
+- Compiler, std and example edits trigger a rebuild and Next restart. After it
+  finishes, reload the tab and verify again. A failed rebuild waits for the next
+  edit. A failed initial build exits, so rerun the command after fixing it.
 - For a 500 after starting Next directly, stop that server and run
   `pnpm dev:play`. Resolve the first failing stage before retrying. Never
   synthesize passing results. Preview reads `web/generated/play-status.json`.

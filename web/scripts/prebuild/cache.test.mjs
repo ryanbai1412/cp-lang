@@ -4,7 +4,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { covers, dependencies, hashFiles, repo, scriptClosure, undeclared, web } from './cache.mjs';
-import { playStages, stages } from './stages.mjs';
+import { playInputs, playStages, stages } from './stages.mjs';
 
 let dir, rel;
 beforeEach(() => {
@@ -79,6 +79,16 @@ describe('prebuild cache', () => {
     expect(reads('meta.json')).toBe(false);
     expect(reads('std/meta.json')).toBe(false);
     for (const file of ['sample.mdx', 'std/sample.cp', 'tests.json', 'example.in', 'example.out']) expect(reads(file)).toBe(true);
+  });
+
+  it('keeps the preview offline and watches compiler and page inputs outside Next', () => {
+    expect(playStages.map((s) => s.name)).not.toContain('downloads');
+    expect(stages.map((s) => s.name)).toContain('downloads');
+    const watched = (path) => covers([...playInputs], join(repo, path));
+    for (const path of ['crates/cpl-wasm/js/cpl.js', 'std/a.cp', 'web/content/landing/hero/a.in', 'web/content/stress/generator.cp'])
+      expect(watched(path)).toBe(true);
+    for (const path of ['web/app/global.css', 'web/app/play/page.tsx', 'web/generated/play-status.json', 'dist/wasm/cpl.wasm'])
+      expect(watched(path)).toBe(false);
   });
 
   it('isolates playground results and invalidates them on example and compiler edits', () => {
