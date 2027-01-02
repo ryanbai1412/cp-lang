@@ -21,6 +21,34 @@ const check = async (tab) => {
   });
 };
 await page.goto(`${base}/play/`, { waitUntil: 'networkidle' });
+await page.setViewportSize({ width: 1600, height: 800 });
+await page.getByRole('button', { name: 'Expand playground' }).click();
+await gear.click();
+await field('Show format width guide').check();
+await button('Close settings').click();
+await page.waitForFunction(() => {
+  const content = document.querySelector('.cm-width-guide');
+  if (!content) return false;
+  const x = content.getBoundingClientRect().left + parseFloat(getComputedStyle(content).backgroundPositionX);
+  return x > 700 && x + 10 < content.closest('.cm-scroller').getBoundingClientRect().right;
+}, null, { timeout: 3000 });
+await editor.focus();
+await page.keyboard.press('ControlOrMeta+End');
+await page.keyboard.insertText('x'.repeat(300));
+for (const colorScheme of ['dark', 'light']) {
+  await page.emulateMedia({ colorScheme });
+  assert.ok(await editor.evaluate(el => {
+    const scroller = el.closest('.cm-scroller');
+    const gutter = scroller.querySelector('.cm-gutters');
+    scroller.scrollLeft = parseFloat(getComputedStyle(el).backgroundPositionX) + 12;
+    return scroller.scrollLeft > 700 && gutter.getBoundingClientRect().left >= scroller.getBoundingClientRect().left - 1 &&
+      getComputedStyle(gutter).backgroundColor === getComputedStyle(el.closest('.not-prose')).backgroundColor;
+  }), `${colorScheme}: scrolled text must be hidden behind the gutter`);
+}
+await page.getByRole('button', { name: 'Restore playground' }).click();
+await gear.click();
+await field('Show format width guide').uncheck();
+await button('Close settings').click();
 const hints = editor.locator('.cm-type-hint');
 const checkHintContrast = async () => {
   const { violations } = await new AxeBuilder({ page }).include('.cm-type-hint').withRules(['color-contrast']).analyze();

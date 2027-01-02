@@ -95,13 +95,14 @@ const theme = EditorView.theme({
   '.cm-content': { fontFamily: 'var(--font-mono)', padding: '12px 0', caretColor: 'var(--cp-cursor)' },
   '.cm-content.cm-width-guide': {
     '--line-inset': '6px',
-    background: 'linear-gradient(var(--border), var(--border)) calc(var(--line-inset) + var(--format-width)) 0 / 1px 100% no-repeat',
+    '--guide-color': 'color-mix(in oklab, var(--foreground) 30%, transparent)',
+    background: 'linear-gradient(var(--guide-color), var(--guide-color)) calc(var(--line-inset) + var(--format-width)) 0 / 1px 100% no-repeat',
     '& .cm-line': { paddingLeft: 'var(--line-inset)' },
   },
   // drawSelection draws its own cursor, black unless told: invisible on the dark theme.
   '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--cp-cursor)' },
   '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6' },
-  '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: 'var(--muted-foreground)' },
+  '.cm-gutters': { backgroundColor: 'var(--card)', border: 'none', color: 'var(--muted-foreground)' },
   '.cm-foldGutter span': {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '1.3em', height: '1.3em',
     verticalAlign: 'middle', borderRadius: '4px', cursor: 'pointer',
