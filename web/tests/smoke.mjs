@@ -255,6 +255,29 @@ await full.getByRole('button', { name: 'Copy input' }).click();
 await page.waitForFunction(async text => await navigator.clipboard.readText() === text, rawInput);
 await page.keyboard.press('Escape');
 await full.waitFor({ state: 'hidden' });
+const jump = page.getByRole('spinbutton', { name: 'Go to test' });
+const selectedVisible = async number => {
+  const row = button(`Test ${number}: select`);
+  await row.waitFor();
+  if (!await row.evaluate(el => {
+    const box = el.getBoundingClientRect(), list = el.parentElement.getBoundingClientRect();
+    return el.getAttribute('aria-pressed') === 'true' && box.top >= list.top - 1 && box.bottom <= list.bottom + 1;
+  })) fail(`test ${number} selected offscreen`);
+};
+await jump.fill('104');
+await jump.press('Enter');
+await selectedVisible(1);
+await jump.fill('49');
+await jump.press('Enter');
+await selectedVisible(49);
+await button('Next page').click();
+await selectedVisible(51);
+await jump.fill('103');
+await button('Go to test').click();
+await selectedVisible(103);
+if (!await button('Next page').isDisabled()) fail('pagination past final test');
+await button('Previous page').click();
+await selectedVisible(51);
 step('multitest pairs and isolated reruns preserve setup, empty output and the batch');
 
 wasm = 0;

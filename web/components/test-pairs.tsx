@@ -1,6 +1,7 @@
 import { Expand, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
-import { useRef, useState } from 'react';
+import { pageRange, Pagination } from './ui/pagination';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -48,7 +49,16 @@ export function TestPairs({ samples, batch, building }: { samples: Samples; batc
   );
   const [selected, select] = useState(Math.max(0, mismatch));
   const index = Math.min(selected, iterations.length - 1);
-  const start = Math.floor(index / pageSize) * pageSize;
+  const { start, end } = pageRange(index, iterations.length, pageSize);
+  const selectedRow = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const row = selectedRow.current;
+    const list = row?.parentElement;
+    if (!row || !list) return;
+    const top = row.offsetTop;
+    if (top < list.scrollTop || top + row.offsetHeight > list.scrollTop + list.clientHeight)
+      list.scrollTop = top - (list.clientHeight - row.offsetHeight) / 2;
+  }, [index]);
   const item = iterations[index];
   const atLimit = samples.cases.length >= MAX_CASES;
   const extract = <Button variant="outline" size="xs" disabled={building || samples.running !== null || !item.complete || prefix === undefined || atLimit}
@@ -85,26 +95,23 @@ export function TestPairs({ samples, batch, building }: { samples: Samples; batc
         <div className="grid grid-cols-[5ch_1fr_1fr] bg-card p-2 text-muted-foreground">
           <span>#</span><span>Input</span><span>Output</span>
         </div>
-        <div className="max-h-56 overflow-auto [scrollbar-color:var(--muted-foreground)_transparent]">
-        {iterations.slice(start, start + pageSize).map((part, row) => {
-          const i = row + start;
-          return (
-            <button key={i} type="button" aria-pressed={index === i} aria-label={`Test ${i + 1}: ${part.complete ? 'select' : 'incomplete'}`}
-              onClick={() => select(i)}
-              className={cn('grid w-full grid-cols-[5ch_minmax(0,1fr)_minmax(0,1fr)] border-t p-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-primary/10',
-                i === mismatch && 'text-destructive')}>
-              <span className="tabular-nums">{i + 1}{i === mismatch && ' !'}</span>
-              <Preview text={part.input} empty="No input" />
-              <Preview text={part.output} empty="No output" />
-            </button>
-          );
-        })}
+        <div className="relative max-h-56 overflow-auto [scrollbar-color:var(--muted-foreground)_transparent]">
+          {iterations.slice(start, end).map((part, row) => {
+            const i = row + start;
+            return (
+              <button key={i} ref={index === i ? selectedRow : undefined} type="button" aria-pressed={index === i} aria-label={`Test ${i + 1}: ${part.complete ? 'select' : 'incomplete'}`}
+                onClick={() => select(i)}
+                className={cn('grid w-full grid-cols-[5ch_minmax(0,1fr)_minmax(0,1fr)] border-t p-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-primary/10',
+                  i === mismatch && 'text-destructive')}>
+                <span className="tabular-nums">{i + 1}{i === mismatch && ' !'}</span>
+                <Preview text={part.input} empty="No input" />
+                <Preview text={part.output} empty="No output" />
+              </button>
+            );
+          })}
         </div>
       </div>
-      {iterations.length > pageSize && <div className="flex justify-between">
-        <Button variant="ghost" size="xs" disabled={!start} onClick={() => select(start - pageSize)}>Previous tests</Button>
-        <Button variant="ghost" size="xs" disabled={start + pageSize >= iterations.length} onClick={() => select(start + pageSize)}>Next tests</Button>
-      </div>}
+      <Pagination item="test" count={iterations.length} size={pageSize} index={index} onSelect={select} />
     </section>
   );
 }
