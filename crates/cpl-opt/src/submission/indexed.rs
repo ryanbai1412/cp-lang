@@ -90,9 +90,13 @@ fn last_read(rest: &[Stmt<CTy>], slot: usize, uses: usize, readers: &[bool]) -> 
     })
 }
 
-pub(super) fn project(f: &mut Func<CTy>, known: &BTreeMap<usize, Access>, readers: &[bool]) {
+pub(super) fn project(
+    f: &mut Func<CTy>,
+    known: &BTreeMap<usize, Access>,
+    readers: &[bool],
+) -> usize {
     if known.is_empty() || !f.locals.iter().any(|t| matches!(t, CTy::Lent(_))) {
-        return;
+        return 0;
     }
     let uses = storage::uses(f);
     let mut removed = BTreeSet::new();
@@ -133,6 +137,7 @@ pub(super) fn project(f: &mut Func<CTy>, known: &BTreeMap<usize, Access>, reader
         block.retain(|s| !matches!(s, Stmt::Let(l, _) if removed.contains(l)));
     });
     storage::mark_lent(f, &removed);
+    removed.len()
 }
 
 #[cfg(test)]

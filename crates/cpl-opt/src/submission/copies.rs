@@ -32,7 +32,8 @@ pub(super) fn private_locals(f: &Func<CTy>) -> Vec<bool> {
     private
 }
 
-pub(super) fn forward(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
+pub(super) fn forward(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) -> usize {
+    let mut rewrites = 0;
     let mut uses = local_uses(f.locals.len(), &f.params, &mut f.body);
     let private = private_locals(f);
     let mut removed = vec![false; uses.len()];
@@ -88,6 +89,7 @@ pub(super) fn forward(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
                             }
                         }
                     });
+                    rewrites += 1;
                     removed[l] = true;
                     // A later binding may itself copy this source. Its
                     // uses now replace one read of the source.
@@ -98,6 +100,7 @@ pub(super) fn forward(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
         }
         block.retain(|s| !matches!(s, Stmt::Let(l, _) if removed[*l]));
     });
+    rewrites
 }
 
 fn reads_capture(p: &Place<CTy>, l: usize) -> bool {

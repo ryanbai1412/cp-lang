@@ -84,9 +84,9 @@ fn account_entry(block: &[Stmt<CTy>], fs: &[Func<CTy>], reaches: &[bool], accoun
     }
 }
 
-pub(super) fn borrow_source(f: &mut Func<CTy>, stable: &[bool]) {
+pub(super) fn borrow_source(f: &mut Func<CTy>, stable: &[bool]) -> usize {
     if f.region.is_none() || stable.is_empty() {
-        return;
+        return 0;
     }
     let uses = storage::uses(f);
     let mut lent = BTreeSet::new();
@@ -112,5 +112,5 @@ pub(super) fn borrow_source(f: &mut Func<CTy>, stable: &[bool]) {
             }
         }
     });
-    storage::mark_lent(f, &lent);
+    storage::mark_lent(f, &lent)
 }

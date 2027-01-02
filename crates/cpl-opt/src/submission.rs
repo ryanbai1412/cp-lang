@@ -408,9 +408,7 @@ pub fn submission(
                 simplify(i, f, proved, fixed);
             });
             runner.pass(true, "leaves", f, |f, _| leaves::inline(f, fs, stack, p));
-            runner.pass(true, "copies", f, |f, _| {
-                copies::forward(f, &|t| p.plain(t))
-            });
+            runner.recovery(true, "copies", f, |f| copies::forward(f, &|t| p.plain(t)));
             runner.pass(true, "operands", f, |f, _| operands::simplify(f, fs));
             runner.pass(true, "unused", f, |f, _| operands::discard_unused(f));
             faults.extend(runner.faults);
@@ -424,10 +422,10 @@ pub fn submission(
             if !f.drops.is_empty() {
                 storage.apply(&mut runner, f, p, fs);
             }
-            runner.pass(true, "results", f, |f, _| {
-                results::forward(f, fs, &|t| p.plain(t));
+            runner.recovery(true, "results", f, |f| {
+                results::forward(f, fs, &|t| p.plain(t))
             });
-            runner.pass(!f.drops.is_empty(), "consumed", f, |f, _| {
+            runner.recovery(!f.drops.is_empty(), "consumed", f, |f| {
                 storage::consumed(f, fs)
             });
             faults.extend(runner.faults);

@@ -5,7 +5,8 @@
 use cpl_ir::ir::*;
 use cpl_ir::prog::CTy;
 
-pub(crate) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
+pub(crate) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) -> usize {
+    let mut removed = 0;
     let mut tried = vec![false; f.locals.len()];
     while let Some((l, p, tail)) = next(&f.body, f, plain, &mut tried) {
         let mut body = f.body.clone();
@@ -31,7 +32,9 @@ pub(crate) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
             }
         });
         f.body = body;
+        removed += 1;
     }
+    removed
 }
 
 /// Exclude candidates whose address or loan can outlive a direct read.
@@ -243,8 +246,14 @@ fn strip(b: &mut Vec<Stmt<CTy>>, l: usize) {
 }
 
 /// `b` with only the statements `keep` keeps, at every depth.
-pub(crate) fn retain(b: &mut Vec<Stmt<CTy>>, keep: &dyn Fn(&Stmt<CTy>) -> bool) {
-    rewrite_blocks(b, &mut |block| block.retain(keep));
+pub(crate) fn retain(b: &mut Vec<Stmt<CTy>>, keep: &dyn Fn(&Stmt<CTy>) -> bool) -> usize {
+    let mut removed = 0;
+    rewrite_blocks(b, &mut |block| {
+        let before = block.len();
+        block.retain(keep);
+        removed += before - block.len();
+    });
+    removed
 }
 
 /// Rewrite each block before visiting its remaining nested blocks.

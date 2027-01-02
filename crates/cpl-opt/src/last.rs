@@ -7,14 +7,16 @@ use cpl_ir::prog::CTy;
 use cpl_ir::verify::Callee;
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(crate) fn last(f: &mut Func<CTy>, callees: &[Callee], uses: &[usize]) {
+pub(crate) fn last(f: &mut Func<CTy>, callees: &[Callee], uses: &[usize]) -> usize {
     if f.drops.is_empty() {
-        return;
+        return 0;
     }
+    let mut moves = 0;
     let owned = unaddressed(f, f.drops.iter().copied());
     rewrite_blocks(&mut f.body, &mut |b| {
-        transfer_block(b, callees, uses, &owned, &f.lent)
+        moves += transfer_block(b, callees, uses, &owned, &f.lent);
     });
+    moves
 }
 
 /// Count from an unconditional initialization in this block, so each
@@ -27,7 +29,8 @@ fn transfer_block(
     uses: &[usize],
     owned: &[bool],
     lent: &[bool],
-) {
+) -> usize {
+    let mut moves = 0;
     let mut drops = BTreeMap::new();
     let mut fields = BTreeMap::<usize, BTreeSet<usize>>::new();
     for s in b.iter() {
@@ -60,6 +63,7 @@ fn transfer_block(
                     && ((left == 1 && mentions(l) == 2) || fields.contains_key(&l));
                 if unpack || (left == 1 && *place == Place::Local(l)) {
                     x.kind = EK::Move(place.clone());
+                    moves += 1;
                 }
             });
         }
@@ -79,6 +83,7 @@ fn transfer_block(
             });
         }
     }
+    moves
 }
 
 fn unpacked_field(stmt: &Stmt<CTy>, lent: &[bool]) -> Option<(usize, usize)> {
@@ -123,9 +128,9 @@ fn owned_value<'a>(stmt: &'a mut Stmt<CTy>, lent: &[bool]) -> Option<&'a mut Exp
 /// A normal call takes by-value arguments except those it views.
 /// Mutable loans are separate arguments (`Lend`)
 /// and fast calls have their own lowering.
-fn for_each_owned(e: &mut Expr<CTy>, callees: &[Callee], transfer: impl Fn(&mut Expr<CTy>)) {
+fn for_each_owned(e: &mut Expr<CTy>, callees: &[Callee], mut transfer: impl FnMut(&mut Expr<CTy>)) {
     let EK::Call(Target::Inst(i), args, _) = &mut e.kind else {
-        return owned_fields(e, &transfer);
+        return owned_fields(e, &mut transfer);
     };
     let callee = &callees[*i];
     if callee.fast {
@@ -133,7 +138,7 @@ fn for_each_owned(e: &mut Expr<CTy>, callees: &[Callee], transfer: impl Fn(&mut 
     }
     for (arg, &view) in args.iter_mut().zip(&callee.views) {
         if let (Arg::Value(x), false) = (arg, view) {
-            owned_fields(x, &transfer);
+            owned_fields(x, &mut transfer);
         }
     }
 }
@@ -141,7 +146,7 @@ fn for_each_owned(e: &mut Expr<CTy>, callees: &[Callee], transfer: impl Fn(&mut 
 /// Constructing an owned record takes its fields by value. The remaining
 /// count still includes the entire statement, so repeated fields and uses
 /// in sibling arguments prevent a move.
-fn owned_fields(value: &mut Expr<CTy>, transfer: &impl Fn(&mut Expr<CTy>)) {
+fn owned_fields(value: &mut Expr<CTy>, transfer: &mut impl FnMut(&mut Expr<CTy>)) {
     if let EK::MakeStruct(fields) = &mut value.kind {
         for field in fields {
             owned_fields(field, transfer);

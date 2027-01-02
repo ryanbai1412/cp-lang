@@ -9,8 +9,98 @@
 use crate::cli::{self, code, file};
 use crate::log::{exit, glob, quote};
 use crate::out::{limit, Out};
+use cpl_base::log::{Event, Level, Log, Sink, Topic, Val};
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
 
 const LIMIT: usize = 50;
+
+#[derive(Default)]
+struct Counts {
+    total: i64,
+    program: i64,
+}
+
+#[derive(Default)]
+struct Rewrites(Mutex<BTreeMap<String, Counts>>);
+
+impl Sink for Rewrites {
+    fn on(&self, topic: Topic, level: Level, _: Option<&str>) -> bool {
+        topic == Topic::Opt && level == Level::Debug
+    }
+
+    fn emit(&self, event: &Event<'_>) {
+        if event.what != "rewrites" {
+            return;
+        }
+        let [("pass", Val::Str(pass)), ("count", Val::Int(n)), ("program", Val::Bool(program))] =
+            event.fields
+        else {
+            panic!("unexpected opt.rewrites fields: {:?}", event.fields);
+        };
+        let mut rows = self.0.lock().unwrap();
+        let row = rows.entry((*pass).into()).or_default();
+        row.total += n;
+        if *program {
+            row.program += n;
+        }
+    }
+}
+
+/// One row per program and recovery pass that ran, shared and submission.
+/// `program` includes user functions, the top level and multitest entry.
+/// The rest of `total` comes from std and compiler-generated functions.
+pub fn rewrites(args: &[String]) {
+    use cpl_api::dev::{Build, DbSetup};
+    use cpl_api::{Change, Config, FileId, Workspace};
+    use cpl_base::tool::World;
+    use cpl_driver::host::CppStyle;
+
+    let paths = cli::positional(args);
+    if paths.is_empty() {
+        eprintln!("usage: cpl-dev rewrites FILE... [--release]");
+        exit(2);
+    }
+    let counts = Arc::new(Rewrites::default());
+    let setup = DbSetup {
+        threads: false,
+        log: Some(counts.clone()),
+    };
+    let config = cli::judged(Config::new(World::Disk), args);
+    let mut ws = Workspace::with_db(config, cli::std_in_use(args), setup);
+    let mut failed = false;
+    for path in paths {
+        let file = FileId::new(path);
+        let text = std::fs::read_to_string(path).unwrap_or_else(|e| {
+            eprintln!("{path}: {e}");
+            exit(2)
+        });
+        ws.apply(vec![Change::SetText {
+            file: file.clone(),
+            text: text.into(),
+        }]);
+        let result = cli::now(ws.snapshot().build(&file, &Build::default()))
+            .and_then(|program| program.cpp_parts_logged(CppStyle::Compact, Log::to(&*counts)));
+        let rows = std::mem::take(&mut *counts.0.lock().unwrap());
+        ws.apply(vec![Change::Remove { file }]);
+        if let Err(ds) = result {
+            failed = true;
+            for d in ds.iter() {
+                eprintln!("{path}: {d}");
+            }
+            continue;
+        }
+        for (pass, row) in rows {
+            println!(
+                "{{\"schema\":\"cpl-rewrites/1\",\"file\":{},\"pass\":{},\"total\":{},\"program\":{}}}",
+                quote(path), quote(&pass), row.total, row.program
+            );
+        }
+    }
+    if failed {
+        exit(1);
+    }
+}
 
 pub fn main(args: &[String]) {
     let usage = || -> ! {

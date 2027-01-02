@@ -240,20 +240,35 @@ fn borrow_argument(
     false
 }
 
+/// Even a mutable global stays valid for one immediate read.
+fn immediate_global(
+    receiver: &Place,
+    tail: &mut [Stmt<CTy>],
+    slot: usize,
+    readers: &[bool],
+) -> bool {
+    matches!(storage::field_base(receiver), Place::Global(_))
+        && tail
+            .first_mut()
+            .and_then(operands::consumer)
+            .is_some_and(|e| readers::consumes(e, slot, readers))
+}
+
 pub(super) fn simplify(
     f: &mut Func<CTy>,
     headers: &BTreeMap<usize, Header>,
     readers: &[bool],
     globals: &[GlobalRow],
     plain: &dyn Fn(&CTy) -> bool,
-) {
+) -> usize {
+    let mut rewrites = 0;
     if headers.is_empty()
         || !borrow::any_expr(
             &f.body,
             &mut |e| matches!(e.kind, EK::Call(Target::Inst(i), ..) if headers.contains_key(&i)),
         )
     {
-        return;
+        return 0;
     }
     let uses = storage::uses(f);
     // A viewed parameter stays stable throughout the call (R4).
@@ -287,39 +302,29 @@ pub(super) fn simplify(
             let Some(mut result) = header.at(args, value.site, plain) else {
                 continue;
             };
-            // Even a mutable global stays valid for one immediate read.
-            // A longer loan needs a stable base throughout the use window.
-            if single_use(*l)
-                && matches!(storage::field_base(receiver), Place::Global(_))
-                && tail
-                    .first_mut()
-                    .and_then(operands::consumer)
-                    .is_some_and(|e| readers::consumes(e, *l, readers))
-            {
+            if single_use(*l) && immediate_global(receiver, tail, *l, readers) {
                 lent.insert(*l);
-                value.kind = result;
-                continue;
+            } else {
+                let Some(source) = header.source(args, &available, globals) else {
+                    continue;
+                };
+                let taken = source.local().is_some_and(|src| {
+                    !lent.contains(&src)
+                        && fresh(prefix, src, *l, uses[src])
+                        && take_source(&mut result, src)
+                });
+                let mut borrowed =
+                    || borrow_argument(*l, tail, source, &f.locals, &single_use, plain, &mut lent);
+                if !(taken || (single_use(*l) && borrowed())) {
+                    continue;
+                }
             }
-            let Some(source) = header.source(args, &available, globals) else {
-                continue;
-            };
-            if source.local().is_some_and(|src| {
-                !lent.contains(&src)
-                    && fresh(prefix, src, *l, uses[src])
-                    && take_source(&mut result, src)
-            }) {
-                value.kind = result;
-                continue;
-            }
-            if !single_use(*l) {
-                continue;
-            }
-            if borrow_argument(*l, tail, source, &f.locals, &single_use, plain, &mut lent) {
-                value.kind = result;
-            }
+            value.kind = result;
+            rewrites += 1;
         }
     });
     storage::mark_lent(f, &lent);
+    rewrites
 }
 
 #[cfg(test)]

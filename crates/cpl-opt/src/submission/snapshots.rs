@@ -82,12 +82,12 @@ fn immediate_read(stmt: &mut Stmt<CTy>, slot: usize, readers: &[bool]) -> bool {
         )
 }
 
-pub(super) fn simplify(f: &mut Func<CTy>, readers: &[bool], p: &Program) {
+pub(super) fn simplify(f: &mut Func<CTy>, readers: &[bool], p: &Program) -> usize {
     let types = Types {
         plain: &|t| p.plain(t),
         parts: &|t| p.parts(t),
     };
-    borrow(f, readers, &p.global_rows, &types);
+    borrow(f, readers, &p.global_rows, &types)
 }
 
 /// During a lent walk the caller keeps the viewed source alive. A row
@@ -117,9 +117,9 @@ fn yielded_row(pointer: usize, tail: &[Stmt<CTy>], uses: &[usize]) -> Option<usi
     (!unsupported && reads > 0 && reads + 1 == uses[slot]).then_some(slot)
 }
 
-fn borrow(f: &mut Func<CTy>, readers: &[bool], globals: &[GlobalRow], types: &Types<'_>) {
+fn borrow(f: &mut Func<CTy>, readers: &[bool], globals: &[GlobalRow], types: &Types<'_>) -> usize {
     if !f.locals.iter().any(|t| matches!(t, CTy::Lent(_))) {
-        return;
+        return 0;
     }
     // A mutable parameter has exclusive access for the call. Like a local
     // owner it can change between reads, so check each loan for writes.
@@ -180,7 +180,7 @@ fn borrow(f: &mut Func<CTy>, readers: &[bool], globals: &[GlobalRow], types: &Ty
             }
         }
     });
-    storage::mark_lent(f, &lent);
+    storage::mark_lent(f, &lent)
 }
 
 pub(super) fn binding(s: &Stmt<CTy>) -> Option<(usize, &EK<CTy>)> {

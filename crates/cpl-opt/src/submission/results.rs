@@ -3,7 +3,8 @@
 //! sibling arguments first, so those must be independent of the call.
 use super::*;
 
-pub(super) fn forward(f: &mut Func<CTy>, fs: &[Func<CTy>], plain: &dyn Fn(&CTy) -> bool) {
+pub(super) fn forward(f: &mut Func<CTy>, fs: &[Func<CTy>], plain: &dyn Fn(&CTy) -> bool) -> usize {
+    let mut rewrites = 0;
     let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
     let private = copies::private_locals(f);
     let stable = |a: &Arg<CTy>| match a {
@@ -63,6 +64,7 @@ pub(super) fn forward(f: &mut Func<CTy>, fs: &[Func<CTy>], plain: &dyn Fn(&CTy) 
             if depth < operands::MAX_DEPTH
                 && out.last_mut().is_some_and(|prev| fold(prev, &mut stmt))
             {
+                rewrites += 1;
                 depth += 1;
                 out.pop();
             } else {
@@ -72,6 +74,7 @@ pub(super) fn forward(f: &mut Func<CTy>, fs: &[Func<CTy>], plain: &dyn Fn(&CTy) 
         }
         *block = out;
     });
+    rewrites
 }
 
 #[cfg(test)]

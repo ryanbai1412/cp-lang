@@ -33,25 +33,23 @@ impl Analysis {
         p: &Program,
         fs: &[Func<CTy>],
     ) {
-        runner.pass(true, "headers", f, |f, _| {
+        runner.recovery(true, "headers", f, |f| {
             headers::simplify(f, &self.headers, &self.readers, &p.global_rows, &|t| {
                 p.plain(t)
-            });
+            })
         });
-        runner.pass(true, "walks", f, |f, _| {
-            walks::borrow_source(f, &self.stable)
-        });
-        runner.pass(true, "moves", f, |f, _| simplify(f));
-        runner.pass(true, "snapshots", f, |f, _| {
+        runner.recovery(true, "walks", f, |f| walks::borrow_source(f, &self.stable));
+        runner.recovery(true, "moves", f, simplify);
+        runner.recovery(true, "snapshots", f, |f| {
             snapshots::simplify(f, &self.readers, p)
         });
-        runner.pass(true, "payloads", f, |f, _| {
+        runner.recovery(true, "payloads", f, |f| {
             payloads::simplify(f, fs, &self.payload_globals)
         });
-        runner.pass(true, "invariant", f, |f, _| {
+        runner.recovery(true, "invariant", f, |f| {
             invariant::reuse(f, &self.builders, p)
         });
-        runner.pass(true, "indexed", f, |f, _| {
+        runner.recovery(true, "indexed", f, |f| {
             indexed::project(f, &self.indexed, &self.readers)
         });
     }
@@ -120,22 +118,32 @@ pub(super) fn uses(f: &mut Func<CTy>) -> Vec<usize> {
 
 /// Borrowed bindings copy the owner's bits. Neither an overwrite nor
 /// frame cleanup may release the buffers they point to.
-pub(super) fn mark_lent(f: &mut Func<CTy>, lent: &BTreeSet<usize>) {
+pub(super) fn mark_lent(f: &mut Func<CTy>, lent: &BTreeSet<usize>) -> usize {
     if lent.is_empty() {
-        return;
+        return 0;
     }
     f.lent.resize(f.locals.len(), false);
+    let mut added = 0;
     for &l in lent {
+        added += usize::from(!f.lent[l]);
         f.lent[l] = true;
     }
-    f.drops.retain(|l| !lent.contains(l));
-    borrow::retain(
-        &mut f.body,
-        &|s| !matches!(s, Stmt::Drop(Place::Local(l)) if lent.contains(l)),
-    );
+    remove_drops(f, lent);
+    added
 }
 
-fn simplify(f: &mut Func<CTy>) {
+/// Count only the frame guards and explicit drops actually removed.
+fn remove_drops(f: &mut Func<CTy>, slots: &BTreeSet<usize>) -> usize {
+    let before = f.drops.len();
+    f.drops.retain(|l| !slots.contains(l));
+    let explicit = borrow::retain(
+        &mut f.body,
+        &|s| !matches!(s, Stmt::Drop(Place::Local(l)) if slots.contains(l)),
+    );
+    before - f.drops.len() + explicit
+}
+
+fn simplify(f: &mut Func<CTy>) -> usize {
     let mut owned = vec![false; f.locals.len()];
     for &l in &f.drops {
         owned[l] = true;
@@ -144,21 +152,21 @@ fn simplify(f: &mut Func<CTy>) {
     for &(l, _) in &f.params {
         fresh[l] = false;
     }
-    remove_empty_drops(&mut f.body, &mut fresh);
+    let mut rewrites = remove_empty_drops(&mut f.body, &mut fresh);
     let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
     let mut body = std::mem::take(&mut f.body);
     borrow::rewrite_blocks(&mut body, &mut |block| {
-        forward_moves(block, f, &owned, &uses);
+        rewrites += forward_moves(block, f, &owned, &uses);
     });
     f.body = body;
-    move_returned_fields(f, &owned);
+    rewrites + move_returned_fields(f, &owned)
 }
 
 /// A temporary defined and moved exactly once in a straight-line stretch
 /// is empty at every exit, even when the stretch repeats in a callback.
 /// Its frame guard and the drops before subsequent iterations are redundant.
 /// Do this last, after the caller and callee conventions have settled.
-pub(super) fn consumed(f: &mut Func<CTy>, fs: &[Func<CTy>]) {
+pub(super) fn consumed(f: &mut Func<CTy>, fs: &[Func<CTy>]) -> usize {
     let counts = uses(f);
     let mut consumed = BTreeSet::new();
     borrow::rewrite_blocks(&mut f.body, &mut |block| {
@@ -219,22 +227,20 @@ pub(super) fn consumed(f: &mut Func<CTy>, fs: &[Func<CTy>]) {
         }
     });
     if consumed.is_empty() {
-        return;
+        return 0;
     }
-    f.drops.retain(|l| !consumed.contains(l));
-    borrow::retain(
-        &mut f.body,
-        &|s| !matches!(s, Stmt::Drop(Place::Local(l)) if consumed.contains(l)),
-    );
+    remove_drops(f, &consumed)
 }
 
 /// A non-parameter slot cannot hold anything before its first mention.
 /// Visit branches in order, conservatively counting all earlier arms as
 /// possible uses. A loop or callback can run repeatedly, so keep its
 /// drops and count every local it mentions as used.
-fn remove_empty_drops(block: &mut Vec<Stmt<CTy>>, fresh: &mut [bool]) {
+fn remove_empty_drops(block: &mut Vec<Stmt<CTy>>, fresh: &mut [bool]) -> usize {
+    let mut removed = 0;
     block.retain_mut(|s| {
         if matches!(s, Stmt::Drop(Place::Local(l)) if fresh[*l]) {
+            removed += 1;
             return false;
         }
         let mut touch = |p: &Place| {
@@ -244,18 +250,19 @@ fn remove_empty_drops(block: &mut Vec<Stmt<CTy>>, fresh: &mut [bool]) {
         };
         if let Stmt::If(test, yes, no) = s {
             read_places_in(test, &mut touch);
-            remove_empty_drops(yes, fresh);
-            remove_empty_drops(no, fresh);
+            removed += remove_empty_drops(yes, fresh);
+            removed += remove_empty_drops(no, fresh);
         } else if let Stmt::Switch(test, arms) = s {
             read_places_in(test, &mut touch);
             for arm in arms {
-                remove_empty_drops(arm, fresh);
+                removed += remove_empty_drops(arm, fresh);
             }
         } else {
             read_places(std::slice::from_ref(s), &mut touch);
         }
         true
     });
+    removed
 }
 
 /// An overwrite normally evaluates its RHS before dropping the old value.
@@ -294,15 +301,22 @@ fn forward_overwrite(
     true
 }
 
-fn forward_moves(block: &mut Vec<Stmt<CTy>>, f: &Func<CTy>, owned: &[bool], uses: &[usize]) {
+fn forward_moves(
+    block: &mut Vec<Stmt<CTy>>,
+    f: &Func<CTy>,
+    owned: &[bool],
+    uses: &[usize],
+) -> usize {
     // Without the empty drops a temporary often goes straight into the
     // next binding or return. The frame releases an ordinary owner. An
     // overwrite temporary has its own Drop immediately after the move
     // instead. In C++ that slot is already empty.
+    let mut forwarded = 0;
     let mut out: Vec<Stmt<CTy>> = Vec::with_capacity(block.len());
     let mut input = std::mem::take(block).into_iter().peekable();
     while let Some(mut stmt) = input.next() {
         if forward_overwrite(&mut out, &mut stmt, input.peek(), owned, uses) {
+            forwarded += 1;
             input.next();
         }
         if let (Some(Stmt::Let(t, value)), Some(dest)) =
@@ -318,6 +332,7 @@ fn forward_moves(block: &mut Vec<Stmt<CTy>>, f: &Func<CTy>, owned: &[bool], uses
                 && dest.kind == EK::Move(Place::Local(*t))
             {
                 std::mem::swap(value, dest);
+                forwarded += 1;
                 out.pop();
                 if released {
                     input.next();
@@ -327,19 +342,20 @@ fn forward_moves(block: &mut Vec<Stmt<CTy>>, f: &Func<CTy>, owned: &[bool], uses
         out.push(stmt);
     }
     *block = out;
+    forwarded
 }
 
 /// Repacking an owned record at the end of a function can transfer its
 /// buffers directly. Apart from disjoint fields, allow only literals and
 /// scalar locals. A read through a borrow could observe an emptied field.
 /// The frame still releases every field left behind.
-fn move_returned_fields(f: &mut Func<CTy>, owned: &[bool]) {
+fn move_returned_fields(f: &mut Func<CTy>, owned: &[bool]) -> usize {
     let Some(Stmt::Return(Some(Expr {
         kind: EK::MakeStruct(fields),
         ..
     }))) = f.body.last_mut()
     else {
-        return;
+        return 0;
     };
     let mut seen = BTreeSet::new();
     for field in fields.iter() {
@@ -352,13 +368,13 @@ fn move_returned_fields(f: &mut Func<CTy>, owned: &[bool]) {
             continue;
         }
         let EK::Copy(Place::Field(base, index)) = &field.kind else {
-            return;
+            return 0;
         };
         let Place::Local(local) = **base else {
-            return;
+            return 0;
         };
         if !owned[local] || !seen.insert((local, *index)) {
-            return;
+            return 0;
         }
     }
     for field in fields {
@@ -366,6 +382,7 @@ fn move_returned_fields(f: &mut Func<CTy>, owned: &[bool]) {
             field.kind = EK::Move(place.clone());
         }
     }
+    seen.len()
 }
 
 fn receiver<'a>(s: &'a mut Stmt<CTy>, owned: &[bool]) -> Option<&'a mut Expr<CTy>> {
@@ -415,7 +432,7 @@ mod tests {
 
         let mut borrowed = f.clone();
         callee.views = vec![true];
-        consumed(&mut borrowed, std::slice::from_ref(&callee));
+        assert_eq!(consumed(&mut borrowed, std::slice::from_ref(&callee)), 0);
         assert_eq!(borrowed, f);
         callee.views = vec![false];
         for barrier in [
@@ -428,7 +445,8 @@ mod tests {
             consumed(&mut kept, std::slice::from_ref(&callee));
             assert_eq!(kept, before);
         }
-        consumed(&mut f, &[callee]);
+        assert_eq!(consumed(&mut f, std::slice::from_ref(&callee)), 3);
+        assert_eq!(consumed(&mut f, &[callee]), 0);
         assert!(f.drops.is_empty());
         assert_eq!(f.body, [bind, give]);
     }
@@ -463,11 +481,11 @@ mod tests {
         let second = raw(EK::Copy(field(1)));
         let distinct = pack(vec![first.clone(), second]);
         let mut f = func(vec![distinct.clone()]);
-        simplify(&mut f);
+        assert_eq!(simplify(&mut f), 0);
         assert_eq!(f.body, [distinct]);
 
         f.drops = vec![0];
-        simplify(&mut f);
+        assert_eq!(simplify(&mut f), 2);
         assert_eq!(
             f.body,
             [pack(vec![raw(EK::Move(field(0))), raw(EK::Move(field(1)))])]

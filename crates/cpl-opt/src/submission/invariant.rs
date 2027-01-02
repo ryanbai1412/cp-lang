@@ -120,13 +120,15 @@ fn candidate(
         })
 }
 
-pub(super) fn reuse(f: &mut Func<CTy>, builders: &[bool], p: &Program) {
+pub(super) fn reuse(f: &mut Func<CTy>, builders: &[bool], p: &Program) -> usize {
     if !borrow::any_expr(
         &f.body,
         &mut |e| matches!(e.kind, EK::Call(Target::Inst(i), ..) if builders[i]),
     ) {
-        return;
+        return 0;
     }
+    // Each initialized region adds one first-turn flag.
+    let before = f.locals.len();
     let private = copies::private_locals(f);
     let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
     borrow::rewrite_blocks(&mut f.body, &mut |block| {
@@ -139,6 +141,7 @@ pub(super) fn reuse(f: &mut Func<CTy>, builders: &[bool], p: &Program) {
         }
         *block = out;
     });
+    f.locals.len() - before
 }
 
 /// Release the previous walk's value before resetting the slot. The

@@ -104,25 +104,27 @@ fn copies_slot(arg: &Arg<CTy>, slot: usize) -> bool {
     matches!(arg, Arg::Value(x) if x.kind == EK::Copy(Place::Local(slot)))
 }
 
-fn transfer(stmt: &mut Stmt<CTy>, slot: usize, fs: &[Func<CTy>]) {
-    let Stmt::Let(_, call) = stmt else { return };
+fn transfer(stmt: &mut Stmt<CTy>, slot: usize, fs: &[Func<CTy>]) -> usize {
+    let Stmt::Let(_, call) = stmt else { return 0 };
     let EK::Call(Target::Inst(i), args, _) = &mut call.kind else {
-        return;
+        return 0;
     };
     let callee = &fs[*i];
     let Some(k) = args.iter().position(|a| copies_slot(a, slot)) else {
-        return;
+        return 0;
     };
     if callee.fast.is_none() && !callee.params[k].1.lent() && callee.views.get(k) != Some(&true) {
         if let Arg::Value(value) = &mut args[k] {
             value.kind = EK::Move(Place::Local(slot));
+            return 1;
         }
     }
+    0
 }
 
-pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>], globals: &[bool]) {
+pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>], globals: &[bool]) -> usize {
     if !borrow::any_stmt(&f.body, &mut |s| payload(s).is_some()) {
-        return;
+        return 0;
     }
     let private = copies::private_locals(f);
     let mut owned = vec![false; f.locals.len()];
@@ -130,6 +132,7 @@ pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>], globals: &[bool]) {
         owned[slot] = true;
     }
     let uses = storage::uses(f);
+    let mut moves = 0;
     let mut lent = BTreeSet::new();
     borrow::rewrite_blocks(&mut f.body, &mut |block| {
         let mut tail = block.as_mut_slice();
@@ -148,10 +151,10 @@ pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>], globals: &[bool]) {
                 lent.insert(slot);
             } else if uses[slot] == 3 {
                 if let Some(next) = tail.get_mut(end + 1) {
-                    transfer(next, slot, fs);
+                    moves += transfer(next, slot, fs);
                 }
             }
         }
     });
-    storage::mark_lent(f, &lent);
+    moves + storage::mark_lent(f, &lent)
 }
