@@ -206,3 +206,23 @@ table asks and the module parts, with no whole.
 
 Still to read in full for S5's page: the bodies in this range, and
 `db_items/{module_read, tables, tops, impl_read, doms, seed}.rs`.
+
+## `db_items/module_read.rs` (lines 1 to 120 of 246 read)
+
+`module_read((scope, ModuleAsk))` cuts one part out of
+`ModuleAnswerOf((scope, module position))`: `Name(m, sym)` (what a
+name means, its export, ambiguity), `Names(m)`, `Title(m)`,
+`Statements(m)`, `Up(m)` (is the program's module; the module it
+sits in). `row_read((scope, RowAsk))` does the same for one row of
+an item's signature: `FreeForm(fn)`, `Alias`, `Const`,
+`Path(item number)`.
+
+14. These are the keyed module queries of PLAN 2.2 and S2 in all but
+    key: `ModuleAsk::Name(m, sym)` is `ModuleScope(ModRef)` looked
+    up by name and cut off by value. S2 changes what they are built
+    from (per-module facts, not one collection) and their key
+    (`ModRef`), not their shape. The wrappers stay: they are the
+    cutoff.
+
+Not yet read: the rest of this file, `tables.rs`, `tops.rs`,
+`impl_read.rs`, `doms.rs`, `seed.rs`.
