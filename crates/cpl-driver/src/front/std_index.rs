@@ -15,7 +15,7 @@ impl Query for LibManifest {
     fn compute(db: &Computing<Self>, lib: &LibId) -> Result<Manifest, DbError> {
         // A directory has no file-list input. Its manifest contains the
         // modules reached from this root, in the order loaded.
-        if let LibId::Program(root) | LibId::Named { root, .. } = lib {
+        if let Some(root) = lib.root() {
             let loaded = db.get::<Loads>(root)?.0;
             let names = loaded
                 .module_map
@@ -49,6 +49,36 @@ impl Query for LibManifest {
             prelude,
             prelude_module,
         ))
+    }
+}
+
+/// An edit to another module's prelude or position cannot change the
+/// home of generated records.
+pub(crate) struct CoreModule;
+impl Query for CoreModule {
+    type Key = ();
+    type Value = Option<ModRef>;
+    const NAME: &'static str = "core_module";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, _: &()) -> Result<Self::Value, DbError> {
+        let manifest = db.get::<LibManifest>(&LibId::Std)?;
+        Ok(manifest.core.map(|i| manifest.module_map.keys()[i].clone()))
+    }
+}
+
+/// Only the first item supplies the identity for records, both when
+/// building the library and when a program extends it.
+pub(crate) struct CoreFirst;
+impl Query for CoreFirst {
+    type Key = ();
+    type Value = Option<ItemId>;
+    const NAME: &'static str = "core_first";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, _: &()) -> Result<Self::Value, DbError> {
+        let Some(key) = db.get::<CoreModule>(&())? else {
+            return Ok(None);
+        };
+        Ok(db.get::<ModuleItems>(&key)?.first().cloned())
     }
 }
 

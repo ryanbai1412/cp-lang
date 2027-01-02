@@ -154,6 +154,21 @@ impl Query for ModuleAnswerOf {
     }
 }
 
+/// Only colliding function names depend on the overload decision.
+/// A rejected join promotes the later function during error recovery.
+struct Joined;
+impl Query for Joined {
+    type Key = (Scope, cpl_ty::ty::FnId, cpl_ty::ty::FnId);
+    type Value = bool;
+    const NAME: &'static str = "overload_joined";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, (scope, first, next): &Self::Key) -> Result<bool, DbError> {
+        let d = declared(db, scope)?;
+        Ok(d.overloads.get(first).is_some_and(|set| set.contains(next))
+            || d.place_pairs.get(first) == Some(next))
+    }
+}
+
 /// Each module's own names are shared across every scope that sees it.
 /// Only the entry module needs to know which memo tables are in scope.
 pub(crate) struct OwnNamesOf;
@@ -168,17 +183,10 @@ impl Query for OwnNamesOf {
         let salt = db.input::<StdKeysSalt>(&())?.unwrap_or(0);
         let mut syms = cpl_items::sym::Syms::default();
         let mut made = Vec::new();
-        if key.lib == LibId::Std {
-            let manifest = db.get::<LibManifest>(&LibId::Std)?;
-            if manifest
-                .core
-                .and_then(|c| manifest.module_map.keys().get(c))
-                == Some(key)
-            {
-                if let Some(at) = db.get::<ModuleItems>(key)?.first() {
-                    let records = db.get::<MadeRecords>(&Scope::Std)?.0;
-                    made = records.made(at, &mut syms);
-                }
+        if key.lib == LibId::Std && db.get::<CoreModule>(&())?.as_ref() == Some(key) {
+            if let Some(at) = db.get::<CoreFirst>(&())? {
+                let records = db.get::<MadeRecords>(&Scope::Std)?.0;
+                made = records.made(&at, &mut syms);
             }
         }
         let forms = (&made[..], &syms);
@@ -194,7 +202,9 @@ impl Query for OwnNamesOf {
                 }
             }
         }
-        let own = scope::own_names(&read, forms, kind, salt, &words);
+        let own = scope::own_names(&read, forms, kind, salt, &words, |first, next| {
+            db.get::<Joined>(&(Scope::for_root(key.lib.root()), first, next))
+        })?;
         Ok(Shared(Arc::new(own)))
     }
 }
@@ -206,12 +216,11 @@ fn add_program_records(db: &Db, sc: &Scope, core: &mut Arc<OwnNames>) -> Result<
     if records.shapes.is_empty() && records.rows.is_empty() && records.forms.is_empty() {
         return Ok(());
     }
-    let lib = db.get::<StdLibAnswers>(&())?.0;
-    let Some(at) = lib.layer.core_first.as_ref() else {
+    let Some(at) = db.get::<CoreFirst>(&())? else {
         return Ok(());
     };
     let mut syms = cpl_items::sym::Syms::default();
-    let made = records.made(at, &mut syms);
+    let made = records.made(&at, &mut syms);
     let salt = db.input::<StdKeysSalt>(&())?.unwrap_or(0);
     let more = scope::own_names(
         &Default::default(),
@@ -219,7 +228,8 @@ fn add_program_records(db: &Db, sc: &Scope, core: &mut Arc<OwnNames>) -> Result<
         Kind::Library,
         salt,
         &BTreeSet::new(),
-    );
+        |first, next| db.get::<Joined>(&(sc.clone(), first, next)),
+    )?;
     let own = Arc::make_mut(core);
     own.own.extend(more.own);
     own.public.extend(more.public);
@@ -706,12 +716,11 @@ impl Query for Exporters {
     const NAME: &'static str = "exporters";
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, name: &Exported) -> Result<ExportingMods, DbError> {
-        let lib = db.get::<StdLibAnswers>(&())?.0;
         let mut out = Vec::new();
         let manifest = db.get::<LibManifest>(&LibId::Std)?;
         for (i, key) in manifest.module_map.keys().iter().enumerate() {
             let m = ModId(i);
-            if Some(m) == lib.facts.core {
+            if Some(i) == manifest.core {
                 continue;
             }
             let a = db.get::<StdModuleAnswer>(key)?.0;

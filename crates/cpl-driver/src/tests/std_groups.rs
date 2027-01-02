@@ -320,13 +320,17 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
         .names;
     assert_eq!(
         preload_std(&db, 7, &bytes),
-        Ok(12 + answers.items.len() + 2 * answers.modules + 2 * names.len())
+        Ok(13 + answers.items.len() + 2 * answers.modules + 2 * names.len())
     );
     {
         use crate::front::answers::{
             ImplsOf, MarksOf, MethodsOf, RolesOf, RowOwnersOf, StructClaimsOf,
         };
         let std = crate::front::queries::Scope::Std;
+        assert_eq!(
+            db.get::<crate::front::CoreFirst>(&()).unwrap(),
+            answers.layer.core_first
+        );
         let same = |a: bool, what: &str| assert!(a, "std's {what} load as made");
         same(
             db.get::<RowOwnersOf>(&std) == lib.get::<RowOwnersOf>(&std),

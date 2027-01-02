@@ -360,7 +360,7 @@ fn a_program_rebuilt_from_its_answers_is_its_decls() {
 /// core's record home or the names declared by unrelated modules.
 #[test]
 fn slow_a_signature_edit_rechecks_only_its_modules_names() {
-    use crate::front::{answers::OwnNamesOf, LibManifest, ModuleItems};
+    use crate::front::{answers::OwnNamesOf, CoreFirst, LibManifest, ModuleItems};
     use cpl_base::ids::LibId;
 
     let (db, _) = held(BASE);
@@ -374,6 +374,9 @@ fn slow_a_signature_edit_rechecks_only_its_modules_names() {
     };
     let before = names();
     let items = db.get::<ModuleItems>(core).unwrap();
+    let first = db.get::<CoreFirst>(&()).unwrap();
+    assert_eq!(first.as_ref(), items.first());
+    let first_count = db.computed()[CoreFirst::NAME];
     let count = db.computed()[OwnNamesOf::NAME];
     let source = modules::std_file("std.geometry");
     let text = db.input::<Source>(&source).unwrap().unwrap();
@@ -382,6 +385,8 @@ fn slow_a_signature_edit_rechecks_only_its_modules_names() {
     db.set::<Source>(source, edited.into()).unwrap();
     let after = names();
     assert_eq!(db.computed()[OwnNamesOf::NAME], count + 1);
+    assert_eq!(db.get::<CoreFirst>(&()).unwrap(), first);
+    assert_eq!(db.computed()[CoreFirst::NAME], first_count);
     assert!(Arc::ptr_eq(&items, &db.get::<ModuleItems>(core).unwrap()));
     for (i, key) in keys.iter().enumerate() {
         if &*key.path != "std.geometry" {

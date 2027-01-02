@@ -971,7 +971,7 @@ fn scopes<'a>(
         .iter()
         .enumerate()
         .map(|(i, uses)| Bindings {
-            own: &own[i],
+            own: std::borrow::Cow::Borrowed(&own[i]),
             public: &public[i],
             uses,
         })

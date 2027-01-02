@@ -9,13 +9,6 @@ use cpl_items::sym::Sym;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-fn same(a: Option<&Named>, b: Option<&Named>) -> bool {
-    match (a, b) {
-        (Some(Named::Refused(_)), Some(Named::Refused(_))) => true,
-        _ => a == b,
-    }
-}
-
 /// Every difference between `d`'s views and exports and `scopes`, one per module.
 fn differences(d: &Decls, scopes: &[scope::Scope]) -> (Vec<String>, usize) {
     let (mut wrong, mut compared) = (Vec::new(), 0);
@@ -25,7 +18,7 @@ fn differences(d: &Decls, scopes: &[scope::Scope]) -> (Vec<String>, usize) {
         let old = &d.views[m];
         for k in old.keys().chain(s.view.keys()) {
             compared += 1;
-            if !same(old.get(k), s.view.get(k)) {
+            if old.get(k) != s.view.get(k) {
                 wrong.push(format!(
                     "{}: `{}` was {:?}, is {:?}",
                     d.module_names[m],
@@ -42,11 +35,7 @@ fn differences(d: &Decls, scopes: &[scope::Scope]) -> (Vec<String>, usize) {
         }
         for k in d.exports[m].keys().chain(s.exports.keys()) {
             let (a, b) = (d.exports[m].get(k), s.exports.get(k));
-            let eq = match (a, b) {
-                (Some((x, p)), Some((y, q))) => p == q && same(Some(x), Some(y)),
-                _ => a == b,
-            };
-            if !eq {
+            if a != b {
                 wrong.push(format!(
                     "{}: export `{}` was {a:?}, is {b:?}",
                     d.module_names[m],
@@ -58,6 +47,55 @@ fn differences(d: &Decls, scopes: &[scope::Scope]) -> (Vec<String>, usize) {
     wrong.sort();
     wrong.dedup();
     (wrong, compared)
+}
+
+#[test]
+fn memo_signatures_choose_between_statements_and_functions() {
+    let db = crate::tests::warm();
+    let src = concat!(
+        "@memo(map)\nfn plain(x: Int) -> Int = x\n",
+        "@memo(map)\nfn generic<T>(x: T) -> T = x\n",
+        "@memo(map)\nfn mutable(mut x: Int) -> Int = x\n",
+        "@memo(missing)\nfn unknown(x: Int) -> Int = x\n",
+    );
+    let root = super::program(&db, src, &super::Roots::std());
+    let d = db.get::<Declared>(&root).unwrap().0;
+    let scope = Scope::Program(root);
+    let modules = scope.module_map(&db).unwrap();
+    let key = &modules.keys()[d.program.0];
+    let own = db.get::<crate::front::answers::OwnNamesOf>(key).unwrap().0;
+    assert_eq!(d.top_values.len(), 1);
+    assert_eq!(d.top_values[0].name, Sym::of("plain"));
+    assert!(!own.own.contains_key("plain"));
+    for name in ["generic", "mutable", "unknown"] {
+        assert!(matches!(own.own.get(name), Some(Named::Fn(_))), "{name}");
+        assert_eq!(own.own.get(name), d.views[d.program.0].get(&Sym::of(name)));
+    }
+}
+
+#[test]
+fn scope_keeps_refusal_positions_and_overload_winners() {
+    let db = crate::tests::warm();
+    let src = concat!(
+        "mod a:\n    pub const X: Int\n",
+        "mod b:\n    pub const Y: Int\n    pub const Z: Int\n",
+        "fn clash(x: Int) -> Int = x\n",
+        "fn clash(x: Str) -> Int = 0\n",
+        "fn overloaded() -> Int = 0\n",
+        "fn overloaded(x: Int) -> Int = x\n",
+    );
+    let root = super::program(&db, src, &super::Roots::std());
+    let d = db.get::<Declared>(&root).unwrap().0;
+    assert!(d.refused.len() >= 3);
+    let sc = Scope::Program(root);
+    let modules = sc.module_map(&db).unwrap();
+    let scopes: Vec<_> = modules
+        .keys()
+        .iter()
+        .map(|key| scope::Scope::clone(&db.get::<ScopeOf>(&(sc.clone(), key.clone())).unwrap().0))
+        .collect();
+    let (wrong, _) = differences(&d, &scopes);
+    assert!(wrong.is_empty(), "{wrong:?}");
 }
 
 #[test]

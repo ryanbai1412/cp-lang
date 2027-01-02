@@ -37,20 +37,19 @@ pub(super) fn register_fn(
     if public.contains(&name) && d.f(fid).self_ty.is_some() {
         d.methods.entry(f.name).or_default().push(fid);
     }
-    if let Some(&Named::Fn(first)) = own.get(&name) {
-        if d.join_overloads(first, fid, item, f.span) {
-            return;
-        }
+    let Ok(inserted) = crate::scope::bind_fn(own, name, fid, |first, next| {
+        Ok::<_, std::convert::Infallible>(d.join_overloads(first, next, item, f.span))
+    });
+    if inserted {
+        Arc::make_mut(&mut d.views[mi]).insert(f.name, Named::Fn(fid));
     }
-    own.insert(name, Named::Fn(fid));
-    Arc::make_mut(&mut d.views[mi]).insert(f.name, Named::Fn(fid));
 }
 
 /// A local receiver-only fold and a core function taking at least two
 /// arguments have disjoint free-call arities (R11.3.3). An ordinary local
 /// function still shadows the core name.
 pub(super) fn core_overloads(d: &mut Decls, sc: &Scopes, mi: usize, core: ModId) {
-    for (name, local) in sc.modules[mi].own {
+    for (name, local) in sc.modules[mi].own.iter() {
         let Named::Fn(first) = *local else { continue };
         let receiver_only = |id| {
             let f = d.f(id);

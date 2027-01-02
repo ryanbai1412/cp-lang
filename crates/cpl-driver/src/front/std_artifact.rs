@@ -358,10 +358,12 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
     let texts = std_texts(db, &art, &index.names)?;
     let modules: Vec<ModuleAnswer> = mods.iter().map(|(_, a)| ModuleAnswer::clone(a)).collect();
     let made = Prepared::loaded(&lib, &items, &modules).map_err(|e| Unloaded::Answers(e.0))?;
+    let core_first = lib.layer.core_first.clone();
     let shared = |v| Shared(v);
     let held = db.write(|db| -> Result<usize, DbError> {
         Ok(
             db.preload::<StdLibAnswers>(at, vec![((), Shared(lib))], &set)?
+                + db.preload::<CoreFirst>(at, vec![((), core_first)], &set)?
                 + db.preload::<StdSignature>(
                     at,
                     items.into_iter().map(|(i, s)| (i, shared(s))).collect(),

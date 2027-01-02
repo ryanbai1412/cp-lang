@@ -1,6 +1,7 @@
 //! `scope(module)` (items.md 2a): what each name means in a module, made from the names its own
 //! items declare and what the modules it can see export, never from another item's signature.
 //! Ids come from each declaration's key, so a module's names need no other module's rows.
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -24,6 +25,8 @@ impl crate::decls::forms::FnForm {
 #[derive(Clone, PartialEq, Default, Debug)]
 pub struct OwnNames {
     pub own: BTreeMap<String, Named>,
+    /// Refusals are numbered locally, including those shadowed by a later name.
+    refused: usize,
     /// Local extensions are available on a receiver, but leave plain calls in scope.
     pub getters: Vec<(Sym, FnId)>,
     pub public: BTreeSet<String>,
@@ -77,13 +80,14 @@ const CONTEXT: u8 = 5;
 /// forms the library makes in it (the core's records), their names in `made_syms`;
 /// `memo_words` are the words of the `@memo_table` structs the program sees, whose
 /// `@memo(word)` fns name nothing.
-pub fn own_names(
+pub fn own_names<E>(
     read: &ModuleRead,
     (made, made_syms): (&[(ItemId, Form)], &Syms),
     kind: Kind,
     salt: u64,
     memo_words: &BTreeSet<String>,
-) -> OwnNames {
+    mut joined: impl FnMut(FnId, FnId) -> Result<bool, E>,
+) -> Result<OwnNames, E> {
     let mut syms = Syms::default();
     let (forms, _) = read.joined(&mut syms);
     for n in made.iter().filter_map(|(_, f)| f.name()) {
@@ -117,17 +121,49 @@ pub fn own_names(
         }
     }
     let written = forms.iter().filter(|(_, f)| !matches!(f, Form::Enum(_)));
-    for (item, f) in written.chain(&enums).chain(made) {
+    let mut functions = Vec::new();
+    for (item, f) in written.chain(made).chain(&enums) {
+        if let Form::Fn(f) = f {
+            if !memo.contains(item) {
+                functions.push((item, f));
+            }
+            continue;
+        }
         let cx = Namer {
             salt,
             kind,
             syms: &syms,
-            memo: memo.contains(item),
         };
         cx.name(&mut out, &mut ats, item, f);
     }
+    // Collection installs function heads after every type has a name.
+    for (item, f) in functions {
+        let id = ats.next(salt, item, FN);
+        if kind == Kind::Program && f.receiver_getter() {
+            out.getters.push((f.name, id));
+        } else {
+            bind_fn(&mut out.own, syms.text(f.name).to_owned(), id, &mut joined)?;
+        }
+    }
     export_free_forms(&mut out, &syms);
-    out
+    Ok(out)
+}
+
+/// Keep the first function of a valid overload set. On a clash the
+/// later declaration becomes the head for subsequent recovery.
+pub(crate) fn bind_fn<E>(
+    own: &mut BTreeMap<String, Named>,
+    name: String,
+    id: FnId,
+    joined: impl FnOnce(FnId, FnId) -> Result<bool, E>,
+) -> Result<bool, E> {
+    if let Some(&Named::Fn(first)) = own.get(&name) {
+        if joined(first, id)? {
+            return Ok(false);
+        }
+    }
+    own.insert(name, Named::Fn(id));
+    Ok(true)
 }
 
 /// What naming one form reads besides the form.
@@ -135,8 +171,6 @@ struct Namer<'a> {
     salt: u64,
     kind: Kind,
     syms: &'a Syms,
-    /// The form is a program's `@memo` fn answered from a table: it names nothing.
-    memo: bool,
 }
 
 impl Namer<'_> {
@@ -167,18 +201,6 @@ impl Namer<'_> {
                 let x: AliasId = ats.next(salt, item, ALIAS);
                 out.own.insert(self.text(a.name), Named::Alias(x));
             }
-            Form::Fn(_) if self.memo => {}
-            Form::Fn(f) => {
-                let x: FnId = ats.next(salt, item, FN);
-                if self.kind == Kind::Program && f.receiver_getter() {
-                    out.getters.push((f.name, x));
-                    return;
-                }
-                let name = self.text(f.name);
-                if !matches!(out.own.get(&name), Some(Named::Fn(_))) {
-                    out.own.insert(name, Named::Fn(x));
-                }
-            }
             Form::Const {
                 name,
                 value: Some(_),
@@ -199,7 +221,8 @@ impl Namer<'_> {
             // A library item the slice does not build is a name only a use of says is refused.
             other => {
                 if let (Kind::Library, Some(n)) = (self.kind, other.name()) {
-                    out.own.insert(self.text(n), Named::Refused(0));
+                    out.own.insert(self.text(n), Named::Refused(out.refused));
+                    out.refused += 1;
                 }
             }
         }
@@ -285,9 +308,30 @@ pub struct Modules<'a> {
 /// Borrowed inputs for name lookup. During collection a module may
 /// still be gaining overloads. A keyed scope has the final names.
 pub(crate) struct Bindings<'a> {
-    pub own: &'a BTreeMap<String, Named>,
+    pub own: Cow<'a, BTreeMap<String, Named>>,
     pub public: &'a BTreeSet<String>,
     pub uses: &'a [UseForm],
+}
+
+impl OwnNames {
+    /// The diagnostics table concatenates refusals in load order. Translate
+    /// indices here so inserting a module leaves every other own answer valid.
+    fn bindings(&self, offset: &mut usize) -> Bindings<'_> {
+        let mut own = Cow::Borrowed(&self.own);
+        if self.refused > 0 && *offset > 0 {
+            for binding in own.to_mut().values_mut() {
+                if let Named::Refused(i) = binding {
+                    *i += *offset;
+                }
+            }
+        }
+        *offset += self.refused;
+        Bindings {
+            own,
+            public: &self.public,
+            uses: &self.uses,
+        }
+    }
 }
 
 pub(crate) struct Scopes<'a> {
@@ -309,17 +353,10 @@ pub struct Scope {
 
 /// `scope(m)`: `program` says whether `m` is the program's, which alone sees the prelude.
 pub fn scope(ms: &Modules, mi: usize, program: bool) -> Scope {
+    let mut offset = 0;
     let inputs = Scopes {
         names: ms.names,
-        modules: ms
-            .own
-            .iter()
-            .map(|o| Bindings {
-                own: &o.own,
-                public: &o.public,
-                uses: &o.uses,
-            })
-            .collect(),
+        modules: ms.own.iter().map(|o| o.bindings(&mut offset)).collect(),
         within: ms.within,
         prelude: ms.prelude.iter().collect(),
         core: ms.core,
@@ -578,6 +615,7 @@ pub(crate) fn free_names(
 
 cpl_persist::persist!(OwnNames {
     own,
+    refused,
     getters,
     public,
     uses,

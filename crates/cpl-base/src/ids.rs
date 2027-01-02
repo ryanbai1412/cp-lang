@@ -17,6 +17,16 @@ pub enum LibId {
     Program(FileId),
 }
 
+impl LibId {
+    /// The entry file whose configuration resolves this library, if any.
+    pub fn root(&self) -> Option<&FileId> {
+        match self {
+            Self::Std => None,
+            Self::Named { root, .. } | Self::Program(root) => Some(root),
+        }
+    }
+}
+
 /// A module path in its library. Keep the full dotted spelling used by
 /// `ItemId`. Only repeated declarations of the same path affect `nth`,
 /// so even incomplete editor input can address each declaration separately.
