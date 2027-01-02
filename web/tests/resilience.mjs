@@ -13,9 +13,15 @@ await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { o
 // The share API is down: the full link, which needs no service, is copied instead.
 await page.route('**/api/share', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"down"}' }));
 await page.goto(base + '/play');
+await page.route('**/api/share', r => r.fulfill({ status: 201, json: { url: '/p/abcdefghij' } }), { times: 1 });
+await page.getByRole('button', { name: 'Share' }).click();
+await page.getByRole('menuitem', { name: /Copy short link.*Uploads code and tests/ }).click();
+await page.locator('[data-sonner-toast][data-type="success"]').getByText('Short link copied').waitFor();
+if (await page.evaluate(() => navigator.clipboard.readText()) !== `${base}/p/abcdefghij`) fail('wrong short link');
 await page.getByRole('button', { name: 'Share' }).click();
 await page.getByRole('menuitem', { name: /short link/ }).click();
-await page.getByText(/full link copied/).waitFor({ timeout: 10000 }).catch(() => fail('a failed short link copies nothing'));
+await page.locator('[data-sonner-toast][data-type="warning"]').filter({ hasText: 'Short link unavailable' })
+  .getByText('Copied the full link instead.').waitFor({ timeout: 10000 }).catch(() => fail('missing fallback warning'));
 const copied = await page.evaluate(() => navigator.clipboard.readText());
 if (!copied.includes('/play#c=')) fail(`a failed short link copied ${JSON.stringify(copied)}`);
 console.log('share API down: the full link is copied');
@@ -23,6 +29,13 @@ await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value:
 await page.getByRole('button', { name: 'Share' }).click();
 await page.getByRole('menuitem', { name: /Copy link/ }).click();
 if (await page.getByLabel('Share link').inputValue() !== copied) fail('manual copy lost the share link');
+if (!await untilSelected()) fail('manual link was not selected');
+async function untilSelected() {
+  return page.waitForFunction(() => {
+    const el = document.activeElement;
+    return el?.getAttribute('aria-label') === 'Share link' && el.selectionStart === 0 && el.selectionEnd === el.value.length;
+  }, null, { timeout: 3000 }).catch(() => false);
+}
 await page.keyboard.press('Escape');
 await page.getByRole('button', { name: 'Copy C++', exact: true }).click();
 await page.getByRole('status').filter({ hasText: 'copy it below' }).waitFor();
@@ -36,7 +49,7 @@ await page.route('**/api/p/*', async (r) => {
   await share.promise;
   await r.abort();
 });
-await page.route(base + '/p/abcdefghij', async (r) => r.fulfill({ response: await r.fetch({ url: base + '/play' }) }));
+await page.route(base + '/p/abcdefghij', r => r.continue({ url: base + '/play/' }));
 await page.goto(base + '/p/abcdefghij');
 const loading = page.getByRole('status').filter({ hasText: 'Loading editor' });
 await loading.waitFor({ timeout: 2000 });

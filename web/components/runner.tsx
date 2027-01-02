@@ -2,6 +2,8 @@
 
 import { AlignLeft, Bug, Check, Copy, Ellipsis, Loader2, Maximize2, Minimize2, Play, RotateCcw, Share2, Square } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import { Dialog } from 'radix-ui';
+import { toast } from 'sonner';
 import type { Recording } from './debug-panel';
 import { DiagnosticText } from './diagnostic-text';
 import { usePlayTools } from './use-play-tools';
@@ -436,54 +438,77 @@ export function decodeShare(hash: string): { src: string; in: string; cases?: Sa
 }
 
 function ShareMenu({ source, stdin, cases }: { source: string; stdin: string; cases?: Sample[] }) {
-  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [manual, setManual] = useState('');
-  const copy = async (url: string, what: string) => {
+  const fullLink = () => `${location.origin}/play#${encodeShare(source, stdin, cases)}`;
+  const copy = async (url: string, kind: 'full' | 'short' | 'fallback', id?: string | number) => {
     try {
       await navigator.clipboard.writeText(url);
-      setManual('');
-      setNote(`${what} copied`);
+      if (kind === 'fallback') {
+        toast.warning('Short link unavailable', { id, description: 'Copied the full link instead.' });
+      } else {
+        toast.success(kind === 'short' ? 'Short link copied' : 'Link copied', { id });
+      }
     } catch {
+      if (id !== undefined) toast.dismiss(id);
       setManual(url);
-      setNote('Copy manually:');
     }
   };
   const short = async () => {
-    setNote('Creating…');
+    setBusy(true);
+    const id = toast.loading('Creating short link…');
     try {
       const r = await fetch('/api/share', {
         method: 'POST',
+        signal: AbortSignal.timeout(10000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ src: source, in: stdin, cases, version: compilerVersion }),
       });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? r.statusText);
-      const { url } = (await r.json()) as { url: string };
-      await copy(new URL(url, location.origin).toString(), 'Short link');
+      if (!r.ok) throw new Error(r.statusText);
+      const { url } = await r.json();
+      const link = new URL(url, location.origin);
+      if (link.origin !== location.origin || !link.pathname.startsWith('/p/')) throw new Error('Invalid link');
+      await copy(link.href, 'short', id);
     } catch {
       // The full link needs no service (site/R17).
-      await copy(`${location.origin}/play#${encodeShare(source, stdin, cases)}`, "Short links are down; full link");
+      await copy(fullLink(), 'fallback', id);
+    } finally {
+      setBusy(false);
     }
   };
   return (
     <>
-      {note && (
-        <span className="text-xs text-muted-foreground" aria-live="polite">
-          {note}
-        </span>
-      )}
-      {manual && <input aria-label="Share link" className="w-32 rounded border p-1 text-xs" readOnly value={manual}
-        onFocus={(e) => e.currentTarget.select()} />}
-      <DropdownMenu onOpenChange={(open) => { if (open) { setManual(''); setNote(''); } }}>
+      <Dialog.Root open={!!manual} onOpenChange={(open) => { if (!open) setManual(''); }}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 grid w-[min(24rem,92vw)] -translate-x-1/2 -translate-y-1/2 gap-3 rounded-xl border bg-popover p-4 text-popover-foreground shadow-lg"
+            onCloseAutoFocus={(e) => { e.preventDefault(); trigger.current?.focus(); }}>
+            <Dialog.Title className="font-semibold">Copy link manually</Dialog.Title>
+            <Dialog.Description className="text-sm text-muted-foreground">
+              Clipboard unavailable. Copy the selected {manual.includes('/play#') ? 'full' : 'short'} link.
+            </Dialog.Description>
+            <input aria-label="Share link" className="min-w-0 rounded border p-2 text-base sm:text-sm"
+              readOnly value={manual} onFocus={(e) => e.currentTarget.select()} />
+            <Dialog.Close asChild><Button className="justify-self-end" size="sm">Done</Button></Dialog.Close>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+      <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="outline" className="max-sm:w-8" title="Share">
+          <Button ref={trigger} size="sm" variant="outline" className="max-sm:w-8" title="Share">
             <Share2 /><span className="max-sm:sr-only">Share</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => copy(`${location.origin}/play#${encodeShare(source, stdin, cases)}`, 'Link')}>
-            Copy link (stays in the URL)
+          <DropdownMenuItem disabled={busy} className="flex-col items-start gap-0.5" onSelect={() => copy(fullLink(), 'full')}>
+            Copy link
+            <span className="text-xs text-muted-foreground">Code and tests stay in the URL.</span>
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={short}>Create short link (for chat)</DropdownMenuItem>
+          <DropdownMenuItem disabled={busy} className="flex-col items-start gap-0.5" onSelect={short}>
+            Copy short link
+            <span className="text-xs text-muted-foreground">Uploads code and tests to cp-lang.org.</span>
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </>

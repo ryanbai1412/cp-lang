@@ -51,6 +51,7 @@
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
     "shiki": "4.6.0",
+    "sonner": "2.0.7",
     "tailwind-merge": "3.7.0",
     "zbsearch": "4.0.4"
   },

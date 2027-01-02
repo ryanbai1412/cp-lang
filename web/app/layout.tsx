@@ -7,6 +7,7 @@ import Search from '@/components/search-dialog';
 import { EditorSettings } from '@/components/editor/settings';
 import type { Metadata } from 'next';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { Toaster } from '@/components/ui/sonner';
 import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <RootProvider search={{ SearchDialog: Search }}>
           <TooltipProvider>{children}</TooltipProvider>
           <EditorSettings />
+          <Toaster />
         </RootProvider>
       </body>
     </html>
