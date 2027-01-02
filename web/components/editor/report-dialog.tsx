@@ -5,24 +5,17 @@ import { Bug, X } from 'lucide-react';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Hint } from '@/components/hint';
 import { hashPattern } from '@/worker/share';
 
 export function ReportButton({ command }: { command: RefObject<(() => void) | null> }) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button type="button" size="sm" variant="ghost" aria-label="Report editor issue" aria-keyshortcuts="Alt+Shift+R"
-          onMouseDown={e => e.preventDefault()} onClick={() => command.current?.()}>
-          <Bug />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent sideOffset={5}>
-        Report editor issue <kbd className="ml-2 font-sans opacity-80">
-          {typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? 'Shift+Option+R' : 'Shift+Alt+R'}
-        </kbd>
-      </TooltipContent>
-    </Tooltip>
+    <Hint label="Report editor issue" shortcut="Shift+Alt+R">
+      <Button type="button" size="sm" variant="ghost" aria-label="Report editor issue" aria-keyshortcuts="Alt+Shift+R"
+        onMouseDown={e => e.preventDefault()} onClick={() => command.current?.()}>
+        <Bug />
+      </Button>
+    </Hint>
   );
 }
 

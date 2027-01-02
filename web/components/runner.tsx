@@ -13,6 +13,7 @@ import { PlaygroundSplit, SamplePanel } from '@/components/sample-panel';
 import { useSamples } from '@/components/use-samples';
 import { type Status, StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
+import { Hint } from '@/components/hint';
 import { useDraft } from '@/lib/draft';
 import { defaults } from '@/lib/editor-settings';
 import {
@@ -216,35 +217,45 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
       <div className={cn('flex flex-wrap items-center gap-1 border-b p-2 sm:gap-2 sm:px-3',
         cases && 'max-sm:gap-0.5 max-sm:px-1')}>
         {runnable && (
-          <Button size="sm" onClick={() => run()} disabled={unavailable || panel.busy} title="Ctrl+Enter">
-            {running !== null ? <Loader2 className="animate-spin" /> : <Play className={cases && 'max-sm:hidden'} />}
-            {samples.cases.length > 1 ? 'Run all' : 'Run'}
-          </Button>
+          <Hint label={samples.cases.length > 1 ? 'Run every case' : 'Run'} shortcut="Mod+Enter">
+            <Button size="sm" onClick={() => run()} disabled={unavailable || panel.busy}>
+              {running !== null ? <Loader2 className="animate-spin" /> : <Play className={cases && 'max-sm:hidden'} />}
+              {samples.cases.length > 1 ? 'Run all' : 'Run'}
+            </Button>
+          </Hint>
         )}
         {buildable && (
-          <Button size="sm" variant="outline" onClick={copyCpp} disabled={unavailable || panel.busy} title="Build the C++ a judge takes and copy it">
+          <Hint label="Build the C++ a judge takes and copy it">
+          <Button size="sm" variant="outline" onClick={copyCpp} disabled={unavailable || panel.busy}>
             {built.kind === 'building' ? <Loader2 className="animate-spin" /> : built.kind === 'built' && built.copied && built.source === program ? <Check className={cases && 'max-sm:hidden'} /> : <Copy className={cases && 'max-sm:hidden'} />}
             Copy C++
           </Button>
+          </Hint>
         )}
         {running !== null && (
           <Button size="sm" variant="ghost" onClick={samples.stop}>
             <Square /> Stop
           </Button>
         )}
-        <Button size="icon-sm" variant="ghost" onClick={() => format.current?.()} title="Format (Shift+Alt+F)" aria-label="Format">
-          <AlignLeft />
-        </Button>
-        <Button size="icon-sm" variant="ghost" onClick={() => { panel.select('Tests'); setSource(initial); samples.reset(); }} aria-label="Reset" title="Reset">
-          <RotateCcw />
-        </Button>
+        <Hint label="Format" shortcut="Shift+Alt+F">
+          <Button size="icon-sm" variant="ghost" onClick={() => format.current?.()} aria-label="Format">
+            <AlignLeft />
+          </Button>
+        </Hint>
+        <Hint label="Reset the code and cases">
+          <Button size="icon-sm" variant="ghost" onClick={() => { panel.select('Tests'); setSource(initial); samples.reset(); }} aria-label="Reset the code and cases">
+            <RotateCcw />
+          </Button>
+        </Hint>
         <SettingsButton />
         <ReportButton command={report} />
         {cases && (
-          <Button size="icon-sm" variant="ghost" onClick={toggleFull} aria-pressed={full}
-            aria-label={full ? 'Exit full screen' : 'Full screen'} title={full ? 'Exit full screen' : 'Full screen'}>
-            {full ? <Minimize2 /> : <Maximize2 />}
-          </Button>
+          <Hint label={full ? 'Exit full screen' : 'Full screen'}>
+            <Button size="icon-sm" variant="ghost" onClick={toggleFull} aria-pressed={full}
+              aria-label={full ? 'Exit full screen' : 'Full screen'}>
+              {full ? <Minimize2 /> : <Maximize2 />}
+            </Button>
+          </Hint>
         )}
         <div className="ml-auto flex items-center gap-2">
           {status && <StatusBadge status={status} />}

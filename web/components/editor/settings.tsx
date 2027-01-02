@@ -4,6 +4,7 @@ import { Dialog } from 'radix-ui';
 import { RotateCcw, Settings as Gear, X } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useRef, useState } from 'react';
+import { Hint } from '@/components/hint';
 import { Button } from '@/components/ui/button';
 import { choices, decodeSettings, defaults, encodeSettings, type Settings, updateSettings, useEditorSettings } from '@/lib/editor-settings';
 
@@ -24,10 +25,12 @@ const shortcuts: Partial<Record<keyof Settings, string>> = {
 const openEvent = 'cp-open-editor-settings';
 export function SettingsButton() {
   return (
-    <Button size="sm" variant="ghost" aria-label="Editor settings" title="Editor settings (Ctrl/⌘ + ,)"
-      onClick={() => window.dispatchEvent(new Event(openEvent))}>
-      <Gear />
-    </Button>
+    <Hint label="Editor settings" shortcut="Mod+,">
+      <Button size="sm" variant="ghost" aria-label="Editor settings"
+        onClick={() => window.dispatchEvent(new Event(openEvent))}>
+        <Gear />
+      </Button>
+    </Hint>
   );
 }
 
