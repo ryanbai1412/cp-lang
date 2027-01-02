@@ -308,7 +308,9 @@ commit, adds no second code path, and raises no architecture allowance.
    constructor used as a value needs it.
 4. Representation of aggregates holding lends once marks leave types (P7).
    Answered: a representation beside the type; see RUNBOOK.md.
-5. `let ys = b`: always a move, or a lend while `b` is in use?
+5. `let ys = b`: the working proposal is a read lend unless this is
+   the last use of an owned local and no live loan blocks the move.
+   See `bindings.md` for the edit that changes a previously valid push.
 6. `match mut entry:` (recommended) or inferred.
 
 ## Confidence

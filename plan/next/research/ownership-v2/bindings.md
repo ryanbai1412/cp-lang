@@ -156,24 +156,39 @@ the compiler tells you when.
 | `match` / `if let` payload | not stated; the compiler copies when the scrutinee is a local | read lend, like any part |
 | keeping a part whose owner is finished | error, or a hidden copy | move |
 | writing through a pattern | impossible (`entry!.f()` is the workaround) | `match mut`, `if let .. = mut` |
-| `let ys = b`, `b` an owned variable | `b` always moves; reading `b` later is an error | **open, see below** |
+| `let ys = b`, `b` an owned heap local | `b` always moves | read lend by default, move on last use |
 
-**One open question.** Today `let ys = b` moves `b` even if `ys` is only
-read, so `print(b)` afterwards is an error. Under the rule above it would be
-a read lend while `b` is used and a move once `b` is finished, which
-accepts strictly more programs and treats a whole variable like a part. I
-think that is the consistent answer, but it changes a rule contestants may
-already rely on for its error ("use after move"), so I've left it out of
-the proposal until you say.
+### Last use of an owned local
+
+Ryan's suggestion on 2027-01-01 is the working proposal for R4.
+At `let ys = b`, move when every continuation is finished with this
+value of `b` and no outstanding loan prevents the transfer. Otherwise
+`ys` reads from `b`. The same test applies to `var`. Plain values copy
+their bits. A read parameter still belongs to the caller.
+
+An assignment to `b` ends the old value after the right side runs.
+Count uses in the next loop iteration, uses through live aliases and
+uses in any reachable branch. Decide at the binding. A later last
+read of `b` does not retroactively turn `ys` into an owner.
+
+```python
+let ys = b
+rows.push(ys)
+print(b)
+```
+
+Adding the last line changes whether the push is legal. Diagnose the
+push, point to the later read of `b`, and offer `rows.push(ys.clone())`.
+If the push is replaced by `print(ys)`, both reads should work. Test
+those edits, a loop back edge, an outstanding slice, a conditional
+read and replacement of the old value before changing R05.3.6.
 
 ## What the compiler needs
 
-Nothing beyond RFC 0005. The kinds pass already computes, for every
-binding, what it borrows and where each variable is last read. "A lend
-whose owner is finished becomes the owner" is one more case in that pass:
-when a lent binding is used in a way that needs an owner, check that the
-source is dead, and record a move. The decision is written into the IR like
-every other, so lowering and the backends see a `Move` and never a copy.
+The analysis needs both live sources and last reads. It records the
+transfer in the IR at the binding so lowering and both backends agree.
+R4 must specify which parts can be moved out safely and how to release
+the remaining parts exactly once.
 
 ## Conformance changes if accepted
 
