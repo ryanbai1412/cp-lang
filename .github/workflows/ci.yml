@@ -187,7 +187,7 @@ jobs:
       matrix: ${{ fromJSON(needs.build-harness.outputs.tests) }}
     steps: &run-archive
       - uses: actions/checkout@v4
-      - if: matrix.group == 'recovery'
+      - if: matrix.group == 'recovery' || matrix.group == 'catalogue'
         uses: ./.github/actions/fetch-mutations-pin
       - &archive-nextest
         uses: ./.github/actions/install-tools
