@@ -10038,6 +10038,7 @@ core-10/fn-below-divider-captures-case-names.cp	run	interp	pass
 core-10/grader-crosses-a-sized-list-and-a-grid.cp	check	next	unbuilt	error[E0204]: unknown type `m`
 core-10/grader-crosses-in-declared-width.cp	check	next	wrong-output	missing ["std::pair<std::vector<int>, long long> transaction(long long m);", "void buy_souvenirs(int count, long long p0)"]
 core-10/grader-entry.cp	check	next	pass
+core-10/grader-entry.cp	run	cpp	pass
 core-10/grader-entry.cp	run	canonical	pass
 core-10/grader-entry.cp	run	engine	pass
 core-10/grader-entry.cp	run	interp	pass
