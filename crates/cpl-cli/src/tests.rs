@@ -3,6 +3,11 @@ use crate::{read, report, Args, Command, Exit, Invocation, Report};
 use cpl_json::Value;
 use std::path::{Path, PathBuf};
 
+// Exercise the CLI with the same allocator as the cpl binary.
+#[cfg(not(target_arch = "wasm32"))]
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 fn dir(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("cpl-cli-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
@@ -20,8 +25,10 @@ fn args(argv: &[&str]) -> Args {
 
 fn cpl(argv: &[&str], stdin: &str) -> Report {
     let mut a = args(argv);
-    let (ws, _) = read(&mut a, &mut stdin.as_bytes());
-    report(&a, &ws.snapshot())
+    let (ws, cache) = read(&mut a, &mut stdin.as_bytes());
+    let result = report(&a, &ws.snapshot());
+    cache.store_once(&ws);
+    result
 }
 
 fn keys(v: &Value) -> Vec<&str> {

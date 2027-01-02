@@ -19,11 +19,19 @@ pub struct Cache {
 }
 
 /// `$XDG_CACHE_HOME/cpl`, or `~/.cache/cpl`; none with neither set.
+#[cfg(not(test))]
 fn dir() -> Option<PathBuf> {
     if let Some(d) = std::env::var_os("XDG_CACHE_HOME").filter(|d| !d.is_empty()) {
         return Some(PathBuf::from(d).join("cpl"));
     }
     Some(PathBuf::from(std::env::var_os("HOME")?).join(".cache/cpl"))
+}
+
+// Nextest runs each unit test in a separate process. Share this binary's
+// std cache across them without reading or pruning the user's cache.
+#[cfg(test)]
+fn dir() -> Option<PathBuf> {
+    Some(std::env::current_exe().ok()?.with_extension("std-cache"))
 }
 
 impl Cache {
@@ -51,6 +59,16 @@ impl Cache {
     /// Whether std's answers came from the cache.
     pub fn loaded(&self) -> bool {
         self.loaded
+    }
+
+    // Libtest threads share the process's temporary filename. Only the first
+    // command with a cache miss needs to populate it.
+    #[cfg(test)]
+    pub(super) fn store_once(&self, ws: &Workspace) {
+        static WRITE: std::sync::Once = std::sync::Once::new();
+        if self.path.is_some() && !self.loaded {
+            WRITE.call_once(|| self.store(ws));
+        }
     }
 
     /// Writes std's answers from `ws` unless they were loaded: to a temp file of this process,
