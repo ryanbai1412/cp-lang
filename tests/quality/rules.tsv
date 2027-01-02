@@ -1,0 +1,1574 @@
+error-outside-the-file	= for : #0 of corpus/problems/abc481g/port.cp
+error-outside-the-file	= for : #1 of corpus/problems/cf2150g/port.cp
+error-outside-the-file	indent added #1 of corpus/problems/joi16fp2/port.cp
+error-outside-the-file	keyword deleted #2 of corpus/problems/apio23p2/port.cp
+error-outside-the-file	keyword deleted #2 of corpus/problems/rpeng3/port.cp
+first-error-no-help	= for : #0 of corpus/problems/abc481g/port.cp
+first-error-no-help	= for : #0 of corpus/problems/cco21p2/port.cp
+first-error-no-help	= for : #0 of corpus/problems/cf2150f/port.cp
+first-error-no-help	= for : #0 of corpus/problems/ctsc04p4/port.cp
+first-error-no-help	= for : #0 of corpus/problems/noi03p2/port.cp
+first-error-no-help	= for : #0 of corpus/problems/noimps22p5/port.cp
+first-error-no-help	= for : #1 of corpus/problems/btoi17p4/port.cp
+first-error-no-help	= for : #1 of corpus/problems/btoi19p6/port.cp
+first-error-no-help	= for : #1 of corpus/problems/cf2089e/port.cp
+first-error-no-help	= for : #1 of corpus/problems/cf2096g/port.cp
+first-error-no-help	= for : #1 of corpus/problems/cf2150g/port.cp
+first-error-no-help	= for : #1 of corpus/problems/cf2237g/port.cp
+first-error-no-help	= for : #1 of corpus/problems/ioi99p2/port.cp
+first-error-no-help	= for : #1 of corpus/problems/noi03p1/port.cp
+first-error-no-help	= for : #1 of corpus/problems/noi22p1/port.cp
+first-error-no-help	= for : #2 of corpus/problems/cco20p4/port.cp
+first-error-no-help	= for : #2 of corpus/problems/cf2062e2/port.cp
+first-error-no-help	= for : #2 of corpus/problems/cf2129d/port.cp
+first-error-no-help	= for : #2 of corpus/problems/cf2150e1/port.cp
+first-error-no-help	= for : #2 of corpus/problems/cf2180f2/port.cp
+first-error-no-help	= for : #2 of corpus/problems/dmopc21c7p4/port.cp
+first-error-no-help	= for : #2 of corpus/problems/ioi25_triples/port.cp
+first-error-no-help	= for : #2 of corpus/problems/noi03p1/port.cp
+first-error-no-help	= for : #2 of corpus/problems/wtf26c/port.cp
+first-error-no-help	= for : #3 of corpus/problems/btoi06p5/port.cp
+first-error-no-help	= for : #3 of corpus/problems/cf2115f1/port.cp
+first-error-no-help	= for : #3 of corpus/problems/cf2157f/port.cp
+first-error-no-help	= for : #3 of corpus/problems/cf2268c/port.cp
+first-error-no-help	= for : #3 of corpus/problems/ioi04p2hard/port.cp
+first-error-no-help	= for : #3 of corpus/problems/ioi09p8/port.cp
+first-error-no-help	= for : #3 of corpus/problems/ioi16p4/port.cp
+first-error-no-help	= for : #3 of corpus/problems/noi21p1/port.cp
+first-error-no-help	= for : #3 of corpus/problems/noi22p4/port.cp
+first-error-no-help	= for : #3 of corpus/problems/noip04p4/port.cp
+first-error-no-help	= for : #3 of corpus/problems/noip20p3/port.cp
+first-error-no-help	= for == #0 of corpus/problems/abc476g/port.cp
+first-error-no-help	= for == #0 of corpus/problems/btoi19p3/port.cp
+first-error-no-help	= for == #0 of corpus/problems/btoi20p3/port.cp
+first-error-no-help	= for == #0 of corpus/problems/ccc99s5/port.cp
+first-error-no-help	= for == #0 of corpus/problems/cco20p4/port.cp
+first-error-no-help	= for == #0 of corpus/problems/cf2207f/port.cp
+first-error-no-help	= for == #0 of corpus/problems/cf2222g/port.cp
+first-error-no-help	= for == #0 of corpus/problems/ioi04p2hard/port.cp
+first-error-no-help	= for == #0 of corpus/problems/ioi14p1/port.cp
+first-error-no-help	= for == #0 of corpus/problems/ioi14p4/port.cp
+first-error-no-help	= for == #0 of corpus/problems/ioi16p4/port.cp
+first-error-no-help	= for == #0 of corpus/problems/ioi25_festival/port.cp
+first-error-no-help	= for == #0 of corpus/problems/ioi25_obstacles/port.cp
+first-error-no-help	= for == #0 of corpus/problems/joi16fp2/port.cp
+first-error-no-help	= for == #0 of corpus/problems/noi16p2/port.cp
+first-error-no-help	= for == #0 of corpus/problems/noi18p3/port.cp
+first-error-no-help	= for == #0 of corpus/problems/noi21p1/port.cp
+first-error-no-help	= for == #0 of corpus/problems/occ19g4/port.cp
+first-error-no-help	= for == #0 of corpus/problems/utso15p5/port.cp
+first-error-no-help	= for == #1 of corpus/problems/cf2115f1/port.cp
+first-error-no-help	= for == #1 of corpus/problems/cf2150d/port.cp
+first-error-no-help	= for == #1 of corpus/problems/cf2237i1/port.cp
+first-error-no-help	= for == #1 of corpus/problems/etsr23r4p2/port.cp
+first-error-no-help	= for == #1 of corpus/problems/mccc6s3/port.cp
+first-error-no-help	= for == #1 of corpus/problems/noi23p1/port.cp
+first-error-no-help	= for == #1 of corpus/problems/noip08p4/port.cp
+first-error-no-help	= for == #2 of corpus/problems/cf2150e1/port.cp
+first-error-no-help	= for == #2 of corpus/problems/cf2150f/port.cp
+first-error-no-help	= for == #2 of corpus/problems/cf2237i1/port.cp
+first-error-no-help	= for == #2 of corpus/problems/cf2237i2/port.cp
+first-error-no-help	= for == #2 of corpus/problems/ioi08p6/port.cp
+first-error-no-help	= for == #2 of corpus/problems/noi07p4/port.cp
+first-error-no-help	= for == #2 of corpus/problems/noi22p1/port.cp
+first-error-no-help	= for == #2 of corpus/problems/noip20p3/port.cp
+first-error-no-help	= for == #3 of corpus/problems/aac5p4/port.cp
+first-error-no-help	= for == #3 of corpus/problems/dmpg16g2/port.cp
+first-error-no-help	== for = #0 of corpus/problems/ccc99s5/port.cp
+first-error-no-help	== for = #0 of corpus/problems/cf2096h/port.cp
+first-error-no-help	== for = #0 of corpus/problems/cf2152h2/port.cp
+first-error-no-help	== for = #0 of corpus/problems/ioi05p1/port.cp
+first-error-no-help	== for = #0 of corpus/problems/ioi18p2/port.cp
+first-error-no-help	== for = #0 of corpus/problems/noi03p1/port.cp
+first-error-no-help	== for = #0 of corpus/problems/noi17p2/port.cp
+first-error-no-help	== for = #0 of corpus/problems/noimps22p1/port.cp
+first-error-no-help	== for = #1 of corpus/problems/btoi18p1/port.cp
+first-error-no-help	== for = #1 of corpus/problems/etsr23r4p2/port.cp
+first-error-no-help	== for = #1 of corpus/problems/joi16fp2/port.cp
+first-error-no-help	== for = #1 of corpus/problems/noi21p3/port.cp
+first-error-no-help	== for = #1 of corpus/problems/noimps22p1/port.cp
+first-error-no-help	== for = #2 of corpus/problems/cco23p5/port.cp
+first-error-no-help	== for = #2 of corpus/problems/cf2115c/port.cp
+first-error-no-help	== for = #2 of corpus/problems/cf2207h3/port.cp
+first-error-no-help	== for = #2 of corpus/problems/coci25c3p4/port.cp
+first-error-no-help	== for = #2 of corpus/problems/ioi14p6io/port.cp
+first-error-no-help	== for = #2 of corpus/problems/ioi18p3/port.cp
+first-error-no-help	== for = #2 of corpus/problems/noimps22p1/port.cp
+first-error-no-help	== for = #2 of corpus/problems/ucup5s02f/port.cp
+first-error-no-help	== for = #3 of corpus/problems/agc077c/port.cp
+first-error-no-help	== for = #3 of corpus/problems/ccc19s4/port.cp
+first-error-no-help	== for = #3 of corpus/problems/cco17p3/port.cp
+first-error-no-help	== for = #3 of corpus/problems/cf2115e/port.cp
+first-error-no-help	== for = #3 of corpus/problems/cf2207h3/port.cp
+first-error-no-help	== for = #3 of corpus/problems/cf2255e2/port.cp
+first-error-no-help	== for = #3 of corpus/problems/dmopc21c2p6/port.cp
+first-error-no-help	== for = #3 of corpus/problems/egoi23p8/port.cp
+first-error-no-help	== for = #3 of corpus/problems/iati21a13/port.cp
+first-error-no-help	== for = #3 of corpus/problems/noi16p2/port.cp
+first-error-no-help	== for = #3 of corpus/problems/noip20p3/port.cp
+first-error-no-help	== for = #3 of corpus/problems/ucup5s02f/port.cp
+first-error-no-help	arrow broken #0 of corpus/problems/ioi25_triples/port.cp
+first-error-no-help	arrow broken #2 of corpus/problems/cco16p3/port.cp
+first-error-no-help	arrow broken #3 of corpus/problems/cf2207h1/port.cp
+first-error-no-help	closer only #0 of corpus/problems/cco20p5/port.cp
+first-error-no-help	closer only #0 of corpus/problems/ioi25_triples/port.cp
+first-error-no-help	closer only #1 of corpus/problems/cf2150f/port.cp
+first-error-no-help	closer only #1 of corpus/problems/cf2268c/port.cp
+first-error-no-help	closer only #2 of corpus/problems/cco20p4/port.cp
+first-error-no-help	closer only #2 of corpus/problems/cf2237h/port.cp
+first-error-no-help	closer only #3 of corpus/problems/cf2115f1/port.cp
+first-error-no-help	colon deleted #0 of corpus/problems/ccc23s3/port.cp
+first-error-no-help	colon deleted #0 of corpus/problems/cf2262d/port.cp
+first-error-no-help	colon deleted #0 of corpus/problems/ioi14p4/port.cp
+first-error-no-help	colon deleted #0 of corpus/problems/ioi17p3/port.cp
+first-error-no-help	colon deleted #0 of corpus/problems/noi18p3/port.cp
+first-error-no-help	colon deleted #0 of corpus/problems/noi20p4/port.cp
+first-error-no-help	colon deleted #0 of corpus/problems/noi22p1/port.cp
+first-error-no-help	colon deleted #0 of corpus/problems/noip19p6/port.cp
+first-error-no-help	colon deleted #1 of corpus/problems/agc079c/port.cp
+first-error-no-help	colon deleted #1 of corpus/problems/apio09p1/port.cp
+first-error-no-help	colon deleted #1 of corpus/problems/btoi20p3/port.cp
+first-error-no-help	colon deleted #1 of corpus/problems/cf2201d/port.cp
+first-error-no-help	colon deleted #1 of corpus/problems/ioi06p4/port.cp
+first-error-no-help	colon deleted #1 of corpus/problems/ioi14p6/port.cp
+first-error-no-help	colon deleted #1 of corpus/problems/noi03p1/port.cp
+first-error-no-help	colon deleted #1 of corpus/problems/noi21p3/port.cp
+first-error-no-help	colon deleted #1 of corpus/problems/noi22p1/port.cp
+first-error-no-help	colon deleted #1 of corpus/problems/ucup5s01a/port.cp
+first-error-no-help	colon deleted #2 of corpus/problems/ccc19s4/port.cp
+first-error-no-help	colon deleted #2 of corpus/problems/ccc23s3/port.cp
+first-error-no-help	colon deleted #2 of corpus/problems/cco21p3/port.cp
+first-error-no-help	colon deleted #2 of corpus/problems/ceoi22p1/port.cp
+first-error-no-help	colon deleted #2 of corpus/problems/cf2129f1/port.cp
+first-error-no-help	colon deleted #2 of corpus/problems/cf2129f2/port.cp
+first-error-no-help	colon deleted #2 of corpus/problems/cf2201d/port.cp
+first-error-no-help	colon deleted #2 of corpus/problems/ioi18p3/port.cp
+first-error-no-help	colon deleted #2 of corpus/problems/noi05p1/port.cp
+first-error-no-help	colon deleted #2 of corpus/problems/noimps22p5/port.cp
+first-error-no-help	colon deleted #2 of corpus/problems/noip22p4/port.cp
+first-error-no-help	colon deleted #3 of corpus/problems/apio23p1/port.cp
+first-error-no-help	colon deleted #3 of corpus/problems/btoi06p5/port.cp
+first-error-no-help	colon deleted #3 of corpus/problems/cf2096g/port.cp
+first-error-no-help	colon deleted #3 of corpus/problems/cf2150f/port.cp
+first-error-no-help	colon deleted #3 of corpus/problems/etsr23r2p4/port.cp
+first-error-no-help	colon deleted #3 of corpus/problems/noi08p5/port.cp
+first-error-no-help	colon deleted #3 of corpus/problems/noi17p2/port.cp
+first-error-no-help	colon deleted #3 of corpus/problems/yac7p4/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/aac5p4/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/agc077a/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/agc079c/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/ccc19s4/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/ccc99s5/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2089c2/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2096g/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2096h/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2127h/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2129d/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2129f1/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2135f/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2150d/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2150f/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2150g/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2159f/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2201d/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2207h3/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2211f/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2229g/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2255e1/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/cf2268c/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/egoi22p8/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/etsr23r2p4/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/noi20p5/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/noimps22p1/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/sdoi17r2p4/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/ucup5s02h/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/ucup5s05b/port.cp
+first-error-no-help	cut mid-decorator #0 of corpus/problems/ucup5s05e/port.cp
+first-error-no-help	cut mid-decorator #1 of corpus/problems/abc476g/port.cp
+first-error-no-help	cut mid-decorator #1 of corpus/problems/cf2115c/port.cp
+first-error-no-help	cut mid-decorator #1 of corpus/problems/cf2135f/port.cp
+first-error-no-help	cut mid-signature #0 of corpus/problems/cco21p2/port.cp
+first-error-no-help	cut mid-signature #1 of corpus/problems/btoi18p1/port.cp
+first-error-no-help	cut mid-signature #1 of corpus/problems/cf2262d/port.cp
+first-error-no-help	cut mid-signature #1 of corpus/problems/noi10p3/port.cp
+first-error-no-help	cut mid-signature #2 of corpus/problems/cf2150f/port.cp
+first-error-no-help	cut mid-signature #2 of corpus/problems/noimps22p1/port.cp
+first-error-no-help	cut mid-signature #3 of corpus/problems/noi17p2/port.cp
+first-error-no-help	cut mid-string #0 of corpus/problems/cco21p2/port.cp
+first-error-no-help	cut mid-string #0 of corpus/problems/cf2237g/port.cp
+first-error-no-help	cut mid-string #2 of corpus/problems/cf2237g/port.cp
+first-error-no-help	cut mid-string #3 of corpus/problems/noi03p2/port.cp
+first-error-no-help	cut mid-type-arguments #0 of corpus/problems/iati21a12/port.cp
+first-error-no-help	cut mid-type-arguments #1 of corpus/problems/ioi11p2/port.cp
+first-error-no-help	cut mid-type-arguments #2 of corpus/problems/ccc23s3/port.cp
+first-error-no-help	cut mid-type-arguments #2 of corpus/problems/cco22p5/port.cp
+first-error-no-help	cut mid-type-arguments #2 of corpus/problems/cf2222g/port.cp
+first-error-no-help	cut mid-type-arguments #2 of corpus/problems/egoi22p7/port.cp
+first-error-no-help	cut mid-type-arguments #2 of corpus/problems/ioi12p5/port.cp
+first-error-no-help	cut mid-type-arguments #2 of corpus/problems/ioi25_souvenirs/port.cp
+first-error-no-help	cut mid-type-arguments #2 of corpus/problems/ucup5s02h/port.cp
+first-error-no-help	cut mid-type-arguments #3 of corpus/problems/agc079c/port.cp
+first-error-no-help	cut mid-type-arguments #3 of corpus/problems/noi08p5/port.cp
+first-error-no-help	cut mid-type-arguments #3 of corpus/problems/noi16p2/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/btoi18p3/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/cco17p3/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/cco24p5/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/cf2084f/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/cf2089e/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/cf2096h/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/cf2101e/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/cf2115f1/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/cf2124f2/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/cf2135f/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/cf2150e1/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/cf2180f2/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/cf2255e1/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/cf2255e2/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/ioi18p2/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/ioi22p4/port.cp
+first-error-no-help	cut mid-use #0 of corpus/problems/noi23p1/port.cp
+first-error-no-help	cut mid-use #1 of corpus/problems/cco22p5/port.cp
+first-error-no-help	cut mid-use #1 of corpus/problems/cf2135f/port.cp
+first-error-no-help	cut mid-use #1 of corpus/problems/noi18p3/port.cp
+first-error-no-help	cut mid-use #2 of corpus/problems/cco22p5/port.cp
+first-error-no-help	fat arrow broken #0 of corpus/problems/cco24p2/port.cp
+first-error-no-help	fat arrow broken #0 of corpus/problems/cf2150g/port.cp
+first-error-no-help	fat arrow broken #0 of corpus/problems/dmopc21c2p6/port.cp
+first-error-no-help	fat arrow broken #0 of corpus/problems/egoi22p3/port.cp
+first-error-no-help	fat arrow broken #0 of corpus/problems/ucup5s02f/port.cp
+first-error-no-help	fat arrow broken #1 of corpus/problems/cf2150f/port.cp
+first-error-no-help	fat arrow broken #1 of corpus/problems/cf2262d/port.cp
+first-error-no-help	fat arrow broken #1 of corpus/problems/egoi22p3/port.cp
+first-error-no-help	fat arrow broken #1 of corpus/problems/ioi07p2/port.cp
+first-error-no-help	fat arrow broken #2 of corpus/problems/cco23p5/port.cp
+first-error-no-help	fat arrow broken #2 of corpus/problems/cf2152h2/port.cp
+first-error-no-help	fat arrow broken #2 of corpus/problems/cf2268c/port.cp
+first-error-no-help	fat arrow broken #2 of corpus/problems/dmpg16g2/port.cp
+first-error-no-help	fat arrow broken #2 of corpus/problems/ioi20p5/port.cp
+first-error-no-help	fat arrow broken #2 of corpus/problems/ioi25_souvenirs/port.cp
+first-error-no-help	fat arrow broken #2 of corpus/problems/noi06p1/port.cp
+first-error-no-help	fat arrow broken #2 of corpus/problems/noi23p1/port.cp
+first-error-no-help	fat arrow broken #2 of corpus/problems/noip22p2/port.cp
+first-error-no-help	fat arrow broken #3 of corpus/problems/agc079c/port.cp
+first-error-no-help	fat arrow broken #3 of corpus/problems/cco16p3/port.cp
+first-error-no-help	fat arrow broken #3 of corpus/problems/wtf26d/port.cp
+first-error-no-help	indent added #0 of corpus/problems/cf2115f1/port.cp
+first-error-no-help	indent added #0 of corpus/problems/noi06p1/port.cp
+first-error-no-help	indent added #1 of corpus/problems/cf2089c2/port.cp
+first-error-no-help	indent added #1 of corpus/problems/etsr23r2p4/port.cp
+first-error-no-help	indent added #1 of corpus/problems/ioi04p2hard/port.cp
+first-error-no-help	indent added #1 of corpus/problems/joi16fp2/port.cp
+first-error-no-help	indent added #1 of corpus/problems/noi20p5/port.cp
+first-error-no-help	indent added #2 of corpus/problems/noi06p1/port.cp
+first-error-no-help	indent added #3 of corpus/problems/cco20p4/port.cp
+first-error-no-help	indent added #3 of corpus/problems/noip08p4/port.cp
+first-error-no-help	indent deleted #0 of corpus/problems/cf2237h/port.cp
+first-error-no-help	indent deleted #0 of corpus/problems/ioi14p6/port.cp
+first-error-no-help	indent deleted #0 of corpus/problems/noi20p4/port.cp
+first-error-no-help	indent deleted #0 of corpus/problems/wtf26d/port.cp
+first-error-no-help	indent deleted #1 of corpus/problems/cf2150e1/port.cp
+first-error-no-help	indent deleted #1 of corpus/problems/cf2207h1/port.cp
+first-error-no-help	indent deleted #1 of corpus/problems/dmpg16g2/port.cp
+first-error-no-help	indent deleted #1 of corpus/problems/ioi14p6/port.cp
+first-error-no-help	indent deleted #1 of corpus/problems/ioi20p3/port.cp
+first-error-no-help	indent deleted #1 of corpus/problems/noi10p3/port.cp
+first-error-no-help	indent deleted #1 of corpus/problems/ucup5s05b/port.cp
+first-error-no-help	indent deleted #1 of corpus/problems/wtf26b/port.cp
+first-error-no-help	indent deleted #2 of corpus/problems/btoi19p6/port.cp
+first-error-no-help	indent deleted #2 of corpus/problems/cf2096g/port.cp
+first-error-no-help	indent deleted #2 of corpus/problems/cf2207h1/port.cp
+first-error-no-help	indent deleted #2 of corpus/problems/cf2237g/port.cp
+first-error-no-help	indent deleted #2 of corpus/problems/egoi22p3/port.cp
+first-error-no-help	indent deleted #3 of corpus/problems/cf2115f1/port.cp
+first-error-no-help	indent deleted #3 of corpus/problems/ioi18p3/port.cp
+first-error-no-help	indent deleted #3 of corpus/problems/noi10p3/port.cp
+first-error-no-help	indent deleted #3 of corpus/problems/noimps22p5/port.cp
+first-error-no-help	indent deleted #3 of corpus/problems/sdoi17r1p6/port.cp
+first-error-no-help	keyword deleted #0 of corpus/problems/ioi14p4/port.cp
+first-error-no-help	keyword deleted #0 of corpus/problems/ioi25_festival/port.cp
+first-error-no-help	keyword deleted #0 of corpus/problems/ioi99p2/port.cp
+first-error-no-help	keyword deleted #1 of corpus/problems/apio09p1/port.cp
+first-error-no-help	keyword deleted #1 of corpus/problems/cf2089e/port.cp
+first-error-no-help	keyword deleted #1 of corpus/problems/dmpg16g2/port.cp
+first-error-no-help	keyword deleted #1 of corpus/problems/noi20p5/port.cp
+first-error-no-help	keyword deleted #2 of corpus/problems/apio23p2/port.cp
+first-error-no-help	keyword deleted #2 of corpus/problems/ioi14p6io/port.cp
+first-error-no-help	keyword deleted #2 of corpus/problems/ioi17p4/port.cp
+first-error-no-help	keyword deleted #2 of corpus/problems/rpeng3/port.cp
+first-error-no-help	keyword deleted #3 of corpus/problems/agc077a/port.cp
+first-error-no-help	keyword deleted #3 of corpus/problems/btoi18p1/port.cp
+first-error-no-help	keyword prefix #1 of corpus/problems/cco16p3/port.cp
+first-error-no-help	keyword prefix #1 of corpus/problems/cf2089e/port.cp
+first-error-no-help	keyword prefix #1 of corpus/problems/cf2207h3/port.cp
+first-error-no-help	keyword prefix #2 of corpus/problems/noip20p3/port.cp
+first-error-no-help	keyword prefix #3 of corpus/problems/cf2180f1/port.cp
+first-error-no-help	keyword prefix #3 of corpus/problems/etsr23r2p4/port.cp
+first-error-no-help	keyword prefix #3 of corpus/problems/ioi14p1/port.cp
+first-error-no-help	keyword prefix #3 of corpus/problems/wtf26c/port.cp
+first-error-no-help	line doubled #0 of corpus/problems/cf2084f/port.cp
+first-error-no-help	line doubled #0 of corpus/problems/cf2135f/port.cp
+first-error-no-help	line doubled #0 of corpus/problems/noi09p4/port.cp
+first-error-no-help	line doubled #1 of corpus/problems/agc079c/port.cp
+first-error-no-help	line doubled #1 of corpus/problems/cco16p3/port.cp
+first-error-no-help	line doubled #1 of corpus/problems/cco20p4/port.cp
+first-error-no-help	line doubled #1 of corpus/problems/ioi16p4/port.cp
+first-error-no-help	line doubled #1 of corpus/problems/ioi25_festival/port.cp
+first-error-no-help	line doubled #1 of corpus/problems/wtf26b/port.cp
+first-error-no-help	line doubled #2 of corpus/problems/agc079c/port.cp
+first-error-no-help	line doubled #2 of corpus/problems/btoi18p4/port.cp
+first-error-no-help	line doubled #2 of corpus/problems/cf2237i2/port.cp
+first-error-no-help	line doubled #2 of corpus/problems/joi16fp2/port.cp
+first-error-no-help	line doubled #3 of corpus/problems/cco20p5/port.cp
+first-error-no-help	line doubled #3 of corpus/problems/cco22p4/port.cp
+first-error-no-help	line doubled #3 of corpus/problems/cf2237h/port.cp
+first-error-no-help	line doubled #3 of corpus/problems/etsr23r4p2/port.cp
+first-error-no-help	line doubled #3 of corpus/problems/ioi14p6io/port.cp
+first-error-no-help	line doubled #3 of corpus/problems/joi16fp2/port.cp
+first-error-no-help	line doubled #3 of corpus/problems/utso15p5/port.cp
+first-error-no-help	lone cr #1 of corpus/problems/cf2115f1/port.cp
+first-error-no-help	lone cr #1 of corpus/problems/noimps22p5/port.cp
+first-error-no-help	lone cr #2 of corpus/problems/cf2152h2/port.cp
+first-error-no-help	lone cr #2 of corpus/problems/cf2207h1/port.cp
+first-error-no-help	lone cr #2 of corpus/problems/ioi12p4/port.cp
+first-error-no-help	lone cr #2 of corpus/problems/ucup5s02h/port.cp
+first-error-no-help	lone cr #3 of corpus/problems/cf2135f/port.cp
+first-error-no-help	lone cr #3 of corpus/problems/cf2237g/port.cp
+first-error-no-help	lone cr #3 of corpus/problems/egoi22p7/port.cp
+first-error-no-help	newline deleted #0 of corpus/problems/cf2237g/port.cp
+first-error-no-help	newline deleted #0 of corpus/problems/ioi14p1/port.cp
+first-error-no-help	newline deleted #1 of corpus/problems/cf2237g/port.cp
+first-error-no-help	newline deleted #1 of corpus/problems/ioi08p3/port.cp
+first-error-no-help	newline deleted #1 of corpus/problems/ioi13p3/port.cp
+first-error-no-help	newline deleted #1 of corpus/problems/ioi13p3io/port.cp
+first-error-no-help	newline deleted #1 of corpus/problems/noi17p2/port.cp
+first-error-no-help	newline deleted #1 of corpus/problems/noi23p2/port.cp
+first-error-no-help	newline deleted #1 of corpus/problems/noimps22p4/port.cp
+first-error-no-help	newline deleted #2 of corpus/problems/cf2229i/port.cp
+first-error-no-help	newline deleted #2 of corpus/problems/egoi23p7/port.cp
+first-error-no-help	newline deleted #2 of corpus/problems/ioi14p1/port.cp
+first-error-no-help	newline deleted #2 of corpus/problems/ioi14p6/port.cp
+first-error-no-help	newline deleted #3 of corpus/problems/cco20p5/port.cp
+first-error-no-help	newline deleted #3 of corpus/problems/cf2096h/port.cp
+first-error-no-help	newline deleted #3 of corpus/problems/cf2150f/port.cp
+first-error-no-help	newline deleted #3 of corpus/problems/noi10p3/port.cp
+first-error-no-help	non-ascii #0 of corpus/problems/cf2115e/port.cp
+first-error-no-help	non-ascii #0 of corpus/problems/ioi04p2hard/port.cp
+first-error-no-help	non-ascii #1 of corpus/problems/ioi04p2hard/port.cp
+first-error-no-help	non-ascii #2 of corpus/problems/agc079c/port.cp
+first-error-no-help	non-ascii #2 of corpus/problems/cf2207h1/port.cp
+first-error-no-help	non-ascii #2 of corpus/problems/ioi25_worldmap/port.cp
+first-error-no-help	non-ascii #3 of corpus/problems/agc077c/port.cp
+first-error-no-help	non-ascii #3 of corpus/problems/btoi18p4/port.cp
+first-error-no-help	non-ascii #3 of corpus/problems/btoi19p6/port.cp
+first-error-no-help	opener only #0 of corpus/problems/btoi20p3/port.cp
+first-error-no-help	opener only #0 of corpus/problems/cco23p2/port.cp
+first-error-no-help	opener only #0 of corpus/problems/cf2115f1/port.cp
+first-error-no-help	opener only #0 of corpus/problems/ioi14p6/port.cp
+first-error-no-help	opener only #0 of corpus/problems/ioi16p4/port.cp
+first-error-no-help	opener only #1 of corpus/problems/apio23p2/port.cp
+first-error-no-help	opener only #1 of corpus/problems/cco21p3/port.cp
+first-error-no-help	opener only #1 of corpus/problems/noi17p2/port.cp
+first-error-no-help	opener only #1 of corpus/problems/noip04p4/port.cp
+first-error-no-help	opener only #2 of corpus/problems/cf2211f/port.cp
+first-error-no-help	opener only #2 of corpus/problems/coci21c1p3/port.cp
+first-error-no-help	opener only #2 of corpus/problems/egoi23p7/port.cp
+first-error-no-help	opener only #2 of corpus/problems/etsr23r2p4/port.cp
+first-error-no-help	opener only #3 of corpus/problems/aac5p4/port.cp
+first-error-no-help	opener only #3 of corpus/problems/btoi17p4/port.cp
+first-error-no-help	opener only #3 of corpus/problems/ioi14p1/port.cp
+first-error-no-help	opener only #3 of corpus/problems/ioi99p2/port.cp
+first-error-no-help	stray comma #0 of corpus/problems/abc481g/port.cp
+first-error-no-help	stray comma #0 of corpus/problems/agc079c/port.cp
+first-error-no-help	stray comma #0 of corpus/problems/cco19p3/port.cp
+first-error-no-help	stray comma #0 of corpus/problems/cco20p5/port.cp
+first-error-no-help	stray comma #0 of corpus/problems/cco22p5/port.cp
+first-error-no-help	stray comma #0 of corpus/problems/cco23p2/port.cp
+first-error-no-help	stray comma #0 of corpus/problems/cf2150g/port.cp
+first-error-no-help	stray comma #0 of corpus/problems/cf2180f2/port.cp
+first-error-no-help	stray comma #0 of corpus/problems/ioi25_triples/port.cp
+first-error-no-help	stray comma #0 of corpus/problems/joi16fp2/port.cp
+first-error-no-help	stray comma #0 of corpus/problems/ucup5s02f/port.cp
+first-error-no-help	stray comma #1 of corpus/problems/btoi18p4/port.cp
+first-error-no-help	stray comma #1 of corpus/problems/egoi22p7/port.cp
+first-error-no-help	stray comma #1 of corpus/problems/ioi04p2hard/port.cp
+first-error-no-help	stray comma #1 of corpus/problems/ioi17p3/port.cp
+first-error-no-help	stray comma #1 of corpus/problems/noi06p1/port.cp
+first-error-no-help	stray comma #1 of corpus/problems/sdoi17r1p6/port.cp
+first-error-no-help	stray comma #2 of corpus/problems/cf2180f1/port.cp
+first-error-no-help	stray comma #2 of corpus/problems/cf2207h1/port.cp
+first-error-no-help	stray comma #2 of corpus/problems/dmopc21c7p4/port.cp
+first-error-no-help	stray comma #2 of corpus/problems/joi16fp2/port.cp
+first-error-no-help	stray comma #2 of corpus/problems/nccc10s4/port.cp
+first-error-no-help	stray comma #2 of corpus/problems/noip02p4/port.cp
+first-error-no-help	stray comma #2 of corpus/problems/noip22p4/port.cp
+first-error-no-help	stray comma #3 of corpus/problems/abc481g/port.cp
+first-error-no-help	stray comma #3 of corpus/problems/apio23p1/port.cp
+first-error-no-help	stray comma #3 of corpus/problems/ccc23s3/port.cp
+first-error-no-help	stray comma #3 of corpus/problems/ccc99s5/port.cp
+first-error-no-help	stray comma #3 of corpus/problems/cf2096g/port.cp
+first-error-no-help	stray comma #3 of corpus/problems/egoi22p3/port.cp
+first-error-no-help	stray comma #3 of corpus/problems/ioi12p4/port.cp
+first-error-no-help	stray comma #3 of corpus/problems/ioi13p1/port.cp
+first-error-no-help	stray comma #3 of corpus/problems/sdoi17r2p4/port.cp
+first-error-no-help	stray dot #0 of corpus/problems/cf2115e/port.cp
+first-error-no-help	stray dot #0 of corpus/problems/cf2229i/port.cp
+first-error-no-help	stray dot #0 of corpus/problems/etsr23r2p4/port.cp
+first-error-no-help	stray dot #0 of corpus/problems/etsr23r4p2/port.cp
+first-error-no-help	stray dot #0 of corpus/problems/rpeng3/port.cp
+first-error-no-help	stray dot #0 of corpus/problems/ucup5s02f/port.cp
+first-error-no-help	stray dot #1 of corpus/problems/cco16p3/port.cp
+first-error-no-help	stray dot #1 of corpus/problems/cf2211f/port.cp
+first-error-no-help	stray dot #1 of corpus/problems/noi06p1/port.cp
+first-error-no-help	stray dot #2 of corpus/problems/cco17p3/port.cp
+first-error-no-help	stray dot #2 of corpus/problems/cco20p5/port.cp
+first-error-no-help	stray dot #2 of corpus/problems/cf2135f/port.cp
+first-error-no-help	stray dot #2 of corpus/problems/dmopc21c9p4/port.cp
+first-error-no-help	stray dot #2 of corpus/problems/ioi17p2/port.cp
+first-error-no-help	stray dot #2 of corpus/problems/noi06p1/port.cp
+first-error-no-help	stray dot #2 of corpus/problems/noi22p4/port.cp
+first-error-no-help	stray dot #2 of corpus/problems/ucup5s05b/port.cp
+first-error-no-help	stray dot #2 of corpus/problems/wtf26c/port.cp
+first-error-no-help	stray dot #3 of corpus/problems/btoi17p4/port.cp
+first-error-no-help	stray dot #3 of corpus/problems/cco16p3/port.cp
+first-error-no-help	stray dot #3 of corpus/problems/cf2159f/port.cp
+first-error-no-help	stray dot #3 of corpus/problems/cf2268c/port.cp
+first-error-no-help	stray dot #3 of corpus/problems/etsr23r2p4/port.cp
+first-error-no-help	stray dot #3 of corpus/problems/ioi17p4/port.cp
+first-error-no-help	stray dot #3 of corpus/problems/noi06p1/port.cp
+first-error-no-help	stray dot #3 of corpus/problems/noi17p2/port.cp
+first-error-no-help	stray dot #3 of corpus/problems/noip09p4/port.cp
+first-error-no-help	stray equals #0 of corpus/problems/ioi16p4/port.cp
+first-error-no-help	stray equals #0 of corpus/problems/ioi99p2/port.cp
+first-error-no-help	stray equals #0 of corpus/problems/nccc10s4/port.cp
+first-error-no-help	stray equals #0 of corpus/problems/noi06p1/port.cp
+first-error-no-help	stray equals #1 of corpus/problems/aac4p4/port.cp
+first-error-no-help	stray equals #1 of corpus/problems/cf2255e1/port.cp
+first-error-no-help	stray equals #1 of corpus/problems/cf2268c/port.cp
+first-error-no-help	stray equals #1 of corpus/problems/etsr23r4p2/port.cp
+first-error-no-help	stray equals #1 of corpus/problems/noip02p4/port.cp
+first-error-no-help	stray equals #2 of corpus/problems/cf2180f1/port.cp
+first-error-no-help	stray equals #2 of corpus/problems/ioi06p4/port.cp
+first-error-no-help	stray equals #2 of corpus/problems/ioi07p2/port.cp
+first-error-no-help	stray equals #2 of corpus/problems/ioi11p1/port.cp
+first-error-no-help	stray equals #2 of corpus/problems/ioi20p3/port.cp
+first-error-no-help	stray equals #2 of corpus/problems/ioi20p6/port.cp
+first-error-no-help	stray equals #2 of corpus/problems/noi06p3/port.cp
+first-error-no-help	stray equals #2 of corpus/problems/noi21p4/port.cp
+first-error-no-help	stray equals #2 of corpus/problems/sdoi17r1p6/port.cp
+first-error-no-help	stray equals #3 of corpus/problems/cco20p5/port.cp
+first-error-no-help	stray equals #3 of corpus/problems/cf2124f2/port.cp
+first-error-no-help	stray equals #3 of corpus/problems/cf2237i1/port.cp
+first-error-no-help	stray equals #3 of corpus/problems/cf2262d/port.cp
+first-error-no-help	stray equals #3 of corpus/problems/egoi23p7/port.cp
+first-error-no-help	stray equals #3 of corpus/problems/occ19g4/port.cp
+first-error-no-help	stray paren #0 of corpus/problems/ioi07p2/port.cp
+first-error-no-help	stray paren #0 of corpus/problems/ioi14p6/port.cp
+first-error-no-help	stray paren #0 of corpus/problems/noi06p1/port.cp
+first-error-no-help	stray paren #1 of corpus/problems/cf2096h/port.cp
+first-error-no-help	stray paren #1 of corpus/problems/ioi21p1/port.cp
+first-error-no-help	stray paren #1 of corpus/problems/joi16fp2/port.cp
+first-error-no-help	stray paren #1 of corpus/problems/noi05p1/port.cp
+first-error-no-help	stray paren #2 of corpus/problems/cf2084f/port.cp
+first-error-no-help	stray paren #2 of corpus/problems/noi06p1/port.cp
+first-error-no-help	stray paren #3 of corpus/problems/egoi22p7/port.cp
+first-error-no-help	stray paren #3 of corpus/problems/noi22p1/port.cp
+first-error-no-help	tab #1 of corpus/problems/cco20p5/port.cp
+first-error-no-help	tab #2 of corpus/problems/etsr23r4p2/port.cp
+first-error-no-help	tab #3 of corpus/problems/cco20p4/port.cp
+first-error-no-help	tests/habits/keyed_find.cp
+first-error-no-help	tests/habits/undeclared_return.cp
+first-error-no-help	tests/habits/without.cp
+first-error-no-help	the trigger of E0102
+first-error-no-help	the trigger of E0103
+first-error-no-help	the trigger of E0104
+first-error-no-help	the trigger of E0105
+first-error-no-help	the trigger of E0106
+first-error-no-help	the trigger of E0107
+first-error-no-help	the trigger of E0108
+first-error-no-help	the trigger of E0109
+first-error-no-help	the trigger of E0111
+first-error-no-help	the trigger of E0112
+first-error-no-help	the trigger of E0113
+first-error-no-help	the trigger of E0202
+first-error-no-help	the trigger of E0204
+first-error-no-help	the trigger of E0205
+first-error-no-help	the trigger of E0206
+first-error-no-help	the trigger of E0209
+first-error-no-help	the trigger of E0210
+first-error-no-help	the trigger of E0211
+first-error-no-help	the trigger of E0301
+first-error-no-help	the trigger of E0302
+first-error-no-help	the trigger of E0304
+first-error-no-help	the trigger of E0305
+first-error-no-help	the trigger of E0307
+first-error-no-help	the trigger of E0308
+first-error-no-help	the trigger of E0310
+first-error-no-help	the trigger of E0311
+first-error-no-help	the trigger of E0312
+first-error-no-help	the trigger of E0313
+first-error-no-help	the trigger of E0314
+first-error-no-help	the trigger of E0316
+first-error-no-help	the trigger of E0317
+first-error-no-help	the trigger of E0318
+first-error-no-help	the trigger of E0320
+first-error-no-help	the trigger of E0321
+first-error-no-help	the trigger of E0322
+first-error-no-help	the trigger of E0323
+first-error-no-help	the trigger of E0324
+first-error-no-help	the trigger of E0326
+first-error-no-help	the trigger of E0327
+first-error-no-help	the trigger of E0402
+first-error-no-help	the trigger of E0405
+first-error-no-help	the trigger of E0406
+first-error-no-help	the trigger of E0407
+first-error-no-help	the trigger of E0408
+first-error-no-help	the trigger of E0601
+first-error-no-help	the trigger of E0602
+first-error-no-help	the trigger of E0603
+first-error-no-help	the trigger of E0604
+first-error-no-help	the trigger of E0605
+first-error-no-help	the trigger of E0606
+first-error-no-help	the trigger of E0607
+first-error-no-help	the trigger of E0609
+first-error-no-help	the trigger of E0610
+first-error-no-help	the trigger of E0702
+first-error-no-help	the trigger of E0704
+first-error-no-help	the trigger of E0801
+first-error-no-help	the trigger of E0802
+first-error-no-help	the trigger of E0804
+first-error-no-help	the trigger of E0901
+first-error-no-help	the trigger of E0902
+first-error-no-help	token deleted #0 of corpus/problems/ioi14p1/port.cp
+first-error-no-help	token deleted #0 of corpus/problems/noi17p2/port.cp
+first-error-no-help	token deleted #0 of corpus/problems/noi22p1/port.cp
+first-error-no-help	token deleted #1 of corpus/problems/agc079c/port.cp
+first-error-no-help	token deleted #1 of corpus/problems/cco20p5/port.cp
+first-error-no-help	token deleted #1 of corpus/problems/cf2157f/port.cp
+first-error-no-help	token deleted #1 of corpus/problems/dmopc21c7p4/port.cp
+first-error-no-help	token deleted #2 of corpus/problems/coci25c3p4/port.cp
+first-error-no-help	token deleted #2 of corpus/problems/egoi22p7/port.cp
+first-error-no-help	token deleted #2 of corpus/problems/ioi18p3/port.cp
+first-error-no-help	token deleted #2 of corpus/problems/ioi25_triples/port.cp
+first-error-no-help	token deleted #3 of corpus/problems/cco23p2/port.cp
+first-error-no-help	token deleted #3 of corpus/problems/cf2089c2/port.cp
+first-error-no-help	token deleted #3 of corpus/problems/cf2096g/port.cp
+first-error-no-help	token deleted #3 of corpus/problems/cf2124g/port.cp
+first-error-no-help	token deleted #3 of corpus/problems/cf2229g/port.cp
+first-error-no-help	token deleted #3 of corpus/problems/egoi23p8/port.cp
+first-error-no-help	token deleted #3 of corpus/problems/ioi05p1/port.cp
+first-error-no-help	token deleted #3 of corpus/problems/ioi13p1/port.cp
+first-error-no-help	token deleted #3 of corpus/problems/ioi18p2/port.cp
+first-error-no-help	token deleted #3 of corpus/problems/mccc6s3/port.cp
+first-error-no-help	token deleted #3 of corpus/problems/nccc10s4/port.cp
+first-error-no-help	token deleted #3 of corpus/problems/noimps22p5/port.cp
+several-errors-one-line	= for : #0 of corpus/problems/cf2150f/port.cp
+several-errors-one-line	= for : #0 of corpus/problems/ctsc04p4/port.cp
+several-errors-one-line	= for : #0 of corpus/problems/noi03p2/port.cp
+several-errors-one-line	= for : #1 of corpus/problems/btoi17p4/port.cp
+several-errors-one-line	= for : #1 of corpus/problems/cf2089e/port.cp
+several-errors-one-line	= for : #1 of corpus/problems/noi22p1/port.cp
+several-errors-one-line	= for : #2 of corpus/problems/cf2180f2/port.cp
+several-errors-one-line	= for : #2 of corpus/problems/dmopc21c7p4/port.cp
+several-errors-one-line	= for : #2 of corpus/problems/wtf26c/port.cp
+several-errors-one-line	= for : #3 of corpus/problems/cf2268c/port.cp
+several-errors-one-line	= for : #3 of corpus/problems/ioi04p2hard/port.cp
+several-errors-one-line	= for : #3 of corpus/problems/ioi09p8/port.cp
+several-errors-one-line	= for : #3 of corpus/problems/ioi16p4/port.cp
+several-errors-one-line	= for : #3 of corpus/problems/noi21p1/port.cp
+several-errors-one-line	= for : #3 of corpus/problems/noip20p3/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/btoi19p3/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/btoi20p3/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/ccc99s5/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/cco20p4/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/cf2207f/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/cf2222g/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/ioi04p2hard/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/ioi14p1/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/ioi14p4/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/ioi16p4/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/ioi22p5/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/ioi25_festival/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/ioi25_obstacles/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/joi16fp2/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/noi16p2/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/noi18p3/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/noi21p1/port.cp
+several-errors-one-line	= for == #0 of corpus/problems/utso15p5/port.cp
+several-errors-one-line	= for == #1 of corpus/problems/cf2115f1/port.cp
+several-errors-one-line	= for == #1 of corpus/problems/cf2150d/port.cp
+several-errors-one-line	= for == #1 of corpus/problems/cf2237i1/port.cp
+several-errors-one-line	= for == #1 of corpus/problems/cf2255e2/port.cp
+several-errors-one-line	= for == #1 of corpus/problems/etsr23r4p2/port.cp
+several-errors-one-line	= for == #1 of corpus/problems/ioi22p5/port.cp
+several-errors-one-line	= for == #1 of corpus/problems/mccc6s3/port.cp
+several-errors-one-line	= for == #1 of corpus/problems/noip08p4/port.cp
+several-errors-one-line	= for == #2 of corpus/problems/cf2150e1/port.cp
+several-errors-one-line	= for == #2 of corpus/problems/cf2150f/port.cp
+several-errors-one-line	= for == #2 of corpus/problems/cf2237i1/port.cp
+several-errors-one-line	= for == #2 of corpus/problems/cf2237i2/port.cp
+several-errors-one-line	= for == #2 of corpus/problems/ioi08p6/port.cp
+several-errors-one-line	= for == #2 of corpus/problems/noi07p4/port.cp
+several-errors-one-line	= for == #2 of corpus/problems/noi22p1/port.cp
+several-errors-one-line	= for == #3 of corpus/problems/aac5p4/port.cp
+several-errors-one-line	= for == #3 of corpus/problems/ccc23s3/port.cp
+several-errors-one-line	= for == #3 of corpus/problems/dmpg16g2/port.cp
+several-errors-one-line	== for = #0 of corpus/problems/ccc99s5/port.cp
+several-errors-one-line	== for = #0 of corpus/problems/cf2152h2/port.cp
+several-errors-one-line	== for = #1 of corpus/problems/btoi18p1/port.cp
+several-errors-one-line	== for = #2 of corpus/problems/cco23p5/port.cp
+several-errors-one-line	== for = #2 of corpus/problems/ucup5s02f/port.cp
+several-errors-one-line	== for = #3 of corpus/problems/ucup5s02f/port.cp
+several-errors-one-line	arrow broken #1 of corpus/problems/cco16p3/port.cp
+several-errors-one-line	closer only #0 of corpus/problems/btoi18p1/port.cp
+several-errors-one-line	closer only #0 of corpus/problems/cco22p5/port.cp
+several-errors-one-line	closer only #0 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-line	closer only #1 of corpus/problems/ccc02s4hard/port.cp
+several-errors-one-line	closer only #1 of corpus/problems/cf2150f/port.cp
+several-errors-one-line	closer only #1 of corpus/problems/cf2268c/port.cp
+several-errors-one-line	closer only #1 of corpus/problems/ioi12p6/port.cp
+several-errors-one-line	closer only #1 of corpus/problems/noi03p1/port.cp
+several-errors-one-line	closer only #1 of corpus/problems/noi06p3/port.cp
+several-errors-one-line	closer only #2 of corpus/problems/noi09p4/port.cp
+several-errors-one-line	closer only #2 of corpus/problems/noi21p1/port.cp
+several-errors-one-line	closer only #3 of corpus/problems/btoi18p1/port.cp
+several-errors-one-line	closer only #3 of corpus/problems/coci25c3p4/port.cp
+several-errors-one-line	closer only #3 of corpus/problems/egoi23p7/port.cp
+several-errors-one-line	colon deleted #0 of corpus/problems/cf2207h3/port.cp
+several-errors-one-line	colon deleted #1 of corpus/problems/apio09p1/port.cp
+several-errors-one-line	colon deleted #3 of corpus/problems/cf2150f/port.cp
+several-errors-one-line	cut mid-decorator #0 of corpus/problems/aac5p4/port.cp
+several-errors-one-line	cut mid-decorator #0 of corpus/problems/ccc19s4/port.cp
+several-errors-one-line	cut mid-decorator #0 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-line	cut mid-decorator #0 of corpus/problems/noimps22p1/port.cp
+several-errors-one-line	cut mid-decorator #0 of corpus/problems/noip22p2/port.cp
+several-errors-one-line	cut mid-decorator #1 of corpus/problems/cco22p4/port.cp
+several-errors-one-line	cut mid-decorator #1 of corpus/problems/cf2115c/port.cp
+several-errors-one-line	cut mid-decorator #1 of corpus/problems/cf2135f/port.cp
+several-errors-one-line	cut mid-decorator #1 of corpus/problems/ioi25_festival/port.cp
+several-errors-one-line	cut mid-decorator #2 of corpus/problems/noi17p2/port.cp
+several-errors-one-line	cut mid-signature #0 of corpus/problems/cco16p3/port.cp
+several-errors-one-line	cut mid-signature #0 of corpus/problems/cf2089e/port.cp
+several-errors-one-line	cut mid-signature #0 of corpus/problems/ctsc04p4/port.cp
+several-errors-one-line	cut mid-signature #0 of corpus/problems/ioi12p2/port.cp
+several-errors-one-line	cut mid-signature #0 of corpus/problems/ioi17p3/port.cp
+several-errors-one-line	cut mid-signature #0 of corpus/problems/noi06p1/port.cp
+several-errors-one-line	cut mid-signature #0 of corpus/problems/noi06p3/port.cp
+several-errors-one-line	cut mid-signature #0 of corpus/problems/noi07p6/port.cp
+several-errors-one-line	cut mid-signature #1 of corpus/problems/cf2262d/port.cp
+several-errors-one-line	cut mid-signature #1 of corpus/problems/ioi20p6/port.cp
+several-errors-one-line	cut mid-signature #1 of corpus/problems/noi16p2/port.cp
+several-errors-one-line	cut mid-signature #1 of corpus/problems/occ19g4/port.cp
+several-errors-one-line	cut mid-signature #2 of corpus/problems/cco23p2/port.cp
+several-errors-one-line	cut mid-signature #2 of corpus/problems/cco23p5/port.cp
+several-errors-one-line	cut mid-signature #2 of corpus/problems/cf2150f/port.cp
+several-errors-one-line	cut mid-signature #2 of corpus/problems/ctsc04p4/port.cp
+several-errors-one-line	cut mid-signature #2 of corpus/problems/noimps22p1/port.cp
+several-errors-one-line	cut mid-string #0 of corpus/problems/cco21p2/port.cp
+several-errors-one-line	cut mid-string #0 of corpus/problems/cf2150e1/port.cp
+several-errors-one-line	cut mid-string #0 of corpus/problems/cf2207h3/port.cp
+several-errors-one-line	cut mid-string #0 of corpus/problems/cf2237g/port.cp
+several-errors-one-line	cut mid-string #0 of corpus/problems/egoi23p7/port.cp
+several-errors-one-line	cut mid-string #0 of corpus/problems/noi22p4/port.cp
+several-errors-one-line	cut mid-string #1 of corpus/problems/egoi22p3/port.cp
+several-errors-one-line	cut mid-string #2 of corpus/problems/btoi19p3/port.cp
+several-errors-one-line	cut mid-string #2 of corpus/problems/cf2159f/port.cp
+several-errors-one-line	cut mid-string #3 of corpus/problems/noi03p2/port.cp
+several-errors-one-line	cut mid-type-arguments #1 of corpus/problems/cf2124f2/port.cp
+several-errors-one-line	cut mid-type-arguments #1 of corpus/problems/cf2237h/port.cp
+several-errors-one-line	cut mid-type-arguments #1 of corpus/problems/cf2255e1/port.cp
+several-errors-one-line	cut mid-type-arguments #1 of corpus/problems/ioi18p2/port.cp
+several-errors-one-line	cut mid-type-arguments #2 of corpus/problems/cf2152h2/port.cp
+several-errors-one-line	cut mid-type-arguments #2 of corpus/problems/cf2222g/port.cp
+several-errors-one-line	cut mid-type-arguments #2 of corpus/problems/ioi25_souvenirs/port.cp
+several-errors-one-line	cut mid-type-arguments #3 of corpus/problems/agc079c/port.cp
+several-errors-one-line	cut mid-type-arguments #3 of corpus/problems/ioi09p8/port.cp
+several-errors-one-line	cut mid-use #0 of corpus/problems/cf2066e/port.cp
+several-errors-one-line	cut mid-use #0 of corpus/problems/noi17p2/port.cp
+several-errors-one-line	cut mid-use #2 of corpus/problems/cco22p5/port.cp
+several-errors-one-line	fat arrow broken #0 of corpus/problems/ucup5s02f/port.cp
+several-errors-one-line	fat arrow broken #1 of corpus/problems/cf2150f/port.cp
+several-errors-one-line	fat arrow broken #1 of corpus/problems/ioi07p2/port.cp
+several-errors-one-line	fat arrow broken #1 of corpus/problems/noi21p1/port.cp
+several-errors-one-line	fat arrow broken #2 of corpus/problems/cf2268c/port.cp
+several-errors-one-line	fat arrow broken #2 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-line	fat arrow broken #2 of corpus/problems/dmpg16g2/port.cp
+several-errors-one-line	fat arrow broken #2 of corpus/problems/ioi20p5/port.cp
+several-errors-one-line	fat arrow broken #2 of corpus/problems/noi06p1/port.cp
+several-errors-one-line	fat arrow broken #3 of corpus/problems/cco19p3/port.cp
+several-errors-one-line	indent added #0 of corpus/problems/cf2115f1/port.cp
+several-errors-one-line	indent added #1 of corpus/problems/cf2089c2/port.cp
+several-errors-one-line	indent added #1 of corpus/problems/cf2268c/port.cp
+several-errors-one-line	indent added #1 of corpus/problems/ioi04p2hard/port.cp
+several-errors-one-line	indent added #1 of corpus/problems/joi16fp2/port.cp
+several-errors-one-line	indent added #3 of corpus/problems/egoi23p7/port.cp
+several-errors-one-line	indent deleted #0 of corpus/problems/cf2237h/port.cp
+several-errors-one-line	indent deleted #0 of corpus/problems/ioi14p6/port.cp
+several-errors-one-line	indent deleted #0 of corpus/problems/noi09p4/port.cp
+several-errors-one-line	indent deleted #0 of corpus/problems/noi20p4/port.cp
+several-errors-one-line	indent deleted #0 of corpus/problems/wtf26d/port.cp
+several-errors-one-line	indent deleted #1 of corpus/problems/cf2150e1/port.cp
+several-errors-one-line	indent deleted #1 of corpus/problems/cf2207h1/port.cp
+several-errors-one-line	indent deleted #1 of corpus/problems/dmopc21c2p6/port.cp
+several-errors-one-line	indent deleted #1 of corpus/problems/ioi13p3io/port.cp
+several-errors-one-line	indent deleted #1 of corpus/problems/ioi14p6/port.cp
+several-errors-one-line	indent deleted #1 of corpus/problems/ioi20p3/port.cp
+several-errors-one-line	indent deleted #1 of corpus/problems/noi10p3/port.cp
+several-errors-one-line	indent deleted #1 of corpus/problems/noi20p4/port.cp
+several-errors-one-line	indent deleted #1 of corpus/problems/ucup5s05b/port.cp
+several-errors-one-line	indent deleted #1 of corpus/problems/wtf26b/port.cp
+several-errors-one-line	indent deleted #2 of corpus/problems/apio23p1/port.cp
+several-errors-one-line	indent deleted #2 of corpus/problems/btoi19p6/port.cp
+several-errors-one-line	indent deleted #2 of corpus/problems/cf2062e2/port.cp
+several-errors-one-line	indent deleted #2 of corpus/problems/cf2096g/port.cp
+several-errors-one-line	indent deleted #2 of corpus/problems/cf2207h1/port.cp
+several-errors-one-line	indent deleted #2 of corpus/problems/cf2237g/port.cp
+several-errors-one-line	indent deleted #2 of corpus/problems/egoi22p3/port.cp
+several-errors-one-line	indent deleted #2 of corpus/problems/noi10p3/port.cp
+several-errors-one-line	indent deleted #3 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-line	indent deleted #3 of corpus/problems/ioi17p3/port.cp
+several-errors-one-line	indent deleted #3 of corpus/problems/noi10p3/port.cp
+several-errors-one-line	indent deleted #3 of corpus/problems/sdoi17r1p6/port.cp
+several-errors-one-line	keyword deleted #0 of corpus/problems/ioi08p6/port.cp
+several-errors-one-line	keyword deleted #0 of corpus/problems/ioi22p5/port.cp
+several-errors-one-line	keyword deleted #0 of corpus/problems/ioi99p2/port.cp
+several-errors-one-line	keyword deleted #1 of corpus/problems/apio09p1/port.cp
+several-errors-one-line	keyword deleted #1 of corpus/problems/btoi19p3/port.cp
+several-errors-one-line	keyword deleted #1 of corpus/problems/cf2089e/port.cp
+several-errors-one-line	keyword deleted #1 of corpus/problems/cf2124f2/port.cp
+several-errors-one-line	keyword deleted #1 of corpus/problems/etsr23r2p4/port.cp
+several-errors-one-line	keyword deleted #1 of corpus/problems/noi20p5/port.cp
+several-errors-one-line	keyword deleted #2 of corpus/problems/apio23p2/port.cp
+several-errors-one-line	keyword deleted #2 of corpus/problems/ccc99s5/port.cp
+several-errors-one-line	keyword deleted #2 of corpus/problems/cco22p4/port.cp
+several-errors-one-line	keyword deleted #2 of corpus/problems/cf2207f/port.cp
+several-errors-one-line	keyword deleted #2 of corpus/problems/noip20p3/port.cp
+several-errors-one-line	keyword deleted #2 of corpus/problems/noip22p2/port.cp
+several-errors-one-line	keyword deleted #2 of corpus/problems/rpeng3/port.cp
+several-errors-one-line	keyword deleted #3 of corpus/problems/agc077a/port.cp
+several-errors-one-line	keyword deleted #3 of corpus/problems/cco19p3/port.cp
+several-errors-one-line	keyword deleted #3 of corpus/problems/cf2255e2/port.cp
+several-errors-one-line	keyword deleted #3 of corpus/problems/dmpg16g2/port.cp
+several-errors-one-line	keyword deleted #3 of corpus/problems/egoi23p7/port.cp
+several-errors-one-line	keyword deleted #3 of corpus/problems/ioi06p4/port.cp
+several-errors-one-line	keyword deleted #3 of corpus/problems/ioi11p2/port.cp
+several-errors-one-line	keyword deleted #3 of corpus/problems/ioi19p2/port.cp
+several-errors-one-line	keyword prefix #0 of corpus/problems/cf2207h1/port.cp
+several-errors-one-line	keyword prefix #0 of corpus/problems/dmopc21c7p4/port.cp
+several-errors-one-line	keyword prefix #0 of corpus/problems/egoi22p8/port.cp
+several-errors-one-line	keyword prefix #0 of corpus/problems/iati21a13/port.cp
+several-errors-one-line	keyword prefix #0 of corpus/problems/yac6p6/port.cp
+several-errors-one-line	keyword prefix #1 of corpus/problems/cf2089e/port.cp
+several-errors-one-line	keyword prefix #1 of corpus/problems/cf2101e/port.cp
+several-errors-one-line	keyword prefix #1 of corpus/problems/cf2124f2/port.cp
+several-errors-one-line	keyword prefix #1 of corpus/problems/cf2152h2/port.cp
+several-errors-one-line	keyword prefix #1 of corpus/problems/cf2207h3/port.cp
+several-errors-one-line	keyword prefix #1 of corpus/problems/iati21a12/port.cp
+several-errors-one-line	keyword prefix #1 of corpus/problems/noi23p4/port.cp
+several-errors-one-line	keyword prefix #2 of corpus/problems/cf2096h/port.cp
+several-errors-one-line	keyword prefix #2 of corpus/problems/cf2180f2/port.cp
+several-errors-one-line	keyword prefix #2 of corpus/problems/cf2222g/port.cp
+several-errors-one-line	keyword prefix #2 of corpus/problems/egoi22p8/port.cp
+several-errors-one-line	keyword prefix #2 of corpus/problems/ioi13p1/port.cp
+several-errors-one-line	keyword prefix #2 of corpus/problems/ioi13p3/port.cp
+several-errors-one-line	keyword prefix #2 of corpus/problems/ioi18p2/port.cp
+several-errors-one-line	keyword prefix #3 of corpus/problems/apio23p1/port.cp
+several-errors-one-line	keyword prefix #3 of corpus/problems/btoi17p4/port.cp
+several-errors-one-line	keyword prefix #3 of corpus/problems/cco24p2/port.cp
+several-errors-one-line	keyword prefix #3 of corpus/problems/cf2255e1/port.cp
+several-errors-one-line	keyword prefix #3 of corpus/problems/coci21c1p3/port.cp
+several-errors-one-line	keyword prefix #3 of corpus/problems/coci21c4p4/port.cp
+several-errors-one-line	keyword prefix #3 of corpus/problems/egoi23p7/port.cp
+several-errors-one-line	keyword prefix #3 of corpus/problems/etsr23r2p4/port.cp
+several-errors-one-line	keyword prefix #3 of corpus/problems/ioi14p1/port.cp
+several-errors-one-line	keyword prefix #3 of corpus/problems/ioi17p2/port.cp
+several-errors-one-line	keyword prefix #3 of corpus/problems/noi16p2/port.cp
+several-errors-one-line	keyword prefix #3 of corpus/problems/noip22p2/port.cp
+several-errors-one-line	keyword prefix #3 of corpus/problems/noip22p4/port.cp
+several-errors-one-line	keyword prefix #3 of corpus/problems/wtf26c/port.cp
+several-errors-one-line	line doubled #0 of corpus/problems/agc077a/port.cp
+several-errors-one-line	line doubled #0 of corpus/problems/cf2084f/port.cp
+several-errors-one-line	line doubled #0 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-line	line doubled #1 of corpus/problems/ioi16p4/port.cp
+several-errors-one-line	line doubled #2 of corpus/problems/agc079c/port.cp
+several-errors-one-line	line doubled #2 of corpus/problems/btoi18p4/port.cp
+several-errors-one-line	line doubled #2 of corpus/problems/cf2237i2/port.cp
+several-errors-one-line	line doubled #2 of corpus/problems/noi23p4/port.cp
+several-errors-one-line	line doubled #3 of corpus/problems/utso15p5/port.cp
+several-errors-one-line	lone cr #1 of corpus/problems/cf2115f1/port.cp
+several-errors-one-line	lone cr #1 of corpus/problems/etsr23r2p4/port.cp
+several-errors-one-line	lone cr #2 of corpus/problems/cf2152h2/port.cp
+several-errors-one-line	lone cr #3 of corpus/problems/egoi22p7/port.cp
+several-errors-one-line	lone cr #3 of corpus/problems/ioi14p6/port.cp
+several-errors-one-line	lone cr #3 of corpus/problems/noi23p1/port.cp
+several-errors-one-line	newline deleted #0 of corpus/problems/ioi14p1/port.cp
+several-errors-one-line	newline deleted #1 of corpus/problems/cf2150d/port.cp
+several-errors-one-line	newline deleted #1 of corpus/problems/ioi18p2/port.cp
+several-errors-one-line	newline deleted #1 of corpus/problems/noi23p2/port.cp
+several-errors-one-line	newline deleted #2 of corpus/problems/cco22p5/port.cp
+several-errors-one-line	newline deleted #2 of corpus/problems/egoi23p7/port.cp
+several-errors-one-line	newline deleted #2 of corpus/problems/ioi14p1/port.cp
+several-errors-one-line	newline deleted #3 of corpus/problems/cf2150f/port.cp
+several-errors-one-line	newline deleted #3 of corpus/problems/dmopc21c7p4/port.cp
+several-errors-one-line	non-ascii #0 of corpus/problems/cco22p5/port.cp
+several-errors-one-line	non-ascii #0 of corpus/problems/ioi04p2hard/port.cp
+several-errors-one-line	non-ascii #1 of corpus/problems/abc476g/port.cp
+several-errors-one-line	non-ascii #1 of corpus/problems/ioi04p2hard/port.cp
+several-errors-one-line	non-ascii #2 of corpus/problems/agc079c/port.cp
+several-errors-one-line	non-ascii #2 of corpus/problems/ioi07p2/port.cp
+several-errors-one-line	non-ascii #2 of corpus/problems/ioi25_worldmap/port.cp
+several-errors-one-line	non-ascii #2 of corpus/problems/noi05p1/port.cp
+several-errors-one-line	non-ascii #2 of corpus/problems/noi22p4/port.cp
+several-errors-one-line	non-ascii #2 of corpus/problems/sdoi17r2p4/port.cp
+several-errors-one-line	non-ascii #2 of corpus/problems/wtf26b/port.cp
+several-errors-one-line	non-ascii #3 of corpus/problems/agc077c/port.cp
+several-errors-one-line	non-ascii #3 of corpus/problems/btoi18p4/port.cp
+several-errors-one-line	non-ascii #3 of corpus/problems/cco17p3/port.cp
+several-errors-one-line	non-ascii #3 of corpus/problems/cf2150d/port.cp
+several-errors-one-line	opener only #0 of corpus/problems/btoi20p3/port.cp
+several-errors-one-line	opener only #0 of corpus/problems/cco23p2/port.cp
+several-errors-one-line	opener only #0 of corpus/problems/coci25c3p4/port.cp
+several-errors-one-line	opener only #0 of corpus/problems/ioi14p6/port.cp
+several-errors-one-line	opener only #0 of corpus/problems/ioi16p4/port.cp
+several-errors-one-line	opener only #0 of corpus/problems/mccc6s3/port.cp
+several-errors-one-line	opener only #0 of corpus/problems/noi21p4/port.cp
+several-errors-one-line	opener only #0 of corpus/problems/noi22p1/port.cp
+several-errors-one-line	opener only #1 of corpus/problems/apio23p2/port.cp
+several-errors-one-line	opener only #1 of corpus/problems/cco19p3/port.cp
+several-errors-one-line	opener only #1 of corpus/problems/cf2096g/port.cp
+several-errors-one-line	opener only #1 of corpus/problems/noi07p6/port.cp
+several-errors-one-line	opener only #1 of corpus/problems/noi16p2/port.cp
+several-errors-one-line	opener only #1 of corpus/problems/noi17p2/port.cp
+several-errors-one-line	opener only #1 of corpus/problems/noip04p4/port.cp
+several-errors-one-line	opener only #1 of corpus/problems/utso15p5/port.cp
+several-errors-one-line	opener only #2 of corpus/problems/cco19p3/port.cp
+several-errors-one-line	opener only #2 of corpus/problems/ceoi22p1/port.cp
+several-errors-one-line	opener only #2 of corpus/problems/cf2211f/port.cp
+several-errors-one-line	opener only #2 of corpus/problems/coci21c1p3/port.cp
+several-errors-one-line	opener only #2 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-line	opener only #2 of corpus/problems/etsr23r2p4/port.cp
+several-errors-one-line	opener only #3 of corpus/problems/btoi17p4/port.cp
+several-errors-one-line	opener only #3 of corpus/problems/btoi18p1/port.cp
+several-errors-one-line	opener only #3 of corpus/problems/btoi20p3/port.cp
+several-errors-one-line	opener only #3 of corpus/problems/cf2096h/port.cp
+several-errors-one-line	opener only #3 of corpus/problems/ioi08p4/port.cp
+several-errors-one-line	opener only #3 of corpus/problems/ioi09p8/port.cp
+several-errors-one-line	opener only #3 of corpus/problems/ioi14p1/port.cp
+several-errors-one-line	opener only #3 of corpus/problems/noip22p2/port.cp
+several-errors-one-line	stray comma #0 of corpus/problems/abc481g/port.cp
+several-errors-one-line	stray comma #0 of corpus/problems/cco22p5/port.cp
+several-errors-one-line	stray comma #0 of corpus/problems/cf2150g/port.cp
+several-errors-one-line	stray comma #0 of corpus/problems/cf2180f2/port.cp
+several-errors-one-line	stray comma #0 of corpus/problems/ucup5s02f/port.cp
+several-errors-one-line	stray comma #1 of corpus/problems/btoi18p4/port.cp
+several-errors-one-line	stray comma #1 of corpus/problems/egoi22p7/port.cp
+several-errors-one-line	stray comma #1 of corpus/problems/ioi04p2hard/port.cp
+several-errors-one-line	stray comma #1 of corpus/problems/ioi17p3/port.cp
+several-errors-one-line	stray comma #2 of corpus/problems/cf2207h1/port.cp
+several-errors-one-line	stray comma #2 of corpus/problems/dmopc21c7p4/port.cp
+several-errors-one-line	stray comma #3 of corpus/problems/egoi22p3/port.cp
+several-errors-one-line	stray comma #3 of corpus/problems/sdoi17r2p4/port.cp
+several-errors-one-line	stray dot #0 of corpus/problems/etsr23r2p4/port.cp
+several-errors-one-line	stray dot #0 of corpus/problems/ucup5s02f/port.cp
+several-errors-one-line	stray dot #1 of corpus/problems/cf2211f/port.cp
+several-errors-one-line	stray dot #2 of corpus/problems/btoi18p3/port.cp
+several-errors-one-line	stray dot #2 of corpus/problems/cco20p5/port.cp
+several-errors-one-line	stray dot #2 of corpus/problems/cf2129f2/port.cp
+several-errors-one-line	stray dot #2 of corpus/problems/cf2135f/port.cp
+several-errors-one-line	stray dot #2 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-line	stray dot #2 of corpus/problems/ioi17p2/port.cp
+several-errors-one-line	stray dot #2 of corpus/problems/noi06p1/port.cp
+several-errors-one-line	stray dot #2 of corpus/problems/noi22p4/port.cp
+several-errors-one-line	stray dot #2 of corpus/problems/wtf26c/port.cp
+several-errors-one-line	stray dot #3 of corpus/problems/btoi17p4/port.cp
+several-errors-one-line	stray dot #3 of corpus/problems/cco16p3/port.cp
+several-errors-one-line	stray dot #3 of corpus/problems/cf2159f/port.cp
+several-errors-one-line	stray dot #3 of corpus/problems/cf2268c/port.cp
+several-errors-one-line	stray dot #3 of corpus/problems/etsr23r2p4/port.cp
+several-errors-one-line	stray dot #3 of corpus/problems/ioi17p4/port.cp
+several-errors-one-line	stray dot #3 of corpus/problems/noi17p2/port.cp
+several-errors-one-line	stray dot #3 of corpus/problems/noip09p4/port.cp
+several-errors-one-line	stray equals #0 of corpus/problems/ioi16p4/port.cp
+several-errors-one-line	stray equals #0 of corpus/problems/ioi99p2/port.cp
+several-errors-one-line	stray equals #0 of corpus/problems/nccc10s4/port.cp
+several-errors-one-line	stray equals #1 of corpus/problems/cf2255e1/port.cp
+several-errors-one-line	stray equals #1 of corpus/problems/cf2268c/port.cp
+several-errors-one-line	stray equals #2 of corpus/problems/cf2180f1/port.cp
+several-errors-one-line	stray equals #2 of corpus/problems/ioi07p2/port.cp
+several-errors-one-line	stray equals #2 of corpus/problems/ioi11p1/port.cp
+several-errors-one-line	stray equals #2 of corpus/problems/noi06p3/port.cp
+several-errors-one-line	stray equals #3 of corpus/problems/cco20p5/port.cp
+several-errors-one-line	stray equals #3 of corpus/problems/ceoi22p1/port.cp
+several-errors-one-line	stray equals #3 of corpus/problems/cf2124f2/port.cp
+several-errors-one-line	stray equals #3 of corpus/problems/cf2262d/port.cp
+several-errors-one-line	stray equals #3 of corpus/problems/occ19g4/port.cp
+several-errors-one-line	stray equals #3 of corpus/problems/ucup5s02h/port.cp
+several-errors-one-line	stray paren #0 of corpus/problems/ioi07p2/port.cp
+several-errors-one-line	stray paren #0 of corpus/problems/noi06p3/port.cp
+several-errors-one-line	stray paren #1 of corpus/problems/btoi18p1/port.cp
+several-errors-one-line	stray paren #1 of corpus/problems/cf2096h/port.cp
+several-errors-one-line	stray paren #1 of corpus/problems/ioi21p1/port.cp
+several-errors-one-line	stray paren #1 of corpus/problems/noi05p1/port.cp
+several-errors-one-line	stray paren #2 of corpus/problems/btoi18p3/port.cp
+several-errors-one-line	stray paren #2 of corpus/problems/cf2084f/port.cp
+several-errors-one-line	stray paren #2 of corpus/problems/cf2150e1/port.cp
+several-errors-one-line	stray paren #2 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-line	stray paren #2 of corpus/problems/ioi22p2/port.cp
+several-errors-one-line	stray paren #2 of corpus/problems/ucup5s05b/port.cp
+several-errors-one-line	stray paren #3 of corpus/problems/cco19p3/port.cp
+several-errors-one-line	stray paren #3 of corpus/problems/cco20p4/port.cp
+several-errors-one-line	stray paren #3 of corpus/problems/cf2124g/port.cp
+several-errors-one-line	stray paren #3 of corpus/problems/cf2157f/port.cp
+several-errors-one-line	stray paren #3 of corpus/problems/egoi22p7/port.cp
+several-errors-one-line	stray paren #3 of corpus/problems/ioi11p2/port.cp
+several-errors-one-line	stray paren #3 of corpus/problems/noi23p1/port.cp
+several-errors-one-line	tab #0 of corpus/problems/cf2255e2/port.cp
+several-errors-one-line	tab #0 of corpus/problems/cf2262d/port.cp
+several-errors-one-line	tab #0 of corpus/problems/egoi23p8/port.cp
+several-errors-one-line	tab #0 of corpus/problems/ioi08p6/port.cp
+several-errors-one-line	tab #1 of corpus/problems/btoi06p5/port.cp
+several-errors-one-line	tab #1 of corpus/problems/dmpg16g2/port.cp
+several-errors-one-line	tab #1 of corpus/problems/ioi19p2/port.cp
+several-errors-one-line	tab #1 of corpus/problems/ioi20p3/port.cp
+several-errors-one-line	tab #1 of corpus/problems/ioi20p5/port.cp
+several-errors-one-line	tab #1 of corpus/problems/ioi25_festival/port.cp
+several-errors-one-line	tab #1 of corpus/problems/noi08p5/port.cp
+several-errors-one-line	tab #2 of corpus/problems/egoi23p7/port.cp
+several-errors-one-line	tab #2 of corpus/problems/ioi12p5/port.cp
+several-errors-one-line	tab #2 of corpus/problems/noip19p6/port.cp
+several-errors-one-line	tab #3 of corpus/problems/cco20p4/port.cp
+several-errors-one-line	tab #3 of corpus/problems/cf2150d/port.cp
+several-errors-one-line	tab #3 of corpus/problems/ioi01p3/port.cp
+several-errors-one-line	tab #3 of corpus/problems/ioi13p3io/port.cp
+several-errors-one-line	tests/habits/c_case_2.cp
+several-errors-one-line	tests/habits/c_range_for_3.cp
+several-errors-one-line	tests/habits/changes.cp
+several-errors-one-line	tests/habits/keyed_find.cp
+several-errors-one-line	tests/habits/partition_point.cp
+several-errors-one-line	tests/habits/slice_call.cp
+several-errors-one-line	tests/habits/tuple_assign.cp
+several-errors-one-line	token deleted #0 of corpus/problems/ioi14p1/port.cp
+several-errors-one-line	token deleted #0 of corpus/problems/noi17p2/port.cp
+several-errors-one-line	token deleted #1 of corpus/problems/dmopc21c7p4/port.cp
+several-errors-one-line	token deleted #2 of corpus/problems/cf2096g/port.cp
+several-errors-one-line	token deleted #2 of corpus/problems/coci25c3p4/port.cp
+several-errors-one-line	token deleted #2 of corpus/problems/egoi22p7/port.cp
+several-errors-one-line	token deleted #2 of corpus/problems/noimps22p4/port.cp
+several-errors-one-line	token deleted #3 of corpus/problems/ioi18p2/port.cp
+several-errors-one-line	token deleted #3 of corpus/problems/mccc6s3/port.cp
+several-errors-one-mistake	= for : #0 of corpus/problems/cf2150f/port.cp
+several-errors-one-mistake	= for : #0 of corpus/problems/ctsc04p4/port.cp
+several-errors-one-mistake	= for : #0 of corpus/problems/noi03p2/port.cp
+several-errors-one-mistake	= for : #0 of corpus/problems/noimps22p5/port.cp
+several-errors-one-mistake	= for : #1 of corpus/problems/btoi17p4/port.cp
+several-errors-one-mistake	= for : #1 of corpus/problems/btoi19p6/port.cp
+several-errors-one-mistake	= for : #1 of corpus/problems/cf2089e/port.cp
+several-errors-one-mistake	= for : #1 of corpus/problems/cf2096g/port.cp
+several-errors-one-mistake	= for : #1 of corpus/problems/cf2150g/port.cp
+several-errors-one-mistake	= for : #1 of corpus/problems/cf2237g/port.cp
+several-errors-one-mistake	= for : #1 of corpus/problems/ioi99p2/port.cp
+several-errors-one-mistake	= for : #1 of corpus/problems/noi22p1/port.cp
+several-errors-one-mistake	= for : #2 of corpus/problems/cco20p4/port.cp
+several-errors-one-mistake	= for : #2 of corpus/problems/cf2062e2/port.cp
+several-errors-one-mistake	= for : #2 of corpus/problems/cf2129d/port.cp
+several-errors-one-mistake	= for : #2 of corpus/problems/cf2180f2/port.cp
+several-errors-one-mistake	= for : #2 of corpus/problems/dmopc21c7p4/port.cp
+several-errors-one-mistake	= for : #2 of corpus/problems/ioi25_triples/port.cp
+several-errors-one-mistake	= for : #2 of corpus/problems/noi03p1/port.cp
+several-errors-one-mistake	= for : #2 of corpus/problems/wtf26c/port.cp
+several-errors-one-mistake	= for : #3 of corpus/problems/cf2115f1/port.cp
+several-errors-one-mistake	= for : #3 of corpus/problems/cf2268c/port.cp
+several-errors-one-mistake	= for : #3 of corpus/problems/ioi04p2hard/port.cp
+several-errors-one-mistake	= for : #3 of corpus/problems/ioi09p8/port.cp
+several-errors-one-mistake	= for : #3 of corpus/problems/ioi16p4/port.cp
+several-errors-one-mistake	= for : #3 of corpus/problems/noi21p1/port.cp
+several-errors-one-mistake	= for : #3 of corpus/problems/noip20p3/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/btoi19p3/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/btoi20p3/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/ccc99s5/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/cco20p4/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/cf2207f/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/cf2222g/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/ioi04p2hard/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/ioi14p1/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/ioi14p4/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/ioi16p4/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/ioi22p5/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/ioi25_festival/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/ioi25_obstacles/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/joi16fp2/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/noi16p2/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/noi18p3/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/noi21p1/port.cp
+several-errors-one-mistake	= for == #0 of corpus/problems/utso15p5/port.cp
+several-errors-one-mistake	= for == #1 of corpus/problems/cf2115f1/port.cp
+several-errors-one-mistake	= for == #1 of corpus/problems/cf2150d/port.cp
+several-errors-one-mistake	= for == #1 of corpus/problems/cf2237i1/port.cp
+several-errors-one-mistake	= for == #1 of corpus/problems/cf2255e2/port.cp
+several-errors-one-mistake	= for == #1 of corpus/problems/etsr23r4p2/port.cp
+several-errors-one-mistake	= for == #1 of corpus/problems/ioi22p5/port.cp
+several-errors-one-mistake	= for == #1 of corpus/problems/mccc6s3/port.cp
+several-errors-one-mistake	= for == #1 of corpus/problems/noip08p4/port.cp
+several-errors-one-mistake	= for == #2 of corpus/problems/cf2150e1/port.cp
+several-errors-one-mistake	= for == #2 of corpus/problems/cf2150f/port.cp
+several-errors-one-mistake	= for == #2 of corpus/problems/cf2237i1/port.cp
+several-errors-one-mistake	= for == #2 of corpus/problems/cf2237i2/port.cp
+several-errors-one-mistake	= for == #2 of corpus/problems/ioi08p6/port.cp
+several-errors-one-mistake	= for == #2 of corpus/problems/noi07p4/port.cp
+several-errors-one-mistake	= for == #2 of corpus/problems/noi22p1/port.cp
+several-errors-one-mistake	= for == #3 of corpus/problems/aac5p4/port.cp
+several-errors-one-mistake	= for == #3 of corpus/problems/ccc23s3/port.cp
+several-errors-one-mistake	= for == #3 of corpus/problems/dmpg16g2/port.cp
+several-errors-one-mistake	== for = #0 of corpus/problems/ccc99s5/port.cp
+several-errors-one-mistake	== for = #0 of corpus/problems/cf2096h/port.cp
+several-errors-one-mistake	== for = #0 of corpus/problems/cf2152h2/port.cp
+several-errors-one-mistake	== for = #0 of corpus/problems/noi03p1/port.cp
+several-errors-one-mistake	== for = #0 of corpus/problems/noi17p2/port.cp
+several-errors-one-mistake	== for = #1 of corpus/problems/btoi18p1/port.cp
+several-errors-one-mistake	== for = #1 of corpus/problems/etsr23r4p2/port.cp
+several-errors-one-mistake	== for = #1 of corpus/problems/joi16fp2/port.cp
+several-errors-one-mistake	== for = #2 of corpus/problems/cco23p5/port.cp
+several-errors-one-mistake	== for = #2 of corpus/problems/cf2207h3/port.cp
+several-errors-one-mistake	== for = #2 of corpus/problems/ioi14p6io/port.cp
+several-errors-one-mistake	== for = #2 of corpus/problems/ucup5s02f/port.cp
+several-errors-one-mistake	== for = #3 of corpus/problems/btoi18p3/port.cp
+several-errors-one-mistake	== for = #3 of corpus/problems/cf2115e/port.cp
+several-errors-one-mistake	== for = #3 of corpus/problems/cf2207h3/port.cp
+several-errors-one-mistake	== for = #3 of corpus/problems/noi16p2/port.cp
+several-errors-one-mistake	== for = #3 of corpus/problems/ucup5s02f/port.cp
+several-errors-one-mistake	arrow broken #0 of corpus/problems/ioi25_triples/port.cp
+several-errors-one-mistake	arrow broken #0 of corpus/problems/joi16fp2/port.cp
+several-errors-one-mistake	arrow broken #0 of corpus/problems/noi16p2/port.cp
+several-errors-one-mistake	arrow broken #0 of corpus/problems/ucup5s05e/port.cp
+several-errors-one-mistake	arrow broken #1 of corpus/problems/cco16p3/port.cp
+several-errors-one-mistake	arrow broken #1 of corpus/problems/cf2237g/port.cp
+several-errors-one-mistake	arrow broken #1 of corpus/problems/ioi13p3io/port.cp
+several-errors-one-mistake	arrow broken #1 of corpus/problems/ioi25_festival/port.cp
+several-errors-one-mistake	arrow broken #1 of corpus/problems/nccc10s4/port.cp
+several-errors-one-mistake	arrow broken #1 of corpus/problems/ucup5s02h/port.cp
+several-errors-one-mistake	arrow broken #2 of corpus/problems/cco16p3/port.cp
+several-errors-one-mistake	arrow broken #2 of corpus/problems/noi16p2/port.cp
+several-errors-one-mistake	arrow broken #2 of corpus/problems/sdoi17r1p6/port.cp
+several-errors-one-mistake	arrow broken #3 of corpus/problems/cf2127h/port.cp
+several-errors-one-mistake	arrow broken #3 of corpus/problems/cf2207h1/port.cp
+several-errors-one-mistake	closer only #0 of corpus/problems/btoi18p1/port.cp
+several-errors-one-mistake	closer only #0 of corpus/problems/cco20p5/port.cp
+several-errors-one-mistake	closer only #0 of corpus/problems/cco22p5/port.cp
+several-errors-one-mistake	closer only #0 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-mistake	closer only #0 of corpus/problems/ioi25_triples/port.cp
+several-errors-one-mistake	closer only #1 of corpus/problems/ccc02s4hard/port.cp
+several-errors-one-mistake	closer only #1 of corpus/problems/cf2150f/port.cp
+several-errors-one-mistake	closer only #1 of corpus/problems/cf2268c/port.cp
+several-errors-one-mistake	closer only #1 of corpus/problems/ioi07p5/port.cp
+several-errors-one-mistake	closer only #1 of corpus/problems/ioi12p6/port.cp
+several-errors-one-mistake	closer only #1 of corpus/problems/noi03p1/port.cp
+several-errors-one-mistake	closer only #1 of corpus/problems/noi06p3/port.cp
+several-errors-one-mistake	closer only #1 of corpus/problems/noi21p1/port.cp
+several-errors-one-mistake	closer only #1 of corpus/problems/noi21p4/port.cp
+several-errors-one-mistake	closer only #1 of corpus/problems/ucup5s05b/port.cp
+several-errors-one-mistake	closer only #2 of corpus/problems/cco20p4/port.cp
+several-errors-one-mistake	closer only #2 of corpus/problems/cf2237h/port.cp
+several-errors-one-mistake	closer only #2 of corpus/problems/noi09p4/port.cp
+several-errors-one-mistake	closer only #2 of corpus/problems/noi21p1/port.cp
+several-errors-one-mistake	closer only #2 of corpus/problems/noi21p4/port.cp
+several-errors-one-mistake	closer only #3 of corpus/problems/btoi18p1/port.cp
+several-errors-one-mistake	closer only #3 of corpus/problems/cf2115f1/port.cp
+several-errors-one-mistake	closer only #3 of corpus/problems/coci25c3p4/port.cp
+several-errors-one-mistake	closer only #3 of corpus/problems/egoi23p7/port.cp
+several-errors-one-mistake	colon deleted #0 of corpus/problems/cf2207h3/port.cp
+several-errors-one-mistake	colon deleted #0 of corpus/problems/noi22p1/port.cp
+several-errors-one-mistake	colon deleted #1 of corpus/problems/agc079c/port.cp
+several-errors-one-mistake	colon deleted #1 of corpus/problems/apio09p1/port.cp
+several-errors-one-mistake	colon deleted #1 of corpus/problems/ioi14p6/port.cp
+several-errors-one-mistake	colon deleted #1 of corpus/problems/noi22p1/port.cp
+several-errors-one-mistake	colon deleted #2 of corpus/problems/noi23p4/port.cp
+several-errors-one-mistake	colon deleted #2 of corpus/problems/noimps22p5/port.cp
+several-errors-one-mistake	colon deleted #3 of corpus/problems/cf2150f/port.cp
+several-errors-one-mistake	colon deleted #3 of corpus/problems/etsr23r2p4/port.cp
+several-errors-one-mistake	colon deleted #3 of corpus/problems/noi17p2/port.cp
+several-errors-one-mistake	cut mid-decorator #0 of corpus/problems/aac5p4/port.cp
+several-errors-one-mistake	cut mid-decorator #0 of corpus/problems/ccc19s4/port.cp
+several-errors-one-mistake	cut mid-decorator #0 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-mistake	cut mid-decorator #0 of corpus/problems/noimps22p1/port.cp
+several-errors-one-mistake	cut mid-decorator #0 of corpus/problems/noip22p2/port.cp
+several-errors-one-mistake	cut mid-decorator #1 of corpus/problems/cco22p4/port.cp
+several-errors-one-mistake	cut mid-decorator #1 of corpus/problems/cf2115c/port.cp
+several-errors-one-mistake	cut mid-decorator #1 of corpus/problems/cf2135f/port.cp
+several-errors-one-mistake	cut mid-decorator #1 of corpus/problems/ioi25_festival/port.cp
+several-errors-one-mistake	cut mid-decorator #2 of corpus/problems/noi17p2/port.cp
+several-errors-one-mistake	cut mid-signature #0 of corpus/problems/cco16p3/port.cp
+several-errors-one-mistake	cut mid-signature #0 of corpus/problems/cco21p2/port.cp
+several-errors-one-mistake	cut mid-signature #0 of corpus/problems/cf2089e/port.cp
+several-errors-one-mistake	cut mid-signature #0 of corpus/problems/ctsc04p4/port.cp
+several-errors-one-mistake	cut mid-signature #0 of corpus/problems/ioi12p2/port.cp
+several-errors-one-mistake	cut mid-signature #0 of corpus/problems/ioi17p3/port.cp
+several-errors-one-mistake	cut mid-signature #0 of corpus/problems/noi06p1/port.cp
+several-errors-one-mistake	cut mid-signature #0 of corpus/problems/noi06p3/port.cp
+several-errors-one-mistake	cut mid-signature #0 of corpus/problems/noi07p6/port.cp
+several-errors-one-mistake	cut mid-signature #1 of corpus/problems/btoi18p1/port.cp
+several-errors-one-mistake	cut mid-signature #1 of corpus/problems/cf2262d/port.cp
+several-errors-one-mistake	cut mid-signature #1 of corpus/problems/ioi20p6/port.cp
+several-errors-one-mistake	cut mid-signature #1 of corpus/problems/noi16p2/port.cp
+several-errors-one-mistake	cut mid-signature #1 of corpus/problems/occ19g4/port.cp
+several-errors-one-mistake	cut mid-signature #2 of corpus/problems/cco23p2/port.cp
+several-errors-one-mistake	cut mid-signature #2 of corpus/problems/cco23p5/port.cp
+several-errors-one-mistake	cut mid-signature #2 of corpus/problems/cf2150f/port.cp
+several-errors-one-mistake	cut mid-signature #2 of corpus/problems/ctsc04p4/port.cp
+several-errors-one-mistake	cut mid-signature #2 of corpus/problems/noimps22p1/port.cp
+several-errors-one-mistake	cut mid-signature #3 of corpus/problems/ioi22p5/port.cp
+several-errors-one-mistake	cut mid-signature #3 of corpus/problems/noi17p2/port.cp
+several-errors-one-mistake	cut mid-string #0 of corpus/problems/cco21p2/port.cp
+several-errors-one-mistake	cut mid-string #0 of corpus/problems/cf2150e1/port.cp
+several-errors-one-mistake	cut mid-string #0 of corpus/problems/cf2207h3/port.cp
+several-errors-one-mistake	cut mid-string #0 of corpus/problems/cf2237g/port.cp
+several-errors-one-mistake	cut mid-string #0 of corpus/problems/egoi23p7/port.cp
+several-errors-one-mistake	cut mid-string #0 of corpus/problems/noi22p4/port.cp
+several-errors-one-mistake	cut mid-string #1 of corpus/problems/egoi22p3/port.cp
+several-errors-one-mistake	cut mid-string #2 of corpus/problems/btoi19p3/port.cp
+several-errors-one-mistake	cut mid-string #2 of corpus/problems/cf2159f/port.cp
+several-errors-one-mistake	cut mid-string #2 of corpus/problems/cf2237g/port.cp
+several-errors-one-mistake	cut mid-string #3 of corpus/problems/noi03p2/port.cp
+several-errors-one-mistake	cut mid-type-arguments #1 of corpus/problems/cf2124f2/port.cp
+several-errors-one-mistake	cut mid-type-arguments #1 of corpus/problems/cf2237h/port.cp
+several-errors-one-mistake	cut mid-type-arguments #1 of corpus/problems/cf2255e1/port.cp
+several-errors-one-mistake	cut mid-type-arguments #1 of corpus/problems/ioi18p2/port.cp
+several-errors-one-mistake	cut mid-type-arguments #1 of corpus/problems/ioi22p5/port.cp
+several-errors-one-mistake	cut mid-type-arguments #2 of corpus/problems/cf2152h2/port.cp
+several-errors-one-mistake	cut mid-type-arguments #2 of corpus/problems/cf2222g/port.cp
+several-errors-one-mistake	cut mid-type-arguments #2 of corpus/problems/egoi22p7/port.cp
+several-errors-one-mistake	cut mid-type-arguments #2 of corpus/problems/ioi25_souvenirs/port.cp
+several-errors-one-mistake	cut mid-type-arguments #3 of corpus/problems/agc079c/port.cp
+several-errors-one-mistake	cut mid-type-arguments #3 of corpus/problems/ioi09p8/port.cp
+several-errors-one-mistake	cut mid-type-arguments #3 of corpus/problems/noi16p2/port.cp
+several-errors-one-mistake	cut mid-use #0 of corpus/problems/cf2066e/port.cp
+several-errors-one-mistake	cut mid-use #0 of corpus/problems/noi17p2/port.cp
+several-errors-one-mistake	cut mid-use #2 of corpus/problems/cco22p5/port.cp
+several-errors-one-mistake	fat arrow broken #0 of corpus/problems/sdoi17r1p6/port.cp
+several-errors-one-mistake	fat arrow broken #0 of corpus/problems/ucup5s02f/port.cp
+several-errors-one-mistake	fat arrow broken #1 of corpus/problems/cf2150f/port.cp
+several-errors-one-mistake	fat arrow broken #1 of corpus/problems/ioi07p2/port.cp
+several-errors-one-mistake	fat arrow broken #1 of corpus/problems/noi21p1/port.cp
+several-errors-one-mistake	fat arrow broken #2 of corpus/problems/cf2152h2/port.cp
+several-errors-one-mistake	fat arrow broken #2 of corpus/problems/cf2268c/port.cp
+several-errors-one-mistake	fat arrow broken #2 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-mistake	fat arrow broken #2 of corpus/problems/dmpg16g2/port.cp
+several-errors-one-mistake	fat arrow broken #2 of corpus/problems/ioi20p5/port.cp
+several-errors-one-mistake	fat arrow broken #2 of corpus/problems/ioi25_souvenirs/port.cp
+several-errors-one-mistake	fat arrow broken #2 of corpus/problems/noi06p1/port.cp
+several-errors-one-mistake	fat arrow broken #3 of corpus/problems/agc079c/port.cp
+several-errors-one-mistake	fat arrow broken #3 of corpus/problems/cco16p3/port.cp
+several-errors-one-mistake	fat arrow broken #3 of corpus/problems/cco19p3/port.cp
+several-errors-one-mistake	fat arrow broken #3 of corpus/problems/wtf26d/port.cp
+several-errors-one-mistake	indent added #0 of corpus/problems/cf2115f1/port.cp
+several-errors-one-mistake	indent added #1 of corpus/problems/cf2089c2/port.cp
+several-errors-one-mistake	indent added #1 of corpus/problems/cf2268c/port.cp
+several-errors-one-mistake	indent added #1 of corpus/problems/etsr23r2p4/port.cp
+several-errors-one-mistake	indent added #1 of corpus/problems/ioi04p2hard/port.cp
+several-errors-one-mistake	indent added #1 of corpus/problems/joi16fp2/port.cp
+several-errors-one-mistake	indent added #1 of corpus/problems/mccc6s3/port.cp
+several-errors-one-mistake	indent added #2 of corpus/problems/btoi18p3/port.cp
+several-errors-one-mistake	indent added #2 of corpus/problems/ioi13p1/port.cp
+several-errors-one-mistake	indent added #2 of corpus/problems/ioi17p2/port.cp
+several-errors-one-mistake	indent added #2 of corpus/problems/noi06p1/port.cp
+several-errors-one-mistake	indent added #3 of corpus/problems/cco20p4/port.cp
+several-errors-one-mistake	indent added #3 of corpus/problems/cf2255e1/port.cp
+several-errors-one-mistake	indent added #3 of corpus/problems/egoi23p7/port.cp
+several-errors-one-mistake	indent added #3 of corpus/problems/noi16p2/port.cp
+several-errors-one-mistake	indent added #3 of corpus/problems/noip08p4/port.cp
+several-errors-one-mistake	indent added #3 of corpus/problems/occ19g4/port.cp
+several-errors-one-mistake	indent deleted #0 of corpus/problems/aac5p4/port.cp
+several-errors-one-mistake	indent deleted #0 of corpus/problems/cf2124f2/port.cp
+several-errors-one-mistake	indent deleted #0 of corpus/problems/cf2237h/port.cp
+several-errors-one-mistake	indent deleted #0 of corpus/problems/ioi14p6/port.cp
+several-errors-one-mistake	indent deleted #0 of corpus/problems/noi09p4/port.cp
+several-errors-one-mistake	indent deleted #0 of corpus/problems/noi20p4/port.cp
+several-errors-one-mistake	indent deleted #0 of corpus/problems/wtf26d/port.cp
+several-errors-one-mistake	indent deleted #1 of corpus/problems/cf2150e1/port.cp
+several-errors-one-mistake	indent deleted #1 of corpus/problems/cf2207h1/port.cp
+several-errors-one-mistake	indent deleted #1 of corpus/problems/dmopc21c2p6/port.cp
+several-errors-one-mistake	indent deleted #1 of corpus/problems/ioi13p3io/port.cp
+several-errors-one-mistake	indent deleted #1 of corpus/problems/ioi14p6/port.cp
+several-errors-one-mistake	indent deleted #1 of corpus/problems/ioi20p3/port.cp
+several-errors-one-mistake	indent deleted #1 of corpus/problems/noi10p3/port.cp
+several-errors-one-mistake	indent deleted #1 of corpus/problems/noi20p4/port.cp
+several-errors-one-mistake	indent deleted #1 of corpus/problems/ucup5s05b/port.cp
+several-errors-one-mistake	indent deleted #1 of corpus/problems/wtf26b/port.cp
+several-errors-one-mistake	indent deleted #2 of corpus/problems/apio23p1/port.cp
+several-errors-one-mistake	indent deleted #2 of corpus/problems/btoi19p6/port.cp
+several-errors-one-mistake	indent deleted #2 of corpus/problems/cf2062e2/port.cp
+several-errors-one-mistake	indent deleted #2 of corpus/problems/cf2096g/port.cp
+several-errors-one-mistake	indent deleted #2 of corpus/problems/cf2129f1/port.cp
+several-errors-one-mistake	indent deleted #2 of corpus/problems/cf2207h1/port.cp
+several-errors-one-mistake	indent deleted #2 of corpus/problems/cf2237g/port.cp
+several-errors-one-mistake	indent deleted #2 of corpus/problems/egoi22p3/port.cp
+several-errors-one-mistake	indent deleted #2 of corpus/problems/ioi09p8/port.cp
+several-errors-one-mistake	indent deleted #2 of corpus/problems/noi10p3/port.cp
+several-errors-one-mistake	indent deleted #2 of corpus/problems/ucup5s05e/port.cp
+several-errors-one-mistake	indent deleted #3 of corpus/problems/cf2115f1/port.cp
+several-errors-one-mistake	indent deleted #3 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-mistake	indent deleted #3 of corpus/problems/ioi12p2/port.cp
+several-errors-one-mistake	indent deleted #3 of corpus/problems/ioi17p3/port.cp
+several-errors-one-mistake	indent deleted #3 of corpus/problems/noi10p3/port.cp
+several-errors-one-mistake	indent deleted #3 of corpus/problems/noimps22p5/port.cp
+several-errors-one-mistake	indent deleted #3 of corpus/problems/sdoi17r1p6/port.cp
+several-errors-one-mistake	keyword deleted #0 of corpus/problems/ioi08p6/port.cp
+several-errors-one-mistake	keyword deleted #0 of corpus/problems/ioi17p4/port.cp
+several-errors-one-mistake	keyword deleted #0 of corpus/problems/ioi22p5/port.cp
+several-errors-one-mistake	keyword deleted #0 of corpus/problems/ioi99p2/port.cp
+several-errors-one-mistake	keyword deleted #1 of corpus/problems/apio09p1/port.cp
+several-errors-one-mistake	keyword deleted #1 of corpus/problems/btoi19p3/port.cp
+several-errors-one-mistake	keyword deleted #1 of corpus/problems/cco20p5/port.cp
+several-errors-one-mistake	keyword deleted #1 of corpus/problems/cf2089e/port.cp
+several-errors-one-mistake	keyword deleted #1 of corpus/problems/cf2124f2/port.cp
+several-errors-one-mistake	keyword deleted #1 of corpus/problems/dmpg16g2/port.cp
+several-errors-one-mistake	keyword deleted #1 of corpus/problems/etsr23r2p4/port.cp
+several-errors-one-mistake	keyword deleted #1 of corpus/problems/noi20p5/port.cp
+several-errors-one-mistake	keyword deleted #2 of corpus/problems/apio23p2/port.cp
+several-errors-one-mistake	keyword deleted #2 of corpus/problems/ccc99s5/port.cp
+several-errors-one-mistake	keyword deleted #2 of corpus/problems/cco22p4/port.cp
+several-errors-one-mistake	keyword deleted #2 of corpus/problems/cf2207f/port.cp
+several-errors-one-mistake	keyword deleted #2 of corpus/problems/ioi14p6io/port.cp
+several-errors-one-mistake	keyword deleted #2 of corpus/problems/ioi17p4/port.cp
+several-errors-one-mistake	keyword deleted #2 of corpus/problems/ioi25_triples/port.cp
+several-errors-one-mistake	keyword deleted #2 of corpus/problems/noip20p3/port.cp
+several-errors-one-mistake	keyword deleted #2 of corpus/problems/noip22p2/port.cp
+several-errors-one-mistake	keyword deleted #2 of corpus/problems/rpeng3/port.cp
+several-errors-one-mistake	keyword deleted #3 of corpus/problems/agc077a/port.cp
+several-errors-one-mistake	keyword deleted #3 of corpus/problems/cco19p3/port.cp
+several-errors-one-mistake	keyword deleted #3 of corpus/problems/cf2255e2/port.cp
+several-errors-one-mistake	keyword deleted #3 of corpus/problems/dmpg16g2/port.cp
+several-errors-one-mistake	keyword deleted #3 of corpus/problems/egoi23p7/port.cp
+several-errors-one-mistake	keyword deleted #3 of corpus/problems/ioi06p4/port.cp
+several-errors-one-mistake	keyword deleted #3 of corpus/problems/ioi11p2/port.cp
+several-errors-one-mistake	keyword deleted #3 of corpus/problems/ioi19p2/port.cp
+several-errors-one-mistake	keyword deleted #3 of corpus/problems/noip19p6/port.cp
+several-errors-one-mistake	keyword deleted #3 of corpus/problems/ucup5s05e/port.cp
+several-errors-one-mistake	keyword prefix #0 of corpus/problems/cf2207h1/port.cp
+several-errors-one-mistake	keyword prefix #0 of corpus/problems/dmopc21c7p4/port.cp
+several-errors-one-mistake	keyword prefix #0 of corpus/problems/egoi22p8/port.cp
+several-errors-one-mistake	keyword prefix #0 of corpus/problems/iati21a13/port.cp
+several-errors-one-mistake	keyword prefix #0 of corpus/problems/yac6p6/port.cp
+several-errors-one-mistake	keyword prefix #1 of corpus/problems/cf2089e/port.cp
+several-errors-one-mistake	keyword prefix #1 of corpus/problems/cf2101e/port.cp
+several-errors-one-mistake	keyword prefix #1 of corpus/problems/cf2124f2/port.cp
+several-errors-one-mistake	keyword prefix #1 of corpus/problems/cf2152h2/port.cp
+several-errors-one-mistake	keyword prefix #1 of corpus/problems/cf2207h3/port.cp
+several-errors-one-mistake	keyword prefix #1 of corpus/problems/iati21a12/port.cp
+several-errors-one-mistake	keyword prefix #1 of corpus/problems/noi23p4/port.cp
+several-errors-one-mistake	keyword prefix #2 of corpus/problems/cf2096h/port.cp
+several-errors-one-mistake	keyword prefix #2 of corpus/problems/cf2180f2/port.cp
+several-errors-one-mistake	keyword prefix #2 of corpus/problems/cf2222g/port.cp
+several-errors-one-mistake	keyword prefix #2 of corpus/problems/egoi22p8/port.cp
+several-errors-one-mistake	keyword prefix #2 of corpus/problems/ioi13p1/port.cp
+several-errors-one-mistake	keyword prefix #2 of corpus/problems/ioi13p3/port.cp
+several-errors-one-mistake	keyword prefix #2 of corpus/problems/ioi18p2/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/apio23p1/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/btoi17p4/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/cco24p2/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/cf2180f1/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/cf2255e1/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/coci21c1p3/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/coci21c4p4/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/egoi23p7/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/etsr23r2p4/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/ioi14p1/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/ioi17p2/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/ioi19p2/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/noi16p2/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/noip22p2/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/noip22p4/port.cp
+several-errors-one-mistake	keyword prefix #3 of corpus/problems/wtf26c/port.cp
+several-errors-one-mistake	line doubled #0 of corpus/problems/agc077a/port.cp
+several-errors-one-mistake	line doubled #0 of corpus/problems/cf2084f/port.cp
+several-errors-one-mistake	line doubled #0 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-mistake	line doubled #1 of corpus/problems/agc079c/port.cp
+several-errors-one-mistake	line doubled #1 of corpus/problems/cco20p4/port.cp
+several-errors-one-mistake	line doubled #1 of corpus/problems/ioi16p4/port.cp
+several-errors-one-mistake	line doubled #1 of corpus/problems/ioi25_festival/port.cp
+several-errors-one-mistake	line doubled #2 of corpus/problems/agc079c/port.cp
+several-errors-one-mistake	line doubled #2 of corpus/problems/btoi18p4/port.cp
+several-errors-one-mistake	line doubled #2 of corpus/problems/cf2237i2/port.cp
+several-errors-one-mistake	line doubled #2 of corpus/problems/joi16fp2/port.cp
+several-errors-one-mistake	line doubled #2 of corpus/problems/noi23p4/port.cp
+several-errors-one-mistake	line doubled #3 of corpus/problems/cco20p5/port.cp
+several-errors-one-mistake	line doubled #3 of corpus/problems/cf2237h/port.cp
+several-errors-one-mistake	line doubled #3 of corpus/problems/etsr23r4p2/port.cp
+several-errors-one-mistake	line doubled #3 of corpus/problems/ioi14p6io/port.cp
+several-errors-one-mistake	line doubled #3 of corpus/problems/joi16fp2/port.cp
+several-errors-one-mistake	line doubled #3 of corpus/problems/utso15p5/port.cp
+several-errors-one-mistake	lone cr #0 of corpus/problems/apio23p2/port.cp
+several-errors-one-mistake	lone cr #0 of corpus/problems/ioi05p1/port.cp
+several-errors-one-mistake	lone cr #0 of corpus/problems/noi06p1/port.cp
+several-errors-one-mistake	lone cr #0 of corpus/problems/noi16p2/port.cp
+several-errors-one-mistake	lone cr #1 of corpus/problems/cf2115f1/port.cp
+several-errors-one-mistake	lone cr #1 of corpus/problems/dmpg16g2/port.cp
+several-errors-one-mistake	lone cr #1 of corpus/problems/etsr23r2p4/port.cp
+several-errors-one-mistake	lone cr #1 of corpus/problems/noi18p3/port.cp
+several-errors-one-mistake	lone cr #1 of corpus/problems/noi23p1/port.cp
+several-errors-one-mistake	lone cr #1 of corpus/problems/noimps22p5/port.cp
+several-errors-one-mistake	lone cr #1 of corpus/problems/occ19g4/port.cp
+several-errors-one-mistake	lone cr #2 of corpus/problems/cco22p2/port.cp
+several-errors-one-mistake	lone cr #2 of corpus/problems/cf2096g/port.cp
+several-errors-one-mistake	lone cr #2 of corpus/problems/cf2152h2/port.cp
+several-errors-one-mistake	lone cr #2 of corpus/problems/cf2207h1/port.cp
+several-errors-one-mistake	lone cr #2 of corpus/problems/cf2262d/port.cp
+several-errors-one-mistake	lone cr #2 of corpus/problems/iati21a12/port.cp
+several-errors-one-mistake	lone cr #2 of corpus/problems/ioi12p4/port.cp
+several-errors-one-mistake	lone cr #2 of corpus/problems/noi03p1/port.cp
+several-errors-one-mistake	lone cr #2 of corpus/problems/noi20p4/port.cp
+several-errors-one-mistake	lone cr #2 of corpus/problems/ucup5s02h/port.cp
+several-errors-one-mistake	lone cr #3 of corpus/problems/cco24p5/port.cp
+several-errors-one-mistake	lone cr #3 of corpus/problems/cf2115c/port.cp
+several-errors-one-mistake	lone cr #3 of corpus/problems/cf2135f/port.cp
+several-errors-one-mistake	lone cr #3 of corpus/problems/cf2237g/port.cp
+several-errors-one-mistake	lone cr #3 of corpus/problems/egoi22p7/port.cp
+several-errors-one-mistake	lone cr #3 of corpus/problems/ioi14p6/port.cp
+several-errors-one-mistake	lone cr #3 of corpus/problems/noi23p1/port.cp
+several-errors-one-mistake	newline deleted #0 of corpus/problems/cf2237g/port.cp
+several-errors-one-mistake	newline deleted #0 of corpus/problems/ioi14p1/port.cp
+several-errors-one-mistake	newline deleted #1 of corpus/problems/cf2129f2/port.cp
+several-errors-one-mistake	newline deleted #1 of corpus/problems/cf2150d/port.cp
+several-errors-one-mistake	newline deleted #1 of corpus/problems/cf2237g/port.cp
+several-errors-one-mistake	newline deleted #1 of corpus/problems/ioi08p3/port.cp
+several-errors-one-mistake	newline deleted #1 of corpus/problems/ioi13p3/port.cp
+several-errors-one-mistake	newline deleted #1 of corpus/problems/ioi13p3io/port.cp
+several-errors-one-mistake	newline deleted #1 of corpus/problems/ioi18p2/port.cp
+several-errors-one-mistake	newline deleted #1 of corpus/problems/noi17p2/port.cp
+several-errors-one-mistake	newline deleted #1 of corpus/problems/noi23p2/port.cp
+several-errors-one-mistake	newline deleted #1 of corpus/problems/noimps22p4/port.cp
+several-errors-one-mistake	newline deleted #2 of corpus/problems/cco22p5/port.cp
+several-errors-one-mistake	newline deleted #2 of corpus/problems/egoi23p7/port.cp
+several-errors-one-mistake	newline deleted #2 of corpus/problems/ioi14p1/port.cp
+several-errors-one-mistake	newline deleted #2 of corpus/problems/ioi14p6/port.cp
+several-errors-one-mistake	newline deleted #3 of corpus/problems/cco20p5/port.cp
+several-errors-one-mistake	newline deleted #3 of corpus/problems/cf2150f/port.cp
+several-errors-one-mistake	newline deleted #3 of corpus/problems/dmopc21c7p4/port.cp
+several-errors-one-mistake	newline deleted #3 of corpus/problems/noi10p3/port.cp
+several-errors-one-mistake	non-ascii #0 of corpus/problems/cco22p5/port.cp
+several-errors-one-mistake	non-ascii #0 of corpus/problems/cf2115e/port.cp
+several-errors-one-mistake	non-ascii #0 of corpus/problems/ioi04p2hard/port.cp
+several-errors-one-mistake	non-ascii #1 of corpus/problems/abc476g/port.cp
+several-errors-one-mistake	non-ascii #1 of corpus/problems/apio23p1/port.cp
+several-errors-one-mistake	non-ascii #1 of corpus/problems/btoi18p3/port.cp
+several-errors-one-mistake	non-ascii #1 of corpus/problems/ioi04p2hard/port.cp
+several-errors-one-mistake	non-ascii #1 of corpus/problems/ioi22p5/port.cp
+several-errors-one-mistake	non-ascii #2 of corpus/problems/agc079c/port.cp
+several-errors-one-mistake	non-ascii #2 of corpus/problems/cf2207h1/port.cp
+several-errors-one-mistake	non-ascii #2 of corpus/problems/ioi07p2/port.cp
+several-errors-one-mistake	non-ascii #2 of corpus/problems/ioi25_worldmap/port.cp
+several-errors-one-mistake	non-ascii #2 of corpus/problems/joi16fp2/port.cp
+several-errors-one-mistake	non-ascii #2 of corpus/problems/mccc6s3/port.cp
+several-errors-one-mistake	non-ascii #2 of corpus/problems/noi05p1/port.cp
+several-errors-one-mistake	non-ascii #2 of corpus/problems/noi22p4/port.cp
+several-errors-one-mistake	non-ascii #2 of corpus/problems/sdoi17r2p4/port.cp
+several-errors-one-mistake	non-ascii #2 of corpus/problems/wtf26b/port.cp
+several-errors-one-mistake	non-ascii #3 of corpus/problems/agc077c/port.cp
+several-errors-one-mistake	non-ascii #3 of corpus/problems/btoi18p4/port.cp
+several-errors-one-mistake	non-ascii #3 of corpus/problems/btoi19p6/port.cp
+several-errors-one-mistake	non-ascii #3 of corpus/problems/cco17p3/port.cp
+several-errors-one-mistake	non-ascii #3 of corpus/problems/cf2150d/port.cp
+several-errors-one-mistake	opener only #0 of corpus/problems/btoi20p3/port.cp
+several-errors-one-mistake	opener only #0 of corpus/problems/cco23p2/port.cp
+several-errors-one-mistake	opener only #0 of corpus/problems/coci25c3p4/port.cp
+several-errors-one-mistake	opener only #0 of corpus/problems/ioi14p6/port.cp
+several-errors-one-mistake	opener only #0 of corpus/problems/ioi16p4/port.cp
+several-errors-one-mistake	opener only #0 of corpus/problems/mccc6s3/port.cp
+several-errors-one-mistake	opener only #0 of corpus/problems/noi21p4/port.cp
+several-errors-one-mistake	opener only #0 of corpus/problems/noi22p1/port.cp
+several-errors-one-mistake	opener only #1 of corpus/problems/apio23p2/port.cp
+several-errors-one-mistake	opener only #1 of corpus/problems/cco19p3/port.cp
+several-errors-one-mistake	opener only #1 of corpus/problems/cco21p3/port.cp
+several-errors-one-mistake	opener only #1 of corpus/problems/cf2096g/port.cp
+several-errors-one-mistake	opener only #1 of corpus/problems/noi07p6/port.cp
+several-errors-one-mistake	opener only #1 of corpus/problems/noi16p2/port.cp
+several-errors-one-mistake	opener only #1 of corpus/problems/noi17p2/port.cp
+several-errors-one-mistake	opener only #1 of corpus/problems/noip04p4/port.cp
+several-errors-one-mistake	opener only #1 of corpus/problems/utso15p5/port.cp
+several-errors-one-mistake	opener only #2 of corpus/problems/cco19p3/port.cp
+several-errors-one-mistake	opener only #2 of corpus/problems/ceoi22p1/port.cp
+several-errors-one-mistake	opener only #2 of corpus/problems/cf2211f/port.cp
+several-errors-one-mistake	opener only #2 of corpus/problems/coci21c1p3/port.cp
+several-errors-one-mistake	opener only #2 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-mistake	opener only #2 of corpus/problems/egoi23p7/port.cp
+several-errors-one-mistake	opener only #2 of corpus/problems/etsr23r2p4/port.cp
+several-errors-one-mistake	opener only #3 of corpus/problems/btoi17p4/port.cp
+several-errors-one-mistake	opener only #3 of corpus/problems/btoi18p1/port.cp
+several-errors-one-mistake	opener only #3 of corpus/problems/btoi20p3/port.cp
+several-errors-one-mistake	opener only #3 of corpus/problems/cf2096h/port.cp
+several-errors-one-mistake	opener only #3 of corpus/problems/ioi08p4/port.cp
+several-errors-one-mistake	opener only #3 of corpus/problems/ioi09p8/port.cp
+several-errors-one-mistake	opener only #3 of corpus/problems/ioi14p1/port.cp
+several-errors-one-mistake	opener only #3 of corpus/problems/ioi99p2/port.cp
+several-errors-one-mistake	opener only #3 of corpus/problems/noip22p2/port.cp
+several-errors-one-mistake	stray comma #0 of corpus/problems/abc481g/port.cp
+several-errors-one-mistake	stray comma #0 of corpus/problems/agc079c/port.cp
+several-errors-one-mistake	stray comma #0 of corpus/problems/cco20p5/port.cp
+several-errors-one-mistake	stray comma #0 of corpus/problems/cco22p5/port.cp
+several-errors-one-mistake	stray comma #0 of corpus/problems/cf2150g/port.cp
+several-errors-one-mistake	stray comma #0 of corpus/problems/cf2180f2/port.cp
+several-errors-one-mistake	stray comma #0 of corpus/problems/ioi25_triples/port.cp
+several-errors-one-mistake	stray comma #0 of corpus/problems/joi16fp2/port.cp
+several-errors-one-mistake	stray comma #0 of corpus/problems/ucup5s02f/port.cp
+several-errors-one-mistake	stray comma #1 of corpus/problems/btoi18p4/port.cp
+several-errors-one-mistake	stray comma #1 of corpus/problems/egoi22p7/port.cp
+several-errors-one-mistake	stray comma #1 of corpus/problems/ioi04p2hard/port.cp
+several-errors-one-mistake	stray comma #1 of corpus/problems/ioi17p3/port.cp
+several-errors-one-mistake	stray comma #1 of corpus/problems/noi06p1/port.cp
+several-errors-one-mistake	stray comma #1 of corpus/problems/sdoi17r1p6/port.cp
+several-errors-one-mistake	stray comma #2 of corpus/problems/cf2207h1/port.cp
+several-errors-one-mistake	stray comma #2 of corpus/problems/dmopc21c7p4/port.cp
+several-errors-one-mistake	stray comma #2 of corpus/problems/joi16fp2/port.cp
+several-errors-one-mistake	stray comma #2 of corpus/problems/noip22p4/port.cp
+several-errors-one-mistake	stray comma #3 of corpus/problems/egoi22p3/port.cp
+several-errors-one-mistake	stray comma #3 of corpus/problems/ioi12p4/port.cp
+several-errors-one-mistake	stray comma #3 of corpus/problems/sdoi17r2p4/port.cp
+several-errors-one-mistake	stray dot #0 of corpus/problems/cf2115e/port.cp
+several-errors-one-mistake	stray dot #0 of corpus/problems/etsr23r2p4/port.cp
+several-errors-one-mistake	stray dot #0 of corpus/problems/etsr23r4p2/port.cp
+several-errors-one-mistake	stray dot #0 of corpus/problems/rpeng3/port.cp
+several-errors-one-mistake	stray dot #0 of corpus/problems/ucup5s02f/port.cp
+several-errors-one-mistake	stray dot #1 of corpus/problems/cf2211f/port.cp
+several-errors-one-mistake	stray dot #2 of corpus/problems/btoi18p3/port.cp
+several-errors-one-mistake	stray dot #2 of corpus/problems/cco17p3/port.cp
+several-errors-one-mistake	stray dot #2 of corpus/problems/cco20p5/port.cp
+several-errors-one-mistake	stray dot #2 of corpus/problems/cf2129f2/port.cp
+several-errors-one-mistake	stray dot #2 of corpus/problems/cf2135f/port.cp
+several-errors-one-mistake	stray dot #2 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-mistake	stray dot #2 of corpus/problems/ioi17p2/port.cp
+several-errors-one-mistake	stray dot #2 of corpus/problems/noi06p1/port.cp
+several-errors-one-mistake	stray dot #2 of corpus/problems/noi22p4/port.cp
+several-errors-one-mistake	stray dot #2 of corpus/problems/wtf26c/port.cp
+several-errors-one-mistake	stray dot #3 of corpus/problems/btoi17p4/port.cp
+several-errors-one-mistake	stray dot #3 of corpus/problems/cco16p3/port.cp
+several-errors-one-mistake	stray dot #3 of corpus/problems/cf2159f/port.cp
+several-errors-one-mistake	stray dot #3 of corpus/problems/cf2268c/port.cp
+several-errors-one-mistake	stray dot #3 of corpus/problems/etsr23r2p4/port.cp
+several-errors-one-mistake	stray dot #3 of corpus/problems/ioi17p4/port.cp
+several-errors-one-mistake	stray dot #3 of corpus/problems/noi06p1/port.cp
+several-errors-one-mistake	stray dot #3 of corpus/problems/noi17p2/port.cp
+several-errors-one-mistake	stray dot #3 of corpus/problems/noip09p4/port.cp
+several-errors-one-mistake	stray equals #0 of corpus/problems/ioi16p4/port.cp
+several-errors-one-mistake	stray equals #0 of corpus/problems/ioi99p2/port.cp
+several-errors-one-mistake	stray equals #0 of corpus/problems/nccc10s4/port.cp
+several-errors-one-mistake	stray equals #1 of corpus/problems/cf2255e1/port.cp
+several-errors-one-mistake	stray equals #1 of corpus/problems/cf2268c/port.cp
+several-errors-one-mistake	stray equals #1 of corpus/problems/etsr23r4p2/port.cp
+several-errors-one-mistake	stray equals #2 of corpus/problems/cf2180f1/port.cp
+several-errors-one-mistake	stray equals #2 of corpus/problems/ioi07p2/port.cp
+several-errors-one-mistake	stray equals #2 of corpus/problems/ioi11p1/port.cp
+several-errors-one-mistake	stray equals #2 of corpus/problems/ioi22p5/port.cp
+several-errors-one-mistake	stray equals #2 of corpus/problems/noi06p3/port.cp
+several-errors-one-mistake	stray equals #2 of corpus/problems/noi21p4/port.cp
+several-errors-one-mistake	stray equals #2 of corpus/problems/sdoi17r1p6/port.cp
+several-errors-one-mistake	stray equals #3 of corpus/problems/cco20p5/port.cp
+several-errors-one-mistake	stray equals #3 of corpus/problems/ceoi22p1/port.cp
+several-errors-one-mistake	stray equals #3 of corpus/problems/cf2124f2/port.cp
+several-errors-one-mistake	stray equals #3 of corpus/problems/cf2262d/port.cp
+several-errors-one-mistake	stray equals #3 of corpus/problems/occ19g4/port.cp
+several-errors-one-mistake	stray equals #3 of corpus/problems/ucup5s02h/port.cp
+several-errors-one-mistake	stray paren #0 of corpus/problems/ioi07p2/port.cp
+several-errors-one-mistake	stray paren #0 of corpus/problems/ioi14p6/port.cp
+several-errors-one-mistake	stray paren #0 of corpus/problems/noi06p3/port.cp
+several-errors-one-mistake	stray paren #0 of corpus/problems/noi21p4/port.cp
+several-errors-one-mistake	stray paren #1 of corpus/problems/btoi18p1/port.cp
+several-errors-one-mistake	stray paren #1 of corpus/problems/cf2096h/port.cp
+several-errors-one-mistake	stray paren #1 of corpus/problems/ioi21p1/port.cp
+several-errors-one-mistake	stray paren #1 of corpus/problems/joi16fp2/port.cp
+several-errors-one-mistake	stray paren #1 of corpus/problems/noi05p1/port.cp
+several-errors-one-mistake	stray paren #2 of corpus/problems/btoi18p3/port.cp
+several-errors-one-mistake	stray paren #2 of corpus/problems/cf2084f/port.cp
+several-errors-one-mistake	stray paren #2 of corpus/problems/cf2150e1/port.cp
+several-errors-one-mistake	stray paren #2 of corpus/problems/dmopc21c9p4/port.cp
+several-errors-one-mistake	stray paren #2 of corpus/problems/ioi22p2/port.cp
+several-errors-one-mistake	stray paren #2 of corpus/problems/ucup5s05b/port.cp
+several-errors-one-mistake	stray paren #3 of corpus/problems/cco19p3/port.cp
+several-errors-one-mistake	stray paren #3 of corpus/problems/cco20p4/port.cp
+several-errors-one-mistake	stray paren #3 of corpus/problems/cf2124g/port.cp
+several-errors-one-mistake	stray paren #3 of corpus/problems/cf2157f/port.cp
+several-errors-one-mistake	stray paren #3 of corpus/problems/egoi22p7/port.cp
+several-errors-one-mistake	stray paren #3 of corpus/problems/ioi11p2/port.cp
+several-errors-one-mistake	stray paren #3 of corpus/problems/noi22p1/port.cp
+several-errors-one-mistake	stray paren #3 of corpus/problems/noi23p1/port.cp
+several-errors-one-mistake	stray paren #3 of corpus/problems/ucup5s05e/port.cp
+several-errors-one-mistake	tab #0 of corpus/problems/aac5p4/port.cp
+several-errors-one-mistake	tab #0 of corpus/problems/cf2115c/port.cp
+several-errors-one-mistake	tab #0 of corpus/problems/cf2255e2/port.cp
+several-errors-one-mistake	tab #0 of corpus/problems/cf2262d/port.cp
+several-errors-one-mistake	tab #0 of corpus/problems/egoi23p8/port.cp
+several-errors-one-mistake	tab #0 of corpus/problems/iati21a12/port.cp
+several-errors-one-mistake	tab #0 of corpus/problems/ioi08p6/port.cp
+several-errors-one-mistake	tab #0 of corpus/problems/ioi17p3/port.cp
+several-errors-one-mistake	tab #1 of corpus/problems/btoi06p5/port.cp
+several-errors-one-mistake	tab #1 of corpus/problems/cco20p5/port.cp
+several-errors-one-mistake	tab #1 of corpus/problems/cf2237i2/port.cp
+several-errors-one-mistake	tab #1 of corpus/problems/dmpg16g2/port.cp
+several-errors-one-mistake	tab #1 of corpus/problems/ioi05p1/port.cp
+several-errors-one-mistake	tab #1 of corpus/problems/ioi13p3/port.cp
+several-errors-one-mistake	tab #1 of corpus/problems/ioi19p2/port.cp
+several-errors-one-mistake	tab #1 of corpus/problems/ioi20p3/port.cp
+several-errors-one-mistake	tab #1 of corpus/problems/ioi20p5/port.cp
+several-errors-one-mistake	tab #1 of corpus/problems/ioi25_festival/port.cp
+several-errors-one-mistake	tab #1 of corpus/problems/noi08p5/port.cp
+several-errors-one-mistake	tab #2 of corpus/problems/coci21c1p3/port.cp
+several-errors-one-mistake	tab #2 of corpus/problems/egoi22p3/port.cp
+several-errors-one-mistake	tab #2 of corpus/problems/egoi23p7/port.cp
+several-errors-one-mistake	tab #2 of corpus/problems/etsr23r4p2/port.cp
+several-errors-one-mistake	tab #2 of corpus/problems/ioi12p5/port.cp
+several-errors-one-mistake	tab #2 of corpus/problems/noi07p6/port.cp
+several-errors-one-mistake	tab #2 of corpus/problems/noip19p6/port.cp
+several-errors-one-mistake	tab #3 of corpus/problems/cco20p4/port.cp
+several-errors-one-mistake	tab #3 of corpus/problems/cf2150d/port.cp
+several-errors-one-mistake	tab #3 of corpus/problems/coci25c3p4/port.cp
+several-errors-one-mistake	tab #3 of corpus/problems/ioi01p3/port.cp
+several-errors-one-mistake	tab #3 of corpus/problems/ioi13p3io/port.cp
+several-errors-one-mistake	tab #3 of corpus/problems/wtf26b/port.cp
+several-errors-one-mistake	tests/habits/c_auto.cp
+several-errors-one-mistake	tests/habits/c_case_2.cp
+several-errors-one-mistake	tests/habits/c_decl_error.cp
+several-errors-one-mistake	tests/habits/c_range_for_3.cp
+several-errors-one-mistake	tests/habits/changes.cp
+several-errors-one-mistake	tests/habits/keyed_count.cp
+several-errors-one-mistake	tests/habits/keyed_find.cp
+several-errors-one-mistake	tests/habits/partition_point.cp
+several-errors-one-mistake	tests/habits/rename_values.cp
+several-errors-one-mistake	tests/habits/slice_call.cp
+several-errors-one-mistake	tests/habits/tuple_assign.cp
+several-errors-one-mistake	tests/habits/undeclared_return.cp
+several-errors-one-mistake	tests/habits/without.cp
+several-errors-one-mistake	token deleted #0 of corpus/problems/ioi14p1/port.cp
+several-errors-one-mistake	token deleted #0 of corpus/problems/noi17p2/port.cp
+several-errors-one-mistake	token deleted #0 of corpus/problems/noi22p1/port.cp
+several-errors-one-mistake	token deleted #1 of corpus/problems/agc079c/port.cp
+several-errors-one-mistake	token deleted #1 of corpus/problems/cco20p5/port.cp
+several-errors-one-mistake	token deleted #1 of corpus/problems/dmopc21c7p4/port.cp
+several-errors-one-mistake	token deleted #2 of corpus/problems/cf2096g/port.cp
+several-errors-one-mistake	token deleted #2 of corpus/problems/coci25c3p4/port.cp
+several-errors-one-mistake	token deleted #2 of corpus/problems/egoi22p7/port.cp
+several-errors-one-mistake	token deleted #2 of corpus/problems/ioi25_triples/port.cp
+several-errors-one-mistake	token deleted #2 of corpus/problems/noimps22p4/port.cp
+several-errors-one-mistake	token deleted #2 of corpus/problems/occ19g4/port.cp
+several-errors-one-mistake	token deleted #3 of corpus/problems/cf2096g/port.cp
+several-errors-one-mistake	token deleted #3 of corpus/problems/ioi18p2/port.cp
+several-errors-one-mistake	token deleted #3 of corpus/problems/mccc6s3/port.cp
+several-errors-one-mistake	token deleted #3 of corpus/problems/noimps22p5/port.cp
+shows-error-type	= for : #1 of corpus/problems/cf2089e/port.cp
+shows-error-type	closer only #0 of corpus/problems/noi23p4/port.cp
+shows-error-type	colon deleted #2 of corpus/problems/noi23p4/port.cp
+shows-error-type	keyword deleted #1 of corpus/problems/cf2089e/port.cp
+shows-error-type	keyword prefix #1 of corpus/problems/cf2089e/port.cp
+shows-error-type	keyword prefix #1 of corpus/problems/noi23p4/port.cp
+shows-error-type	line doubled #2 of corpus/problems/noi23p4/port.cp
+shows-internal-name	stray paren #2 of corpus/problems/ioi22p2/port.cp
+shows-placeholder	= for : #3 of corpus/problems/cf2268c/port.cp
+shows-placeholder	closer only #1 of corpus/problems/cf2268c/port.cp
+shows-placeholder	fat arrow broken #2 of corpus/problems/cf2268c/port.cp
+shows-placeholder	indent added #1 of corpus/problems/cf2268c/port.cp
+shows-placeholder	keyword prefix #2 of corpus/problems/cf2180f2/port.cp
+shows-placeholder	lone cr #2 of corpus/problems/ioi12p4/port.cp
+shows-placeholder	stray comma #1 of corpus/problems/ioi17p3/port.cp
+shows-placeholder	stray comma #3 of corpus/problems/ioi12p4/port.cp
+shows-placeholder	stray dot #2 of corpus/problems/cco20p5/port.cp
+shows-placeholder	stray dot #3 of corpus/problems/etsr23r2p4/port.cp
+shows-placeholder	stray dot #3 of corpus/problems/ioi17p4/port.cp
+shows-placeholder	stray equals #1 of corpus/problems/cf2268c/port.cp
+shows-placeholder	tests/habits/c_countdown_report.cp
+shows-placeholder	tests/habits/c_for_2.cp

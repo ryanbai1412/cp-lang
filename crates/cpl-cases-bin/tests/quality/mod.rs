@@ -149,8 +149,6 @@ impl Score {
         let out = repo().join("target/quality");
         std::fs::create_dir_all(&out).unwrap();
         std::fs::write(out.join(format!("{name}.txt")), report).unwrap();
-        let table =
-            |keys: &BTreeSet<String>| keys.iter().map(|k| format!("{k}\n")).collect::<String>();
         std::fs::write(out.join(format!("{name}.seen.tsv")), table(&self.seen)).unwrap();
         let full = cpl_env::RECOVER_ALL.is_set();
         let file = format!("{name}.tsv");
@@ -181,21 +179,29 @@ impl Score {
                 .any(|s| s == row),
             "check measured debt: {row}"
         );
-        let path = repo().join("tests/quality").join(&file);
-        let recorded = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path:?}: {e}"));
-        let baseline: BTreeSet<_> = recorded.lines().map(str::to_string).collect();
-        assert_eq!(
-            recorded,
-            table(&baseline),
-            "{file}: unsorted or duplicate rows"
-        );
-        assert!(
-            baseline == self.bad,
-            "{file}: new failures: {:?}; remove fixed: {:?}; actual at target/quality/{file}",
-            self.bad.difference(&baseline).take(8).collect::<Vec<_>>(),
-            baseline.difference(&self.bad).take(8).collect::<Vec<_>>()
-        );
+        check_failures(&file, &self.bad);
     }
+}
+
+pub(super) fn table(keys: &BTreeSet<String>) -> String {
+    keys.iter().map(|k| format!("{k}\n")).collect()
+}
+
+pub(super) fn check_failures(file: &str, actual: &BTreeSet<String>) {
+    let path = repo().join("tests/quality").join(file);
+    let recorded = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path:?}: {e}"));
+    let baseline: BTreeSet<_> = recorded.lines().map(str::to_string).collect();
+    assert_eq!(
+        recorded,
+        table(&baseline),
+        "{file}: unsorted or duplicate rows"
+    );
+    assert!(
+        &baseline == actual,
+        "{file}: new failures: {:?}; remove fixed: {:?}; actual at target/quality/{file}",
+        actual.difference(&baseline).take(8).collect::<Vec<_>>(),
+        baseline.difference(actual).take(8).collect::<Vec<_>>()
+    );
 }
 
 fn gates(score: &mut Score, case: &Case, output: &Output, ws: &mut Workspace, file: &FileId) {

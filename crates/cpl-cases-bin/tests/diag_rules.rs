@@ -5,7 +5,8 @@
 //! to the causes it breaks the rule by. The run prints the score (outputs that break no rule of
 //! those that show a diagnostic) and each rule's failures grouped by cause, largest first, so the
 //! largest group is the next fix. Each rule's count is a ratchet in `tests/metrics.toml`
-//! (`diag-rule.NAME`): it may only go down.
+//! (`diag-rule.NAME`): it may only go down. `tests/quality/rules.tsv` also pins which
+//! programs fail each rule, so an improvement elsewhere cannot mask a regression.
 //!
 //! The mutants are a sample drawn by the frozen seed of `tests/mutations.toml`, not by the
 //! commit, so a count moves only when a diagnostic does; `CPL_RECOVER_ALL` runs every mutant and
@@ -399,6 +400,8 @@ fn every_diagnostic_meets_the_rules() {
     let outputs = outputs();
     let judged: Vec<&Output> = outputs.iter().filter(|o| !o.diags.is_empty()).collect();
     let mut failing = BTreeSet::new();
+    let mut failures = BTreeSet::new();
+    let full = cpl_env::RECOVER_ALL.is_set();
     let mut report = String::new();
     let mut risen = Vec::new();
     for rule in RULES {
@@ -414,6 +417,10 @@ fn every_diagnostic_meets_the_rules() {
             if !causes.is_empty() {
                 broke += 1;
                 failing.insert(n);
+                if !full {
+                    let key = format!("{}\t{}", rule.name, o.id);
+                    assert!(failures.insert(key.clone()), "duplicate failure: {key}");
+                }
             }
             for cause in causes {
                 groups.entry(cause).or_default().push(o);
@@ -435,7 +442,7 @@ fn every_diagnostic_meets_the_rules() {
                 os[0].id
             );
         }
-        if !cpl_env::RECOVER_ALL.is_set() {
+        if !full {
             risen.extend(ratchet(&format!("diag-rule.{}", rule.name), broke));
         }
     }
@@ -463,6 +470,12 @@ fn every_diagnostic_meets_the_rules() {
     let path = repo().join("target/diag-rules.txt");
     if std::fs::write(&path, &report).is_ok() {
         eprintln!("every group: {}", path.display());
+    }
+    if !full {
+        let out = repo().join("target/quality");
+        std::fs::create_dir_all(&out).unwrap();
+        std::fs::write(out.join("rules.tsv"), quality::table(&failures)).unwrap();
+        quality::check_failures("rules.tsv", &failures);
     }
     assert!(risen.is_empty(), "{}", risen.join("\n"));
 }

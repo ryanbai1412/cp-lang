@@ -238,6 +238,7 @@ Run it:
 ```bash
 cargo nextest run -p cpl-cases-bin --test diag_rules     # about 20 s
 less target/diag-rules.txt                                # failures grouped by rule, then cause
+diff -u tests/quality/rules.tsv target/quality/rules.tsv  # sample only: rule and program ID
 cargo xtask run FILE.cp --check                           # what one program reports
 ```
 
