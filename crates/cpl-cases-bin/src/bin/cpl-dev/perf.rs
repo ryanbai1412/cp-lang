@@ -403,11 +403,17 @@ fn emitted(timed: &Timed, program: &Program, mem: bool) -> Vec<(&'static str, St
             ..Cost::default()
         }
     });
-    let Grown { insts, widest, fns } = program.grown();
+    let Grown {
+        insts,
+        widest,
+        fns,
+        made,
+    } = program.grown();
     vec![
         ("insts", insts.to_string()),
         ("widest", widest.to_string()),
         ("fns", fns.to_string()),
+        ("made_copies", made.to_string()),
         ("cpp_bytes", cpp.len().to_string()),
     ]
 }

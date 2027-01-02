@@ -417,6 +417,11 @@ crates/cpl-interp/src/model.rs	type Reader
 crates/cpl-interp/src/session.rs	struct Interp
 crates/cpl-ir/src/census.rs	fn of
 crates/cpl-ir/src/census.rs	struct Census
+crates/cpl-ir/src/census.rs	use made::{made, Made, Root, Use}
+crates/cpl-ir/src/census/made.rs	enum Root
+crates/cpl-ir/src/census/made.rs	enum Use
+crates/cpl-ir/src/census/made.rs	fn made
+crates/cpl-ir/src/census/made.rs	struct Made
 crates/cpl-ir/src/ir.rs	enum Arg
 crates/cpl-ir/src/ir.rs	enum EK
 crates/cpl-ir/src/ir.rs	enum EventKind

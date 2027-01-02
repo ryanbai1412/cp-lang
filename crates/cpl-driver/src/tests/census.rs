@@ -96,6 +96,31 @@ fn compact_cpp_only_declares_the_back_edge_of_mutual_recursion() {
     assert_eq!(prototypes(mutual), 1);
 }
 
+/// A written `.clone()` is a copy the source asked for: the census counts it as a clone and
+/// `made` leaves it out: in every fn, before and after `opt`, the copies that are not clones
+/// are exactly the ones `made` lists (decision 767).
+#[test]
+fn a_written_clone_is_not_a_copy_the_compiler_made() {
+    let head = "let n = read<Int>()\nvar a = [n, 2]\n";
+    let src = format!("{head}let b = a.clone()\na.push(3)\nprint(b.len, a.len, \"x\")\n");
+    let built = Opened::new(&src).built();
+    for owned in [true, false] {
+        let rows = built.census(owned).unwrap_or_else(|ds| panic!("{ds:?}"));
+        let made = built.made(owned).unwrap_or_else(|ds| panic!("{ds:?}"));
+        let main = rows.iter().find(|(l, _)| l == "main").map(|(_, c)| *c);
+        assert_eq!(main.map(|c| c.clones), Some(1), "{rows:?}");
+        let mut labels: Vec<&String> = rows.iter().map(|(l, _)| l).collect();
+        labels.dedup();
+        for l in labels {
+            let unasked: u32 = (rows.iter().filter(|(m, _)| m == l))
+                .map(|(_, c)| c.copies - c.clones)
+                .sum();
+            let listed = made.iter().filter(|(m, _)| m == l).count();
+            assert_eq!(unasked as usize, listed, "{l} owned={owned}");
+        }
+    }
+}
+
 /// `cpl-dev code`'s counts name what each fn's optimized code costs. An explicit `.clone()`
 /// adds a heap copy to the fn that calls it; the same program without it has one fewer. An
 /// index is a bounds check in the fn that reads the cell, and a list's storage is made where

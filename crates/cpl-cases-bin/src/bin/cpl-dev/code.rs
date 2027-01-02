@@ -1,7 +1,10 @@
-//! `cpl-dev code FILE [--item GLOB] [--limit N] [--owned] [--text]`: what each fn of FILE's
+//! `cpl-dev code FILE [--item GLOB] [--limit N] [--owned] [--made] [--text]`: what each fn of FILE's
 //! optimized program (`--owned`: ownership's output, before `opt`) does that costs at run time
-//! (signals.md 7a, "Generated code"), one `cpl-code/1` record per fn whose label matches GLOB: heap copies, moves, drops, bounds and other checks,
+//! (signals.md 7a, "Generated code"), one `cpl-code/1` record per fn whose label matches GLOB: heap copies
+//! (and how many of them are `.clone()` calls), moves, drops, bounds and other checks,
 //! allocations and calls left in. The most copies first, then allocations, then calls.
+//! `--made` lists instead the copies the compiler made where the source wrote none, as
+//! `COUNT USE ROOT whole|part ITEM` lines: what takes each copy and what it copies.
 use crate::cli::{self, code, file};
 use crate::log::{exit, glob, quote};
 use crate::out::{limit, Out};
@@ -10,7 +13,7 @@ const LIMIT: usize = 50;
 
 pub fn main(args: &[String]) {
     let usage = || -> ! {
-        eprintln!("usage: cpl-dev code FILE [--item GLOB] [--limit N] [--owned] [--text]");
+        eprintln!("usage: cpl-dev code FILE [--item GLOB] [--limit N] [--owned] [--made] [--text]");
         exit(2)
     };
     let item = match (args.iter().position(|a| a == "--item")).map(|i| args.get(i + 1)) {
@@ -23,6 +26,9 @@ pub fn main(args: &[String]) {
         usage()
     };
     let (_, _, built) = crate::cmd::disk_build(args, path);
+    if args.iter().any(|a| a == "--made") {
+        return made(&built, args, &item);
+    }
     let mut rows = match built.census(args.iter().any(|a| a == "--owned")) {
         Ok(rows) => rows,
         Err(ds) => {
@@ -39,6 +45,7 @@ pub fn main(args: &[String]) {
         }
         let counts = [
             ("copies", c.copies),
+            ("clones", c.clones),
             ("moves", c.moves),
             ("drops", c.drops),
             ("bounds", c.bounds),
@@ -68,4 +75,19 @@ pub fn main(args: &[String]) {
         _ => "narrow with --item GLOB or raise --limit".to_string(),
     };
     out.end(&[("fns", rows.len().to_string())], &next);
+}
+
+/// `--made`: each fn's compiler-made copies, counted by what takes the copy and what it copies.
+fn made(built: &cpl_api::dev::Built, args: &[String], item: &str) {
+    let owned = args.iter().any(|a| a == "--owned");
+    let mut counts = std::collections::BTreeMap::new();
+    for (label, m) in built.made(owned).unwrap_or_default() {
+        if glob(item, &label) {
+            *counts.entry((label, m)).or_insert(0u32) += 1;
+        }
+    }
+    for ((label, m), n) in counts {
+        let part = if m.whole { "whole" } else { "part" };
+        println!("{n} {:?} {:?} {part} {label}", m.by, m.root);
+    }
 }

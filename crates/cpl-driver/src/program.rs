@@ -27,6 +27,9 @@ pub struct Grown {
     pub insts: usize,
     pub widest: usize,
     pub fns: usize,
+    /// Deep copies in ownership's output that the source wrote no `.clone()` for
+    /// (`census::made`). Decision 767 allows none.
+    pub made: usize,
 }
 
 impl Compiled {
@@ -236,13 +239,21 @@ impl Program {
             insts: insts.len(),
             widest: per.values().max().copied().unwrap_or(0),
             fns: self.0.opt.len(),
+            made: (insts.iter())
+                .map(|f| cpl_ir::census::made(f, &self.0.prog).len())
+                .sum(),
         }
     }
 
     /// [`Program::grown`] as `NAME<TAB>N` lines.
     pub fn counts(&self) -> String {
-        let Grown { insts, widest, fns } = self.grown();
-        format!("insts\t{insts}\nwidest\t{widest}\nfns\t{fns}\n")
+        let Grown {
+            insts,
+            widest,
+            fns,
+            made,
+        } = self.grown();
+        format!("insts\t{insts}\nwidest\t{widest}\nfns\t{fns}\nmade-copies\t{made}\n")
     }
 
     /// Everything that decides how the program runs, as text (`Compiled::emitted`).

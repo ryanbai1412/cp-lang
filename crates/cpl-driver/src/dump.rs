@@ -181,6 +181,24 @@ impl Built {
         Ok(out)
     }
 
+    /// Every deep copy the compiler made where the source wrote none, in each instance of the
+    /// optimized program or with `owned` of ownership's output (`cpl-dev code --made`).
+    pub fn made(&self, owned: bool) -> Result<Vec<(String, census::Made)>, Arc<[Diag]>> {
+        let p = self.program.clone()?;
+        let Some(front) = self.front.as_ref() else {
+            return Err(Arc::from(Vec::new()));
+        };
+        let labels = inst_labels(&p.0.prog, &front.found.d);
+        let fs = if owned { &p.0.prog.insts } else { &p.0.opt };
+        Ok((fs.iter().zip(labels))
+            .flat_map(|(f, l)| {
+                census::made(f, &p.0.prog)
+                    .into_iter()
+                    .map(move |m| (l.clone(), m))
+            })
+            .collect())
+    }
+
     /// Static deep-copy sites in reachable contestant code after the judge
     /// optimizer. Count a clone at its call site, excluding library internals.
     pub fn submission_copies(&self) -> Result<u64, Arc<[Diag]>> {

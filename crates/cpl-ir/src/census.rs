@@ -5,12 +5,18 @@ use crate::ir::{Arg, CheckKind, Expr, Func, Intr, Place, Stmt, Target, EK};
 use crate::prog::{CTy, Program};
 use std::collections::BTreeSet;
 
+mod made;
+pub use made::{made, Made, Root, Use};
+
 /// One fn's counts.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Census {
     /// Deep copies each time it runs: reads of a value that holds storage, copied, and calls of
     /// `Clone.clone` on one.
     pub copies: u32,
+    /// Those of `copies` the source asked for: the calls of `Clone.clone`. The rest are copies the
+    /// compiler made where the source wrote none.
+    pub clones: u32,
     pub moves: u32,
     pub drops: u32,
     /// Checks a `bounds` build turns off: a position or key in its domain.
@@ -129,7 +135,9 @@ fn expr(e: &Expr<CTy>, k: &Count, c: &mut Census) {
         EK::Call(t, args, _) => {
             c.calls += 1;
             let clone = matches!(t, Target::Inst(i) if k.clones.contains(i));
-            c.copies += u32::from(clone && k.p.stores(&e.ty));
+            let copies = u32::from(clone && k.p.stores(&e.ty));
+            c.copies += copies;
+            c.clones += copies;
             args.iter().for_each(|a| arg(a, k, c));
         }
         EK::CallValue(f, args, _) => {

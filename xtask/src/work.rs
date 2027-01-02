@@ -2,7 +2,8 @@
 //! counter.check-work): each one's query keys and emitted C++ bytes, from `cpl-dev FILE
 //! --work`, as `work.REF.keys` and `work.REF.cpp-bytes` rows of `tests/metrics.toml`, which
 //! may only fall, with its instance counts (counter.instances) as `work.REF.insts`, `.widest`
-//! and `.fns`. Keys, not query runs: how many rounds a cycle takes to settle varies with
+//! and `.fns`, and the deep copies ownership made where the source wrote none as
+//! `work.REF.made-copies` (decision 767 allows none). Keys, not query runs: how many rounds a cycle takes to settle varies with
 //! thread order. `--time` is check bench.check-cold: each reference's cold `--check` wall
 //! time on a release build, median of five, against 150 ms (nightly; Markdown on stdout); one
 //! over fails unless tests/debt.toml owes it (`bench: check-cold.REF under N ms`).
@@ -55,7 +56,16 @@ fn measure(root: &Path, bin: &str) -> Result<Metrics, String> {
             let Some((k, v)) = line.split_once('\t') else {
                 continue;
             };
-            if ["queries", "cpp-bytes", "insts", "widest", "fns"].contains(&k) {
+            if [
+                "queries",
+                "cpp-bytes",
+                "insts",
+                "widest",
+                "fns",
+                "made-copies",
+            ]
+            .contains(&k)
+            {
                 let v = v
                     .parse()
                     .map_err(|_| format!("{file}: bad count `{line}`"))?;
