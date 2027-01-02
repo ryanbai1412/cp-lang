@@ -278,6 +278,13 @@ await selectedVisible(103);
 if (!await button('Next page').isDisabled()) fail('pagination past final test');
 await button('Previous page').click();
 await selectedVisible(51);
+await button('View full test').click();
+const compact = page.getByRole('dialog', { name: 'Test 51 of 103' });
+const extractAction = compact.getByRole('button', { name: 'Extract as case' });
+if ((await compact.boundingBox()).height > 450 || (await extractAction.boundingBox()).height < 36) fail('small test dialog sizing');
+await extractAction.click();
+await button('Case 2: Done').waitFor();
+if ((await input.inputValue()).trim() !== '1\n1\n7') fail('wrong test extracted from dialog');
 step('multitest pairs and isolated reruns preserve setup, empty output and the batch');
 
 wasm = 0;

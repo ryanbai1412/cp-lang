@@ -26,7 +26,7 @@ function FullText({ label, text }: { label: string; text: string }) {
       <Button variant="ghost" size="sm" onClick={copy} disabled={!text}>Copy {label.toLowerCase()}</Button>
     </div>
     <Textarea ref={field} readOnly aria-label={`Full ${label.toLowerCase()}`} value={text} placeholder={`No ${label.toLowerCase()}`}
-      className="field-sizing-fixed min-h-0 flex-1 resize-none font-mono" />
+      className="min-h-24 grow resize-none font-mono" />
   </div>;
 }
 
@@ -61,8 +61,9 @@ export function TestPairs({ samples, batch, building }: { samples: Samples; batc
   }, [index]);
   const item = iterations[index];
   const atLimit = samples.cases.length >= MAX_CASES;
-  const extract = <Button variant="outline" size="xs" disabled={building || samples.running !== null || !item.complete || prefix === undefined || atLimit}
-    onClick={() => samples.extract(item)}>{atLimit ? 'Case limit reached' : 'Extract as case'}</Button>;
+  const disabled = building || samples.running !== null || !item.complete || prefix === undefined || atLimit;
+  const extract = () => samples.extract(item);
+  const action = atLimit ? 'Case limit reached' : 'Extract as case';
   return (
     <section aria-label="Multitest" className="mt-3 space-y-1">
       <div className="flex flex-wrap items-center gap-1">
@@ -71,7 +72,7 @@ export function TestPairs({ samples, batch, building }: { samples: Samples; batc
           <Dialog.Trigger asChild><Button variant="ghost" size="xs"><Expand />View full test</Button></Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-            <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex h-[min(90dvh,56rem)] w-[min(94vw,68rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-xl border bg-popover p-4 text-popover-foreground shadow-lg">
+            <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[min(94vw,52rem)] overflow-auto -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-xl border bg-popover p-4 text-popover-foreground shadow-lg">
               <div className="flex items-center justify-between">
                 <Dialog.Title className="font-semibold">Test {index + 1} of {iterations.length}</Dialog.Title>
                 <Dialog.Close asChild><Button size="icon-sm" variant="ghost" aria-label="Close test"><X /></Button></Dialog.Close>
@@ -79,15 +80,17 @@ export function TestPairs({ samples, batch, building }: { samples: Samples; batc
               <Dialog.Description className="text-sm text-muted-foreground">
                 {item.complete ? 'Input and output for this test only, without setup or the test count.' : 'Stopped mid-test. Only the data read and written so far is shown.'}
               </Dialog.Description>
-              <div className="grid min-h-0 flex-1 grid-rows-2 gap-3 md:grid-cols-2 md:grid-rows-1">
+              <div className="grid min-h-64 grid-rows-2 gap-3 md:min-h-36 md:grid-cols-2 md:grid-rows-1">
                 <FullText label="Input" text={item.input} />
                 <FullText label="Output" text={item.output} />
               </div>
-              <div className="flex justify-end">{extract}</div>
+              <div className="flex justify-end">
+                <Button className="w-full sm:w-auto" disabled={disabled} onClick={extract}>{action}</Button>
+              </div>
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
-        {extract}
+        <Button variant="outline" size="xs" disabled={disabled} onClick={extract}>{action}</Button>
       </div>
       {!item.complete && <p className="text-muted-foreground">Stopped mid-test. Only the input read so far is shown.</p>}
       {prefix === undefined && <p className="text-muted-foreground">Could not identify the test count safely.</p>}
