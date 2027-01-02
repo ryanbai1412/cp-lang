@@ -23,10 +23,22 @@ fn redone_from(base: &str, edited: &str) -> (usize, usize) {
 
 /// How many times each query computed for the build of `edited` after `base`'s.
 fn reran(base: &str, edited: &str) -> std::collections::HashMap<&'static str, usize> {
+    reran_with(base, edited, None)
+}
+
+fn reran_with(
+    base: &str,
+    edited: &str,
+    log: Option<Arc<dyn cpl_base::log::Sink + Send + Sync>>,
+) -> std::collections::HashMap<&'static str, usize> {
     let (db, root) = alone(base, &Roots::std());
     let build = Build::program(None, Checks::CHECKED);
     crate::compile(&db, &root, false, &build, None).expect("baseline must reach the backend");
     let before = db.computed();
+    let db = match log {
+        Some(sink) => db.named(crate::show::namer()).with_log(sink),
+        None => db,
+    };
     program(&db, edited, &Roots::std());
     crate::compile(&db, &root, false, &build, None).expect("edited program must reach the backend");
     let after = db.computed();
@@ -35,6 +47,8 @@ fn reran(base: &str, edited: &str) -> std::collections::HashMap<&'static str, us
         .filter(|(_, n)| *n > 0)
         .collect()
 }
+
+mod keys;
 
 /// incr.body-edit-local: at target.
 #[test]
@@ -75,36 +89,48 @@ fn a_comment_marks_no_lends() {
     assert_eq!((n("lends"), n("marked_globals")), (0, 0));
 }
 
+fn changed_signature() -> String {
+    (BASE.replace("fn h(z: Int) -> Int:", "fn h(z: Int, k: Int) -> Int:"))
+        .replace("print(h(3))", "print(h(3, 0))")
+}
+
 /// incr.signature-edit-local: a signature edit reruns the bodies that read it: 1 today, `h`'s
 /// own (check.md 0.1; target: its callers only, std 0).
 #[test]
 fn a_signature_edit_checks_at_most_the_bodies_measured() {
-    let edited = (BASE.replace("fn h(z: Int) -> Int:", "fn h(z: Int, k: Int) -> Int:"))
-        .replace("print(h(3))", "print(h(3, 0))");
+    let edited = changed_signature();
     let bodies = redone(&edited).0;
     assert!(bodies <= 1, "{bodies} bodies");
 }
 
-/// incr.impl-edit-local: adding an impl reruns 2 bodies today and removing it 1 (target: the
-/// bodies that asked for `Tag`, here `f`).
-#[test]
-fn adding_or_removing_an_impl_checks_at_most_the_bodies_measured() {
-    let with_q = TRAITS.replace(
+fn added_impl() -> String {
+    TRAITS.replace(
         "fn f(p",
         "impl Tag for Q:\n    fn tag(self) -> Int = self.y\n\nfn f(p",
-    );
+    )
+}
+
+/// incr.impl-edit-local: adding an impl checks its body. Removing it checks none.
+/// The lookup of `Tag` for `P` in `f` is independent of the impl for `Q`.
+#[test]
+fn adding_or_removing_an_impl_checks_at_most_the_bodies_measured() {
+    let with_q = added_impl();
     let added = redone_from(TRAITS, &with_q).0;
     let removed = redone_from(&with_q, TRAITS).0;
     assert!(
-        added <= 2 && removed <= 1,
+        added <= 1 && removed == 0,
         "{added} bodies adding, {removed} removing"
     );
+}
+
+fn added_fn() -> String {
+    BASE.replace("print(h(3))", "fn k(w: Int) -> Int:\n    w\n\nprint(h(3))")
 }
 
 /// incr.add-item-local: adding a fn reruns 1 body, its own: at target.
 #[test]
 fn adding_an_item_checks_at_most_the_bodies_measured() {
-    let edited = BASE.replace("print(h(3))", "fn k(w: Int) -> Int:\n    w\n\nprint(h(3))");
+    let edited = added_fn();
     let bodies = redone(&edited).0;
     assert!(bodies <= 1, "{bodies} bodies");
 }
@@ -281,14 +307,17 @@ fn a_body_edit_adding_a_record_checks_only_that_body() {
 /// A memo fn, a struct and a fn that uses both.
 const MEMO: &str = "fn a(x: Int) -> Int:\n    x + 1\n\n@memo(map)\nfn steps(k: Int) -> Int = if k <= 1: 0 else: 1 + steps(k / 2)\n\nstruct P: x: Int\n\nfn b(p: P) -> Int = steps(p.x) + a(1)\n\nprint(b(P(6)), if P(1) == P(2): 1 else: 0)\n";
 
-/// Adding a struct checks no body and lowers 1: lowering reads the items it uses through
-/// `DbItems`, not the whole `decls` (I3a), which reran every lowering (25) before.
+fn added_struct() -> String {
+    MEMO.replace("struct P:", "struct R: z: Int\n\nstruct P:")
+}
+
+/// Adding an unused struct checks and lowers no bodies.
 #[test]
 fn adding_a_struct_checks_no_body_and_lowers_at_most_the_bodies_measured() {
-    let edited = MEMO.replace("struct P:", "struct R: z: Int\n\nstruct P:");
+    let edited = added_struct();
     let (checked, lowered) = redone_from(MEMO, &edited);
     assert!(
-        checked == 0 && lowered <= 1,
+        checked == 0 && lowered == 0,
         "{checked} checked, {lowered} lowered"
     );
 }
@@ -377,15 +406,18 @@ fn a_new_top_level_let_above_a_domain_checks_no_other_body() {
     );
 }
 
-/// I4c: a new fn returning a `domain C` reruns every body: each check declares every domain
-/// `decl_basics` lists. Target (I5/I6): a body declares the domains of the signatures it reads,
-/// then 1. Ratchet down.
+fn added_domain() -> String {
+    let thirds = "fn thirds(n: Int) -> (domain Q, [Q]Int):\n    domain J = 0..n\n    (J, [J] j => j.ord * 3)\n\nfn g(";
+    DOMS.replace("fn g(", thirds)
+}
+
+/// A fresh domain still invalidates `halves` in both top-level modes. Only
+/// `thirds` should need checking once each body reads just its own domains.
 #[test]
 fn a_new_fresh_domain_checks_at_most_the_bodies_measured() {
-    let thirds = "fn thirds(n: Int) -> (domain Q, [Q]Int):\n    domain J = 0..n\n    (J, [J] j => j.ord * 3)\n\nfn g(";
-    let (checked, lowered) = redone_from(DOMS, &DOMS.replace("fn g(", thirds));
+    let (checked, lowered) = redone_from(DOMS, &added_domain());
     assert!(
-        checked <= 13 && lowered <= 2,
+        checked <= 4 && lowered <= 2,
         "{checked} checked, {lowered} lowered"
     );
 }

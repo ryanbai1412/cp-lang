@@ -472,12 +472,16 @@ impl Db {
             .collect()
     }
 
-    /// A database whose computations log to `sink`. Only computing a query emits: a memo hit
-    /// says nothing, so a dump that must see a stage starts from a database without its answers.
+    /// A new database with query logging enabled.
     pub fn logged(sink: Arc<dyn Sink + Send + Sync>) -> Db {
+        Db::default().with_log(sink)
+    }
+
+    /// Trace subsequent reads and computations, keeping the current memo tables.
+    pub fn with_log(self, sink: Arc<dyn Sink + Send + Sync>) -> Db {
         Db {
             log: Some(sink),
-            ..Db::default()
+            ..self
         }
     }
 

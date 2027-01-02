@@ -1838,17 +1838,17 @@ oracle = "editing one fn signature reruns only that signature and the bodies tha
 # an_edit_a_kept_body_read_reruns_it: a kept body's errors match a fresh build's.
 built = true
 run = "python3 scripts/test_map.py --ci main"
-tests = "a_signature_edit_checks_at_most_the_bodies_measured, an_edit_a_kept_body_read_reruns_it"
+tests = "a_signature_edit_checks_at_most_the_bodies_measured, an_edit_a_kept_body_read_reruns_it, declaration_edits_recheck_exact_keys"
 
 [[check]]
 id = "incr.impl-edit-local"
 step = "p1.10"
 tier = "blocking"
 oracle = "adding or removing an impl reruns its module_index, impls_for of that trait and the bodies that asked"
-# cpl-driver early_cutoff; the bound ratchets in check.md section 9: 2 bodies adding, 1 removing today (target: the bodies that asked).
+# cpl-driver early_cutoff; the bound ratchets in check.md section 9: 1 body adding, 0 removing.
 built = true
 run = "python3 scripts/test_map.py --ci main"
-tests = "adding_or_removing_an_impl_checks_at_most_the_bodies_measured"
+tests = "adding_or_removing_an_impl_checks_at_most_the_bodies_measured, declaration_edits_recheck_exact_keys"
 
 [[check]]
 id = "incr.add-item-local"
@@ -1858,7 +1858,7 @@ oracle = "adding an item reruns scope and resolve of its module and importers, 0
 # cpl-driver early_cutoff; the bound ratchets in check.md section 9: 1 body, its own: at target.
 built = true
 run = "python3 scripts/test_map.py --ci main"
-tests = "adding_an_item_checks_at_most_the_bodies_measured"
+tests = "adding_an_item_checks_at_most_the_bodies_measured, declaration_edits_recheck_exact_keys"
 
 [[check]]
 id = "arch.no-decls-reach"
