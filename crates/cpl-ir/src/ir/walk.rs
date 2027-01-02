@@ -36,10 +36,19 @@ pub fn visit_exprs<'f, T: IrStage>(f: &'f Func<T>, ex: &mut impl FnMut(&'f Expr<
     Expressions(ex).block(&f.body);
 }
 
-trait Walk<'f, T: IrStage + 'f> {
+/// A walk of a body that reads it: `block` visits every statement in order and every
+/// expression outermost first, then its parts in evaluation order. A walk overrides the hooks
+/// for what it looks at and never lists the node kinds it passes through, so a new kind is
+/// added here once.
+pub trait Walk<'f, T: IrStage + 'f> {
+    /// Every type a node names.
     fn ty(&mut self, _: &'f T) {}
+    /// Every declared fn a call names.
     fn named(&mut self, _: &'f FnRef) {}
+    /// Every expression, before its parts.
     fn expression(&mut self, _: &'f Expr<T>) {}
+    /// Every region statement's call, before its target, arguments and body.
+    fn region(&mut self, _: &'f Target<T>, _: &'f [Arg<T>]) {}
 
     fn target(&mut self, t: &'f Target<T>) {
         match t {
@@ -139,6 +148,7 @@ trait Walk<'f, T: IrStage + 'f> {
                 Stmt::Region {
                     target, args, body, ..
                 } => {
+                    self.region(target, args);
                     self.target(target);
                     self.args(args);
                     self.block(body);

@@ -11,7 +11,7 @@ mod targets;
 mod walk;
 pub use flow::Exits;
 pub use targets::{visit_calls, visit_targets};
-pub use walk::{visit_exprs, visit_types};
+pub use walk::{visit_exprs, visit_types, Walk};
 
 pub use mode::Mode;
 

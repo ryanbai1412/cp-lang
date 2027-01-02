@@ -456,13 +456,14 @@ crates/cpl-ir/src/ir.rs	type Site
 crates/cpl-ir/src/ir.rs	use flow::Exits
 crates/cpl-ir/src/ir.rs	use mode::Mode
 crates/cpl-ir/src/ir.rs	use targets::{visit_calls, visit_targets}
-crates/cpl-ir/src/ir.rs	use walk::{visit_exprs, visit_types}
+crates/cpl-ir/src/ir.rs	use walk::{visit_exprs, visit_types, Walk}
 crates/cpl-ir/src/ir/flow.rs	struct Exits
 crates/cpl-ir/src/ir/mode.rs	enum Mode
 crates/cpl-ir/src/ir/targets.rs	fn visit_calls
 crates/cpl-ir/src/ir/targets.rs	fn visit_targets
 crates/cpl-ir/src/ir/walk.rs	fn visit_exprs
 crates/cpl-ir/src/ir/walk.rs	fn visit_types
+crates/cpl-ir/src/ir/walk.rs	trait Walk
 crates/cpl-ir/src/last.rs	struct Last
 crates/cpl-ir/src/layout.rs	enum Shape
 crates/cpl-ir/src/layout.rs	struct Layouts
