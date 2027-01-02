@@ -33,45 +33,14 @@ pub fn rank_by(for_: &Ty, bounds: &[(usize, TraitRef)], row: impl Fn(TraitId) ->
 
 pub use cpl_ty::ty::ImplIdx;
 
+mod overlap;
+pub(super) use overlap::supplied_bounds;
+use overlap::Overlap;
+
 impl Decls {
     /// `r` with each parameter it leaves out given its default, for `self_ty` as `Self` (R08.1.1).
     pub fn with_defaults(&self, r: TraitRef, self_ty: &Ty) -> TraitRef {
         with_defaults(self, r, self_ty)
-    }
-    /// Whether an impl this module sees may give `tr` at `t`: its head fits `t` and its own
-    /// bounds may hold there, looked through four impls deep before it is taken to (R08.1.2).
-    pub(super) fn may_hold(&self, tr: TraitId, t: &Ty) -> bool {
-        self.may_hold_in(tr, t, 4)
-    }
-    fn may_hold_in(&self, tr: TraitId, t: &Ty, depth: usize) -> bool {
-        let td = &self.traits[tr];
-        depth == 0
-            || matches!(t, Ty::Param(_) | Ty::Var(_) | Ty::Error(_))
-            || td.alias
-            || td.row
-            || td.derived
-            || (self.field_trait(tr)
-                && matches!(t, Ty::Struct(s, ..)
-                    if td.methods.keys().all(|&n| self.field(*s, self.text(n)).is_some())))
-            || (self.impls.iter()).any(|im| {
-                im.trait_.tr == tr
-                    && self.live(im)
-                    && (self.gives(&im.for_, &im.bounds, t, depth - 1)
-                        || (im.for_ == Ty::Int && matches!(t, Ty::AnyRange(_))))
-            })
-    }
-    /// Whether an impl for `head` with `bounds` may give its trait at `t`.
-    pub(super) fn gives(
-        &self,
-        head: &Ty,
-        bounds: &[(usize, TraitRef)],
-        t: &Ty,
-        depth: usize,
-    ) -> bool {
-        let mut sub = HashMap::new();
-        bind(head, t, &mut sub)
-            && (bounds.iter())
-                .all(|(k, r)| sub.get(k).is_none_or(|u| self.may_hold_in(r.tr, u, depth)))
     }
     /// Where impl `im` and one of `tref` for `head` with `bounds` and rank `rank` meet, each
     /// bound of either as the trait it asks there: `None` when they never meet.
@@ -97,7 +66,7 @@ impl Decls {
     /// them left are apart (R08.1.2).
     pub(super) fn never_held(&self, bs: Vec<(TraitId, Ty)>) -> Vec<(TraitId, Ty)> {
         (bs.into_iter())
-            .filter(|(tr, t)| !self.may_hold(*tr, t))
+            .filter(|(tr, t)| !Overlap::new(self, None).may_hold(*tr, t))
             .collect()
     }
     /// A trait made only of bodiless `@get` members, met by fields of those names (R12.11.3).
@@ -319,9 +288,13 @@ pub struct ImplMemo(RefCell<HashMap<BestKey, Choices>>);
 /// The impls that apply, each with its parameters' types.
 type Choices = Vec<(ImplIdx, Vec<Ty>)>;
 
-/// The trait reference and type asked, the cap, whether blanket impls apply by their bounds or
+/// The trait reference and type asked, whether blanket impls apply by their bounds or
 /// by their heads, and the count of rows.
-type BestKey = (TraitRef, Ty, usize, bool, usize);
+type BestKey = (TraitRef, Ty, bool, usize);
+
+mod path;
+use path::Step;
+pub(super) use path::{implies, SearchPath};
 
 impl<'a> Impls<'a> {
     /// Decls' impls alone.
@@ -510,7 +483,11 @@ impl<'a> Impls<'a> {
             if copied(t) {
                 continue;
             }
-            if (caches || !*cached) && !asks.iter().all(|a| self.needs(t, a, &mut out, 32)) {
+            if (caches || !*cached)
+                && !asks
+                    .iter()
+                    .all(|a| self.needs(t, a, &mut out, &mut SearchPath::default()))
+            {
                 return None;
             }
         }
@@ -525,35 +502,41 @@ impl<'a> Impls<'a> {
     }
     /// Whether `t` can have `r`, pushing to `out` what that asks of the parameters `t` names:
     /// the impl the one search chooses (`best_in`) and what its bounds ask in turn. A chosen
-    /// impl's unmet bound is a miss, never a fall-back (R08.1.2). The cap only guards a blanket
-    /// impl bounded by its own trait.
-    fn needs(&self, t: &Ty, r: &TraitRef, out: &mut Vec<(usize, TraitRef)>, cap: usize) -> bool {
-        match t {
-            Ty::Param(i) => {
-                let b = (*i, r.clone());
-                if !out.contains(&b) {
-                    out.push(b);
+    /// impl's unmet bound is a miss, never a fall-back (R08.1.2).
+    fn needs(
+        &self,
+        t: &Ty,
+        r: &TraitRef,
+        out: &mut Vec<(usize, TraitRef)>,
+        path: &mut SearchPath,
+    ) -> bool {
+        path.visit(Step::Derive, t, r, |path| {
+            match t {
+                Ty::Param(i) => {
+                    let b = (*i, r.clone());
+                    if !out.contains(&b) {
+                        out.push(b);
+                    }
+                    return true;
                 }
-                return true;
+                Ty::Var(_) | Ty::Error(_) => return true,
+                _ => {}
             }
-            Ty::Var(_) | Ty::Error(_) => return true,
-            _ if cap == 0 => return false,
-            _ => {}
-        }
-        let mut top = self.best_in(t, r, cap, Applies::Bounds);
-        let (Some((k, targs)), true) = (top.pop(), top.is_empty()) else {
-            return false;
-        };
-        let sub = Subst {
-            tys: &targs,
-            sets: &[],
-        };
-        (self.imp(k).bounds.iter()).all(|(i, b)| {
-            let b = TraitRef {
-                tr: b.tr,
-                args: b.args.iter().map(|x| sub.ty(x)).collect(),
+            let mut top = self.best_in(t, r, path, Applies::Bounds);
+            let (Some((k, targs)), true) = (top.pop(), top.is_empty()) else {
+                return false;
             };
-            (targs.get(*i)).is_none_or(|a| self.needs(a, &b, out, cap - 1))
+            let sub = Subst {
+                tys: &targs,
+                sets: &[],
+            };
+            (self.imp(k).bounds.iter()).all(|(i, b)| {
+                let b = TraitRef {
+                    tr: b.tr,
+                    args: b.args.iter().map(|x| sub.ty(x)).collect(),
+                };
+                (targs.get(*i)).is_none_or(|a| self.needs(a, &b, out, path))
+            })
         })
     }
     /// The impls of `tr`, in the order a type takes them (`impl_rank`).
@@ -591,7 +574,7 @@ impl<'a> Impls<'a> {
         (!im.blanket() || self.bounds_met(im, &targs)).then_some(targs)
     }
     fn bounds_met(&self, im: &ImplDecl, targs: &[Ty]) -> bool {
-        self.bounds_hold(im, targs, CAP)
+        self.bounds_hold(im, targs, &mut SearchPath::default())
     }
     /// The impls of `r` whose head and trait arguments fit `t`, of the most specific rank
     /// (R08.1.9): one is the choice, more than one is no choice, none is no impl. A headed
@@ -599,54 +582,71 @@ impl<'a> Impls<'a> {
     /// back to an impl of a later rank. A blanket impl's bounds are all its head says, so one
     /// applies only where they hold.
     pub fn best(&self, t: &Ty, r: &TraitRef) -> Vec<(ImplIdx, Vec<Ty>)> {
-        self.best_in(t, r, CAP, Applies::Bounds)
+        self.best_in(t, r, &mut SearchPath::default(), Applies::Bounds)
     }
     /// `best` at type parameter `t`, which has the traits `have`: a blanket impl applies where
     /// `have` holds what it bounds its head by (`impl<D: Domain> Eq for D` for a `D: Domain`).
     pub fn best_given(&self, t: &Ty, r: &TraitRef, have: &[TraitId]) -> Vec<(ImplIdx, Vec<Ty>)> {
-        self.best_in(t, r, CAP, Applies::Given(have))
+        self.best_in(t, r, &mut SearchPath::default(), Applies::Given(have))
     }
     /// The one impl search (S11): the impls of `r` whose heads fit `t`, of the most specific
     /// rank, with the blanket impls that apply as `how` says.
-    fn best_in(&self, t: &Ty, r: &TraitRef, cap: usize, how: Applies) -> Vec<(ImplIdx, Vec<Ty>)> {
-        let heads = match how {
-            Applies::Bounds => false,
-            Applies::Heads => true,
-            Applies::Given(_) => return self.search(t, r, cap, how),
-        };
-        let Some(memo) = self.memo else {
-            return self.search(t, r, cap, how);
-        };
-        let key = (
-            r.clone(),
-            t.clone(),
-            cap,
-            heads,
-            self.rows.map_or(0, Rows::len),
-        );
-        if let Some(a) = memo.0.borrow().get(&key) {
-            return a.clone();
-        }
-        let a = self.search(t, r, cap, how);
-        memo.0.borrow_mut().insert(key, a.clone());
-        a
+    fn best_in(
+        &self,
+        t: &Ty,
+        r: &TraitRef,
+        path: &mut SearchPath,
+        how: Applies,
+    ) -> Vec<(ImplIdx, Vec<Ty>)> {
+        path.visit(Step::Select, t, r, |path| {
+            let heads = match how {
+                Applies::Bounds => false,
+                Applies::Heads => true,
+                Applies::Given(_) => return self.search(t, r, path, how),
+            };
+            let Some(memo) = self.memo else {
+                return self.search(t, r, path, how);
+            };
+            let key = (r.clone(), t.clone(), heads, self.rows.map_or(0, Rows::len));
+            if let Some(a) = memo.0.borrow().get(&key) {
+                return a.clone();
+            }
+            let a = self.search(t, r, path, how);
+            // A candidate pruned by an ancestor could succeed at another root.
+            if !path.cyclic {
+                memo.0.borrow_mut().insert(key, a.clone());
+            }
+            a
+        })
     }
     /// Whether impl `im`, its head fitting with `binds`, applies the way `how` asks.
-    pub(super) fn applies(&self, im: &ImplDecl, binds: &[Ty], cap: usize, how: Applies) -> bool {
+    pub(super) fn applies(
+        &self,
+        im: &ImplDecl,
+        binds: &[Ty],
+        path: &mut SearchPath,
+        how: Applies,
+    ) -> bool {
         !im.blanket()
             || match how {
                 Applies::Heads => true,
-                Applies::Bounds => cap > 0 && self.bounds_hold(im, binds, cap - 1),
+                Applies::Bounds => self.bounds_hold(im, binds, path),
                 Applies::Given(have) => (im.bounds.iter())
                     .filter(|(k, _)| im.for_ == Ty::Param(*k))
                     .all(|(_, b)| have.contains(&b.tr)),
             }
     }
-    fn search(&self, t: &Ty, r: &TraitRef, cap: usize, how: Applies) -> Vec<(ImplIdx, Vec<Ty>)> {
+    fn search(
+        &self,
+        t: &Ty,
+        r: &TraitRef,
+        path: &mut SearchPath,
+        how: Applies,
+    ) -> Vec<(ImplIdx, Vec<Ty>)> {
         let mut found: Vec<(u8, ImplIdx, Vec<Ty>)> = (self.trait_impls_fitting(r.tr, t))
             .filter_map(|(k, im)| {
-                let binds = self.args_in(im, t, &r.args, cap)?;
-                (self.applies(im, &binds, cap, how)).then(|| (impl_rank(self.items, im), k, binds))
+                let binds = self.args_in(im, t, &r.args, path)?;
+                (self.applies(im, &binds, path, how)).then(|| (impl_rank(self.items, im), k, binds))
             })
             .collect();
         if let Some(top) = found.iter().map(|f| f.0).min() {
@@ -654,9 +654,9 @@ impl<'a> Impls<'a> {
         }
         // Two of one rank both fit only where a bound of one never holds, so the one whose
         // bounds hold is the choice (R08.1.2).
-        if found.len() > 1 && cap > 0 {
+        if found.len() > 1 {
             let held: Vec<bool> = (found.iter())
-                .map(|f| self.bounds_hold(self.imp(f.1), &f.2, cap - 1))
+                .map(|f| self.bounds_hold(self.imp(f.1), &f.2, path))
                 .collect();
             if held.iter().any(|&h| h) {
                 let mut held = held.into_iter();
@@ -668,50 +668,52 @@ impl<'a> Impls<'a> {
             ImplIdx::Row(j) => (1, j),
         });
         let found: Vec<_> = found.into_iter().map(|(_, k, b)| (k, b)).collect();
-        self.trace_search(t, r, cap, how, &found);
+        self.trace_search(t, r, path, how, &found);
         found
     }
     /// The impl of `r` that `t` takes: the one `best` gives, with its bounds met.
     pub fn choose(&self, t: &Ty, r: &TraitRef) -> Option<Chosen> {
-        self.choose_in(t, r, CAP)
-    }
-    fn choose_in(&self, t: &Ty, r: &TraitRef, cap: usize) -> Option<Chosen> {
-        let mut best = self.best_in(t, r, cap, Applies::Bounds);
-        let (imp, binds) = best.pop().filter(|_| best.is_empty() && cap > 0)?;
-        (self.bounds_hold(self.imp(imp), &binds, cap - 1)).then_some(Chosen { imp, binds })
+        let path = &mut SearchPath::default();
+        let mut best = self.best_in(t, r, path, Applies::Bounds);
+        let (imp, binds) = best.pop().filter(|_| best.is_empty())?;
+        (self.imp(imp).blanket() || self.bounds_hold(self.imp(imp), &binds, path))
+            .then_some(Chosen { imp, binds })
     }
     /// Whether `t` meets `r`: by an impl of the most specific rank that fits, with its bounds
     /// met; trait arguments left out are any (`Int` meets `Into`). A parameter or a type not
     /// known yet is taken to meet it, and an alias trait is met by each of its supertraits.
     pub fn holds(&self, t: &Ty, r: &TraitRef) -> bool {
-        self.holds_in(t, r, CAP)
+        self.holds_in(t, r, &mut SearchPath::default())
     }
-    fn holds_in(&self, t: &Ty, r: &TraitRef, cap: usize) -> bool {
-        if matches!(t, Ty::Param(_) | Ty::Var(_) | Ty::Error(_)) {
-            return true;
-        }
-        let tr = self.items.t(r.tr);
-        if tr.plain {
-            return t.copied(&crate::fields::fields(self.items));
-        }
-        if tr.row {
-            return self.row_holds(t, r);
-        }
-        if tr.alias {
-            let sub = Subst {
-                tys: &[std::slice::from_ref(t), &r.args].concat(),
-                sets: &[],
-            };
-            return (tr.supers.iter()).all(|s| {
-                let s = TraitRef {
-                    tr: s.tr,
-                    args: s.args.iter().map(|a| sub.ty(a)).collect(),
+    fn holds_in(&self, t: &Ty, r: &TraitRef, path: &mut SearchPath) -> bool {
+        path.visit(Step::Prove, t, r, |path| {
+            if matches!(t, Ty::Param(_) | Ty::Var(_) | Ty::Error(_)) {
+                return true;
+            }
+            let tr = self.items.t(r.tr);
+            if tr.plain {
+                return t.copied(&crate::fields::fields(self.items));
+            }
+            if tr.row {
+                return self.row_holds(t, r);
+            }
+            if tr.alias {
+                let sub = Subst {
+                    tys: &[std::slice::from_ref(t), &r.args].concat(),
+                    sets: &[],
                 };
-                cap > 0 && self.holds_in(t, &s, cap - 1)
-            });
-        }
-        (self.best_in(t, r, cap, Applies::Bounds).iter())
-            .any(|(k, binds)| cap > 0 && self.bounds_hold(self.imp(*k), binds, cap - 1))
+                return (tr.supers.iter()).all(|s| {
+                    let s = TraitRef {
+                        tr: s.tr,
+                        args: s.args.iter().map(|a| sub.ty(a)).collect(),
+                    };
+                    self.holds_in(t, &s, path)
+                });
+            }
+            (self.best_in(t, r, path, Applies::Bounds).iter()).any(|(k, binds)| {
+                self.imp(*k).blanket() || self.bounds_hold(self.imp(*k), binds, path)
+            })
+        })
     }
     /// Whether `t` meets row trait `r`, `(to:, ..)<V>`, by its fields: a record with a field of
     /// each name the row's getters read, of the type its argument gives (R08.4.1).
@@ -755,10 +757,10 @@ impl<'a> Impls<'a> {
     /// left unmet.
     pub fn unmet_root(&self, t: &Ty, r: &TraitRef) -> (Ty, TraitRef) {
         let (mut t, mut r) = (t.clone(), r.clone());
-        // An impl's bound names a part of its type, so each step is a smaller type; the cap
-        // only guards a blanket impl bounded by its own trait.
-        for _ in 0..32 {
-            let mut heads = self.best_in(&t, &r, CAP, Applies::Heads);
+        let mut seen = Vec::new();
+        while !seen.iter().any(|(ty, goal)| ty == &t && goal == &r) {
+            seen.push((t.clone(), r.clone()));
+            let mut heads = self.best_in(&t, &r, &mut SearchPath::default(), Applies::Heads);
             let (Some((k, targs)), true) = (heads.pop(), heads.is_empty()) else {
                 break;
             };
@@ -822,14 +824,14 @@ impl<'a> Impls<'a> {
     /// The impl's type arguments when it is for `t` and of the trait with arguments `trait_args`
     /// (`impl Into<Char> for Int` and not `impl Into<U64> for Int`); fewer are not checked.
     pub fn impl_args_for(&self, im: &ImplDecl, t: &Ty, trait_args: &[Ty]) -> Option<Vec<Ty>> {
-        self.args_in(im, t, trait_args, CAP)
+        self.args_in(im, t, trait_args, &mut SearchPath::default())
     }
     pub(super) fn args_in(
         &self,
         im: &ImplDecl,
         t: &Ty,
         trait_args: &[Ty],
-        cap: usize,
+        path: &mut SearchPath,
     ) -> Option<Vec<Ty>> {
         // A struct's impl fits only that struct or a type not known yet, as `fit` would say.
         if let Ty::Struct(d, ..) = im.for_ {
@@ -876,10 +878,7 @@ impl<'a> Impls<'a> {
                     tr: r.tr,
                     args: Vec::new(),
                 };
-                let mut top = match cap {
-                    0 => Vec::new(),
-                    _ => self.best_in(&bt, &any, cap - 1, Applies::Bounds),
-                };
+                let mut top = self.best_in(&bt, &any, path, Applies::Bounds);
                 let (Some((k, b)), true) = (top.pop(), top.is_empty()) else {
                     continue;
                 };
@@ -917,10 +916,6 @@ pub(super) enum Applies<'b> {
     Heads,
     Given(&'b [TraitId]),
 }
-
-/// How deep an impl's bounds are followed: each bound names a part of the impl's type, so each
-/// step is a smaller type, and the cap only guards a blanket impl bounded by its own trait.
-const CAP: usize = 32;
 
 /// `Impls::choose`, each answer kept by the trait reference and the type it was asked at. An
 /// answer is `choose`'s, which reads only the impls, so the order of the questions never changes
@@ -1007,7 +1002,8 @@ pub(super) fn supertraits_unmet(
                     .into_iter())
                 .any(|o| {
                     let o = impls.imp(o);
-                    (impls.impl_args(o, t)).is_some_and(|b| impls.bounds_hold(o, &b, CAP))
+                    (impls.impl_args(o, t))
+                        .is_some_and(|b| impls.bounds_hold(o, &b, &mut SearchPath::default()))
                 }),
             };
             let why = match met {
@@ -1047,12 +1043,9 @@ pub(super) fn supertraits_unmet(
     }
     out
 }
-/// Whether a bound of trait `a` gives trait `b`: it is `b`, or one of its supertraits gives it.
-pub(super) fn implies(items: &dyn Items, a: TraitId, b: TraitId) -> bool {
-    a == b || (items.t(a).supers.iter()).any(|s| implies(items, s.tr, b))
-}
+
 /// Whether `head` fits `t`, each of its parameters taking one type throughout.
-fn bind(head: &Ty, t: &Ty, sub: &mut HashMap<usize, Ty>) -> bool {
+fn bind(head: &Ty, t: &Ty, sub: &mut std::collections::BTreeMap<usize, Ty>) -> bool {
     use Ty::*;
     match (head, t) {
         (Param(p), _) => match sub.get(p) {
@@ -1069,6 +1062,7 @@ fn bind(head: &Ty, t: &Ty, sub: &mut HashMap<usize, Ty>) -> bool {
         _ => could_fit(head, t),
     }
 }
+
 /// Whether a type of `t`'s shape may be one an impl for `head` is for: a parameter on either
 /// side may be any type, and kinds of type this does not take apart may meet.
 pub(super) fn could_fit(head: &Ty, t: &Ty) -> bool {

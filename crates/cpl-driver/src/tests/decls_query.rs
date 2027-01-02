@@ -704,3 +704,70 @@ fn alias_cycles_follow_record_rests_and_respect_shadowing() {
         ]
     );
 }
+
+#[test]
+fn deeply_separated_impls_meet_when_the_leaf_bound_arrives() {
+    let mut src = String::from(
+        "trait Tag:\n    fn tag(self) -> Int\n\
+         struct Wrap<T>(value: T)\n\
+         impl<T: Tag> Tag for Wrap<T>:\n    fn tag(self) -> Int = 1\n\
+         trait Pick<T>:\n    fn pick(self, x: T) -> Int\n\
+         struct P(k: Int)\n\
+         impl<T: Tag> Pick<T> for P:\n    fn pick(self, x: T) -> Int = 1\n",
+    );
+    let nested = (0..8).fold(String::from("Int"), |ty, _| format!("Wrap<{ty}>"));
+    src.push_str(&format!(
+        "impl Pick<{nested}> for P:\n    fn pick(self, x: {nested}) -> Int = 2\n"
+    ));
+    let (db, root) = held(&src);
+    let before = db.get::<Declared>(&root).unwrap().0;
+    assert!(before.misdeclared.is_empty(), "{:?}", before.misdeclared);
+    src.push_str("impl Tag for Int:\n    fn tag(self) -> Int = 1\n");
+    db.set::<Source>(root.clone(), src.into()).unwrap();
+    let after = db.get::<Declared>(&root).unwrap().0;
+    assert_eq!(after.misdeclared.len(), 1);
+    assert!(after.misdeclared[0]
+        .2
+        .contains("this impl of `Tag` gives the last bound"));
+}
+
+#[test]
+fn trait_proofs_follow_long_chains_and_stop_on_cycles() {
+    use cpl_items::decls::{Impls, TraitRef};
+    use cpl_ty::ty::Ty;
+
+    let mut src = String::from(
+        "struct Wrap<T>(value: T)\ntrait Tag:\n    fn tag(self) -> Int\n\
+        impl Tag for Int:\n    fn tag(self) -> Int = self\n\
+        impl<T: Tag> Tag for Wrap<T>:\n    fn tag(self) -> Int = 1\n",
+    );
+    src.push_str(
+        "trait Left:\n    fn left(self) -> Int\ntrait Right:\n    fn right(self) -> Int\n\
+        impl<T: Left> Right for T:\n    fn right(self) -> Int = 0\n\
+        impl<T: Right> Left for T:\n    fn left(self) -> Int = 0\n",
+    );
+    let (db, root) = held(&src);
+    let d = db.get::<Declared>(&root).unwrap().0;
+    assert!(d.misdeclared.is_empty(), "{:?}", d.misdeclared);
+    let goal = |name: &str| TraitRef {
+        tr: d
+            .traits
+            .ids()
+            .find(|&id| d.traits[id].name == name)
+            .unwrap(),
+        args: Vec::new(),
+    };
+    let wrap = d
+        .structs
+        .ids()
+        .find(|&id| d.structs[id].name == "Wrap")
+        .unwrap();
+    let nested = |t| (0..40).fold(t, |t, _| Ty::Struct(wrap, vec![t], vec![]));
+    let impls = Impls::of(&*d);
+    let tag = goal("Tag");
+    assert!(impls.holds(&nested(Ty::Int), &tag));
+    assert!(impls.choose(&nested(Ty::Int), &tag).is_some());
+    assert_eq!(impls.unmet_root(&nested(Ty::Bool), &tag).0, Ty::Bool);
+    assert!(!impls.holds(&Ty::Int, &goal("Left")));
+    assert!(!impls.holds(&Ty::Int, &goal("Right")));
+}

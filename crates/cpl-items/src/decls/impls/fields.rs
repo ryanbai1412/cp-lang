@@ -3,12 +3,17 @@ use super::*;
 
 impl Impls<'_> {
     /// Whether impl `im`'s bounds hold at its type arguments `targs` (`holds`).
-    pub(in crate::decls) fn bounds_hold(&self, im: &ImplDecl, targs: &[Ty], cap: usize) -> bool {
+    pub(in crate::decls) fn bounds_hold(
+        &self,
+        im: &ImplDecl,
+        targs: &[Ty],
+        path: &mut SearchPath,
+    ) -> bool {
         let sub = Subst {
             tys: targs,
             sets: &[],
         };
-        if !self.fields_hold(im, targs, cap) {
+        if !self.fields_hold(im, targs, path) {
             return false;
         }
         (im.bounds.iter()).all(|(i, b)| {
@@ -16,13 +21,13 @@ impl Impls<'_> {
                 tr: b.tr,
                 args: b.args.iter().map(|x| sub.ty(x)).collect(),
             };
-            targs.get(*i).is_none_or(|a| self.holds_in(a, &b, cap))
+            targs.get(*i).is_none_or(|a| self.holds_in(a, &b, path))
         })
     }
     /// `im`'s field-wise bounds at `targs` (R08.2.13): each field of a struct meets the
     /// trait, at the paired type's same field for `fields(T)` in its arguments. A type not a
     /// plain struct by now is the walk's to refuse, so it holds here.
-    fn fields_hold(&self, im: &ImplDecl, targs: &[Ty], cap: usize) -> bool {
+    fn fields_hold(&self, im: &ImplDecl, targs: &[Ty], path: &mut SearchPath) -> bool {
         let sub = Subst {
             tys: targs,
             sets: &[],
@@ -57,7 +62,7 @@ impl Impls<'_> {
                 let args = (b.tr.args.iter().zip(&paired))
                     .map(|(a, p)| p.as_ref().map_or_else(|| sub.ty(a), |fs| fs[k].clone()))
                     .collect();
-                self.holds_in(f, &TraitRef { tr: b.tr.tr, args }, cap)
+                self.holds_in(f, &TraitRef { tr: b.tr.tr, args }, path)
             })
         })
     }

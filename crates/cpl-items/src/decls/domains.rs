@@ -71,7 +71,7 @@ fn reaches_domain(d: &dyn Items, domain: TraitId, mut slots: Vec<(StructId, usiz
         if decl
             .bounds
             .iter()
-            .any(|(i, b)| *i == k && is_domain(d, b.tr, domain))
+            .any(|(i, b)| *i == k && impls::implies(d, b.tr, domain))
         {
             return true;
         }
@@ -95,29 +95,10 @@ fn domain_at(d: &dyn Items, t: &Ty, domain: TraitId, i: usize) -> bool {
             return false;
         };
         f == s && ps.iter().zip(ts).any(|(p, a)| {
-            matches!(p, Ty::Param(j) if m.bounds.iter().any(|(b, r)| b == j && is_domain(d, r.tr, domain)))
+            matches!(p, Ty::Param(j) if m.bounds.iter().any(|(b, r)| b == j && impls::implies(d, r.tr, domain)))
                 && domain_at(d, a, domain, i)
         })
     })
-}
-
-/// Only trait identities matter here. A cycle can keep changing the
-/// arguments of a supertrait without introducing a new trait.
-fn is_domain(d: &dyn Items, t: TraitId, domain: TraitId) -> bool {
-    if t == domain {
-        return true;
-    }
-    let mut seen = HashSet::new();
-    let mut pending = vec![t];
-    while let Some(tr) = pending.pop() {
-        if tr == domain {
-            return true;
-        }
-        if seen.insert(tr) {
-            pending.extend(d.t(tr).supers.iter().map(|r| r.tr));
-        }
-    }
-    false
 }
 
 /// `f`'s result `t` with each `_` in a struct's domain place made a fresh domain of `f`'s item:
@@ -191,7 +172,7 @@ pub(super) fn domain_params(d: &mut Decls, from: usize) {
                 .bounds
                 .iter()
                 .chain(&f.implied)
-                .any(|(j, b)| *j == i && is_domain(d, b.tr, domain));
+                .any(|(j, b)| *j == i && impls::implies(d, b.tr, domain));
             let stored = matches!(f.owner, Some(Owner::Struct(s))
                 if d.structs[s].fields.iter().any(|(_, t)| keys(d, t, domain, i)));
             if stored && !bounded {

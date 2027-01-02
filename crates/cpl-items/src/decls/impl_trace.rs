@@ -1,6 +1,6 @@
 //! Impl search as `log` events (plan/next/design/signals.md 4.2): `impls=trace@TRAIT` shows
 //! each search (`impls.asked`), and in its scope each candidate impl with why it was or was not chosen.
-use super::impls::Applies;
+use super::impls::{Applies, SearchPath};
 use super::*;
 use crate::paths::ItemPaths;
 use cpl_base::ev;
@@ -13,7 +13,7 @@ impl Impls<'_> {
         &self,
         t: &Ty,
         r: &TraitRef,
-        cap: usize,
+        path: &mut SearchPath,
         how: Applies,
         found: &[(ImplIdx, Vec<Ty>)],
     ) {
@@ -40,10 +40,10 @@ impl Impls<'_> {
         );
         let _scope = log.open();
         for (k, im) in self.trait_impls(r.tr) {
-            let why = match self.args_in(im, t, &r.args, cap) {
+            let why = match self.args_in(im, t, &r.args, path) {
                 _ if found.iter().any(|f| f.0 == k) => "chosen",
                 None => "head",
-                Some(b) if !self.applies(im, &b, cap, how) => "bounds",
+                Some(b) if !self.applies(im, &b, path, how) => "bounds",
                 Some(_) => "outranked",
             };
             ev!(

@@ -259,13 +259,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     }
     // An impl that gives the last bound keeping two impls apart makes them meet: the clash is
     // this impl's, wherever the two are declared (R08.1.2).
-    let given: Vec<Vec<bool>> = (d.absent.iter())
-        .map(|a| {
-            (a.never.iter())
-                .map(|(tr, t)| *tr == tref.tr && d.gives(&head, &ibounds, t, 4))
-                .collect()
-        })
-        .collect();
+    let given = impls::supplied_bounds(d, tref.tr, &head, &ibounds);
     let met =
         (d.absent.iter().zip(&given)).find(|(a, g)| !a.never.is_empty() && g.iter().all(|&x| x));
     if let Some((a, _)) = met {
