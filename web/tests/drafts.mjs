@@ -148,7 +148,7 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   await page.getByLabel('Notes', { exact: true }).fill('retry B');
   await button('Save').click();
   await button('Actions for CF 2065').click();
-  await menu('New subfolder').click();
+  await menu('New folder').click();
   await folderInput.fill('Practice notes');
   await button('Create').click();
   async function dragFile(target) {
@@ -276,6 +276,30 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   await page.keyboard.press('ControlOrMeta+Alt+n');
   await page.getByRole('dialog', { name: 'New file' }).waitFor();
   await page.keyboard.press('Escape');
+  await entry('Practice').click();
+  await button('New folder').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByText('Workspace / Practice', { exact: true }).waitFor();
+  if (await dialog.getByRole('combobox', { name: 'Folder' }).count()) fail('unexpected parent picker');
+  await folderInput.fill('Notes');
+  await button('Create').click();
+  await entry('Notes').waitFor();
+  await page.keyboard.press('ControlOrMeta+Alt+n');
+  await dialog.getByText('Workspace / Practice / Notes', { exact: true }).waitFor();
+  await page.getByLabel('File name', { exact: true }).fill('scratch');
+  await button('Create').click();
+  const scratch = entry('scratch.cp');
+  await scratch.waitFor();
+  if (await scratch.getAttribute('data-parent') !== await entry('Notes').getAttribute('data-entry'))
+    fail('created file outside selected folder');
+  await scratch.click({ button: 'right' });
+  await menu('New folder').click();
+  await dialog.getByText('Workspace / Practice / Notes', { exact: true }).waitFor();
+  await page.keyboard.press('Escape');
+  await workspace.locator('[data-workspace-root]').click({ button: 'right' });
+  await menu('New file').click();
+  await dialog.getByText('Workspace', { exact: true }).waitFor();
+  await page.keyboard.press('Escape');
   await entry('C1.cp').press('F2');
   await page.getByRole('dialog', { name: 'Rename' }).waitFor();
   await page.keyboard.press('Escape');
@@ -315,8 +339,7 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   await entry('C1.cp').waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   await button('Create file').click();
-  await page.getByRole('combobox', { name: 'Folder' }).click();
-  await page.getByRole('option', { name: 'Workspace', exact: true }).click();
+  if (await page.getByRole('combobox', { name: 'Folder' }).count()) fail('unexpected parent picker');
   await page.getByLabel('File name', { exact: true }).fill('practice');
   await page.getByLabel('Problem URL', { exact: true }).fill('https://atcoder.jp/contests/abc350/tasks/abc350_a');
   await button('Create').click();

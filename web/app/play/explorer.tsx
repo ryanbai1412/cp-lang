@@ -42,7 +42,7 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
   const selection = useSelection();
   const [mode, changeMode] = useState<'Files' | 'Problems' | 'Trash'>('Files');
   const [query, filter] = useState('');
-  const [closed, collapse] = useState<Set<string>>(new Set());
+  const { closed, collapse, reveal } = ws;
   const [dragging, setDragging] = useState('');
   const [destination, setDestination] = useState<string>();
   const input = useRef<HTMLInputElement>(null);
@@ -70,7 +70,7 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
   const results = mode !== 'Problems' ? [] : problems.filter(p => matches(p, attempts.get(p.id) ?? [], query))
     .sort((a,b) => Math.max(b.updated, attempts.get(b.id)?.[0]?.updated ?? 0) - Math.max(a.updated, attempts.get(a.id)?.[0]?.updated ?? 0));
   const open = (id: string) => { ws.open(id); hide(); };
-  const add = (parent = '') => show({ title: 'New file', parent });
+  const add = (parent = ws.parent) => show({ title: 'New file', parent });
   const descendants = (node: Node) => nodes.filter(e => ancestors(items, e.parent).some(a => a.id === node.id));
 
   function trash(group: Node[]) {
@@ -86,13 +86,11 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
     toast.success('Restored ' + restored.name);
   }
 
-  function reveal(parent: string) {
-    const path = ancestors(items, parent);
-    collapse(prev => {
-      const next = new Set(prev);
-      for (const dir of path) next.delete(dir.id);
-      return next;
-    });
+  function createActions(parent: string) {
+    return <>
+      <DropdownMenuItem onSelect={() => add(parent)}><FilePlus2 />New file</DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => show({ title: 'New folder', parent })}><FolderPlus />New folder</DropdownMenuItem>
+    </>;
   }
 
   const source = items[dragging];
@@ -212,15 +210,15 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
         return item?.kind === 'problem' && item.progress === 'Solved';
       }).length;
       const actions = selected?.has(n.id) ? bulk : <>
-        {folder && <DropdownMenuItem onSelect={() => add(n.id)}><FilePlus2 />New file here</DropdownMenuItem>}
-        {folder && <DropdownMenuItem onSelect={() => show({ title: 'New folder', parent: n.id })}><FolderPlus />New subfolder</DropdownMenuItem>}
+        {createActions(folder ? n.id : parent)}
+        <DropdownMenuSeparator />
         {folder && <DropdownMenuItem onSelect={() => show({ title: 'Folder details', node: n })}><Info />Folder details</DropdownMenuItem>}
         {folder && n.url && <DropdownMenuItem asChild>
           <a href={n.url} target="_blank" rel="noopener noreferrer"><ExternalLink />Open folder link</a>
         </DropdownMenuItem>}
         {!folder && <DropdownMenuItem onSelect={() => show({ title: 'File details', node: n })}><Info />File details</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => show({ title: 'Rename', node: n })}><Pencil />Rename<DropdownMenuShortcut aria-hidden>F2</DropdownMenuShortcut></DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => show({ title: 'Move to', node: n, reveal })}><FolderInput />Move to…</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => show({ title: 'Move to', node: n })}><FolderInput />Move to…</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => save({ ...n, pinned: !n.pinned })}>{n.pinned ? <><PinOff />Unpin</> : <><Pin />Pin</>}</DropdownMenuItem>
         {!folder && <DropdownMenuItem onSelect={() => show({ title: 'Duplicate', node: n })}><Copy />Duplicate</DropdownMenuItem>}
         {!folder && <DropdownMenuItem onSelect={() => download(n.name, n.source)}><Download />Download .cp</DropdownMenuItem>}
@@ -236,7 +234,7 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
       return <div key={n.id} data-drop-folder={folder && destination === n.id || undefined}
         className="rounded-md data-drop-folder:outline-2 data-drop-folder:-outline-offset-2 data-drop-folder:outline-blue-500">
         <ContextActions actions={actions}>
-          <div className={'flex items-center rounded-md ' + ((selected ? selected.has(n.id) : file?.id === n.id) ? 'bg-blue-500/10 font-medium text-blue-700 dark:text-blue-300' : 'hover:bg-muted focus-within:bg-muted')}
+          <div className={'flex items-center rounded-md ' + ((selected ? selected.has(n.id) : ws.treeId === n.id) ? 'bg-blue-500/10 font-medium text-blue-700 dark:text-blue-300' : 'hover:bg-muted focus-within:bg-muted')}
             style={{ paddingLeft: Math.min(depth, 6) * 12 }} draggable={!selected}
             onDragStart={e => {
               e.dataTransfer.effectAllowed = 'move';
@@ -245,7 +243,8 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
             }}
             onDragEnd={() => { setDragging(''); setDestination(undefined); }}
             {...dropTarget(folder ? n.id : parent)}>
-            <button data-entry={n.id} data-parent={parent} aria-pressed={selected?.has(n.id)} className={rowLayout} aria-current={file?.id === n.id} title={p ? n.name + ' · ' + p.title + ' · ' + p.progress : n.name} aria-expanded={folder ? expanded : undefined} onClick={event => {
+            <button data-entry={n.id} data-parent={parent} onFocus={() => ws.selectTree(n.id)} aria-pressed={selected?.has(n.id)} className={rowLayout} aria-current={file?.id === n.id} title={p ? n.name + ' · ' + p.title + ' · ' + p.progress : n.name} aria-expanded={folder ? expanded : undefined} onClick={event => {
+              ws.selectTree(n.id);
               if (selection.choose(event, n.id)) return;
               if (!folder) return open(n.id);
               const next = new Set(closed);
@@ -338,11 +337,17 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
       {!selected && <div className="relative flex items-center gap-1 border-b pb-2">
         <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => add()}><FilePlus2 />New file</Button>
         <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => show({ title: 'New contest' })}><Trophy />Contest</Button>
-        <Hint label="New folder"><Button size="icon-sm" variant="ghost" aria-label="New folder" onClick={() => show({ title: 'New folder' })}><FolderPlus /></Button></Hint>
+        <Hint label="New folder"><Button size="icon-sm" variant="ghost" aria-label="New folder" onClick={() => show({ title: 'New folder', parent: ws.parent })}><FolderPlus /></Button></Hint>
         {dragging && <div data-target={destination === ''} {...dropTarget('')} className="absolute inset-0 bottom-2 grid place-items-center rounded-md border border-dashed bg-sidebar text-center text-xs data-[target=true]:border-blue-500 data-[target=true]:text-blue-600">Move to workspace root</div>}
       </div>}
-      <div ref={selection.list} tabIndex={0} className="min-h-24 flex-1 overflow-auto" {...dropTarget('')}>
+      <div ref={selection.list} tabIndex={0} className="flex min-h-24 flex-1 flex-col overflow-auto [&>*]:shrink-0" {...dropTarget('')}>
         {tree('')}
+        <ContextActions actions={createActions('')}>
+          <div className="min-h-8 flex-1" data-workspace-root="" onClick={() => {
+            selection.clear();
+            ws.selectTree('');
+          }} />
+        </ContextActions>
         {!nodes.length && <button className={row} onClick={() => add()}>Create a file</button>}
       </div>
     </>}
@@ -359,14 +364,14 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
         </div>)}
         {query && <Button size="xs" variant="ghost" onClick={() => show({ title: 'Save search', query })}>Save search</Button>}
       </div>
-      <div ref={selection.list} tabIndex={0} className="min-h-24 flex-1 overflow-auto">
+      <div ref={selection.list} tabIndex={0} className="flex min-h-24 flex-1 flex-col overflow-auto [&>*]:shrink-0">
         <div className="flex items-center justify-between border-b px-2 py-1 text-xs text-muted-foreground">
           <span>{results.length} {results.length === 1 ? 'problem' : 'problems'}</span>
           {query && <button className="py-1 hover:underline" onClick={() => setQuery('')}>Clear filter</button>}
         </div>
         {results.map(p => {
           const list = attempts.get(p.id) ?? [];
-          const start = () => show({ title: 'New file', problem: p });
+          const start = () => show({ title: 'New file', parent: list[0]?.parent ?? ws.parent, problem: p });
           const toggleQueue = () => save({ ...p, queued: !p.queued });
           const bookmark = p.queued ? 'Unqueue' : p.progress === 'Solved' ? 'Revisit' : 'Upsolve';
           const actions = selected?.has(p.id) ? bulk : <>

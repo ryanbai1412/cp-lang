@@ -36,8 +36,8 @@ export function Workbench({ ws, wide, sidebar, toggle, children }: {
   }
   command('Keyboard shortcuts', () => show({ title: 'Keyboard shortcuts' }));
   command('Quick open', () => show({ title: 'Quick open' }), 'Mod+P');
-  command('New file', () => show({ title: 'New file', parent: file?.parent }), 'Mod+Alt+N');
-  command('New folder', () => show({ title: 'New folder', parent: file?.parent }), 'Mod+Alt+Shift+N');
+  command('New file', () => show({ title: 'New file', parent: ws.parent }), 'Mod+Alt+N');
+  command('New folder', () => show({ title: 'New folder', parent: ws.parent }), 'Mod+Alt+Shift+N');
   command('New contest', () => show({ title: 'New contest' }));
   command('Save problem', () => show({ title: 'Save problem' }));
   command('Toggle workspace', () => toggle(!sidebar), 'Mod+B');
@@ -130,7 +130,7 @@ export function Workbench({ ws, wide, sidebar, toggle, children }: {
               })}
             </div>
             <Hint label="New file" shortcut="Mod+Alt+N"><Button variant="ghost" size="icon-sm" aria-label="Create file"
-              onClick={() => show({ title: 'New file', parent: file?.parent })}><Plus /></Button></Hint>
+              onClick={() => show({ title: 'New file', parent: ws.parent })}><Plus /></Button></Hint>
           </div>
           {temporary && <Button size="sm" variant="outline" className="ml-auto text-xs" onClick={ws.keepExample}>Save to workspace</Button>}
           {problem && file && <div className="order-last col-span-2 flex w-full min-w-0 items-center gap-1 px-2 pb-1 @[40rem]:order-none @[40rem]:ml-auto @[40rem]:w-auto @[40rem]:max-w-[52%] @[40rem]:shrink-0 @[40rem]:border-r @[40rem]:pb-0">
@@ -174,7 +174,7 @@ export function Workbench({ ws, wide, sidebar, toggle, children }: {
       </div>
       {draft ? <DraftContext.Provider value={draft}>{children}</DraftContext.Provider> :
         <div className="grid min-h-72 place-content-center justify-items-center gap-3 rounded-b-xl border">
-          <Button onClick={() => show({ title: 'New file' })}>Create a file</Button>
+          <Button onClick={() => show({ title: 'New file', parent: ws.parent })}>Create a file</Button>
           <Button variant="outline" onClick={() => show({ title: 'Quick open' })}>Open a file</Button>
         </div>}
     </div>

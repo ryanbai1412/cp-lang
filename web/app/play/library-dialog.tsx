@@ -13,15 +13,15 @@ import {
 import type { Workspace } from './use-library';
 
 export type Action =
-  | { title: 'New file'; parent?: string; problem?: Problem }
-  | { title: 'New folder'; parent?: string }
+  | { title: 'New file'; parent: string; problem?: Problem }
+  | { title: 'New folder'; parent: string }
   | { title: 'Command palette' | 'Keyboard shortcuts' }
   | { title: 'New contest' | 'Save problem' | 'Quick open' }
   | { title: 'Save search'; query: string }
   | { title: 'Edit problem'; problem: Problem }
   | { title: 'Folder details'; node: Folder }
   | { title: 'File details' | 'History' | 'Duplicate'; node: Solution }
-  | { title: 'Move to'; node: Solution | Folder; reveal?: (parent: string) => void }
+  | { title: 'Move to'; node: Solution | Folder }
   | { title: 'Rename'; node: Solution | Folder };
 
 const field = 'mt-1 block w-full rounded-md border bg-background px-3 py-2 text-base font-normal sm:text-sm';
@@ -155,7 +155,10 @@ export function LibraryDialog({ action, ws, commands, dismiss }: { commands: Com
   function submit(data: FormData) {
     const get = (key: string) => String(data.get(key) ?? '').trim();
     const name = get('itemName');
-    const parent = get('parent') === '/' ? '' : get('parent');
+    if ((newFile || title === 'New folder') && parent &&
+      (items[parent]?.kind !== 'folder' || items[parent].trashed)) {
+      throw Error('This folder is no longer available. Close and try again.');
+    }
     const template = get('template') === '/' ? undefined : items[get('template')];
     const starter = template?.kind === 'file' ? template : undefined;
     const tags = get('tags');
@@ -169,9 +172,13 @@ export function LibraryDialog({ action, ws, commands, dismiss }: { commands: Com
         open(changes.find(e => e.kind === 'file')!.id);
         break;
       }
-      case 'New folder':
-        save(place(items, folder(name), parent, name));
+      case 'New folder': {
+        const created = place(items, folder(name), parent, name);
+        save(created);
+        ws.reveal(parent);
+        ws.selectTree(created.id);
         break;
+      }
       case 'Save search':
         if (!name || name === '.' || name === '..' || name.length > 180 || /[\\/\x00-\x1f]/.test(name)) throw Error('Choose a short name without slashes.');
         save(savedView(name, action.query));
@@ -179,13 +186,14 @@ export function LibraryDialog({ action, ws, commands, dismiss }: { commands: Com
       case 'Move to':
         if (!data.has('destination')) return;
         ws.move(action.node.id, get('destination'));
-        action.reveal?.(get('destination'));
+        ws.reveal(get('destination'));
         break;
       case 'Rename':
         if (node && 'parent' in node) save(place(items, node, node.parent, name));
         break;
       case 'Duplicate':
         if (attempt) {
+          const parent = get('parent') === '/' ? '' : get('parent');
           const copy = { ...solution(name, parent, attempt), problem: attempt.problem, tags: attempt.tags, notes: attempt.notes };
           save(place(items, copy, parent, name));
           open(copy.id);
@@ -222,6 +230,7 @@ export function LibraryDialog({ action, ws, commands, dismiss }: { commands: Com
           if (!name) throw Error('Name your file.');
           const created = place(items, solution(path, parent, starter), parent, path);
           save(...changes, { ...created, problem: p?.id ?? '' });
+          ws.reveal(parent);
           open(created.id);
         } else if (attempt) {
           save(...changes, { ...attempt, tags, notes, problem: p?.id ?? '', template: !!get('isTemplate') });
@@ -253,6 +262,9 @@ export function LibraryDialog({ action, ws, commands, dismiss }: { commands: Com
           <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>
           <Dialog.Close asChild><Button type="button" variant="ghost" size="icon-sm" aria-label="Close"><X /></Button></Dialog.Close>
         </div>
+        {(newFile || title === 'New folder') && <p className="mb-4 -mt-3 break-words text-xs text-muted-foreground">
+          {['Workspace', ...ancestors(items, parent).map(dir => dir.name)].join(' / ')}
+        </p>}
         {node && <p className="mb-4 -mt-3 truncate text-xs text-muted-foreground">{label(node)}</p>}
         <form autoComplete="off" ref={form} className="grid grid-cols-1 gap-3" onSubmit={event => {
           event.preventDefault();
@@ -260,7 +272,7 @@ export function LibraryDialog({ action, ws, commands, dismiss }: { commands: Com
         }}>
           {(withName || title === 'Save search') && <label>{nameLabel}<EditorInput className={field} required name="itemName" defaultValue={initialName}
             placeholder={newFile ? 'main.cp' : ''} onFocus={e => e.target.select()} /></label>}
-          {withName && title !== 'Rename' && <label className="min-w-0">Folder
+          {title === 'Duplicate' && <label className="min-w-0">Folder
             <ChoiceSelect className="mt-1 w-full" aria-label="Folder" name="parent" defaultValue={parent || '/'}
               options={[{ value: '/', label: 'Workspace' }, ...folders.filter(f => f.id !== node?.id).map(f => ({
                 value: f.id, label: ancestors(items, f.id).map(a => a.name).join(' / '),

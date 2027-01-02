@@ -32,7 +32,24 @@ export function useLibrary(seed: Seed | null) {
   const active = examples[selected] ?? items[selected];
   const file = active?.kind === 'file' && !active.trashed ? active : undefined;
 
+  const [treeSelection, selectTree] = useState<string>();
+  const [closed, collapse] = useState<Set<string>>(new Set());
+  const target = items[treeSelection ?? ''];
+  const treeId = treeSelection === '' ? '' : target && !target.trashed ? target.id : file?.id;
+  const treeNode = treeId ? items[treeId] : undefined;
+  const parent = treeNode?.kind === 'folder' ? treeNode.id : treeNode?.kind === 'file' ? treeNode.parent : '';
+
+  function reveal(parent: string) {
+    const path = ancestors(items, parent);
+    collapse(prev => {
+      const next = new Set(prev);
+      for (const dir of path) next.delete(dir.id);
+      return next;
+    });
+  }
+
   function open(id: string, temporary = false) {
+    selectTree(undefined);
     select(id);
     setTabs(prev => prev.includes(id) ? prev : [...prev, id]);
     if (!temporary && !examples[id]) remember(storage.current?.meta.account ?? '', id);
@@ -50,6 +67,7 @@ export function useLibrary(seed: Seed | null) {
     for (const id of removed) sessions.current.delete(id);
     if (removed.has(selected)) {
       const neighbor = next[tabs.indexOf(selected)] ?? next.at(-1) ?? '';
+      selectTree(undefined);
       select(neighbor);
       if (!examples[neighbor]) remember(account, neighbor);
     }
@@ -276,7 +294,8 @@ export function useLibrary(seed: Seed | null) {
 
   if (file && !sessions.current.has(file.id)) sessions.current.set(file.id, {});
   const draft = file && { file, edit, session: sessions.current.get(file.id)! };
-  return { items, file, tabs, open, close, save, trash, move, example, examples, keepExample, draft, ready, status, error, flush, sync, account, store,
+  return { treeId, selectTree, parent, reveal, closed, collapse,
+    items, file, tabs, open, close, save, trash, move, example, examples, keepExample, draft, ready, status, error, flush, sync, account, store,
     busy: () => writing.current || syncing.current || !!pending.current.size };
 }
 export type Workspace = ReturnType<typeof useLibrary>;
