@@ -209,6 +209,16 @@ cmd = "cargo nextest run -p cpl-diag"
 files = ["crates/cpl-diag/tests/*.rs"]
 
 [[suite]]
+id = "cpl-ir.verifier"
+component = "ir"
+tier = "C"
+budget_s = 10
+reqs = []
+packages = ["cpl-ir"]
+cmd = "cargo nextest run -p cpl-ir"
+files = ["crates/cpl-ir/src/verify/tests.rs", "crates/cpl-ir/src/verify/tests/*.rs"]
+
+[[suite]]
 id = "cpl-driver.tests"
 component = "driver"
 tier = "C"

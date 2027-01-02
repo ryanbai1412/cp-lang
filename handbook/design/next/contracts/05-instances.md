@@ -75,6 +75,10 @@ What changes from the generic IR:
 - Verifier on every instance once ownership has lowered it: no path
   reads a local after a `move` or `drop` released it and before it is
   set again (`read-after-release`).
+- For a lent binding taken directly from local storage, the verifier
+  follows the source through reborrows. Every path reaching a read
+  must preserve the source until then (`loan-outlived`). An overwrite,
+  move, release or mutable lend of an overlapping field invalidates it.
 - Test: instantiating twice gives equal fingerprints.
 - Differential: reference interpreter on raw IR against corpus answers
   and spec examples.

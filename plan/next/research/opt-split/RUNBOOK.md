@@ -40,7 +40,7 @@ with "Status" below. If they disagree, the log is right.
 
 | Step | State | Notes |
 |---|---|---|
-| O0 safety and gates | in progress | `steps/O0.md` has what is done and what is parked |
+| O0 safety and gates | in progress | verifier checks in place, measurements and differential execution next (see `steps/O0.md`) |
 | O1 analysis layer | draft page | `steps/O1.md` |
 | O2 summaries | needs research | Q: one record with the ownership plan's lend summary; ask it for the shape when its P5 is sketched |
 | O3 general passes | needs research | per pass: what the C++ version proves that the shared layer does not yet |

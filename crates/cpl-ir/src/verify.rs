@@ -143,6 +143,8 @@ rules! {
     UnprovedCheck = "unproved-check",
     /// A local read after a `move` or `drop` released it, before it is set again.
     ReadAfterRelease = "read-after-release",
+    /// A lent local read after its source was written, moved or released.
+    LoanOutlived = "loan-outlived",
 }
 
 /// What a type in a fn's IR may not be at a stage.
@@ -335,39 +337,8 @@ pub fn fields<'a>(structs: impl IntoIterator<Item = &'a Vec<Ty>>) -> Vec<Msg> {
         .collect()
 }
 
-/// What instance `func` breaks of the optimized contract against its canonical IR: each check
-/// the optional passes left out needs its own `Proved` (contract 6, proof-accounted).
-pub fn accounted(
-    func: usize,
-    canon: &Func<CTy>,
-    opt: &Func<CTy>,
-    proved: &[Proved],
-) -> Vec<String> {
-    let mut left = walk(opt, Stage::Optimized, &[], usize::MAX).checks;
-    // Each surviving check or proof covers one occurrence, even at a shared site.
-    left.extend(
-        proved
-            .iter()
-            .filter(|p| p.func == func)
-            .map(|p| (p.kind, p.site)),
-    );
-    let mut out = Vec::new();
-    for c in walk(canon, Stage::Canonical, &[], usize::MAX).checks {
-        match left.iter().position(|x| *x == c) {
-            Some(i) => {
-                left.swap_remove(i);
-            }
-            None => out.push(format!(
-                "{}: its {:?} check at site {} left out with no fact proving it [{}]",
-                opt.shown,
-                c.0,
-                c.1,
-                Rule::UnprovedCheck.id()
-            )),
-        }
-    }
-    out
-}
+mod proofs;
+pub use proofs::accounted;
 
 fn walk<'a, T: StageTy + PartialEq + std::fmt::Debug>(
     f: &'a Func<T>,
@@ -396,7 +367,6 @@ fn walk_in<'a, T: StageTy + PartialEq + std::fmt::Debug>(
         insts,
         loops: 0,
         out: Vec::new(),
-        checks: Vec::new(),
         error_typed: None,
     };
     v.head();
@@ -409,6 +379,12 @@ fn walk_in<'a, T: StageTy + PartialEq + std::fmt::Debug>(
         );
     }
     if stage >= Stage::Raw {
+        for l in faults.stale {
+            v.bad(
+                Rule::LoanOutlived,
+                format!("lent local {l} read after its source changed"),
+            );
+        }
         for l in faults.released {
             let what = format!("local {l} read after a move or drop released it");
             v.bad(Rule::ReadAfterRelease, what);
@@ -426,7 +402,6 @@ struct V<'a, T: IrStage> {
     insts: Option<&'a [Signature<T>]>,
     loops: usize,
     out: Vec<(Rule, String)>,
-    checks: Vec<(CheckKind, Site)>,
     error_typed: Option<String>,
 }
 
@@ -557,11 +532,8 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                 "a break or continue outside a loop".into(),
             ),
             Stmt::Break | Stmt::Continue => {}
-            Stmt::Check {
-                kind, cond, site, ..
-            } => {
+            Stmt::Check { cond, site, .. } => {
                 self.site(*site);
-                self.checks.push((*kind, *site));
                 self.expr(cond, "a check");
             }
             Stmt::Region { .. } => self.region(s),

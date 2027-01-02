@@ -202,6 +202,12 @@ fn optimized_ir_refuses_a_check_left_out_with_no_proof() {
     assert_eq!(accounted(0, &two, &opt, one).len(), 1);
     assert!(accounted(0, &two, &canon, one).is_empty());
     assert_eq!(accounted(1, &two, &opt, one).len(), 2);
+    two.body[1] = Stmt::If(
+        e(EK::Bool(true), CTy::Bool),
+        vec![],
+        vec![canon.body[1].clone()],
+    );
+    assert_eq!(accounted(0, &two, &opt, one).len(), 1);
     assert!(accounted(0, &two, &opt, &[proof.clone(), proof]).is_empty());
 }
 
@@ -519,6 +525,7 @@ fn fixture(rule: Rule) -> Vec<Rule> {
             f.body.insert(1, Stmt::Drop(Place::Local(0)));
             raw(&f, Stage::Raw, &one)
         }
+        Rule::LoanOutlived => loans::outlived(vec![loans::set(0)]),
         Rule::GlobalUnknown => {
             let read = e(EK::Copy(Place::Global(2)), CTy::Int);
             raw(&first(int(), Stmt::Expr(read)), Stage::Raw, &one)
@@ -672,3 +679,6 @@ fn a_zero_field_walk_cannot_initialize_an_ordinary_local() {
         [Rule::ReadBeforeSet]
     );
 }
+
+/// Local 0 is owned, local 1 is lent from it, then `between` runs and local 1 is read.
+mod loans;

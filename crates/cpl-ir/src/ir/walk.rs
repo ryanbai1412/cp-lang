@@ -45,6 +45,8 @@ pub trait Walk<'f, T: IrStage + 'f> {
     fn ty(&mut self, _: &'f T) {}
     /// Every declared fn a call names.
     fn named(&mut self, _: &'f FnRef) {}
+    /// Every statement, before its expressions and nested blocks.
+    fn statement(&mut self, _: &'f Stmt<T>) {}
     /// Every expression, before its parts.
     fn expression(&mut self, _: &'f Expr<T>) {}
     /// Every region statement's call, before its target, arguments and body.
@@ -120,6 +122,7 @@ pub trait Walk<'f, T: IrStage + 'f> {
     }
     fn block(&mut self, b: &'f [Stmt<T>]) {
         for s in b {
+            self.statement(s);
             match s {
                 Stmt::Let(l, e) => {
                     self.binds(*l);

@@ -597,7 +597,6 @@ crates/cpl-ir/src/show.rs	fn func
 crates/cpl-ir/src/show.rs	fn ty
 crates/cpl-ir/src/show.rs	trait Names
 crates/cpl-ir/src/verify.rs	enum Stage
-crates/cpl-ir/src/verify.rs	fn accounted
 crates/cpl-ir/src/verify.rs	fn all
 crates/cpl-ir/src/verify.rs	fn broken
 crates/cpl-ir/src/verify.rs	fn callees
@@ -609,6 +608,8 @@ crates/cpl-ir/src/verify.rs	fn instances
 crates/cpl-ir/src/verify.rs	struct Callee
 crates/cpl-ir/src/verify.rs	struct Signature
 crates/cpl-ir/src/verify.rs	trait StageTy
+crates/cpl-ir/src/verify.rs	use proofs::accounted
+crates/cpl-ir/src/verify/proofs.rs	fn accounted
 crates/cpl-ir/src/whole.rs	enum DomValue
 crates/cpl-ir/src/whole.rs	struct Dom
 crates/cpl-ir/src/whole.rs	struct GlobalId
