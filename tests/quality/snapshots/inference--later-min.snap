@@ -1,0 +1,25 @@
+cell: inference/later-min
+target: 4..8 (bytes)
+--- program ---
+var dist = None
+dist min= Some(1)
+debug(dist)
+--- shown ---
+error[E0806]: nothing here says what `None` is an optional of; write the type
+  --> case.cp:1:12
+  |
+1 | var dist = None
+  |            ^^^^
+  = help: later statements cannot set the type. For integers, write `var dist: ?Int = None` or, over a domain `V`, `var dist: [V]?Int = [V]None`
+
+case.cp: 1 error
+--- intended ---
+var dist: ?Int = None
+dist min= Some(1)
+debug(dist)
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: false
+only-error: true

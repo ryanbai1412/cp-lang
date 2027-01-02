@@ -1,0 +1,23 @@
+cell: inference/comb
+target: 32..38 (bytes)
+--- program ---
+type Z = Mod<998244353>
+let c = Comb()
+--- shown ---
+error[E0806]: cannot infer the type argument `M` for `Comb`
+  --> case.cp:2:9
+  |
+2 | let c = Comb()
+  |         ^^^^^^
+  = help: specify `M` in `Comb<M>` or annotate the result type
+
+case.cp: 1 error
+--- intended ---
+type Z = Mod<998244353>
+let c = Comb<Z>()
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

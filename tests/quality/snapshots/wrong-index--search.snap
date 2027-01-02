@@ -1,0 +1,24 @@
+cell: wrong-index/search
+target: 52..56 (bytes)
+--- program ---
+domain K = 0..3
+let zs: [K]Int = [1, 7, 8]
+let key: ?Int = zs.first_ge(4)
+--- shown ---
+error[E0606]: `[K]Int` does not implement `Indexed<Int, _>`
+  --> case.cp:3:17
+  |
+3 | let key: ?Int = zs.first_ge(4)
+  |                 ^^^^^^^^^^^^^^
+
+case.cp: 1 error
+--- intended ---
+domain K = 0..3
+let zs: [K]Int = [1, 7, 8]
+let key: ?K = zs.first_ge(4)
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: false
+only-error: true

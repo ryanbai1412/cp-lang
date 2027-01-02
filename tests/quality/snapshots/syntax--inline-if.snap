@@ -1,0 +1,30 @@
+cell: syntax/inline-if
+target: 30..50 (bytes)
+--- program ---
+let a = 1
+let b = 2
+print(a + if a < b: -b else: b)
+--- shown ---
+error[E0102]: expected an expression, found `if`
+  --> case.cp:3:11
+  |
+3 | print(a + if a < b: -b else: b)
+  |           ^^
+
+error[E0103]: expected `)` to close the argument list, found a name
+  --> case.cp:3:14
+  |
+3 | print(a + if a < b: -b else: b)
+  |              ^
+
+case.cp: 2 errors
+--- intended ---
+let a = 1
+let b = 2
+print(a + (if a < b: -b else: b))
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: false

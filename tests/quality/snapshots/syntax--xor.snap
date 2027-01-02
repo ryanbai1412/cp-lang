@@ -1,0 +1,25 @@
+cell: syntax/xor
+target: 35..36 (bytes)
+--- program ---
+let a = true
+let b = false
+debug(a ^ b)
+--- shown ---
+error[E0309]: `^` can't combine a Bool and a Bool
+  --> case.cp:3:7
+  |
+3 | debug(a ^ b)
+  |       ^^^^^
+  = help: two Bools differ by `!=`
+
+case.cp: 1 error
+--- intended ---
+let a = true
+let b = false
+debug(a != b)
+--- fixes ---
+E0309: write `a != b` (restores: true, checks: true)
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

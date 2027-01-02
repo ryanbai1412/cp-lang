@@ -4,8 +4,11 @@ use super::*;
 use std::fmt::Write;
 use std::fs;
 
+#[path = "reports.rs"]
+mod feedback;
+
 fn reports() -> Vec<Case> {
-    let mut cases = Vec::new();
+    let mut cases = feedback::examples();
     for table in TABLES {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join(format!("tests/seeded/{}.cp", table.name));
@@ -145,7 +148,7 @@ fn runtime(ws: &mut Workspace, file: &FileId) -> Vec<(String, String)> {
     rows
 }
 
-fn render(ws: &mut Workspace, file: &FileId, case: &Case) -> String {
+fn render(ws: &mut Workspace, file: &FileId, case: &Case, score: &mut Score) -> String {
     let before = check(ws, file, &case.good);
     assert!(
         !before.iter().any(|d| d.severity == Severity::Error),
@@ -184,8 +187,9 @@ fn render(ws: &mut Workspace, file: &FileId, case: &Case) -> String {
         case.id, case.change.start, case.change.end, case.broken, case.good
     );
     let mut offered = 0;
-    for d in &errors {
-        for fix in &d.fixes {
+    let mut restored = false;
+    for (i, d) in errors.iter().enumerate() {
+        for (j, fix) in d.fixes.iter().enumerate() {
             offered += 1;
             let mut one = (*d).clone();
             one.fixes = vec![fix.clone()];
@@ -194,6 +198,12 @@ fn render(ws: &mut Workspace, file: &FileId, case: &Case) -> String {
             let clean = !check(ws, file, &after)
                 .iter()
                 .any(|d| d.severity == Severity::Error);
+            let id = format!("{}/{i}/{j}", case.id);
+            restored |= after == case.good;
+            score.record("fix-checks", &id, clean, || fix.title.clone());
+            score.record("fix-restores", &id, after == case.good, || {
+                fix.title.clone()
+            });
             writeln!(
                 out,
                 "{}: {} (restores: {}, checks: {clean})",
@@ -210,9 +220,24 @@ fn render(ws: &mut Workspace, file: &FileId, case: &Case) -> String {
     if offered == 0 {
         out.push_str("none\n");
     }
+    if feedback::requires_repair(&case.id) {
+        score.record("repair-offered", &case.id, restored, || {
+            format!("{offered} fixes")
+        });
+    }
     let located = errors
         .first()
         .is_some_and(|d| intersects(d.span, &case.change));
+    let details = || {
+        format!(
+            "target {:?}, errors: {:?}",
+            case.change,
+            errors.iter().map(|d| d.span).collect::<Vec<_>>()
+        )
+    };
+    score.record("reported", &case.id, !errors.is_empty(), details);
+    score.record("first-on-change", &case.id, located, details);
+    score.record("only-error", &case.id, errors.len() == 1, details);
     writeln!(
         out,
         "--- gates ---\nreported: {}\nfirst-on-change: {located}\nonly-error: {}",
@@ -322,13 +347,13 @@ fn exact_diagnostic_snapshots() {
     let mut approved = BTreeSet::new();
     let probes = warnings(&mut ws, &file);
     let traps = runtime(&mut ws, &file);
-    let diagnostics = catalogue::matrix()
-        .into_iter()
-        .chain(reports())
-        .map(|case| {
-            let text = render(&mut ws, &file, &case);
-            (case.id, text)
-        });
+    let mut score = Score::default();
+    let named = reports();
+    feedback::subtraction(&mut ws, &file, &named, &mut score);
+    let diagnostics = catalogue::matrix().into_iter().chain(named).map(|case| {
+        let text = render(&mut ws, &file, &case, &mut score);
+        (case.id, text)
+    });
     for (id, candidate) in diagnostics.chain(traps).chain(probes) {
         let name = format!("{}.snap", id.replace('/', "--"));
         let kind = id.split_once('/').unwrap().0;
@@ -357,6 +382,7 @@ fn exact_diagnostic_snapshots() {
         }
     }
     fs::write(out.with_file_name("review.tsv"), index).unwrap();
+    score.finish("reader");
     assert_eq!(
         reached,
         cards.keys().cloned().collect(),

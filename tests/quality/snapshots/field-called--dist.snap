@@ -1,0 +1,29 @@
+cell: field-called/dist
+target: 151..158 (bytes)
+--- program ---
+domain V = 0..2
+domain E = 0..1
+let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4)]
+let p = dijkstra(Graph.directed(es), from: [(V(0), 0)])
+debug(p.dist(1))
+--- shown ---
+error[E0304]: `dist` is a field of type `[V]?Int`, not a method, so it can't be called
+  --> case.cp:5:7
+  |
+5 | debug(p.dist(1))
+  |       ^^^^^^^^^
+  = help: index it: `p.dist[1]`
+
+case.cp: 1 error
+--- intended ---
+domain V = 0..2
+domain E = 0..1
+let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4)]
+let p = dijkstra(Graph.directed(es), from: [(V(0), 0)])
+debug(p.dist[1])
+--- fixes ---
+E0304: write `p.dist[1]` (restores: true, checks: true)
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

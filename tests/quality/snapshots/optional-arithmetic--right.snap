@@ -1,0 +1,33 @@
+cell: optional-arithmetic/right
+target: 43..49 (bytes)
+--- program ---
+let cl: ?Int = None
+let i = 2
+let d: Int = i - cl
+--- shown ---
+error[E0302]: `i - cl` may be None: it is a `?Int`, and here the `Int` inside is needed
+  --> case.cp:3:14
+  |
+3 | let d: Int = i - cl
+  |        --- the type is written here
+  |              ^^^^^^
+  = help: write `(i - cl) ?? -1`: -1 when it is None
+
+case.cp: 1 error
+--- intended ---
+let cl: ?Int = None
+let i = 2
+let d: Int = (i - cl) ?? 0
+--- fixes ---
+E0302: write `(i - cl) ?? -1`: -1 when it is None (restores: false, checks: true)
+let cl: ?Int = None
+let i = 2
+let d: Int = (i - cl) ?? -1
+E0302: write `(i - cl)!`: it is never None, and traps if it is (restores: false, checks: true)
+let cl: ?Int = None
+let i = 2
+let d: Int = (i - cl)!
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

@@ -1,0 +1,25 @@
+cell: domain/subset
+target: 44..45 (bytes)
+--- program ---
+let k = 3
+domain K = 0..k
+domain A = Subset<k>
+--- shown ---
+error[E0302]: `Subset` expects a type, but `k` is a value
+  --> case.cp:3:19
+  |
+3 | domain A = Subset<k>
+  |                   ^
+  = help: if `k` counts positions, declare `domain D = 0..k` and use `type A = Subset<D>` to keep its operations
+
+case.cp: 1 error
+--- intended ---
+let k = 3
+domain K = 0..k
+domain A = Subset<K>
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

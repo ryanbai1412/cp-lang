@@ -1,0 +1,24 @@
+cell: optional-drop/difference
+target: 27..40 (bytes)
+--- program ---
+let cl = 5
+let i = 2
+debug((cl - i)?.abs)
+--- shown ---
+error[E0804]: the result of `(cl - i)?` is dropped: `?` makes its expression `None`, it never returns early
+  --> case.cp:3:7
+  |
+3 | debug((cl - i)?.abs)
+  |       ^^^^^^^^^
+
+case.cp: 1 error
+--- intended ---
+let cl = 5
+let i = 2
+debug((cl - i).abs)
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

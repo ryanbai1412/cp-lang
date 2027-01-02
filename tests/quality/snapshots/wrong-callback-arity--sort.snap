@@ -1,0 +1,22 @@
+cell: wrong-callback-arity/sort
+target: 31..34 (bytes)
+--- program ---
+var rows = [3, 1, 2]
+rows.sort(by: (a, b) => a < b)
+--- shown ---
+error[E0303]: this lambda takes 2 parameters; `(Int) -> lends _` takes 1
+  --> case.cp:2:15
+  |
+2 | rows.sort(by: (a, b) => a < b)
+  |               ^^^^^^^^^^^^^^^
+
+case.cp: 1 error
+--- intended ---
+var rows = [3, 1, 2]
+rows.sort(cmp: (a, b) => a < b)
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: false
+only-error: true

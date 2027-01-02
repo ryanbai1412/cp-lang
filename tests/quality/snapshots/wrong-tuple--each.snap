@@ -1,0 +1,47 @@
+cell: wrong-tuple/each
+target: 224..241 (bytes)
+--- program ---
+@!multitest
+
+let n: Int = read()
+domain V = 1..=n
+
+let arr: [V]Int = read()
+let edges: [n - 1](u: V, v: V) = read()
+
+let tree = Rooted(Graph.undirected(edges), V.first!)
+
+tree.reroot(
+    Monoid<(mn: Int, ans: Int)>.of(each((mn: min, ans: +))),
+    finish: (val, u) => (mn: val.mn, ans: val.ans + Int(arr[u] < val.mn))
+)
+--- shown ---
+error[E0606]: `Tuple1<(mn: a function, ans: a function)>` has 1 fields and `(mn: Int, ans: Int)` has 2
+  --> case.cp:12:5
+   |
+12 |     Monoid<(mn: Int, ans: Int)>.of(each((mn: min, ans: +))),
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: a field-wise bound pairs the two types' fields one by one
+
+case.cp: 1 error
+--- intended ---
+@!multitest
+
+let n: Int = read()
+domain V = 1..=n
+
+let arr: [V]Int = read()
+let edges: [n - 1](u: V, v: V) = read()
+
+let tree = Rooted(Graph.undirected(edges), V.first!)
+
+tree.reroot(
+    Monoid<(mn: Int, ans: Int)>.of(each(min, +)),
+    finish: (val, u) => (mn: val.mn, ans: val.ans + Int(arr[u] < val.mn))
+)
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

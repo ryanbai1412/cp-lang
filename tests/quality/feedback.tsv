@@ -56,32 +56,32 @@ location/match	diagnostic	Blame the comma in the first match arm rather than the
 location/library	diagnostic	Blame the argument in the solution rather than std.tree (D3dAr3l0Ma).	gap
 types/range	diagnostic	Use a recognizable element type instead of List<int range>.	gap
 types/trait	diagnostic	Do not expose Monoid<<error>> in a trait explanation.	gap
-types/tuple	diagnostic	Explain a one-field versus two-field tuple mismatch.	gap
+types/tuple	diagnostic	Explain a one-field versus two-field tuple mismatch.	snapshot:wrong-tuple/each
 types/same	diagnostic	Disambiguate distinct types both displayed as K.	gap
-operation/dist	diagnostic	Explain that .dist is [V]?Int and should be indexed.	gap
-operation/adjacent	diagnostic	Explain why .adjacent is not callable.	gap
-operation/rooted	diagnostic	Show how to supply the graph representation required by Rooted.	gap
+operation/dist	diagnostic	Explain that .dist is [V]?Int and should be indexed.	reader:repair-offered:field-called/dist
+operation/adjacent	diagnostic	Explain why .adjacent is not callable.	reader:repair-offered:field-called/adjacent
+operation/rooted	diagnostic	Show how to supply the graph representation required by Rooted.	snapshot:wrong-argument/rooted
 inference/lift	diagnostic	Explain a lift failure even when hover can type x.	gap
 inference/none	diagnostic	Identify which untyped None binding needs an annotation.	snapshot:inference/none
-inference/later	diagnostic	Explain why later min= does not infer the type of None.	gap
-inference/lambda	diagnostic	Identify the annotation needed in each and finish.	gap
-inference/comb	diagnostic	Do not suggest an arbitrary Int for Comb().	gap
+inference/later	diagnostic	Explain why later min= does not infer the type of None.	snapshot:inference/later-min
+inference/lambda	diagnostic	Identify the annotation needed in each and finish.	snapshot:inference/reroot
+inference/comb	diagnostic	Do not suggest an arbitrary Int for Comb().	snapshot:inference/comb
 optional/argument	diagnostic	Explain why abs cannot consume an optional Int directly.	snapshot:optional-argument/assignment
-optional/member	diagnostic	Explain (cl - i)?.abs on a non-optional difference.	gap
-optional/subtraction	diagnostic	Compare ?Int - Int with Int - ?Int.	gap
+optional/member	diagnostic	Explain (cl - i)?.abs on a non-optional difference.	snapshot:optional-drop/difference
+optional/subtraction	diagnostic	Compare ?Int - Int with Int - ?Int.	reader:symmetric:optional/subtraction
 optional/drop	diagnostic	Track the disputed extent of propagation in debug(a?.abs), R02.4.7.	snapshot:optional-drop/debug
-optional/search	diagnostic	Explain the result of first_ge.	gap
-optional/position	diagnostic	Distinguish a key from zs[key] before offering a cast.	gap
-domains/subset	diagnostic	Explain why Subset<k> needs a domain.	gap
+optional/search	diagnostic	Explain the result of first_ge.	snapshot:wrong-index/search
+optional/position	diagnostic	Distinguish a key from zs[key] before offering a cast.	snapshot:wrong-index/position
+domains/subset	diagnostic	Explain why Subset<k> needs a domain.	snapshot:domain/subset
 domains/type	diagnostic	Explain why domain versus type changes the meaning of &.	gap
 domains/bounds	diagnostic	Identify the two distinct domains even if their bounds agree.	snapshot:domain/index
 domains/traits	diagnostic	Show how to satisfy Finite and Random.	gap
 domains/seq	diagnostic	Explain the missing Seq implementation after collect().	gap
 syntax/plus	diagnostic	Accept counter.add(x, +1) without a diagnostic.	typed:clean:syntax/counter
-syntax/sort	diagnostic	Distinguish a comparator from the key callback in sort(by:).	gap
-syntax/xor	diagnostic	Explain Boolean ^ versus xor.	gap
+syntax/sort	diagnostic	Distinguish a comparator from the key callback in sort(by:).	snapshot:wrong-callback-arity/sort
+syntax/xor	diagnostic	Explain Boolean ^ versus xor.	reader:repair-offered:syntax/xor
 syntax/true	diagnostic	Show the repair for True.	snapshot:syntax/true
-syntax/if	diagnostic	Offer missing parentheses around inline if as an edit.	gap
+syntax/if	diagnostic	Offer missing parentheses around inline if as an edit.	reader:repair-offered:syntax/inline-if
 warnings/reads	diagnostic	Flag reads of n and k before the per-test inputs are read.	snapshot:warning/read-order
 warnings/cost	diagnostic	Flag surprising repeated string append cost for ans += char.	snapshot:warning/append
 presentation/more	editor	Keep More readable as short paragraphs even at six lines.	gap

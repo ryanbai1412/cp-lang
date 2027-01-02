@@ -1,0 +1,31 @@
+cell: wrong-argument/rooted
+target: 92..97 (bytes)
+--- program ---
+domain V = 0..3
+let edges: [2](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]
+let tree = Rooted(edges, V.first!)
+--- shown ---
+error[E0606]: `(u: V, v: V)` does not implement `Seq`
+  --> case.cp:3:12
+  |
+3 | let tree = Rooted(edges, V.first!)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0302]: expected `0..=1`, found `V`
+  --> case.cp:3:26
+  |
+3 | let tree = Rooted(edges, V.first!)
+  |                          ^^^^^^^^
+  = note: `new`'s parameter `root` is `0..=1`
+
+case.cp: 2 errors
+--- intended ---
+domain V = 0..3
+let edges: [2](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]
+let tree = Rooted(Graph.undirected(edges), V.first!)
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: false

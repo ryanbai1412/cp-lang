@@ -13,6 +13,23 @@ seeded cases and feedback probes. Runtime output is the API trap message and
 byte range, not terminal formatting. Independent second errors are tested in
 `an_independent_error_survives_each_wrong_turn`, separately from the reader text.
 
+For new feedback controls in `quality/reports.rs`, mark **one** fragment of
+the working program with `|` on each side, then give the replacement that
+breaks it. The first-error check uses the replacement's actual byte range.
+If two changes are needed, isolate them: `wrong-tuple/each` and
+`inference/reroot` use the same valid tree but break different parts. Neither
+is evidence for the originally reported location inside the library.
+
+`tests/quality/reader.tsv` pins every failed mechanical check independently
+of the rendered snapshot. Recording a new snapshot cannot clear failures in
+reporting, location, error count or repair. Apply each offer in isolation:
+`fix-checks` means the result compiles, while `fix-restores` requires exactly
+the intended text. A different fallback can compile and still miss the intent;
+this is not a claim that no other program is valid. When the requirement
+calls for a repair, add the case to `requires_repair` so offering nothing
+also fails. Compare paired reports directly where the complaint is about
+consistency, as in subtraction with an optional on either side.
+
 For a human decision copy the first two fields (case ID and fingerprint) from
 the generated index to `tests/quality/reviews.tsv`. Append, tab-separated,
 `approved` or `rejected`, reviewer, date and their exact reason. Remove stale

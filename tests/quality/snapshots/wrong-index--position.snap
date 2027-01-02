@@ -1,0 +1,36 @@
+cell: wrong-index/position
+target: 111..114 (bytes)
+--- program ---
+domain K = 0..3
+domain I = 1..=10
+let zs: [K]I = [1, 7, 8]
+let x = I(4)
+if let key = zs.first_ge(x): print(abs(key - x))
+--- shown ---
+error[E0302]: expected `Int`, found `K`
+  --> case.cp:5:40
+  |
+5 | if let key = zs.first_ge(x): print(abs(key - x))
+  |                                        ^^^
+  = note: `-` takes `Int`s
+
+error[E0302]: expected `Int`, found `I`
+  --> case.cp:5:46
+  |
+5 | if let key = zs.first_ge(x): print(abs(key - x))
+  |                                              ^
+  = note: `-` takes `Int`s
+
+case.cp: 2 errors
+--- intended ---
+domain K = 0..3
+domain I = 1..=10
+let zs: [K]I = [1, 7, 8]
+let x = I(4)
+if let key = zs.first_ge(x): print(abs(zs[key] - x))
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: false

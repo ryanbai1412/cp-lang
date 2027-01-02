@@ -1,0 +1,58 @@
+cell: inference/reroot
+target: 188..194 (bytes)
+--- program ---
+@!multitest
+
+let n: Int = read()
+domain V = 1..=n
+
+let arr: [V]Int = read()
+let edges: [n - 1](u: V, v: V) = read()
+
+let tree = Rooted(Graph.undirected(edges), V.first!)
+
+tree.reroot(
+    Monoid.of(each(min, +)),
+    finish: (val, u) => (mn: val.mn, ans: val.ans + Int(arr[u] < val.mn))
+)
+--- shown ---
+error[E0203]: `_` has no member `mn`
+  --> case.cp:13:30
+   |
+13 |     finish: (val, u) => (mn: val.mn, ans: val.ans + Int(arr[u] < val.mn))
+   |                              ^^^^^^
+
+error[E0203]: `_` has no member `ans`
+  --> case.cp:13:43
+   |
+13 |     finish: (val, u) => (mn: val.mn, ans: val.ans + Int(arr[u] < val.mn))
+   |                                           ^^^^^^^
+
+error[E0203]: `_` has no member `mn`
+  --> case.cp:13:66
+   |
+13 |     finish: (val, u) => (mn: val.mn, ans: val.ans + Int(arr[u] < val.mn))
+   |                                                                  ^^^^^^
+
+case.cp: 3 errors
+--- intended ---
+@!multitest
+
+let n: Int = read()
+domain V = 1..=n
+
+let arr: [V]Int = read()
+let edges: [n - 1](u: V, v: V) = read()
+
+let tree = Rooted(Graph.undirected(edges), V.first!)
+
+tree.reroot(
+    Monoid<(mn: Int, ans: Int)>.of(each(min, +)),
+    finish: (val, u) => (mn: val.mn, ans: val.ans + Int(arr[u] < val.mn))
+)
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: false
+only-error: false
