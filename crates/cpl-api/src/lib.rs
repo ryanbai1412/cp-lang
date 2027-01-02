@@ -45,7 +45,8 @@ pub use cpl_ide::{Signature, SignatureHelp};
 pub use cpl_judge::resolve as resolve_judge;
 pub use cpp::{judge_of, CppFile, Fit, JudgeChecks, JudgeProfile};
 pub use run::{
-    Cancel, LimitKind, Limits, PreparedRun, ProgramApi, RunEnd, RunInput, RunRecording, RunResult,
+    Cancel, CaseSpan, LimitKind, Limits, PreparedRun, ProgramApi, RunEnd, RunInput, RunRecording,
+    RunResult,
 };
 pub use wire::{Wire, WireError, SCHEMA};
 pub use workspace::{

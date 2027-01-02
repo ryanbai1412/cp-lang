@@ -1,5 +1,6 @@
 import type { CaseResult, CaseRun, Sample } from './cases';
 import { ran, run } from './cpl';
+import { matchCases } from './multitest';
 
 export type CaseEvents = {
   only?: number;
@@ -17,9 +18,10 @@ export async function runCases(source: string, cases: readonly Sample[], signal:
     let result: CaseResult;
     let built = false;
     try {
-      const raw = await run(source, input, undefined, signal);
+      const raw = await run(source, input, undefined, signal, 'samples');
       built = raw.kind === 'ran';
-      result = { kind: 'output', ...ran(raw) };
+      const batch = raw.kind === 'ran' ? matchCases(input, raw.stdout, raw.caseSpans, raw.countedCases) : undefined;
+      result = { kind: 'output', ...ran(raw), batch };
     } catch (error) {
       result = { kind: 'error', message: error instanceof Error ? error.message : 'Could not run tests. Try again.' };
     }

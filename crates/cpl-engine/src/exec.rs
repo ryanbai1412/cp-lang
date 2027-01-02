@@ -11,8 +11,9 @@ mod cells;
 mod session;
 mod text;
 use cpl_ir::layout::Shape;
-pub use session::Run;
+use session::Cases;
 pub(crate) use session::{eval, run_held};
+pub use session::{CaseSpan, Run};
 
 use cpl_ir::run::{Outcome, Trap, Written};
 
@@ -114,6 +115,7 @@ struct M<'a> {
     acts: Vec<Act>,
     out: Written,
     input: ops::Input,
+    cases: Cases,
     rand: u64,
     at: u32,
     texts: Vec<u32>,
@@ -320,6 +322,8 @@ impl M<'_> {
         // `acts`, which stops before the next if it was the last.
         self.steps -= 1;
         self.calls.enter(f as usize, self.frames.len());
+        self.cases
+            .enter(f, self.input.position(), self.out.text.len());
         let fc = &self.c.funcs[f as usize];
         // Spec 9.6: no depth counting in the language; the stack runs out at the run's limit.
         let end = fp + fc.frame as usize;
@@ -432,6 +436,10 @@ impl M<'_> {
             return broken("a call returned with no frame");
         };
         self.calls.leave(frame.f as usize);
+        if self.cases.function == Some(frame.f) {
+            self.cases
+                .finish(self.input.position(), self.out.text.len(), true);
+        }
         self.cur = frame.parent.unwrap_or(0);
         let c = self.c;
         for &(at, lay) in &c.funcs[frame.f as usize].drops {

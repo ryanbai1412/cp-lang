@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Samples } from '@/components/use-samples';
 import { MAX_CASES } from '@/lib/cases';
 import { cn } from '@/lib/utils';
+import type { Multitest } from '@/lib/multitest';
 
 const sizeKey = 'cp-play-editor-width';
 
@@ -162,8 +163,57 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
             Token {diff.number}: expected <code>{diff.expected ?? 'end of output'}</code>, got <code>{diff.actual ?? 'end of output'}</code>
           </p>}
           {children}
+          {samples.multi && <TestPairs key={active} samples={samples} batch={samples.multi} building={building} />}
         </div>
       </div>
+    </section>
+  );
+}
+
+const pageSize = 50;
+
+function TestPairs({ samples, batch, building }: { samples: Samples; batch: Multitest; building: boolean }) {
+  const { iterations, prefix } = batch;
+  const offset = samples.current.diff?.offset;
+  const mismatch = offset === undefined ? -1 : iterations.findIndex(
+    item => item.outputStart <= offset && offset < item.outputStart + item.output.length,
+  );
+  const [selected, select] = useState(Math.max(0, mismatch));
+  const index = Math.min(selected, iterations.length - 1);
+  const start = Math.floor(index / pageSize) * pageSize;
+  const item = iterations[index];
+  const atLimit = samples.cases.length >= MAX_CASES;
+  return (
+    <section aria-label="Multitest" className="mt-3 space-y-1">
+      <div className="flex flex-wrap items-center gap-1">
+        <h4 className="mr-auto font-medium">Test {index + 1} of {iterations.length}{iterations.length === 4096 && '+'}</h4>
+        <Button variant="outline" size="xs" disabled={building || samples.running !== null || !item.complete || prefix === undefined || atLimit}
+          onClick={() => samples.extract(item)}>{atLimit ? 'Case limit reached' : 'Extract as case'}</Button>
+      </div>
+      {!item.complete && <p className="text-muted-foreground">Stopped mid-test. Only the input read so far is shown.</p>}
+      {prefix === undefined && <p className="text-muted-foreground">Could not identify the test count safely.</p>}
+      <div tabIndex={0} className="max-h-64 overflow-auto rounded-md border" role="group" aria-label="Matched input and output">
+        <div className="sticky top-0 grid grid-cols-[3em_1fr_1fr] bg-card p-2 text-muted-foreground">
+          <span>#</span><span>Input</span><span>Output</span>
+        </div>
+        {iterations.slice(start, start + pageSize).map((part, row) => {
+          const i = row + start;
+          return (
+            <button key={i} type="button" aria-pressed={index === i} aria-label={`Test ${i + 1}: ${part.complete ? 'select' : 'incomplete'}`}
+              onClick={() => select(i)}
+              className={cn('grid w-full grid-cols-[3em_minmax(0,1fr)_minmax(0,1fr)] border-t p-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-primary/10',
+                i === mismatch && 'text-destructive')}>
+              <span className="tabular-nums">{i + 1}{i === mismatch && ' !'}</span>
+              <span className={cn(sampleText, 'whitespace-pre-wrap break-all pr-2')}>{part.input || 'No input'}</span>
+              <span className={cn(sampleText, 'whitespace-pre-wrap break-all')}>{part.output || <em className="text-muted-foreground">No output</em>}</span>
+            </button>
+          );
+        })}
+      </div>
+      {iterations.length > pageSize && <div className="flex justify-between">
+        <Button variant="ghost" size="xs" disabled={!start} onClick={() => select(start - pageSize)}>Previous tests</Button>
+        <Button variant="ghost" size="xs" disabled={start + pageSize >= iterations.length} onClick={() => select(start + pageSize)}>Next tests</Button>
+      </div>}
     </section>
   );
 }

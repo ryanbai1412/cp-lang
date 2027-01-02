@@ -137,6 +137,10 @@ impl Verdict {
 }
 
 impl Program {
+    pub fn counted_cases(&self) -> bool {
+        self.0.counted_cases
+    }
+
     /// Only reachable bodies are linked. An unused foreign declaration needs no C++ compiler.
     pub fn requires_cpp(&self) -> bool {
         self.0.prog.insts.iter().any(|f| f.cpp.is_some())
@@ -185,9 +189,10 @@ impl Program {
         out: Box<dyn std::io::Write + Send>,
         slice: u64,
         record: bool,
+        case_limit: usize,
         go_on: &mut dyn FnMut(u64) -> u64,
     ) -> Sliced {
-        self.0.sliced(stdin, out, slice, record, go_on)
+        self.0.sliced(stdin, out, slice, record, case_limit, go_on)
     }
 
     /// What the reference interpreter runs in `form`: the tests' oracle, which nothing else runs.

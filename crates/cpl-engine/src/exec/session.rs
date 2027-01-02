@@ -8,6 +8,41 @@ use cpl_ir::prog::CTy;
 use cpl_ir::run::{Io, Limits, RunInput, Storage, Value, WrittenMark};
 use cpl_ir::session::{data, Called, Checkpoint, Foreign, Ran, Session};
 
+/// The byte ranges read and written by one invocation of the multitest body.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CaseSpan {
+    pub input: std::ops::Range<usize>,
+    pub output: std::ops::Range<usize>,
+    pub complete: bool,
+}
+
+#[derive(Default)]
+pub(super) struct Cases {
+    pub(super) function: Option<u32>,
+    limit: usize,
+    spans: Vec<CaseSpan>,
+}
+
+impl Cases {
+    pub(super) fn enter(&mut self, f: u32, input: usize, output: usize) {
+        if self.function == Some(f) && self.spans.len() < self.limit {
+            self.spans.push(CaseSpan {
+                input: input..input,
+                output: output..output,
+                complete: false,
+            });
+        }
+    }
+
+    pub(super) fn finish(&mut self, input: usize, output: usize, complete: bool) {
+        if let Some(span) = self.spans.last_mut().filter(|s| !s.complete) {
+            span.input.end = input;
+            span.output.end = output;
+            span.complete = complete;
+        }
+    }
+}
+
 /// How far a run has got.
 #[derive(Clone)]
 enum State {
@@ -56,6 +91,7 @@ fn start(c: &Code, input: Option<RunInput>, calls: Calls) -> M<'_> {
         acts: Vec::new(),
         out: Written::to(out),
         input: io.input(),
+        cases: Cases::default(),
         rand: ops::RAND_SEED,
         at: 0,
         texts: vec![0; c.texts.len()],
@@ -71,6 +107,24 @@ fn start(c: &Code, input: Option<RunInput>, calls: Calls) -> M<'_> {
 }
 
 impl<'a> Run<'a> {
+    /// Opt in before stepping a forward-only run with fixed input.
+    pub fn track_cases(&mut self, limit: usize) {
+        self.m.cases.function = self
+            .funcs
+            .iter()
+            .position(|f| f.key == cpl_ir::ir::FuncKey::Case)
+            .map(|i| i as u32);
+        self.m.cases.limit = limit;
+    }
+
+    /// A trap, cancellation or limit can stop the last body before it returns.
+    pub fn take_cases(&mut self) -> Vec<CaseSpan> {
+        self.m
+            .cases
+            .finish(self.m.input.position(), self.m.out.text.len(), false);
+        std::mem::take(&mut self.m.cases.spans)
+    }
+
     /// Set the random stream of a fresh stress run before entering main.
     pub(crate) fn seed(&mut self, seed: u64) {
         self.m.rand = seed;

@@ -127,6 +127,7 @@ pub(crate) fn optimized(
     }
     let items: &dyn cpl_items::views::Items = &*f.d;
     Ok(Compiled {
+        counted_cases: f.counted_cases,
         checks: build.checks,
         tables: tables(prog, items),
         prog: prog.clone(),

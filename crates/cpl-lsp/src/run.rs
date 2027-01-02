@@ -11,7 +11,11 @@ use cpl_json::{obj, Value};
 /// What a program request wants of the program it builds.
 pub(crate) enum Want {
     /// `cpl/run`: a run on this input.
-    Run { input: RunInput, record: bool },
+    Run {
+        input: RunInput,
+        record: bool,
+        cases: bool,
+    },
     /// `cpl/build`: the C++ to submit.
     Build,
 }
@@ -23,6 +27,7 @@ impl Want {
             _ => Want::Run {
                 input: input(params),
                 record: params.get("record").and_then(Value::as_bool) == Some(true),
+                cases: params.get("caseSpans").and_then(Value::as_bool) == Some(true),
             },
         }
     }
@@ -107,14 +112,14 @@ fn stopped(ds: &[Diagnostic], uri: &str, doc: &Doc, enc: Encoding) -> Value {
 pub(crate) struct Running {
     id: Value,
     uri: String,
-    work: Result<(PreparedRun, Doc, Encoding), Value>,
+    work: Result<(PreparedRun, Doc, Encoding, bool), Value>,
 }
 
 impl Running {
     pub(crate) fn new(
         id: Value,
         uri: String,
-        work: Result<(PreparedRun, Doc, Encoding), Value>,
+        work: Result<(PreparedRun, Doc, Encoding, bool), Value>,
     ) -> Running {
         Running { id, uri, work }
     }
@@ -123,9 +128,14 @@ impl Running {
     pub(crate) fn run(self, cancel: &Cancel) -> Value {
         match self.work {
             Err(reply) => reply,
-            Ok((program, doc, enc)) => {
-                let (ran, recording) = program.run(cancel);
-                crate::reply(self.id, Ok(result(ran, recording, &self.uri, &doc, enc)))
+            Ok((program, doc, enc, cases)) => {
+                let counted = program.counted_cases();
+                let (ran, recording, spans) =
+                    program.run_with_cases(cancel, if cases { 4096 } else { 0 });
+                crate::reply(
+                    self.id,
+                    Ok(result(ran, recording, spans, counted, &self.uri, &doc, enc)),
+                )
             }
         }
     }
@@ -135,6 +145,8 @@ impl Running {
 fn result(
     ran: RunResult,
     recording: Option<RunRecording>,
+    spans: Vec<cpl_api::CaseSpan>,
+    counted: bool,
     uri: &str,
     doc: &Doc,
     enc: Encoding,
@@ -152,6 +164,27 @@ fn result(
         ),
         ("steps", Value::Int(ran.steps as i64)),
     ];
+    if !spans.is_empty() && !lossy && !ran.truncated {
+        fields.push(("countedCases", counted.into()));
+        let range = |r: std::ops::Range<usize>| {
+            Value::Array(vec![Value::Int(r.start as i64), Value::Int(r.end as i64)])
+        };
+        fields.push((
+            "caseSpans",
+            Value::Array(
+                spans
+                    .into_iter()
+                    .map(|span| {
+                        obj([
+                            ("input", range(span.input)),
+                            ("output", range(span.output)),
+                            ("complete", span.complete.into()),
+                        ])
+                    })
+                    .collect(),
+            ),
+        ));
+    }
     if let Some(recording) = recording {
         let events = recording
             .events

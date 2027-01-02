@@ -6,6 +6,7 @@ use cpl_ir::session::{Ran, Session};
 
 /// What a [`crate::program::Program::sliced`] run did and why it stopped.
 pub struct Sliced {
+    pub cases: Vec<cpl_engine::CaseSpan>,
     pub outcome: Outcome,
     pub events_truncated: bool,
     pub stop: Stop,
@@ -107,6 +108,7 @@ impl Compiled {
         out: Box<dyn std::io::Write + Send>,
         slice: u64,
         record: bool,
+        case_limit: usize,
         go_on: &mut dyn FnMut(u64) -> u64,
     ) -> Sliced {
         let engine = self.engine();
@@ -117,6 +119,9 @@ impl Compiled {
             log: None,
         };
         let mut run = engine.session(input);
+        if case_limit > 0 {
+            run.track_cases(case_limit);
+        }
         if record {
             // Bound both the number of rows in a reply and their variable-size payload.
             run.limit_events(10_000, 1 << 20);
@@ -134,6 +139,7 @@ impl Compiled {
         };
         let steps = run.steps();
         Sliced {
+            cases: run.take_cases(),
             events_truncated: run.events_truncated(),
             outcome: run.outcome(),
             stop,

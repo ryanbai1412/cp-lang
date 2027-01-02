@@ -1,4 +1,5 @@
 import type { Ran } from './cpl';
+import type { Multitest } from './multitest';
 
 export type Sample = { input: string; expected?: string };
 export const MAX_CASES = 64;
@@ -38,7 +39,7 @@ export function firstDifference(expected: string, actual: string): Difference | 
   }
 }
 
-export type CaseResult = ({ kind: 'output' } & Ran) | { kind: 'error'; message: string };
+export type CaseResult = ({ kind: 'output'; batch?: Multitest } & Ran) | { kind: 'error'; message: string };
 export type CaseRun = { source: string; input: string; result: CaseResult; ms: number };
 type Comparison = 'decimal-tokens' | 'exact-lines';
 

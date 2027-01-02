@@ -287,6 +287,7 @@ crates/cpl-driver/src/host.rs	use cpl_base::build::{Checks, Entry, Judge}
 crates/cpl-driver/src/host.rs	use cpl_base::ids::{DeclKey, ItemPath}
 crates/cpl-driver/src/host.rs	use cpl_cpp::Style as CppStyle
 crates/cpl-driver/src/host.rs	use cpl_db::db::Row
+crates/cpl-driver/src/host.rs	use cpl_engine::CaseSpan
 crates/cpl-driver/src/host.rs	use cpl_syntax::doc::{Example, Facts}
 crates/cpl-driver/src/host.rs	use crate::Stage
 crates/cpl-driver/src/host.rs	use crate::check::TypeFit
@@ -391,7 +392,8 @@ crates/cpl-driver/src/trace.rs	struct RunEvent
 crates/cpl-driver/src/trace.rs	struct Step
 crates/cpl-driver/src/view.rs	struct Unit
 crates/cpl-engine/src/compile/assemble.rs	struct Piece
-crates/cpl-engine/src/exec.rs	use session::Run
+crates/cpl-engine/src/exec.rs	use session::{CaseSpan, Run}
+crates/cpl-engine/src/exec/session.rs	struct CaseSpan
 crates/cpl-engine/src/exec/session.rs	struct Run
 crates/cpl-engine/src/lib.rs	enum Stop
 crates/cpl-engine/src/lib.rs	fn eval
@@ -399,7 +401,7 @@ crates/cpl-engine/src/lib.rs	fn run
 crates/cpl-engine/src/lib.rs	struct Engine
 crates/cpl-engine/src/lib.rs	struct Prepared
 crates/cpl-engine/src/lib.rs	use cpl_ir::run::{Io, Limits, Outcome, RunInput, Trap}
-crates/cpl-engine/src/lib.rs	use exec::Run
+crates/cpl-engine/src/lib.rs	use exec::{CaseSpan, Run}
 crates/cpl-interp/src/cells.rs	enum Buffer
 crates/cpl-interp/src/lib.rs	enum V
 crates/cpl-interp/src/lib.rs	fn run

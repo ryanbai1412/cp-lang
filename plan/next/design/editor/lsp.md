@@ -150,12 +150,17 @@ are split per line.
 
 ## 9. `cpl/run` and `cpl/build`
 
-Params `{ textDocument, stdin, record?: boolean, limits?: { steps?, outputBytes? } }`. A limit is clamped to
+Params `{ textDocument, stdin, record?: boolean, caseSpans?: boolean, limits?: { steps?, outputBytes? } }`. A limit is clamped to
 `[0, Limits::default()]`, the server's maxima. Result `{ kind: "diagnostics", diagnostics }`
 when the program does not build, or `{ kind: "ran", stdout, stdoutLossy, truncated, stderr,
 status: "exit" | "trap" | "limit" | "cancelled", exitCode?, trap?: { code, message,
 location? }, limit?, steps, recording? }`. `stdoutLossy` when stdout was not UTF-8 (replaced with U+FFFD),
 `truncated` when stdout passed `outputBytes` (the rest is dropped and the run goes on).
+With `caseSpans: true`, the first 4096 multitest calls return as `caseSpans` entries
+`{input: [start,end], output: [start,end], complete}` with half-open UTF-8 byte offsets
+in stdin and stdout. A stopped call is incomplete. `countedCases` distinguishes a count
+read before the first call from `until_eof`. Both fields are absent without calls or
+when output is truncated or lossy.
 The build is `Snapshot::prepare_run` under a lease. An edit before the run is taken supersedes it
 (`ContentModified`, §5); once taken, an edit never affects it (core.md §3). Running is
 resumable (`features/run.md`): natively a thread steps it and checks the cancel flag; in the

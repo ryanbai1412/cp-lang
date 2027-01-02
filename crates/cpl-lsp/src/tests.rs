@@ -203,6 +203,53 @@ fn run(s: &mut Server, stdin: &str, limits: &str) -> Value {
 }
 
 #[test]
+fn multitest_spans_follow_case_calls_not_lines() {
+    let mut s = runner();
+    open(
+        &mut s,
+        "@!multitest\nlet n: Int = read()\nif n > 0:\n    print(n)\n    print(n)\n",
+    );
+    let stdin = "3\n2 0\n5\n";
+    let r = run(&mut s, stdin, r#","caseSpans":true"#);
+    let spans = r.at(&["result", "caseSpans"]).as_array().unwrap();
+    assert_eq!(r.at(&["result", "countedCases"]), &Value::Bool(true));
+    assert_eq!(spans.len(), 3);
+    assert_eq!(spans[0].at(&["output"]), &msg("[0,4]"));
+    assert_eq!(spans[1].at(&["output"]), &msg("[4,4]"));
+    assert_eq!(spans[2].at(&["input"]), &msg("[6,8]"));
+    assert_eq!(spans[2].at(&["complete"]), &Value::Bool(true));
+    assert!(run(&mut s, stdin, "")
+        .at(&["result"])
+        .get("caseSpans")
+        .is_none());
+}
+
+#[test]
+fn multitest_spans_handle_unicode_eof_traps_and_truncation() {
+    let mut s = runner();
+    open(
+        &mut s,
+        "@!multitest(until_eof)\nlet n: Int = read()\nif n == 0:\n    return\nprint(\"ok\")\n",
+    );
+    let input = "0\n\n2\né\n";
+    let r = run(&mut s, input, r#","caseSpans":true"#);
+    assert_eq!(r.at(&["result", "countedCases"]), &Value::Bool(false));
+    let spans = r.at(&["result", "caseSpans"]).as_array().unwrap();
+    assert_eq!(spans.len(), 3);
+    assert_eq!(spans[0].at(&["complete"]), &Value::Bool(true));
+    assert_eq!(spans[1].at(&["input"]), &msg("[2,5]"));
+    assert_eq!(spans[1].at(&["output"]), &msg("[0,3]"));
+    assert_eq!(spans[2].at(&["complete"]), &Value::Bool(false));
+    assert_eq!(spans[2].at(&["input"]), &msg("[5,8]"));
+    let cut = run(
+        &mut s,
+        input,
+        r#","caseSpans":true,"limits":{"outputBytes":1}"#,
+    );
+    assert!(cut.at(&["result"]).get("caseSpans").is_none());
+}
+
+#[test]
 fn a_run_reads_stdin_and_prints() {
     let mut s = runner();
     open(&mut s, "let n: Int = read()\nprint(n * 2)\n");

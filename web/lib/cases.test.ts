@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { firstDifference, MAX_CASES, parseCases, verdict, type CaseRun } from './cases';
+import { matchCases } from './multitest';
+
+describe('multitest boundaries', () => {
+  it('keeps setup and whitespace, replacing only the count', () => {
+    const batch = matchCases('7\n2\né\n\nb\n', '⭐\n', [
+      { input: [4, 7], output: [0, 4], complete: true },
+      { input: [7, 10], output: [4, 4], complete: true },
+    ], true)!;
+    expect(batch.prefix + batch.iterations[1].input).toBe('7\n1\n\nb\n');
+    expect(batch.iterations[0].output).toBe('⭐\n');
+    expect(batch.iterations[1].outputStart).toBe(2);
+    expect(batch.iterations[1].output).toBe('');
+  });
+
+  it('leaves numeric setup alone for EOF and rejects split characters', () => {
+    expect(matchCases('7\na', '', [{ input: [2, 3], output: [0, 0], complete: true }], false)?.prefix).toBe('7\n');
+    expect(matchCases('é', '', [{ input: [0, 1], output: [0, 0], complete: false }], false)).toBeUndefined();
+  });
+});
 
 describe('grading a recorded run', () => {
   const record: CaseRun = {

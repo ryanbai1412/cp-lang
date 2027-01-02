@@ -136,9 +136,14 @@ fn repeated_runs_share_code_and_start_with_fresh_globals() {
     assert!(c.prepared.get().is_none());
     assert_eq!(c.run("").output, "2\n");
     let prepared = c.prepared.get().unwrap();
-    let result = c.sliced(Vec::new(), Box::new(std::io::sink()), 8, false, &mut |_| {
-        u64::MAX
-    });
+    let result = c.sliced(
+        Vec::new(),
+        Box::new(std::io::sink()),
+        8,
+        false,
+        0,
+        &mut |_| u64::MAX,
+    );
     assert_eq!(result.stop, crate::runs::Stop::Ended);
     assert!(result.outcome.trap.is_none());
     assert_eq!(c.run("").output, "2\n");

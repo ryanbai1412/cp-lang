@@ -64,10 +64,13 @@ export interface TraceEvent {
   range?: LspDiagnostic['range'];
 }
 
+export type CaseSpan = { input: [number, number]; output: [number, number]; complete: boolean };
 export type RunResult =
   | { kind: 'diagnostics'; diagnostics: LspDiagnostic[] }
   | {
       kind: 'ran';
+      countedCases?: boolean;
+      caseSpans?: CaseSpan[];
       recording?: { truncated: boolean; events: TraceEvent[] };
       stdout: string;
       stdoutLossy: boolean;
@@ -80,7 +83,7 @@ export type RunResult =
       limit?: 'steps' | 'depth';
     };
 
-export type RunRole = 'generator' | 'brute' | 'debug';
+export type RunRole = 'generator' | 'brute' | 'debug' | 'samples';
 
 export declare function run(source: string, stdin?: string, limits?: Limits, role?: RunRole): { result: Promise<RunResult>; cancel(): void };
 

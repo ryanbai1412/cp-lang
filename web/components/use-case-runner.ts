@@ -17,13 +17,13 @@ export function useCaseRunner(source: string, cases: readonly Sample[]) {
     setRunning(null);
   }
 
-  async function execute({ only, begin, finished, complete }: Batch) {
+  async function execute({ only, begin, finished, complete }: Batch, inputs: readonly Sample[] = cases) {
     if (active.current) return;
     const request = new AbortController();
     active.current = request;
     try {
       begin();
-      const outcome = await runCases(source, cases, request.signal, { only, started: setRunning, finished });
+      const outcome = await runCases(source, inputs, request.signal, { only, started: setRunning, finished });
       if (!request.signal.aborted && outcome !== 'worker-error') complete?.();
     } finally {
       if (active.current === request) {

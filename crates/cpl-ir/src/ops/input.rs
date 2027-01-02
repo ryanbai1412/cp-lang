@@ -78,6 +78,11 @@ pub struct InputMark {
     swapped: bool,
 }
 impl Input {
+    /// Byte offset of the next unread byte in the active input.
+    pub fn position(&self) -> usize {
+        self.at
+    }
+
     pub fn new(bytes: &[u8]) -> Input {
         Input {
             bytes: bytes.to_vec(),

@@ -573,13 +573,15 @@ impl Server {
         } else {
             let snapshot = self.ws.snapshot();
             match want {
-                run::Want::Run { input, record } => {
-                    match run::build(&snapshot, &uri, &doc, self.enc, input, record) {
-                        Ok(Ok(program)) => Ok((program, doc, self.enc)),
-                        Ok(Err(result)) => Err(reply(id.clone(), Ok(result))),
-                        Err(Cancelled) => stop(STALE),
-                    }
-                }
+                run::Want::Run {
+                    input,
+                    record,
+                    cases,
+                } => match run::build(&snapshot, &uri, &doc, self.enc, input, record) {
+                    Ok(Ok(program)) => Ok((program, doc, self.enc, cases)),
+                    Ok(Err(result)) => Err(reply(id.clone(), Ok(result))),
+                    Err(Cancelled) => stop(STALE),
+                },
                 run::Want::Build => match cpl_api::judge_of(&doc.text) {
                     Err(e) => Err(reply(id.clone(), Err((INVALID_PARAMS, &e)))),
                     Ok(judge) => match run::emit(&snapshot, &judge, &uri, &doc, self.enc) {

@@ -118,6 +118,10 @@ pub(crate) fn found(
         (None, Vec::new())
     };
     Ok(Found {
+        counted_cases: t
+            .stmts()
+            .iter()
+            .any(|s| matches!(s, cpl_check::TStmt::Cases(Some(_), _))),
         d,
         top,
         written: s.written,

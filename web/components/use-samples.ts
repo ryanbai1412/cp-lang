@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import { MAX_CASES, parseCases, verdict, type CaseRun, type Sample } from '@/lib/cases';
 import { useDraft } from '@/lib/draft';
 import { useCaseRunner } from './use-case-runner';
+import { toast } from 'sonner';
+import type { Iteration } from '@/lib/multitest';
 
 export type Samples = ReturnType<typeof useSamples>;
 
@@ -56,5 +58,27 @@ export function useSamples(source: string, starter: string, stdin: string, initi
     });
   const current = results[active];
   const result = running === active ? { kind: 'running' } as const : current.result ?? { kind: 'idle' } as const;
-  return { cases, results, current, result, active, select, edit, add, remove, execute, running, stop, reset };
+  const multi = result.kind === 'output' && current.status !== 'Stale' ? result.batch : undefined;
+  const extract = (iteration: Iteration) => {
+    if (multi?.prefix === undefined || !iteration.complete || running !== null || cases.length >= MAX_CASES) return;
+    const sample = { input: multi.prefix + iteration.input };
+    void batch({
+      only: cases.length,
+      begin: () => add(sample),
+      finished(i, record) {
+        setRecords(prev => {
+          const next = [...prev];
+          next[i] = record;
+          return next;
+        });
+        const out = record.result;
+        if (out.kind !== 'output' || !out.ok || out.batch?.iterations.length !== 1 || !out.batch.iterations[0].complete)
+          toast.warning('Could not verify the isolated test');
+        else if (out.batch.iterations[0].output === iteration.output)
+          toast.success('Extracted test reproduced its output');
+        else toast.warning('Output changed when run alone');
+      },
+    }, [...cases, sample]);
+  };
+  return { cases, results, current, result, active, select, edit, add, remove, execute, running, stop, reset, multi, extract };
 }

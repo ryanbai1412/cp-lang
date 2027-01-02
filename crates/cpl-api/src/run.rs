@@ -2,6 +2,7 @@
 //! only runs, on the engine, stepping in slices so a cancel ends it within one and a step limit
 //! exactly where it falls.
 use cpl_diag::{FileId, Span};
+pub use cpl_driver::host::CaseSpan;
 use cpl_driver::host::{Program, Stop};
 use cpl_driver::trace::RunEvent;
 use std::io::Write;
@@ -43,8 +44,21 @@ impl crate::Snapshot {
 }
 
 impl PreparedRun {
+    pub fn counted_cases(&self) -> bool {
+        self.program.program.counted_cases()
+    }
+
     pub fn run(self, cancel: &Cancel) -> (RunResult, Option<RunRecording>) {
-        self.program.execute(self.input, cancel, self.record)
+        let (result, recording, _) = self.run_with_cases(cancel, 0);
+        (result, recording)
+    }
+
+    pub fn run_with_cases(
+        self,
+        cancel: &Cancel,
+        limit: usize,
+    ) -> (RunResult, Option<RunRecording>, Vec<CaseSpan>) {
+        self.program.execute(self.input, cancel, self.record, limit)
     }
 }
 
@@ -157,7 +171,7 @@ impl ProgramApi {
         // Origin and instance numbers belong to a build. Compare their
         // resolved sites and diagnostics across the two builds instead.
         let out = Capped::new(stdout.len());
-        let ran = p.sliced(read, Box::new(out.clone()), SLICE, true, &mut go_on);
+        let ran = p.sliced(read, Box::new(out.clone()), SLICE, true, 0, &mut go_on);
         let (Stop::Ended, Some(t)) = (ran.stop, ran.outcome.trap) else {
             return String::new();
         };
@@ -175,7 +189,7 @@ impl ProgramApi {
 
     /// Runs the program on `input` to its end, a limit or `cancel`.
     pub fn run(&self, input: RunInput, cancel: &Cancel) -> RunResult {
-        self.execute(input, cancel, false).0
+        self.execute(input, cancel, false, 0).0
     }
 
     fn execute(
@@ -183,7 +197,8 @@ impl ProgramApi {
         input: RunInput,
         cancel: &Cancel,
         record: bool,
-    ) -> (RunResult, Option<RunRecording>) {
+        case_limit: usize,
+    ) -> (RunResult, Option<RunRecording>, Vec<CaseSpan>) {
         let out = Capped::new(input.limits.output);
         let limit = input.limits.steps;
         let read = (!record).then(|| input.stdin.clone());
@@ -199,6 +214,7 @@ impl ProgramApi {
             Box::new(out.clone()),
             SLICE,
             record,
+            case_limit,
             &mut go_on,
         );
         let (stdout, truncated) = out.take();
@@ -245,7 +261,7 @@ impl ProgramApi {
             truncated: ran.events_truncated,
             events: self.program.run_events(ran.outcome.events),
         });
-        (result, recording)
+        (result, recording, ran.cases)
     }
 }
 

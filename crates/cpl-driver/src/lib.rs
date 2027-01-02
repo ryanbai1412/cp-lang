@@ -331,6 +331,7 @@ fn tables(p: &inst::Program, items: &dyn cpl_items::views::Items) -> String {
 
 #[derive(Clone)]
 pub(crate) struct Compiled {
+    counted_cases: bool,
     prog: Arc<inst::Program>,
     /// The build's check mode, before any per-function overrides.
     checks: Checks,
@@ -364,6 +365,7 @@ pub(crate) struct Front {
 
 /// What the front end finds of a program, no message placed in its file.
 pub(crate) struct Found {
+    counted_cases: bool,
     pub(crate) d: Arc<decls::Decls>,
     pub(crate) top: Arc<lower::Lowered>,
     pub(crate) written: Vec<ir::Func<ty::Ty>>,
