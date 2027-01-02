@@ -173,13 +173,12 @@ impl Infer<'_> {
     }
     /// How a method takes its receiver: a `mut self` (or a cache it fills) needs a place.
     pub(super) fn recv_arg(&mut self, m: FnId, recv: TExpr, span: Span) -> TArg {
-        if self.is_lender(&recv) && matches!(self.items.f(m).region, Some((true, _))) {
-            return TArg::Mut(recv);
-        }
         let mutable = self.items.f(m).self_mode == SelfMode::Mut;
         let cache = !self.program.cold && self.facts.writes_cache(m);
         // Check the writable place when the call opens the indexed cell.
-        if (mutable || cache) && self.cell_receiver(&recv) {
+        if (mutable || cache)
+            && (self.cell_receiver(&recv) || self.is_lender(recv.projection_root()))
+        {
             return TArg::Mut(recv);
         }
         let place = recv.is_receiver_place();
@@ -193,7 +192,10 @@ impl Infer<'_> {
                     ),
                 );
             }
-            if self.b.mode.allow_region && self.b.mode.projected_write == Some(span) {
+            if self.b.mode.allow_region
+                && self.b.mode.projected_write == Some(span)
+                && self.facts.place_pair(m).is_none()
+            {
                 if let Err(said) = self.lent_to_write(&recv, span) {
                     return TArg::Mut(Self::error_said(span, said));
                 }

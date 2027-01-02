@@ -3,6 +3,17 @@
 use super::*;
 
 impl TExpr {
+    /// A call and the argument setup wrapped around it by `expr::block`
+    /// share a span. A source block has its own scope and span.
+    pub(super) fn after_setup(&self) -> &Self {
+        if let TK::Block(_, Some(tail)) = &self.kind {
+            if tail.span == self.span {
+                return tail;
+            }
+        }
+        self
+    }
+
     /// Bind this operand at its evaluation point and leave a read in its place.
     fn bind_to(&mut self, var: VarRef) -> TStmt {
         let read = Self {

@@ -1,13 +1,21 @@
 //! Place pairs: one name with a read and a `mut` form, both returning places, the call taking
 //! the form its syntax asks for (R05.6.5); and the region a lender call opens on its place.
+use super::call::CallArg;
 use super::cell::{InCell, Level};
 use super::index::unparen;
-use super::probe::Trial;
 use super::*;
 
-/// A receiver call can select the other form of a place pair.
-pub(super) fn may_lend(base: &next::Expr) -> bool {
-    matches!(unparen(base.clone()), next::Expr::Call(_)) || projected_call(base).is_some()
+/// While checking the base of a method, a place pair in that base needs
+/// the method's receiver mode before it checks arguments and defaults.
+/// Keep the enclosing uses in order for chains like `p.row().last().push(x)`.
+pub(super) struct ReceiverUse {
+    root: Span,
+    projections: Vec<Option<Sym>>,
+    method: Sym,
+    args: Vec<CallArg>,
+    written: Vec<Ty>,
+    span: Span,
+    write: bool,
 }
 
 impl Infer<'_> {
@@ -17,8 +25,8 @@ impl Infer<'_> {
         &mut self,
         f: FnRef,
         st: Ty,
-        first: &super::call::CallArg,
-        args: &[super::call::CallArg],
+        first: &CallArg,
+        args: &[CallArg],
         span: Span,
         want: Option<&Ty>,
     ) -> TExpr {
@@ -31,19 +39,11 @@ impl Infer<'_> {
         if fd.self_mode == SelfMode::Mut {
             if let Some((call @ next::Expr::Call(_), marked, 0)) = lent_index(first) {
                 let at = self.at(&call);
-                let (root, trial) = self.trial(|cx| cx.lender_root(&call));
-                if let Ok(root) = root {
-                    self.commit(trial);
+                let root = self.lender_as_receiver(at, |cx| cx.expr(&call, None));
+                if self.is_lender(&root) {
                     self.require_mut(first, marked, at);
-                    return self.on_lent_receiver(
-                        Ok((root, Vec::new())),
-                        Vec::new(),
-                        at,
-                        span,
-                        apply,
-                    );
                 }
-                self.discard(trial);
+                return apply(self, root);
             }
         }
         let e = self.sequence_arg(fd, first, &st);
@@ -58,38 +58,27 @@ impl Infer<'_> {
         base: &next::Expr,
         typed: bool,
         name: super::member::Called<'_>,
-        call: Option<&[super::call::CallArg]>,
+        call: Option<&[CallArg]>,
         span: Span,
         want: Option<&Ty>,
         written_targs: &[Ty],
     ) -> TExpr {
-        // A `for` walks `base.name`, not `base`. A plain receiver can
-        // commit its name facts directly and needs just one member lookup.
-        let walk = std::mem::take(&mut self.b.mode.allow_region);
-        let check = |cx: &mut Self| match typed {
-            true => cx.unrecorded(|cx| cx.expr(base, None)),
-            false => cx.expr(base, None),
-        };
-        let (recv, trial) = if walk || may_lend(base) {
-            let (recv, trial) = self.trial(check);
-            (recv, Some(trial))
-        } else {
-            (check(self), None)
-        };
-        self.b.mode.allow_region = walk;
-        self.habit_call(base, name, call, &recv, span);
-        if let Some(trial) = trial {
-            if walk && self.nested_lender(&recv, name, call, span) {
-                let root = self.lender_receiver(base, trial, span);
-                return self.member_on(root, name, call, span, want, written_targs);
+        // A `for` walks the outer call. Its base is an ordinary expression.
+        let use_site =
+            call.and_then(|args| self.receiver_use(base, name.sym?, args, written_targs, span));
+        let pushed = use_site.is_some();
+        self.b.env.place.receivers.extend(use_site);
+        let recv = self.with_mode(self.region_mode(false), |cx| {
+            if typed {
+                cx.unrecorded(|cx| cx.expr(base, None))
+            } else {
+                cx.expr(base, None)
             }
-            let taker = self.receiver_method(&recv.ty, name);
-            if let Some(lent) = self.lent_recv(base, &recv, taker, trial, call.map(|_| name)) {
-                return self.on_lent_receiver(lent, Vec::new(), self.at(base), span, |cx, cell| {
-                    cx.member_on(cell, name, call, span, want, written_targs)
-                });
-            }
+        });
+        if pushed {
+            self.b.env.place.receivers.pop();
         }
+        self.habit_call(base, name, call, &recv, span);
         let from = self.names_len().0;
         let out = self.member_on(recv, name, call, span, want, written_targs);
         if self.recording() && matches!(out.ty, Ty::Error(_)) {
@@ -98,60 +87,163 @@ impl Infer<'_> {
         out
     }
 
-    pub(super) fn on_lent_receiver(
-        &mut self,
-        lent: Result<(TExpr, Vec<Level>), Cause>,
-        mut pre: Vec<TStmt>,
-        at: Span,
+    fn receiver_use(
+        &self,
+        base: &next::Expr,
+        method: Sym,
+        args: &[CallArg],
+        written: &[Ty],
         span: Span,
-        apply: impl FnOnce(&mut Self, TExpr) -> TExpr,
-    ) -> TExpr {
-        let (root, keys) = match lent {
-            Ok(lent) => lent,
-            Err(said) => return Self::error_said(span, said),
-        };
-        let mut got = None;
-        let inner: super::cell::InCell<'_, Self> = Box::new(|this, cell, body| {
-            let v = apply(this, cell);
-            let ty = v.ty.clone();
-            let tmp = (!matches!(this.shallow_ref(&ty), Ty::Unit))
-                .then(|| this.temp("$lent", ty.clone()));
-            body.push(match tmp {
-                Some(t) => TStmt::Assign(
-                    TExpr {
-                        kind: TK::Var(t),
-                        ty: ty.clone(),
-                        span,
-                    },
-                    v,
-                ),
-                None => TStmt::Expr(v),
-            });
-            got = Some((tmp, ty));
-        });
-        let here = pre.len();
-        self.through_cell(root, keys, at, &mut pre, inner);
-        let v = match got {
-            Some((Some(t), ty)) => {
-                let unset = TExpr {
-                    kind: TK::Unset,
-                    ty: ty.clone(),
-                    span,
-                };
-                pre.insert(here, TStmt::Let(t, unset));
-                TExpr {
-                    kind: TK::Var(t),
-                    ty,
-                    span,
-                }
+    ) -> Option<ReceiverUse> {
+        let mut at = unparen(base.clone());
+        let mut projections = Vec::new();
+        loop {
+            if let next::Expr::Field(f) = &at {
+                projections.push(Some(self.syms.get(f.name()?.text())?));
+                at = unparen(f.base()?);
+            } else if let next::Expr::Unwrap(u) = &at {
+                projections.push(None);
+                at = unparen(u.inner()?);
+            } else {
+                break;
             }
-            Some((None, _)) | None => TExpr {
-                kind: TK::Unit,
-                ty: Ty::Unit,
-                span,
-            },
+        }
+        matches!(at, next::Expr::Call(_)).then(|| ReceiverUse {
+            root: self.at(&at),
+            projections,
+            method,
+            args: args.to_vec(),
+            written: written.to_vec(),
+            span,
+            write: self.writes_place(span),
+        })
+    }
+
+    /// Check the call as a place, then use the lent element's type
+    /// when looking up the next method. The call opens in through_lender.
+    pub(super) fn lender_as_receiver(
+        &mut self,
+        span: Span,
+        check: impl FnOnce(&mut Self) -> TExpr,
+    ) -> TExpr {
+        let mut mode = self.region_mode(true);
+        if mode.projected_write.is_some() {
+            mode.projected_write = Some(span);
+        }
+        let mut call = self.with_mode(mode, check);
+        if self.is_lender(&call) {
+            if let Some(elem) = self.lent_type(&call) {
+                call.ty = elem;
+            }
+        }
+        call
+    }
+
+    /// Select a method before checking its arguments. In particular the
+    /// two forms can supply different defaults for the same label.
+    pub(super) fn receiver_form(
+        &self,
+        ty: &Ty,
+        method: (FnId, Vec<Ty>, Vec<SetTy>),
+        written: &[Ty],
+        span: Span,
+    ) -> (FnId, Vec<Ty>, Vec<SetTy>, bool) {
+        let (m, ts, ss) = method;
+        let ordinary = self.form_of(m, span);
+        let mut uses = self.b.env.place.receivers.iter().rev();
+        let Some(site) = uses.next().filter(|site| site.root == span) else {
+            return (ordinary, ts, ss, false);
         };
-        super::expr::block(pre, v)
+        let fd = self.items.f(m);
+        let indexed = self.index_pair(ty, Sym::of(&fd.name), None, true);
+        let write = if let Some(decls::Member::Method(id, ..)) = &indexed {
+            Some(*id)
+        } else if matches!(fd.region, Some((true, _))) {
+            Some(m)
+        } else {
+            self.facts.place_pair(m)
+        };
+        let Some(write) = write else {
+            return (ordinary, ts, ss, false);
+        };
+        let mut given = ts.clone();
+        given.extend_from_slice(written);
+        let result = self.place_result(m, given, &ss);
+        if !self.needs_mut_receiver(result, site, uses) {
+            return (ordinary, ts, ss, false);
+        }
+        if let Some(decls::Member::Method(id, types, sets)) = indexed {
+            return (id, types, sets, true);
+        }
+        (write, ts, ss, true)
+    }
+
+    /// Only receiver and explicit type arguments are available before
+    /// argument checking. Keep method parameters symbolic until then.
+    fn place_result(&self, method: FnId, mut types: Vec<Ty>, sets: &[SetTy]) -> Ty {
+        let fd = self.items.f(method);
+        types.extend((types.len()..fd.generics.len()).map(Ty::Param));
+        let result = fd.region.as_ref().map_or(&fd.ret, |(_, elem)| elem);
+        Subst { tys: &types, sets }.ty(result)
+    }
+
+    /// A chain of place pairs takes its mode from the first ordinary
+    /// method, or the assignment or mutable argument at its end.
+    fn needs_mut_receiver<'b>(
+        &self,
+        mut result: Ty,
+        mut site: &'b ReceiverUse,
+        mut uses: impl Iterator<Item = &'b ReceiverUse>,
+    ) -> bool {
+        loop {
+            let Some(projected) = self.receiver_projection(result, site) else {
+                return false;
+            };
+            let ty = self.recv_ty(&projected);
+            let sym = site.method;
+            let args = Some(site.args.as_slice());
+            let indexed = self.index_pair(&ty, sym, args, false);
+            let pair = indexed.is_some();
+            let member = indexed.or_else(|| self.member_called(&ty, Some(sym), args, site.span));
+            let (method, ts, ss) = match member {
+                Some(decls::Member::Method(m, ts, ss)) => (m, ts, ss),
+                Some(_) => return false,
+                None => {
+                    let name =
+                        super::member::Called::made(self.syms, self.syms.text(sym), site.span);
+                    return matches!(self.extension(&ty, name), Some(decls::Named::Fn(m)) if self.items.f(m).self_mode == SelfMode::Mut);
+                }
+            };
+            if !pair && self.facts.place_pair(method).is_none() {
+                return self.items.f(method).self_mode == SelfMode::Mut;
+            }
+            if site.write {
+                return true;
+            }
+            let Some(outer) = uses.next().filter(|outer| outer.root == site.span) else {
+                return false;
+            };
+            let mut types = ts;
+            types.extend_from_slice(&site.written);
+            result = self.place_result(method, types, &ss);
+            site = outer;
+        }
+    }
+
+    fn receiver_projection(&self, mut ty: Ty, site: &ReceiverUse) -> Option<Ty> {
+        for field in site.projections.iter().rev() {
+            ty = if let Some(sym) = field {
+                let decls::Member::Field(_, part) =
+                    self.member_named(&self.recv_ty(&ty), Some(*sym))?
+                else {
+                    return None;
+                };
+                part
+            } else {
+                self.optional_of(&ty)?
+            };
+        }
+        Some(ty)
     }
 
     pub(super) fn writes_place(&self, span: Span) -> bool {
@@ -219,142 +311,12 @@ impl Infer<'_> {
         }
         Ok((self.lender_root(x)?, Vec::new()))
     }
-    /// Select the mutable form of a receiver call or a projection of it.
-    pub(super) fn lent_recv(
-        &mut self,
-        base: &next::Expr,
-        recv: &TExpr,
-        taker: Option<FnId>,
-        trial: Trial,
-        method: Option<super::resolved::Called<'_>>,
-    ) -> Option<Result<(TExpr, Vec<Level>), Cause>> {
-        if let Some(name) = method {
-            // A lender without a read twin may have failed as a value.
-            // Resolve the method against the actual lent type before retrying.
-            if matches!(base, next::Expr::Call(_)) && self.is_error(&recv.ty) {
-                let writes = self.probe(|cx| {
-                    let root = cx.lender_root(base).ok()?;
-                    let ty = cx.lent_type(&root)?;
-                    let m = cx.receiver_method(&ty, name)?;
-                    Some(cx.items.f(m).self_mode == SelfMode::Mut)
-                });
-                if writes == Some(true) {
-                    self.discard(trial);
-                    return Some(self.lender_root(base).map(|root| (root, Vec::new())));
-                }
-            }
-            if self.writes_projection(base, recv, taker, name) {
-                self.discard(trial);
-                return Some(
-                    self.projected_lender(base)
-                        .ok_or_else(|| self.unsaid(self.at(base))),
-                );
-            }
-        }
-        let call = unparen(base.clone());
-        if matches!(call, next::Expr::Call(_))
-            && taker.is_some_and(|m| self.items.f(m).self_mode == SelfMode::Mut)
-            && !self.erred_since(trial.mark)
-            && self.paired_read(recv)
-        {
-            self.discard(trial);
-            return Some(self.lender_root(&call).map(|root| (root, Vec::new())));
-        }
-        self.commit(trial);
-        None
-    }
-
     pub(super) fn assigned_lender(&mut self, target: &next::Expr) -> Result<TExpr, Cause> {
         let mode = Mode {
             projected_write: Some(self.at(target)),
             ..self.b.mode
         };
         self.with_mode(mode, |cx| cx.lender_root(target))
-    }
-
-    /// A second lending method needs the first loan to stay open until
-    /// both methods finish. Keep both calls for through_lender.
-    pub(super) fn nested_lender(
-        &self,
-        recv: &TExpr,
-        name: super::resolved::Called<'_>,
-        args: Option<&[super::call::CallArg]>,
-        span: Span,
-    ) -> bool {
-        if !self.paired_read(recv) {
-            return false;
-        }
-        let Some(decls::Member::Method(m, ..)) =
-            self.member_called(&self.recv_ty(&recv.ty), name.sym, args, span)
-        else {
-            return false;
-        };
-        matches!(self.items.f(self.form_of(m, span)).region, Some((true, _)))
-    }
-
-    pub(super) fn lender_receiver(&mut self, base: &next::Expr, trial: Trial, span: Span) -> TExpr {
-        // Discard restores the mode of the receiver trial, where only
-        // the receiver was read. The enclosing call still lends a place.
-        self.discard(trial);
-        self.b.mode.allow_region = true;
-        let source = if self.b.mode.projected_write == Some(span) {
-            self.assigned_lender(base)
-        } else {
-            self.lender_root(base)
-        };
-        let mut root = match source {
-            Ok(root) => root,
-            Err(said) => return Self::error_said(span, said),
-        };
-        if let Some(elem) = self.lent_type(&root) {
-            root.ty = elem;
-        }
-        root
-    }
-
-    fn paired_read(&self, call: &TExpr) -> bool {
-        let TK::Call { f, recv, .. } = &call.kind else {
-            return false;
-        };
-        if self.facts.place_pair(f.decl).is_some() {
-            return true;
-        }
-        let Some(TArg::Value(_, source)) = recv.as_deref() else {
-            return false;
-        };
-        let name = self.syms.get(&self.items.f(f.decl).name);
-        let read = name.and_then(|n| self.index_pair(&self.recv_ty(&source.ty), n, None, false));
-        matches!(read, Some(decls::Member::Method(m, ..)) if m == f.decl)
-    }
-    /// A place pair already gave the receiver its read type. Only a
-    /// mutable-only lender needs a second lookup to see the method.
-    fn writes_projection(
-        &mut self,
-        base: &next::Expr,
-        recv: &TExpr,
-        taker: Option<FnId>,
-        name: super::resolved::Called<'_>,
-    ) -> bool {
-        let Some((call, n)) = projected_call(base) else {
-            return false;
-        };
-        if !self.is_error(&recv.ty) {
-            let root = recv.projection_root();
-            return root.span == self.at(&call)
-                && self.paired_read(root)
-                && super::cell::lent_fields(recv, n).is_some()
-                && taker.is_some_and(|m| self.items.f(m).self_mode == SelfMode::Mut);
-        }
-        self.probe(|cx| {
-            let Some((_, levels)) = cx.projected_lender(base) else {
-                return false;
-            };
-            levels
-                .last()
-                .and_then(|level| level.fields.last())
-                .and_then(|(_, ty, _)| cx.receiver_method(ty, name))
-                .is_some_and(|m| cx.items.f(m).self_mode == SelfMode::Mut)
-        })
     }
 
     /// Resolve the field path with the call held in place. Only a lender
@@ -386,7 +348,7 @@ impl Infer<'_> {
 
     /// Whether `e` calls a lender, so it names the place the lender lends (R05.6.5).
     pub(super) fn is_lender(&self, e: &TExpr) -> bool {
-        matches!(&e.kind, TK::Call { f, .. } if matches!(self.items.f(f.decl).region, Some((true, _))))
+        matches!(&e.after_setup().kind, TK::Call { f, .. } if matches!(self.items.f(f.decl).region, Some((true, _))))
     }
     /// `call` checked where its place is used (`r.last() += 1`, `mut r.last()`): the `mut` form
     /// of a place pair. `None` when it lends no place, said here.
@@ -402,7 +364,7 @@ impl Infer<'_> {
         Err(self.fail(span, Msg::verdict(code, text)))
     }
     pub(super) fn lent_type(&self, call: &TExpr) -> Option<Ty> {
-        let TK::Call { f, .. } = &call.kind else {
+        let TK::Call { f, .. } = &call.after_setup().kind else {
             return None;
         };
         let (_, elem) = self.items.f(f.decl).region.as_ref()?;
@@ -416,7 +378,7 @@ impl Infer<'_> {
     }
     /// Lender call `call` used as a value, after `pre`: the place it lends, read while it is
     /// lent into a temporary (decision 757: without `mut`, `c.at(i)` is read).
-    pub(super) fn read_lent(&mut self, mut pre: Vec<TStmt>, call: TExpr) -> TExpr {
+    pub(super) fn read_lent(&mut self, pre: Vec<TStmt>, call: TExpr) -> TExpr {
         let span = call.span;
         let Some(elem) = self.lent_type(&call) else {
             return Self::error_said(span, self.unsaid(span));
@@ -444,7 +406,8 @@ impl Infer<'_> {
             ty: elem,
             span,
         };
-        pre.push(TStmt::Let(tmp, unset));
+        let call = super::expr::block(pre, call);
+        let mut pre = vec![TStmt::Let(tmp, unset)];
         let into = read.clone();
         let assign: InCell<'_, Self> =
             Box::new(move |_, lent, out| out.push(TStmt::Assign(into, lent)));
@@ -464,34 +427,23 @@ impl Infer<'_> {
         inner: InCell<'_, Self>,
     ) {
         let at = call.span;
+        let mut setup = Vec::new();
+        let call = self.args_first(call, &mut setup);
+        let Ok(receiver) = self.receiver_lend(&call, &mut setup) else {
+            return;
+        };
+        out.extend(setup);
+        if let Some(lend) = receiver {
+            let nested = Box::new(move |cx: &mut Self, call, body: &mut Vec<TStmt>| {
+                cx.through_lender(call, span, body, inner);
+            });
+            return self.with_lend(lend, call, out, nested);
+        }
         let Some(elem) = self.lent_type(&call) else {
             return inner(self, call, out);
         };
         let TK::Call { f, recv, args } = call.kind else {
             return inner(self, call, out);
-        };
-        // Open the outer loan first and use its cell as the next receiver.
-        let recv = if let Some(receiver) = recv {
-            match *receiver {
-                TArg::Mut(root) if self.is_lender(&root) => {
-                    return self.through_lender(
-                        root,
-                        span,
-                        out,
-                        Box::new(move |cx, cell, out| {
-                            let recv = Some(Box::new(TArg::Mut(cell)));
-                            let nested = TExpr {
-                                kind: TK::Call { f, recv, args },
-                                ..call
-                            };
-                            cx.through_lender(nested, span, out, inner);
-                        }),
-                    )
-                }
-                TArg::Value(_, _) | TArg::Mut(_) => Some(receiver),
-            }
-        } else {
-            None
         };
         self.b.env.scopes.push(Default::default());
         let var = self.temp("$lent", elem.clone());
@@ -526,7 +478,7 @@ fn projected_call(place: &next::Expr) -> Option<(next::Expr, usize)> {
 
 /// An argument that names a place reached through a lend, an index, a field of one or a lender
 /// call: that place, whether it is marked `mut`, and how many `!`s take its payload (decision 776).
-pub(super) fn lent_index(a: &super::call::CallArg) -> Option<(next::Expr, bool, usize)> {
+pub(super) fn lent_index(a: &CallArg) -> Option<(next::Expr, bool, usize)> {
     let x = a.written()?;
     let marked = matches!(x, next::Expr::Mut(_));
     let mut inner = match x {

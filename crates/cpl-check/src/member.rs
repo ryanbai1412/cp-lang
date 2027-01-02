@@ -806,19 +806,6 @@ impl<'a> Infer<'a> {
         block(pre, call)
     }
 
-    pub(super) fn receiver_method(&mut self, ty: &Ty, name: Called<'_>) -> Option<FnId> {
-        let rt = self.recv_ty(ty);
-        match self.member_named(&rt, name.sym) {
-            Some(decls::Member::Method(m, ..)) => Some(m),
-            Some(_) => None,
-            // `adj[u].sort()`: as is a free fn's whose `mut self` the element fits (R08.1.4).
-            None => match self.extension(&rt, name) {
-                Some(decls::Named::Fn(f)) => Some(f),
-                _ => None,
-            },
-        }
-    }
-
     pub(super) fn member(
         &mut self,
         base: &next::Expr,
@@ -1188,12 +1175,18 @@ impl<'a> Infer<'a> {
                 }
             }
             Some(decls::Member::Method(m, ts, ss)) => {
-                let fd = self.items.f(m);
-                let walked = walked && fd.region.is_some();
+                let (m, ts, ss, lend) = self.receiver_form(&rt, (m, ts, ss), written_targs, span);
+                let walked = walked && self.items.f(m).region.is_some();
                 let mut ts = self.written_targs(m, ts, written_targs, span);
                 let ranged = self.ranged_targ(m, &mut ts);
                 let f = self.fnref(m, ts, ss, span);
-                let v = self.resolved_method(f, recv, (name, span), call, want, walked);
+                let apply =
+                    |cx: &mut Self| cx.resolved_method(f, recv, (name, span), call, want, walked);
+                let v = if lend {
+                    self.lender_as_receiver(span, apply)
+                } else {
+                    apply(self)
+                };
                 self.held_to(v, ranged)
             }
             None => self.member_read_as(recv, name, call, span, want, written_targs),

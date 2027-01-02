@@ -308,6 +308,7 @@ pub(super) fn handed_on<N: AstNode>(held: &[N], later: &[N]) -> Vec<String> {
 /// The place binding (`let p = mut a[i]`) being checked.
 #[derive(Default)]
 pub(super) struct Placing {
+    pub(super) receivers: Vec<super::pair::ReceiverUse>,
     /// Lending the path: its cells are bound (R05.7.7).
     pub(super) bound: bool,
     /// The bindings that read a place a `lends mut` call lends (`let x = c.at(i)`).

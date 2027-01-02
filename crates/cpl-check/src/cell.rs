@@ -380,12 +380,7 @@ impl Infer<'_> {
         recv: &TExpr,
         out: &mut Vec<TStmt>,
     ) -> Result<(TExpr, Vec<Level>), Cause> {
-        let mut at = recv;
-        let mut fields = Vec::new();
-        while let Some((step, parent)) = at.projection() {
-            fields.push((step, at.ty.clone(), at.span));
-            at = parent;
-        }
+        let (at, fields) = recv.projected_fields();
         let Some((base, key)) = self.indexed(at) else {
             return Err(self.error_of(&at.ty, at.span));
         };
@@ -405,7 +400,6 @@ impl Infer<'_> {
             keys: vec![key],
         });
         if !fields.is_empty() {
-            fields.reverse();
             levels.push(Level {
                 fields,
                 keys: Vec::new(),
@@ -672,14 +666,22 @@ pub(super) fn projection(e: &next::Expr) -> Option<(next::Expr, usize)> {
 /// The `n` steps `probe` (a checked `s[k].f!.g`) takes, innermost first, when the cell they
 /// start from is one an `IndexedMut` lends rather than a slot of a name's storage.
 pub(super) fn lent_fields(probe: &TExpr, n: usize) -> Option<Vec<(Step, Ty, Span)>> {
-    let (mut at, mut fields) = (probe, Vec::new());
-    while let Some((step, b)) = at.projection() {
-        fields.push((step, at.ty.clone(), at.span));
-        at = b;
-    }
-    fields.reverse();
+    let (at, fields) = probe.projected_fields();
     let lent = !matches!(at.kind, TK::Slot(..) | TK::Var(_) | TK::Error);
     (lent && fields.len() == n).then_some(fields)
+}
+
+impl TExpr {
+    pub(super) fn projected_fields(&self) -> (&Self, Vec<(Step, Ty, Span)>) {
+        let mut at = self;
+        let mut fields = Vec::new();
+        while let Some((step, base)) = at.projection() {
+            fields.push((step, at.ty.clone(), at.span));
+            at = base;
+        }
+        fields.reverse();
+        (at, fields)
+    }
 }
 
 /// `cell` with the steps `path` (innermost first) taken from it.

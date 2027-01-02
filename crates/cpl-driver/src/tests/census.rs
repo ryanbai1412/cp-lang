@@ -3,6 +3,24 @@
 use super::*;
 
 #[test]
+fn a_lender_keeps_the_indexed_receiver_in_place() {
+    let src = "struct Rows:
+    var xs: List<List<Int>>
+    fn last(self) -> lends List<Int> = xs[0]
+    fn last(mut self) -> lends mut List<Int> = xs[1]
+fn run(mut rows: List<Rows>):
+    rows[0].last().push(3)
+var rows = [Rows([[1], [2]])]
+run(mut rows)
+";
+    let opened = Opened::new(src);
+    for owned in [true, false] {
+        let made = opened.built().made(owned).unwrap();
+        assert!(!made.iter().any(|(name, _)| name == "run"), "{made:?}");
+    }
+}
+
+#[test]
 fn an_indexed_store_transfers_its_value_before_the_key() {
     let src = "fn run():
     var b = [7]

@@ -681,7 +681,7 @@ impl Infer<'_> {
             None => args,
         };
         let doms = self.call_list_mark();
-        let (slot, mut misbound) = self.argument_slots(args, formals, span);
+        let (slot, misbound) = self.argument_slots(args, formals, span);
         // A lambda with unwritten parameter types is checked after the other arguments, whose
         // types and bounds may fix the ones it takes (R06.1.2).
         // So is an integer literal for a parameter bound by `Domain`: the domain the others fix
@@ -711,33 +711,19 @@ impl Infer<'_> {
                 typed[k] = match self.slot_of(a, k, &slot, formals) {
                     Some(i) => match (formals[i].mutable, lent_index(a)) {
                         (true, Some((ix, marked, unwraps))) if !self.cuts_view(&ix) => {
-                            let at = self.at(&ix);
-                            let mut hoisted = Vec::new();
-                            match self.hoist_place(&ix, &mut hoisted) {
-                                Ok((root, keys)) => {
-                                    // The cell's type is met with the parameter's where it is lent.
-                                    let ty = root.ty.clone();
-                                    let place = self.mut_arg(a, marked, root.clone(), at, &ty);
-                                    let ty = formals[i].ty.clone();
-                                    // A direct lender already determines its cell. Resolve
-                                    // generic bounds before the call is built around it.
-                                    if keys.is_empty() && unwraps == 0 {
-                                        if let Some(elem) = self.lent_type(&root) {
-                                            self.unify_said(at, &elem, &ty);
-                                        }
-                                    }
-                                    let lend = Lend {
-                                        target: LendTarget::Mut(i),
-                                        unwraps,
-                                        root,
-                                        keys,
-                                        at,
-                                        ty,
-                                    };
-                                    lent[k] = Some((hoisted, lend));
+                            match self.mut_lend(&ix, i, unwraps, &formals[i].ty) {
+                                Ok((setup, loan)) => {
+                                    let place = self.mut_arg(
+                                        a,
+                                        marked,
+                                        loan.root.clone(),
+                                        loan.at,
+                                        &loan.root.ty,
+                                    );
+                                    lent[k] = Some((setup, loan));
                                     Some(place)
                                 }
-                                Err(said) => Some(TArg::read(Self::error_said(at, said))),
+                                Err(said) => Some(TArg::read(Self::error_said(self.at(&ix), said))),
                             }
                         }
                         _ => {
@@ -782,6 +768,7 @@ impl Infer<'_> {
                     hoisted,
                     Lend {
                         target: LendTarget::Read(slot),
+                        receiver: None,
                         root,
                         keys,
                         at,
@@ -792,13 +779,6 @@ impl Infer<'_> {
             }
         }
         let mut pre = Vec::new();
-        let receiver = match self.receiver_lend(recv, &mut pre) {
-            Ok(lend) => lend,
-            Err(said) => {
-                misbound.get_or_insert(said);
-                None
-            }
-        };
         // Bound in another order than written, or with a default before a written argument: the
         // written ones that compute something run first, in order.
         let written: Vec<usize> = slot.iter().flatten().copied().collect();
@@ -806,7 +786,7 @@ impl Infer<'_> {
         // A lent index's keys are read where it is written, so the others are kept in order.
         let reordered = written.windows(2).any(|w| w[0] > w[1])
             || last.is_some_and(|l| slot[..l].iter().any(Option::is_none))
-            || receiver.is_some()
+            || matches!(recv, Some(TArg::Mut(e)) if self.cell_receiver(e) || self.is_lender(e.projection_root()))
             || lent.iter().any(Option::is_some);
         if reordered {
             self.stage_arguments(&mut typed, &mut lent, &lent_roots, &mut pre);
@@ -829,10 +809,7 @@ impl Infer<'_> {
         if formals.iter().any(|f| f.written.is_some()) {
             self.check_jagged(formals, &mut out, &mut pre);
         }
-        let lends = receiver
-            .into_iter()
-            .chain(lent.into_iter().flatten().map(|(_, l)| l))
-            .collect();
+        let lends = lent.into_iter().flatten().map(|(_, l)| l).collect();
         let fault = misbound.or_else(|| self.arg_fault(&out));
         (self.settle_list_doms(doms), pre, out, lends, fault)
     }

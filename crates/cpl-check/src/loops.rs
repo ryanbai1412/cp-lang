@@ -6,13 +6,16 @@ use cpl_syntax::SyntaxToken;
 
 impl<'a> Infer<'a> {
     /// A generator call whose arguments were read into temps first walks after them.
-    fn args_first(&self, mut call: TExpr, out: &mut Vec<TStmt>) -> TExpr {
-        if let TK::Block(pre, Some(inner)) = &mut call.kind {
+    pub(super) fn args_first(&self, call: TExpr, out: &mut Vec<TStmt>) -> TExpr {
+        if let TK::Block(pre, Some(inner)) = call.kind {
             if matches!(&inner.kind, TK::Call { f, .. } if self.items.f(f.decl).region.is_some()) {
-                out.append(pre);
-                let span = inner.span;
-                return *std::mem::replace(inner, Box::new(self.unsaid_node(span)));
+                out.extend(pre);
+                return *inner;
             }
+            return TExpr {
+                kind: TK::Block(pre, Some(inner)),
+                ..call
+            };
         }
         call
     }
