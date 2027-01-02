@@ -324,6 +324,96 @@ impl Infer<'_> {
             },
         });
     }
+    /// The container and key of a checked `base[key]`: a cell, or a view
+    /// cut by a range key.
+    fn indexed<'e>(&self, e: &'e TExpr) -> Option<(&'e TExpr, &'e TExpr)> {
+        let call = if let TK::Elem(call) = &e.kind {
+            call
+        } else if self.view_cut(e) {
+            e
+        } else {
+            return None;
+        };
+        let (TK::Call {
+            recv: Some(base),
+            args,
+            ..
+        }
+        | TK::CallTrait {
+            recv: Some(base),
+            args,
+            ..
+        }) = &call.kind
+        else {
+            return None;
+        };
+        let [key] = args.as_slice() else {
+            return None;
+        };
+        Some((base.expr(), key.expr()))
+    }
+
+    /// Whether `e` is an index call whose range key cuts a view.
+    fn view_cut(&self, e: &TExpr) -> bool {
+        let TK::Call {
+            f, recv: Some(src), ..
+        } = &e.kind
+        else {
+            return false;
+        };
+        matches!(self.shallow_ref(&e.ty), Ty::Struct(s, ..) if self.items.index_view(*s))
+            && self.marks.index_fns(&src.expr().ty).contains(&f.decl)
+    }
+
+    /// Whether a `mut self` receiver is reached through the cells its
+    /// indices lend. A view of a named place writes through the view.
+    pub(super) fn cell_receiver(&self, recv: &TExpr) -> bool {
+        let root = recv.projection_root();
+        self.indexed(root).is_some() && self.view_source(root).is_none()
+    }
+
+    /// Turn the checked reads in `rows[i].kids[j].xs` into the path
+    /// through the cells that lend them. Hold keys in source order
+    /// before opening any loan (R12.4.6).
+    pub(super) fn receiver_cells(
+        &mut self,
+        recv: &TExpr,
+        out: &mut Vec<TStmt>,
+    ) -> Result<(TExpr, Vec<Level>), Cause> {
+        let mut at = recv;
+        let mut fields = Vec::new();
+        while let Some((step, parent)) = at.projection() {
+            fields.push((step, at.ty.clone(), at.span));
+            at = parent;
+        }
+        let Some((base, key)) = self.indexed(at) else {
+            return Err(self.error_of(&at.ty, at.span));
+        };
+        let (root, mut levels) = if self.cell_receiver(base) {
+            self.receiver_cells(base, out)?
+        } else {
+            (self.checked_place(base.clone()), Vec::new())
+        };
+        let key = key.clone();
+        let key = if matches!(key.kind, TK::Var(_) | TK::Int(_) | TK::Bool(_)) {
+            key
+        } else {
+            self.hold(key, "$idx", out)
+        };
+        levels.push(Level {
+            fields: Vec::new(),
+            keys: vec![key],
+        });
+        if !fields.is_empty() {
+            fields.reverse();
+            levels.push(Level {
+                fields,
+                keys: Vec::new(),
+            });
+        }
+        Ok((root, levels))
+    }
+
     /// `g[i].m(args)` as a statement, `m` a method that writes its receiver: the indices, then
     /// the arguments, are read once; then `g`'s `IndexedMut` lends cell `i` and `m` runs on it
     /// (R12.4.6). False, with nothing done, for any other statement.

@@ -980,33 +980,7 @@ impl<'a> Infer<'a> {
                 return block(pre, call);
             }
         }
-        // A `for` walks `base.name`, not `base`.
-        let walk = std::mem::take(&mut self.b.mode.allow_region);
-        // `P.mk` of struct `P` read as a value still names `P`, which `type_base` recorded.
-        let (recv, trial) = self.trial(|cx| match typed {
-            true => cx.unrecorded(|cx| cx.expr(base, None)),
-            false => cx.expr(base, None),
-        });
-        self.b.mode.allow_region = walk;
-        self.habit_call(base, name, call, &recv, span);
-        if self.b.mode.allow_region && self.nested_lender(&recv, name, call, span) {
-            let root = self.lender_receiver(base, trial, span);
-            return self.member_on(root, name, call, span, want, written_targs);
-        }
-        let taker = self.receiver_method(&recv.ty, name);
-        let (mut pre, at) = (Vec::new(), self.at(base));
-        let Some(lent) = self.lent_recv(base, &recv, taker, trial, &mut pre, call.map(|_| name))
-        else {
-            let from = self.names_len().0;
-            let out = self.member_on(recv, name, call, span, want, written_targs);
-            if self.recording() && matches!(out.ty, Ty::Error(_)) {
-                self.primitive_fallback(from, base, name);
-            }
-            return out;
-        };
-        self.on_lent_receiver(lent, pre, at, span, |cx, cell| {
-            cx.member_on(cell, name, call, span, want, written_targs)
-        })
+        self.member_of(base, typed, name, call, span, want, written_targs)
     }
 
     /// Whether `recv` fits an extension fn's `self: st`, and if so whether it unified as it

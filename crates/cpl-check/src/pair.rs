@@ -1,18 +1,13 @@
 //! Place pairs: one name with a read and a `mut` form, both returning places, the call taking
 //! the form its syntax asks for (R05.6.5); and the region a lender call opens on its place.
-use super::cell::{InCell, Level, Step};
+use super::cell::{InCell, Level};
 use super::index::unparen;
 use super::probe::Trial;
 use super::*;
 
-/// How a `mut self` method's receiver is lent, not read as a value.
-enum Lend {
-    /// `a[i].pop()`: the cells the index lends.
-    Index(next::IndexExpr),
-    /// `s[i].key.take()`: a field path of the cell `s`'s `IndexedMut` lends.
-    Cell(next::IndexExpr, Vec<(Step, Ty, Span)>),
-    /// `r.last().push(x)`: the place a place pair's `mut` form lends.
-    Paired(next::Expr),
+/// A receiver call can select the other form of a place pair.
+pub(super) fn may_lend(base: &next::Expr) -> bool {
+    matches!(unparen(base.clone()), next::Expr::Call(_)) || projected_call(base).is_some()
 }
 
 impl Infer<'_> {
@@ -53,6 +48,54 @@ impl Infer<'_> {
         }
         let e = self.sequence_arg(fd, first, &st);
         apply(self, e)
+    }
+
+    /// `base.name` once `base` is known to be a value. `typed` says its
+    /// name facts are already recorded, as for `P.mk` of a struct `P`.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn member_of(
+        &mut self,
+        base: &next::Expr,
+        typed: bool,
+        name: super::member::Called<'_>,
+        call: Option<&[super::call::CallArg]>,
+        span: Span,
+        want: Option<&Ty>,
+        written_targs: &[Ty],
+    ) -> TExpr {
+        // A `for` walks `base.name`, not `base`. A plain receiver can
+        // commit its name facts directly and needs just one member lookup.
+        let walk = std::mem::take(&mut self.b.mode.allow_region);
+        let check = |cx: &mut Self| match typed {
+            true => cx.unrecorded(|cx| cx.expr(base, None)),
+            false => cx.expr(base, None),
+        };
+        let (recv, trial) = if walk || may_lend(base) {
+            let (recv, trial) = self.trial(check);
+            (recv, Some(trial))
+        } else {
+            (check(self), None)
+        };
+        self.b.mode.allow_region = walk;
+        self.habit_call(base, name, call, &recv, span);
+        if let Some(trial) = trial {
+            if walk && self.nested_lender(&recv, name, call, span) {
+                let root = self.lender_receiver(base, trial, span);
+                return self.member_on(root, name, call, span, want, written_targs);
+            }
+            let taker = self.receiver_method(&recv.ty, name);
+            if let Some(lent) = self.lent_recv(base, &recv, taker, trial, call.map(|_| name)) {
+                return self.on_lent_receiver(lent, Vec::new(), self.at(base), span, |cx, cell| {
+                    cx.member_on(cell, name, call, span, want, written_targs)
+                });
+            }
+        }
+        let from = self.names_len().0;
+        let out = self.member_on(recv, name, call, span, want, written_targs);
+        if self.recording() && matches!(out.ty, Ty::Error(_)) {
+            self.primitive_fallback(from, base, name);
+        }
+        out
     }
 
     pub(super) fn on_lent_receiver(
@@ -176,18 +219,13 @@ impl Infer<'_> {
         }
         Ok((self.lender_root(x)?, Vec::new()))
     }
-    /// Where `base.m()` lends its receiver to a `mut self` method `taker`: through the cells
-    /// an index lends (`a[i].pop()`, R05.3.3) or the place a place pair's `mut` form lends
-    /// (`r.last().push(x)`). `None` when `base` is read as a value, which keeps `trial`, its
-    /// check as a value; `Some(Err(..))` with the cause when diagnosed. A lent receiver is checked again as a
-    /// place, so `trial` is discarded.
+    /// Select the mutable form of a receiver call or a projection of it.
     pub(super) fn lent_recv(
         &mut self,
         base: &next::Expr,
         recv: &TExpr,
         taker: Option<FnId>,
         trial: Trial,
-        pre: &mut Vec<TStmt>,
         method: Option<super::resolved::Called<'_>>,
     ) -> Option<Result<(TExpr, Vec<Level>), Cause>> {
         if let Some(name) = method {
@@ -213,47 +251,17 @@ impl Infer<'_> {
                 );
             }
         }
-        let Some(lend) = self.lending(base, recv, taker, &trial) else {
-            self.commit(trial);
-            return None;
-        };
-        self.discard(trial);
-        Some(match lend {
-            Lend::Index(ix) => self.hoist_indices(&ix, pre),
-            Lend::Cell(ix, fields) => self.hoist_indices(&ix, pre).map(|(root, mut keys)| {
-                keys.push(Level {
-                    fields,
-                    keys: Vec::new(),
-                });
-                (root, keys)
-            }),
-            Lend::Paired(base) => self.lender_root(&base).map(|root| (root, Vec::new())),
-        })
-    }
-    /// How `base.m()` lends its receiver `recv`, checked as a value in `trial`, to `taker`;
-    /// `None` when it is read as a value.
-    fn lending(
-        &self,
-        base: &next::Expr,
-        recv: &TExpr,
-        taker: Option<FnId>,
-        trial: &Trial,
-    ) -> Option<Lend> {
-        let m = taker?;
-        if self.items.f(m).self_mode != SelfMode::Mut || self.erred_since(trial.mark) {
-            return None;
+        let call = unparen(base.clone());
+        if matches!(call, next::Expr::Call(_))
+            && taker.is_some_and(|m| self.items.f(m).self_mode == SelfMode::Mut)
+            && !self.erred_since(trial.mark)
+            && self.paired_read(recv)
+        {
+            self.discard(trial);
+            return Some(self.lender_root(&call).map(|root| (root, Vec::new())));
         }
-        let base = unparen(base.clone());
-        if let next::Expr::Index(ix) = base {
-            return self.view_source(recv).is_none().then_some(Lend::Index(ix));
-        }
-        // `s[i].key.take()`: a field of the cell `s`'s `IndexedMut` lends.
-        let cell = super::cell::cell_path(&base).filter(|(ix, _)| ix.indices().next().is_some());
-        if let Some((ix, n)) = cell {
-            return Some(Lend::Cell(ix, super::cell::lent_fields(recv, n)?));
-        }
-        (matches!(base, next::Expr::Call(_)) && self.paired_read(recv))
-            .then_some(Lend::Paired(base))
+        self.commit(trial);
+        None
     }
 
     pub(super) fn assigned_lender(&mut self, target: &next::Expr) -> Result<TExpr, Cause> {

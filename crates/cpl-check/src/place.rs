@@ -179,8 +179,13 @@ impl Infer<'_> {
     }
 
     pub(super) fn place(&mut self, e: &next::Expr) -> TExpr {
-        let span = self.at(e);
         let v = self.expr_as_typed(e, None);
+        self.checked_place(v)
+    }
+
+    /// Validate a place after its operands have been checked.
+    pub(super) fn checked_place(&mut self, v: TExpr) -> TExpr {
+        let span = v.span;
         if self.view_source(&v).is_some() {
             return self.writable_view(v);
         }

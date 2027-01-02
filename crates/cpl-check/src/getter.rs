@@ -55,8 +55,17 @@ impl Infer<'_> {
             return Self::error_said(span, self.fail(span, msg));
         }
         let getter = (getter && fd.params.is_empty()).then_some(name);
-        let recv = self.recv_arg(method, recv, span);
-        self.call_method(f, recv, getter, call, span, want)
+        let apply = |cx: &mut Self, recv| {
+            let recv = cx.recv_arg(method, recv, span);
+            cx.call_method(f, recv, getter, call, span, want)
+        };
+        if fd.self_mode == SelfMode::Mut && self.cell_receiver(&recv) {
+            let at = recv.span;
+            let mut pre = Vec::new();
+            let lent = self.receiver_cells(&recv, &mut pre);
+            return self.on_lent_receiver(lent, pre, at, span, apply);
+        }
+        apply(self, recv)
     }
 
     /// A method call; a getter with nothing to pass is read like a field, so `()` after it calls
