@@ -13,7 +13,6 @@ import { DiagnosticText } from './diagnostic-text';
 import { CompilerPhase } from './compiler-status';
 import { Hint } from '@/components/hint';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
-import { tabsListVariants } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import type { Samples } from '@/components/use-samples';
 import { MAX_CASES } from '@/lib/cases';
@@ -112,19 +111,24 @@ function CaseStrip({ samples, building, focusInput, hasBrute }: { hasBrute: bool
     return () => observer.disconnect();
   }, []);
 
-  // Keep the add button and overflow controls outside the tab window.
+  const scroller = useRef<HTMLDivElement>(null);
   const control = 28;
-  const minTab = 48;
-  const space = width - control - 4; // Add button and the tab list's inset.
-  const overflow = multiple && cases.length * minTab > space;
-  const available = space - (overflow ? 3 * control : 0);
-  const capacity = Math.max(1, Math.min(cases.length, Math.floor(available / minTab)));
-  const tabWidth = Math.max(minTab, Math.min(108, Math.floor(available / capacity)));
-  const compact = tabWidth < 80;
-  const wide = tabWidth >= 96;
-  const [start, setStart] = useState(0);
-  const first = Math.max(active - capacity + 1, Math.min(start, active, cases.length - capacity));
-  useLayoutEffect(() => setStart(first), [first]);
+  const gap = 4;
+  const space = width - control;
+  const compact = multiple && cases.length * (88 + gap) - gap > space;
+  const tabWidth = compact ? 48 : 88;
+  const overflow = cases.length * (tabWidth + gap) - gap > space && multiple;
+
+  // Scroll only the case row. Browsing other tabs leaves the selected case alone.
+  function reveal(index: number) {
+    const row = scroller.current!;
+    const tab = row.children[index] as HTMLElement;
+    const left = tab.offsetLeft;
+    const right = left + tab.offsetWidth;
+    if (left < row.scrollLeft) row.scrollLeft = left;
+    else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth;
+  }
+  useLayoutEffect(() => reveal(active), [active, width, tabWidth, overflow]);
   const label = (i: number) => `Case ${i + 1}: ${running === i ? 'Running' : results[i].status}`;
   function remove(i: number) {
     if (cases[i].input || cases[i].expected !== undefined) setConfirm(i);
@@ -134,30 +138,30 @@ function CaseStrip({ samples, building, focusInput, hasBrute }: { hasBrute: bool
     <div ref={strip} role="group" aria-label="Select case" className="flex h-10 min-w-0 flex-1 items-center">
       {overflow && <Button variant="ghost" size="icon-xs" className="size-7" aria-label="Previous case"
         disabled={!active} onClick={() => samples.select(active - 1)}><ChevronLeft /></Button>}
-      <div className={cn(tabsListVariants(), 'h-8 shrink-0 p-0.5')}>
-        {results.slice(first, first + capacity).map(({ status }, index) => {
-          const i = first + index;
+      <div ref={scroller} role="group" aria-label="Case tabs" tabIndex={overflow ? 0 : undefined}
+        className="relative flex min-w-0 items-center overflow-x-auto rounded-md py-1 [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        style={{ gap }}>
+        {results.map(({ status }, i) => {
           const selected = active === i;
           const canClose = multiple && running === null;
           const icon = busy && running === i ? <Loader2 className="animate-spin" /> :
             status === 'Pass' ? <Check className="text-green-700 dark:text-green-400" /> :
             status === 'Fail' || status === 'Error' ? <CircleAlert className="text-destructive" /> :
             status === 'Stale' ? <span className="size-1.5 rounded-full bg-muted-foreground" /> : null;
-          const showClose = selected && (wide || !icon);
+          const showClose = selected && !icon;
           return <div key={i} style={{ width: tabWidth }}
             className={cn('group/case relative flex h-7 shrink-0 items-center rounded-md motion-safe:transition-colors motion-safe:duration-150',
-              selected ? 'bg-background text-foreground shadow-sm dark:bg-input/30 dark:inset-ring dark:inset-ring-input'
-                : 'hover:bg-foreground/5 hover:text-foreground')}>
+              selected ? 'bg-secondary text-secondary-foreground'
+                : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground')}>
             <Button size="xs" variant="ghost" aria-pressed={selected} aria-label={label(i)}
               className={cn('h-full min-w-0 flex-1 px-0 tabular-nums transition-none hover:bg-transparent focus-visible:ring-inset dark:hover:bg-transparent',
-                wide && 'pl-6', canClose && !showClose && 'pointer-coarse:after:absolute pointer-coarse:after:inset-0')}
-              onClick={() => samples.select(i)}>
+                !compact && 'pl-6', canClose && !showClose && 'pointer-coarse:after:absolute pointer-coarse:after:inset-0')}
+              onClick={() => { samples.select(i); reveal(i); }}>
               {!compact && 'Case '}{i + 1}
             </Button>
-            {icon && <span className={cn('pointer-events-none absolute grid size-6 place-items-center [&_svg]:size-3.5',
-              wide ? 'left-0' : 'right-0',
-              !wide && canClose && 'group-hover/case:opacity-0 group-focus-within/case:opacity-0',
-              !wide && canClose && selected && 'pointer-coarse:opacity-0')}>{icon}</span>}
+            {icon && <span className={cn('pointer-events-none absolute right-0 grid size-6 place-items-center [&_svg]:size-3.5',
+              canClose && 'group-hover/case:opacity-0 group-focus-within/case:opacity-0',
+              canClose && selected && 'pointer-coarse:opacity-0')}>{icon}</span>}
             <div className="relative grid size-6 place-items-center">
               {canClose && <Hint label={`Remove case ${i + 1}`}>
                 <Button variant="ghost" size="icon-xs" aria-label={`Remove case ${i + 1}`}
@@ -178,7 +182,7 @@ function CaseStrip({ samples, building, focusInput, hasBrute }: { hasBrute: bool
             <Button variant="ghost" size="icon-xs" className="size-7" aria-label="All cases"><ChevronDown /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuRadioGroup value={String(active)} onValueChange={v => samples.select(Number(v))}>
+            <DropdownMenuRadioGroup value={String(active)} onValueChange={v => { samples.select(Number(v)); reveal(Number(v)); }}>
               {results.map((_, i) => <DropdownMenuRadioItem key={i} value={String(i)}>{label(i)}</DropdownMenuRadioItem>)}
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>

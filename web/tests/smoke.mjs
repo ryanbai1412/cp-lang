@@ -239,6 +239,19 @@ if (!await strip.evaluate((el, height) => {
   return el.scrollWidth <= el.clientWidth && bounds.height <= height + 1 && tab.left >= bounds.left - 1 && tab.right <= bounds.right + 1;
 }, height)) fail('many cases wrapped or hid the active tab');
 if (await button('Case 11: Idle').innerText() !== '11') fail('overflowing tabs should use numbers');
+const caseTabs = page.getByRole('group', { name: 'Case tabs' });
+if (!await caseTabs.evaluate(el => el.scrollLeft > 0 && el.tabIndex === 0 && el.children.length === 11))
+  fail('adding a case should reveal it in a scrollable row');
+await caseTabs.hover();
+await expectStableLayout(page, ['[aria-label="Add case"]', '[aria-label="Run case 11"]'], async () => {
+  await page.mouse.wheel(-1000, 0);
+  await page.waitForFunction(() => document.querySelector('[aria-label="Case tabs"]').scrollLeft === 0);
+});
+if (await button('Case 11: Idle').getAttribute('aria-pressed') !== 'true')
+  fail('scrolling switched cases');
+await caseTabs.focus();
+await page.keyboard.press('ArrowRight');
+await page.waitForFunction(() => document.querySelector('[aria-label="Case tabs"]').scrollLeft > 0);
 if (process.env.CASE_SHOTS) await page.screenshot({ path: `${process.env.CASE_SHOTS}/eleven.png` });
 const desktopSize = page.viewportSize();
 await page.setViewportSize({ width: 360, height: 800 });
