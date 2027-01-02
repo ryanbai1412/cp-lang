@@ -202,6 +202,17 @@ cmd = "cargo xtask tests --check-models"
 files = ["std/*.cp"]
 
 [[suite]]
+id = "std.clean"
+component = "cases"
+tier = "C"
+budget_s = 60
+reqs = []
+cmd = "cargo nextest run -p cpl-cases-bin --test std_clean"
+ci = "python3 scripts/test_map.py --ci main"
+files = ["crates/cpl-cases-bin/tests/std_clean.rs"]
+reach = ["std/*.cp", "crates/cpl-own/src/**", "crates/cpl-check/src/**", "crates/cpl-driver/src/std_said.rs"]
+
+[[suite]]
 id = "cases.conformance"
 component = "cases"
 tier = "C"

@@ -23,6 +23,11 @@ sample. Both use `cargo xtask cases --check` to compare against
 the recorded verdicts and instance counts without rewriting them.
 A missing time means there is no local JUnit or case timing for that test.
 
+For standard library, checker or ownership edits, run
+`cargo nextest run -p cpl-cases-bin --test std_clean` to check every
+standard library function, including bodies the selected models never call.
+This check runs on main and is optional locally.
+
 1. Run the focused tests. Use `cargo xtask cases --changed` for changed
    cases and add `--cxx` for emitter or runtime edits. Review any ledger diff.
 2. Stage the intended change and commit. The hook checks an isolated copy

@@ -447,7 +447,12 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         let check = ids(&["crates/cpl-check/src/place.rs"]);
+        let std_clean = "std.clean: cargo nextest run -p cpl-cases-bin --test std_clean";
+        for path in ["std/graph.cp", "crates/cpl-own/src/check/moves.rs"] {
+            assert!(ids(&[path]).iter().any(|s| s == std_clean), "{path}");
+        }
         for want in [
+            std_clean,
             "cases.conformance: cargo xtask cases --changed",
             "cpl-driver.tests: cargo nextest run -p cpl-driver",
         ] {
