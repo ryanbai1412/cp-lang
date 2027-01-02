@@ -1048,10 +1048,10 @@ impl Infer<'_> {
             }
         }
     }
-    /// A struct rebuilt field by field, so its function fields widen into the slot's sets.
+    /// Widen the function fields into the slot's sets.
     pub(super) fn widen_struct(
         &mut self,
-        e: TExpr,
+        mut e: TExpr,
         have: &Ty,
         d1: StructId,
         (t1, s1): (&[Ty], &[SetTy]),
@@ -1062,7 +1062,10 @@ impl Infer<'_> {
         for (x, y) in t1.iter().zip(t2) {
             self.unify(x, y);
         }
-        let fields = self.items.s(d1).fields.clone();
+        if self.coerce_constructor(&mut e, want_s) {
+            return e;
+        }
+        let fields = &self.items.s(d1).fields;
         let (from, to) = (Subst { tys: t1, sets: s1 }, Subst { tys: t2, sets: s2 });
         self.b.env.scopes.push(HashMap::new());
         let mut pre = Vec::new();

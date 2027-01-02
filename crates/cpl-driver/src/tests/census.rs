@@ -3,6 +3,20 @@
 use super::*;
 
 #[test]
+fn widening_a_constructor_keeps_its_fresh_lists() {
+    let src = "domain I = 0..5
+var tree = SegTree<I, Int, Int>(max, fill: 0, act: add)
+tree.apply(.., 3)
+print(tree.fold(..))
+";
+    let opened = Opened::new(src);
+    for owned in [true, false] {
+        let made = opened.built().made(owned).unwrap();
+        assert!(made.is_empty(), "{made:?}");
+    }
+}
+
+#[test]
 fn reading_a_fixed_optional_uses_its_payload_in_place() {
     let src = "fn length(x: ?List<Int>) -> Int:
     let n = x?.len

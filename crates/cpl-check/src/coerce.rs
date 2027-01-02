@@ -364,8 +364,7 @@ impl Infer<'_> {
             self.took(Row::FnFn, have, want_s);
             return Ok(self.fn_into_fn(e, have, (p1, r1, s1), (p2, r2, s2), want_s));
         }
-        // A struct whose function fields hold fewer functions than the slot allows is rebuilt
-        // field by field.
+        // Widen function fields to include all functions the slot allows.
         if let (Ty::Struct(d1, t1, s1), Ty::Struct(d2, t2, s2)) = (have, want_s) {
             if d1 == d2
                 && s1.iter().zip(s2).any(|(a, b)| {
@@ -389,6 +388,35 @@ impl Infer<'_> {
         self.took(Row::Read, have, want_s);
         Ok(self.read_view(f, &viewed, e, want))
     }
+    /// Convert a constructor's fields before building the value. Projecting
+    /// them out of an intermediate struct would copy every heap field.
+    /// Named arguments and defaults can leave bindings around the constructor.
+    pub(super) fn coerce_constructor(&mut self, e: &mut TExpr, want: &Ty) -> bool {
+        if let TK::Block(_, Some(result)) = &mut e.kind {
+            if !self.coerce_constructor(result, want) {
+                return false;
+            }
+        } else if let TK::Struct(parts) = &mut e.kind {
+            let Ty::Struct(decl, tys, sets) = want else {
+                return false;
+            };
+            let to = Subst { tys, sets };
+            let fields = &self.items.s(*decl).fields;
+            if parts.len() != fields.len() {
+                return false;
+            }
+            *parts = std::mem::take(parts)
+                .into_iter()
+                .zip(fields)
+                .map(|(part, (_, ty))| self.coerce(part, &to.ty(ty), Why::Checked))
+                .collect();
+        } else {
+            return false;
+        }
+        e.ty = want.clone();
+        true
+    }
+
     /// The row `coerce` takes from `have` to `want`, with its rule, at `check=trace`.
     pub(super) fn took(&self, row: Row, have: &Ty, want: &Ty) {
         let log = self.body_log();

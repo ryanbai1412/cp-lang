@@ -411,12 +411,11 @@ impl Infer<'_> {
     /// an entry reads `a` as its value (R06.4.12).
     pub(super) fn read_parts(
         &mut self,
-        e: TExpr,
+        mut e: TExpr,
         have: &Ty,
         want_s: &Ty,
     ) -> Result<TExpr, Box<TExpr>> {
-        let (TK::Struct(parts), Ty::Struct(d1, t1, _), Ty::Struct(d2, t2, s2)) =
-            (&e.kind, have, want_s)
+        let (TK::Struct(_), Ty::Struct(d1, t1, _), Ty::Struct(d2, t2, _)) = (&e.kind, have, want_s)
         else {
             return Err(Box::new(e));
         };
@@ -424,19 +423,11 @@ impl Infer<'_> {
             let (a, b) = (self.zonk(a), self.zonk(b));
             a != b && self.reads_by_coerce(&a) && self.reads_over(&a, &b)
         });
-        if d1 != d2 || !reads {
-            return Err(Box::new(e));
+        if d1 == d2 && reads && self.coerce_constructor(&mut e, want_s) {
+            Ok(e)
+        } else {
+            Err(Box::new(e))
         }
-        let fields = self.items.s(*d1).fields.clone();
-        let to = Subst { tys: t2, sets: s2 };
-        let parts = (parts.iter().zip(&fields))
-            .map(|(p, (_, fty))| self.coerce(p.clone(), &to.ty(fty), Why::Checked))
-            .collect();
-        Ok(TExpr {
-            kind: TK::Struct(parts),
-            ty: want_s.clone(),
-            span: e.span,
-        })
     }
     pub(super) fn read(&mut self, e: TExpr) -> TExpr {
         self.unwrapped(e).unwrap_or_else(|e| *e)

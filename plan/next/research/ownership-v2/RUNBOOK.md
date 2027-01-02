@@ -123,15 +123,15 @@ change shape.
 | P0 | landed | 22add4620b |
 | P1 | done | 7753bc7242, 24038626cd, 844ea46135, 81b3b77c70, 03161810ca; what stays hand-written and why is in `steps/P1.md` |
 | P2 | done, including argument modes through generic IR | `steps/P2.md` |
-| P3 | in progress, tag reads, indexed holds, fields of read parameters and indexed receivers covered | `steps/P3.md` |
+| P3 | in progress, tag reads, indexed holds, fields of read parameters, indexed value receivers and constructor widening covered | `steps/P3.md` |
 | P4 to P6 | not started | page written when the step before it lands |
 | P7 to P12 | not started | |
 
 ## Next action
 
-P3: classify the remaining holds by source lifetime and consuming
-operation, then the two receiver trials left (place pairs and `for`
-walks). Run every conformance chapter before landing, not only
+P3: unify indexed statement and value receivers, then remove the
+remaining receiver trials (place pairs and `for` walks). The 119
+remaining sites are classified in `steps/P3.md`. Run every conformance chapter before landing, not only
 `core-05`. See `steps/P3.md`.
 R1 and R2 are complete. R3 follows P3.
 
