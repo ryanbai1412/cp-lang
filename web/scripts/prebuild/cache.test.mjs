@@ -1,10 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { covers, dependencies, hashFiles, record, recorded, repo, scriptClosure, undeclared, web } from './cache.mjs';
 import { playInputs, playStages, stages } from './stages.mjs';
+import { syncGenerated } from '../sync-generated.mjs';
 
 let dir, rel;
 beforeEach(() => {
@@ -18,6 +19,31 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('prebuild cache', () => {
+  it('updates the watched reference without replacing unchanged pages or retaining deleted ones', () => {
+    const staging = join(dir, 'staging');
+    const pages = join(dir, 'docs');
+    for (const modules of [['old', 'same'], ['new', 'same']]) {
+      mkdirSync(join(staging, 'std'), { recursive: true });
+      for (const name of modules) writeFileSync(join(staging, 'std', name), name);
+      writeFileSync(join(staging, 'index'), modules.join(','));
+      const same = join(pages, 'std/same');
+      const before = statSync(same, { throwIfNoEntry: false });
+      syncGenerated(staging, pages);
+      expect(readdirSync(join(pages, 'std')).sort()).toEqual(modules);
+      expect(readFileSync(join(pages, 'index'), 'utf8')).toBe(modules.join(','));
+      if (before) expect(statSync(same).ino).toBe(before.ino);
+    }
+  });
+
+  it('builds reference pages, search and hover data in preview with verification reserved for publishing', () => {
+    const preview = playStages.find((s) => s.name === 'gen-ref');
+    expect(preview.args).toEqual(['--preview']);
+    expect(preview.outputs).toEqual(expect.arrayContaining([
+      'web/content/docs/ref', 'web/generated/search-entries.json', 'web/public/std-docs',
+    ]));
+    expect(stages.find((s) => s.name === 'gen-ref').args ?? []).not.toContain('--preview');
+  });
+
   it('recovers from an interrupted cache write without replacing a good record on failure', () => {
     const name = `test-${process.pid}`;
     const file = join(web, 'node_modules/.cache/prebuild', `${name}.json`);
@@ -36,7 +62,8 @@ describe('prebuild cache', () => {
   it('limits loader edits to the browser stage', () => {
     const affected = (file) => playStages.filter((s) => covers(s.inputs, join(repo, file))).map((s) => s.name);
     expect(affected('crates/cpl-wasm/js/cpl.js')).toEqual(['wasm']);
-    expect(affected('crates/cpl-wasm/src/lib.rs')).toEqual(['wasm', 'gen-tools', 'gate']);
+    expect(affected('crates/cpl-wasm/src/lib.rs')).toEqual(['wasm', 'gen-ref', 'gen-tools', 'gate']);
+    expect(affected('web/content/docs/guides/recipes.mdx')).toEqual(['gen-ref']);
     expect(affected('web/content/landing/hero/input.in')).toEqual(['gate']);
   });
 

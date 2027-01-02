@@ -41,7 +41,10 @@ This workflow needs no deployment or CI run.
 
 ## Refresh and recover
 
-- CSS edits reload live. On restart, expect cached wasm, gen-tools and gate stages.
+- CSS edits reload live. On restart, expect cached wasm, gen-tools, gen-ref and gate stages.
+- Preview generates reference pages, search data and editor hovers. Library
+  examples are static and Problems omits compiler verdicts. For Problems
+  and the homepage, run from a checkout with the repo's pinned uv available.
 - Keep the server and tab open during compiler work. Preview builds in
   `target/preview` alongside regular Cargo builds. On save, watch the terminal
   and the in-page status. A verified compiler replaces the language worker,

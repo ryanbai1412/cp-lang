@@ -4,12 +4,15 @@ import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
 import { decisionHrefs } from './lib/decisions';
 import rehypeKatex from 'rehype-katex';
 import remarkMath from 'remark-math';
+import { hastToHtml } from 'shiki';
 
 const cpGrammar = JSON.parse(
   readFileSync(resolve(process.cwd(), '../editors/vscode/syntaxes/cp.tmLanguage.json'), 'utf8'),
 );
 
-export const docs = defineDocs({ dir: 'content/docs' });
+// Loading every highlighted reference example at once exhausts Next's dev heap.
+const preview = process.env.NODE_ENV === 'development' && process.env.CPL_PLAY_PREVIEW === '1';
+export const docs = defineDocs({ dir: 'content/docs', docs: { async: preview } });
 export const learn = defineDocs({ dir: 'content/learn' });
 
 type Node = { type: string; lang?: string; meta?: string | null; value?: string; children?: Node[]; tagName?: string };
@@ -87,10 +90,15 @@ function remarkRun() {
   return (tree: Node) => visit(tree);
 }
 
+function libraryPage(path: string) {
+  return relative(process.cwd(), path).replaceAll('\\', '/').startsWith('content/docs/ref/std/');
+}
+
 // MDX is cached independently of the compiler. Keep just the fence's gate id
 // (its number among the file's fences as gate.mjs matches them) and look it up at render.
 function remarkLive() {
   return (tree: Node, file: { path: string; value: unknown }) => {
+    if (preview && libraryPage(file.path)) return;
     const page = relative(process.cwd(), file.path);
     const fences = [...String(file.value).matchAll(/^```cp((?:[ \t][^\n]*)?)\n([\s\S]*?)^```/gm)].map((m) => m[2]);
     let next = 0;
@@ -120,11 +128,13 @@ function remarkLive() {
 // Body layout can wait until that entry gets near the viewport.
 function rehypeReferenceEntries() {
   return (tree: Node, file: { path: string }) => {
-    if (!relative(process.cwd(), file.path).replaceAll('\\', '/').startsWith('content/docs/ref/std/')) return;
+    if (!libraryPage(file.path)) return;
     const children: Node[] = [];
     let body: Node[] | undefined;
     for (const child of tree.children ?? []) {
-      if (child.tagName === 'h3' || child.tagName === 'h4') {
+      if (preview && child.type === 'mdxjsEsm') {
+        children.push(child);
+      } else if (child.tagName === 'h3' || child.tagName === 'h4') {
         body = [];
         const entry = { type: 'element', tagName: 'div', properties: { className: ['reference-entry'] }, children: body };
         children.push(child, entry);
@@ -132,8 +142,22 @@ function rehypeReferenceEntries() {
         (body ?? children).push(child);
       }
     }
-    tree.children = children;
+    // These generated Markdown pages are static in preview. Sending each
+    // token and table cell through React's dev stack tracing can exhaust
+    // the heap on a single module. Keep headings and the TOC in React.
+    tree.children = preview ? children.map(staticLibraryBlock) : children;
   };
+}
+
+function staticLibraryBlock(node: Node): Node {
+  if (node.type !== 'element' || /^h[1-6]$/.test(node.tagName ?? '')) return node;
+  const html = hastToHtml(node as Parameters<typeof hastToHtml>[0]);
+  return {
+    type: 'mdxJsxFlowElement',
+    name: 'StaticLibraryBlock',
+    attributes: [{ type: 'mdxJsxAttribute', name: 'html', value: html }],
+    children: [],
+  } as Node;
 }
 
 export default defineConfig({

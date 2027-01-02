@@ -117,6 +117,7 @@ const ignored = (stage) => [
   ...['web/node_modules', 'node_modules', '.git', 'target', 'web/.next'].map((d) => join(repo, d)),
   ...scriptClosure(join(web, 'scripts', `${stage.name}.mjs`)),
   join(web, 'scripts/prebuild'),
+  join(web, 'generated/.cache'),
 ];
 
 /** The repo paths among `reads` (absolute) that the stage's inputs and outputs don't cover. */

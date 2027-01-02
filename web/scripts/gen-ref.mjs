@@ -8,16 +8,23 @@ import katex from 'katex';
 import { commonSetup, mathSpans, plainSpans, texSpans } from './doc-examples.mjs';
 import { plainMathSpans } from '../lib/plain-math.ts';
 import { briefCost, callForm } from '../lib/doc-brief.ts';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cplBin } from './cpl-bin.mjs';
 import { lspPool } from './cpl-lsp.mjs';
 import { checkLayout } from './doc-layout.mjs';
+import { syncGenerated } from './sync-generated.mjs';
 
 const web = dirname(dirname(fileURLToPath(import.meta.url)));
 const repo = dirname(web);
-const out = join(web, 'content/docs/ref');
+const preview = process.argv.includes('--preview');
+const reference = join(web, 'content/docs/ref');
+const hover = join(web, 'public/std-docs');
+const staging = join(web, 'generated/.cache', `ref-${process.pid}`);
+if (preview) process.once('exit', () => rmSync(staging, { recursive: true, force: true }));
+const out = preview ? join(staging, 'pages') : reference;
+const cards = preview ? join(staging, 'hover') : hover;
 const blob = 'https://github.com/ryanbai1412/cp-lang/blob/main';
 const cpl = cplBin();
 const failingList = join(web, 'doc-examples-failing.tsv');
@@ -34,6 +41,7 @@ const page = (title, description, body) =>
 // Every math span must be LaTeX KaTeX can render; the build fails otherwise.
 const mathErrors = [];
 function checkMath(where, text) {
+  if (preview) return text;
   for (const tex of mathSpans(text)) {
     try {
       katex.renderToString(tex, { throwOnError: true });
@@ -562,7 +570,9 @@ function recipeUses() {
 const said = new Map();
 const ctx = {
   recipes: recipeUses(),
-  ran: await runInTurn(tries, said),
+  // Only verified examples get Run buttons. The local preview renders the
+  // source without executing the publishing suite on each compiler edit.
+  ran: preview ? new Map() : await runInTurn(tries, said),
   said,
   failing: [],
   unstructured: [],
@@ -660,19 +670,27 @@ function formatBlocks() {
   pages.forEach((p, i) => writeFileSync(p, texts[i].join('\n')));
   rmSync(tmp, { recursive: true, force: true });
 }
-formatBlocks();
+if (!preview) formatBlocks();
 
-rmSync(join(web, 'public/std-docs'), { recursive: true, force: true });
-mkdirSync(join(web, 'public/std-docs/definitions'), { recursive: true });
-mkdirSync(join(web, 'public/std-docs/cards'), { recursive: true });
+rmSync(cards, { recursive: true, force: true });
+mkdirSync(join(cards, 'definitions'), { recursive: true });
+mkdirSync(join(cards, 'cards'), { recursive: true });
 mkdirSync(join(web, 'generated'), { recursive: true });
-writeFileSync(join(web, 'generated/search-entries.json'), JSON.stringify(ctx.results));
+const search = join(web, 'generated/search-entries.json');
+writeFileSync(preview ? join(staging, 'search.json') : search, JSON.stringify(ctx.results));
 for (const [module, docs] of editorDocs) {
   for (const [kind, entries] of Object.entries(docs))
-    writeFileSync(join(web, `public/std-docs/${kind}/${module}.json`), JSON.stringify(Object.fromEntries(entries)));
+    writeFileSync(join(cards, kind, `${module}.json`), JSON.stringify(Object.fromEntries(entries)));
 }
 // Each std name that one module defines, with its entry: what a hover card links a name to.
-writeFileSync(join(web, 'public/std-docs/names.json'), JSON.stringify(Object.fromEntries([...stdNames].sort())));
+writeFileSync(join(cards, 'names.json'), JSON.stringify(Object.fromEntries([...stdNames].sort())));
+if (preview) {
+  syncGenerated(out, reference);
+  syncGenerated(cards, hover);
+  renameSync(join(staging, 'search.json'), search);
+  console.log(`ref: ${specPages} spec pages, ${modules.length} library modules, static examples`);
+  process.exit(0);
+}
 // site/R1: every std example runs on cpl. One it refuses or gets wrong is a gap,
 // listed in doc-examples-failing.tsv with the lane that owns its module and what
 // cpl said. The build fails on a failing example the list lacks or a row whose

@@ -26,8 +26,13 @@ export const stages = [
 // The playground consumes the same CLI metadata and browser build as the site.
 // Keep its partial gate outside .gate so it can never satisfy a publishing build.
 export const playStages = [
-  ...stages.filter(({ name }) => ['gen-tools', 'stamp', 'wasm'].includes(name))
-    .map((stage) => stage.cpl ? { ...stage, inputs: [...stage.inputs, '!crates/cpl-wasm/js'] } : stage),
+  ...stages.filter(({ name }) => ['gen-tools', 'gen-ref', 'stamp', 'wasm'].includes(name))
+    .map((stage) => {
+      if (!stage.cpl) return stage;
+      const inputs = [...stage.inputs, '!crates/cpl-wasm/js'];
+      const args = stage.name === 'gen-ref' ? ['--preview'] : [];
+      return { ...stage, inputs, args };
+    }),
   {
     name: 'gate',
     args: ['--landing'],

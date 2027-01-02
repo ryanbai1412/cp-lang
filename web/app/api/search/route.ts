@@ -9,6 +9,13 @@ import type { Entry, Hit } from '@/lib/search-client';
 type Page = ReturnType<typeof source.getPages>[number];
 
 async function structured(page: Page): Promise<StructuredData> {
+  // In preview, index the generated Markdown without loading all the
+  // rendered reference modules into the dev server at once.
+  if (process.env.NEXT_PUBLIC_PLAY_PREVIEW && page.url.startsWith('/docs/ref/')) {
+    const { structure } = await import('fumadocs-core/mdx-plugins/remark-structure');
+    const { frontmatter } = await import('fumadocs-core/content/md/frontmatter');
+    return structure(frontmatter(await page.data.getText('raw')).content);
+  }
   const data = page.data as { structuredData?: StructuredData | (() => Promise<StructuredData>); load?: () => Promise<{ structuredData: StructuredData }> };
   if (typeof data.structuredData === 'function') return data.structuredData();
   if (data.structuredData) return data.structuredData;
