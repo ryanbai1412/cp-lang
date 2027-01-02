@@ -33,6 +33,39 @@ fn a_body_edit_leaves_decls_equal() {
     assert_eq!(across(&longer), (true, 1), "made once");
 }
 
+/// Reuse a live database across edits that change declarations inside a
+/// body and the operator resolved from the base library. Compare every
+/// table against a fresh read of the loaded modules at each revision.
+#[test]
+fn keyed_forms_follow_body_declarations_and_operator_heads() {
+    let db = crate::tests::warm();
+    let std = db.get::<crate::front::StdDecls>(&()).unwrap();
+    let src = concat!(
+        "struct N: n: Int\n",
+        "fn (a: N) + (b: N) -> N = N(a.n + b.n)\n",
+        "fn f() -> Int:\n",
+        "    struct Pt: x: Int\n",
+        "    let a = read<\"add\" | \"del\">()\n",
+        "    let b = read<\"add\" | \"del\">()\n",
+        "    Pt(1).x\n",
+    );
+    for text in [
+        src.to_owned(),
+        src.replacen("\"add\"", "\"put\"", 1),
+        src.replace("x: Int", "y: Int"),
+        src.replace("+ (b: N)", "- (b: N)"),
+        src.replace("+ (b: N)", "+ (b: )"),
+    ] {
+        let root = super::program(&db, &text, &super::Roots::std());
+        let got = db.get::<Declared>(&root).unwrap().0;
+        let load = crate::front::load(&db, &root);
+        let fresh = cpl_items::decls::collect(&std.0, &load.modules, &load.seen, &load.prelude);
+        let differ = super::std_groups::decls_differ(&got, &fresh);
+        assert!(differ.is_empty(), "{differ:?} for {text}");
+    }
+    assert_eq!(db.computed()["operator_head"], 2);
+}
+
 #[test]
 fn a_diagnostic_name_depends_only_on_its_top_value() {
     use crate::db_items::{read::DeclRead, DbItems};

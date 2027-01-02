@@ -4,6 +4,7 @@
 //! syntax and parsed back.
 pub(super) mod bounds;
 mod function;
+pub use function::OperatorHead;
 mod implementation;
 
 use crate::attrs::Decorator;
@@ -688,23 +689,11 @@ impl Reader<'_> {
 
     /// The item's forms, and its decorators no attribute names, for the item to report.
     pub fn item(&mut self, it: &ast::Item) -> (impl Iterator<Item = Form>, Vec<ast::Decorator>) {
-        self.item_with_base(it, None)
-    }
-
-    pub(super) fn item_with_base(
-        &mut self,
-        it: &ast::Item,
-        base: Option<&super::Decls>,
-    ) -> (impl Iterator<Item = Form>, Vec<ast::Decorator>) {
         use ast::Decl as D;
         let mut more = Vec::new();
         let (attrs, mut unknown) = self.attrs(it.decorators().into_iter());
         let form = match it.decl() {
-            Some(D::Fn(f)) => {
-                let signature = self.func(&f, attrs);
-                base.and_then(|d| self.operator_impl(d, &f, &signature))
-                    .map_or(Form::Fn(signature), Form::Impl)
-            }
+            Some(D::Fn(f)) => Form::Fn(self.func(&f, attrs)),
             Some(D::Struct(sd)) => {
                 let (f, u) = self.struct_(&sd, attrs);
                 unknown.extend(u);

@@ -734,6 +734,8 @@ crates/cpl-items/src/decls/forms.rs	struct StructForm
 crates/cpl-items/src/decls/forms.rs	struct TraitForm
 crates/cpl-items/src/decls/forms.rs	struct UseForm
 crates/cpl-items/src/decls/forms.rs	struct VariantForm
+crates/cpl-items/src/decls/forms.rs	use function::OperatorHead
+crates/cpl-items/src/decls/forms/function.rs	struct OperatorHead
 crates/cpl-items/src/decls/impl_index.rs	struct ImplHome
 crates/cpl-items/src/decls/impl_index.rs	struct ImplIndex
 crates/cpl-items/src/decls/impls.rs	fn borrowed_default
@@ -784,6 +786,7 @@ crates/cpl-items/src/decls/read.rs	fn read_module
 crates/cpl-items/src/decls/read.rs	struct ItemRead
 crates/cpl-items/src/decls/read.rs	struct ModuleRead
 crates/cpl-items/src/decls/read.rs	use super::collect::prepare_read
+crates/cpl-items/src/decls/read.rs	use super::forms::OperatorHead
 crates/cpl-items/src/decls/rebuilt.rs	struct Answers
 crates/cpl-items/src/decls/rebuilt.rs	struct BadAnswers
 crates/cpl-items/src/decls/shapes.rs	struct Shape

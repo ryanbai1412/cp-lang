@@ -15,17 +15,17 @@ use std::sync::Arc;
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct DeclInputs {
     mods: Vec<ModInput>,
-    seen: Vec<bool>,
-    prelude: BTreeMap<String, String>,
+    pub(super) reads: Vec<Arc<ModuleRead>>,
+    /// Record shapes, rows and `without` forms, bodies included.
+    pub(super) records: Vec<Arc<Written>>,
+    pub(super) seen: Vec<bool>,
+    pub(super) prelude: BTreeMap<String, String>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 struct ModInput {
     name: String,
     within: Option<String>,
-    read: Arc<ModuleRead>,
-    /// Record shapes, rows and `without` forms, bodies included (`records::written`).
-    written: Written,
     /// The items whose fns have type parameters, whole: `domain_params` reads their bodies.
     generic: u64,
 }
@@ -43,19 +43,22 @@ pub fn decl_inputs<'a>(
         .chain(crate::records::variadics(&mods[from..]))
         .collect();
     assert_eq!(reads.len(), mods.len() - from);
+    let records = mods[from..]
+        .iter()
+        .map(|m| Arc::new(crate::records::written(std::slice::from_ref(m), &variadics)))
+        .collect();
     let mods = mods[from..]
         .iter()
-        .zip(reads)
-        .map(|(m, read)| ModInput {
+        .map(|m| ModInput {
             name: m.name.clone(),
             within: m.within.clone(),
-            read,
-            written: crate::records::written(std::slice::from_ref(m), &variadics),
             generic: generic(m),
         })
         .collect();
     DeclInputs {
         mods,
+        reads,
+        records,
         seen: seen.to_vec(),
         prelude: prelude
             .into_iter()

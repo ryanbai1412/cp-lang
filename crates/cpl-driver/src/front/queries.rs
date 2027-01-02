@@ -60,12 +60,12 @@ impl Query for Declared {
         let std = db.get::<StdDecls>(&())?;
         // What `collect` reads of the load is all in `decl_inputs`, so a body edit that leaves
         // those equal makes no declarations.
-        db.get::<DeclInputsOf>(root)?;
+        let inputs = db.get::<DeclInputsOf>(root)?.0;
         let l = match db.get_covered::<crate::front::Loads>(root) {
             Ok(crate::front::LoadedOnce(l)) => l,
             Err(_) => crate::front::load(db, root),
         };
-        let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);
+        let d = inputs.collect(&std.0, &l.modules);
         Ok(Shared(Arc::new(d)))
     }
 }

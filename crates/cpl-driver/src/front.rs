@@ -2,6 +2,10 @@
 //! per-module and per-group answers, and `load`, which finds the modules a program needs. The
 //! data they make, and every rule they apply, are `cpl_items::modules`'.
 pub(crate) mod answers;
+mod forms;
+#[cfg(test)]
+pub(crate) use forms::ItemForms;
+pub(crate) use forms::{ModuleForms, ModuleItems};
 pub mod host;
 pub mod items;
 pub mod queries;
@@ -25,7 +29,7 @@ use cpl_items::diag::Msg;
 use cpl_items::modules::*;
 use cpl_syntax::ast::{self, AstNode};
 use cpl_syntax::{NodeKind, SyntaxNode};
-use items::{ItemNodes, ItemOf, ModuleFile, Parse, Source};
+use items::{ItemNodes, ModuleFile, Parse, Source};
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -87,73 +91,6 @@ impl Input for StdModules {
     type Key = ();
     type Value = Arc<[String]>;
     const NAME: &'static str = "StdModules";
-}
-
-/// The forms visible to declarations for a single offset-free item.
-pub(crate) struct ItemForms;
-impl Query for ItemForms {
-    type Key = ItemId;
-    type Value = Option<Arc<cpl_items::decls::read::ItemRead>>;
-    const NAME: &'static str = "item_forms";
-    const STAGE: Topic = Topic::Decls;
-
-    fn compute(db: &Computing<Self>, id: &ItemId) -> Result<Self::Value, DbError> {
-        let Some(node) = db.get::<ItemOf>(id)? else {
-            return Ok(None);
-        };
-        let item = ast::Item::cast(SyntaxNode::new_root(node.green));
-        Ok(item.map(|item| {
-            Arc::new(cpl_items::decls::read::read_item(&Item {
-                id: id.clone(),
-                item,
-            }))
-        }))
-    }
-}
-
-/// Item membership changes only if items are added, removed or reordered.
-/// Inline modules take their own items from the load, not their parent's.
-pub(crate) struct ModuleItems;
-impl Query for ModuleItems {
-    type Key = ModRef;
-    type Value = Arc<[ItemId]>;
-    const NAME: &'static str = "module_items";
-    const STAGE: Topic = Topic::Parse;
-
-    fn compute(db: &Computing<Self>, key: &ModRef) -> Result<Self::Value, DbError> {
-        let items = match &key.lib {
-            LibId::Std => db.get::<StdParsed>(&key.path.to_string())?.0.items.clone(),
-            LibId::Named { root, .. } | LibId::Program(root) => {
-                let load = db.get::<Loads>(root)?.0;
-                let Some(m) = load.module_map.position(key) else {
-                    return Ok(Arc::default());
-                };
-                load.modules[m.0].items.clone()
-            }
-        };
-        Ok(items.iter().map(|it| it.id.clone()).collect())
-    }
-}
-
-/// The module fold depends on declaration inputs, so an ordinary body
-/// edit stops at ItemForms even in the edited module.
-pub(crate) struct ModuleForms;
-impl Query for ModuleForms {
-    type Key = ModRef;
-    type Value = Arc<cpl_items::decls::read::ModuleRead>;
-    const NAME: &'static str = "module_forms";
-    const STAGE: Topic = Topic::Decls;
-
-    fn compute(db: &Computing<Self>, key: &ModRef) -> Result<Self::Value, DbError> {
-        let items = db.get::<ModuleItems>(key)?;
-        let forms = items
-            .iter()
-            .map(|id| db.get::<ItemForms>(id))
-            .collect::<Result<Vec<_>, _>>()?;
-        Ok(Arc::new(cpl_items::decls::read::ModuleRead::from_items(
-            forms.iter().filter_map(Option::as_deref),
-        )))
-    }
 }
 
 impl Parsed {

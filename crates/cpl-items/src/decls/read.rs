@@ -1,6 +1,7 @@
 //! One module's items read into forms alone, against its own names, so a std module is read
 //! again only when its own text changes, and an answer equal to the last stops there.
 pub use super::collect::prepare_read;
+pub use super::forms::OperatorHead;
 use super::forms::{EnumForm, Form, Reader};
 use crate::modules::Item;
 use crate::sym::Syms;
@@ -44,12 +45,20 @@ impl Eq for ModuleRead {}
 pub struct ItemRead {
     id: ItemId,
     written: Vec<Form>,
+    operator: Option<ast::OpFnName>,
     unknown: Vec<ast::Decorator>,
     unions: Vec<EnumForm>,
     locals: Vec<(ItemId, Form)>,
     public: Vec<String>,
     names: Syms,
     hash: u64,
+}
+
+impl ItemRead {
+    pub fn operator(&self) -> Option<(String, bool)> {
+        let op = self.operator.as_ref()?;
+        Some((op.op()?.text().to_owned(), !op.is_prefix()))
+    }
 }
 
 impl PartialEq for ItemRead {
@@ -75,6 +84,11 @@ pub fn read_item(it: &Item) -> ItemRead {
     };
     let (written, unknown) = reader.item(&it.item);
     let written = written.collect();
+    let operator = if let Some(ast::Decl::Fn(f)) = it.item.decl() {
+        f.op_name()
+    } else {
+        None
+    };
     let mut h = cpl_base::ids::StableHasher::new(0);
     it.id.hash(&mut h);
     it.item.syntax().each_token(|start, text| {
@@ -118,6 +132,7 @@ pub fn read_item(it: &Item) -> ItemRead {
     ItemRead {
         id: it.id.clone(),
         written,
+        operator,
         unknown,
         unions,
         locals,
@@ -128,16 +143,33 @@ pub fn read_item(it: &Item) -> ItemRead {
 }
 
 impl ModuleRead {
-    pub fn from_items<'a>(items: impl IntoIterator<Item = &'a ItemRead>) -> Self {
+    pub fn from_items<'a>(
+        items: impl IntoIterator<Item = (&'a ItemRead, Option<OperatorHead>)>,
+    ) -> Self {
         let mut out = Self::default();
         let mut unions = Vec::new();
         let mut locals = Vec::new();
         let mut h = cpl_base::ids::StableHasher::new(0);
-        for item in items {
+        for (item, head) in items {
             item.hash.hash(&mut h);
+            head.hash(&mut h);
             out.names.join(&item.names);
-            out.forms
-                .extend(item.written.iter().cloned().map(|f| (item.id.clone(), f)));
+            let mut reader = Reader {
+                syms: &mut out.names,
+                unread: Vec::new(),
+            };
+            for form in &item.written {
+                let resolved =
+                    if let (Some(head), Some(op), Form::Fn(f)) = (head, &item.operator, form) {
+                        reader.operator_impl(head, op, f)
+                    } else {
+                        None
+                    };
+                out.forms.push((
+                    item.id.clone(),
+                    resolved.map_or_else(|| form.clone(), Form::Impl),
+                ));
+            }
             out.unknown
                 .extend(item.unknown.iter().cloned().map(|d| (item.id.clone(), d)));
             out.public.extend(item.public.iter().cloned());
@@ -156,25 +188,26 @@ impl ModuleRead {
 }
 
 pub fn read_module(m: &crate::modules::Module) -> ModuleRead {
+    read_with_base(m, None)
+}
+
+pub(super) fn read_with_base(
+    m: &crate::modules::Module,
+    base: Option<&super::Decls>,
+) -> ModuleRead {
     let items: Vec<_> = m.items.iter().map(read_item).collect();
-    ModuleRead::from_items(&items)
+    ModuleRead::from_items(items.iter().map(|item| {
+        let head = item
+            .operator()
+            .and_then(|(op, binary)| OperatorHead::lookup(base?, &op, binary));
+        (item, head)
+    }))
 }
 
 fn add_union(unions: &mut Vec<(ItemId, Form)>, id: &ItemId, e: &EnumForm) {
     if !unions.iter().any(|(_, f)| f.name() == Some(e.name)) {
         unions.push((id.clone(), Form::Enum(e.clone())));
     }
-}
-
-/// Each literal union `m`'s items write, bodies included, once, as its enum (R02.2.2).
-pub(super) fn union_forms(m: &crate::modules::Module, syms: &mut Syms) -> Vec<(ItemId, Form)> {
-    let mut unions: Vec<(ItemId, Form)> = Vec::new();
-    for it in m.items.iter() {
-        for e in crate::lit_union::enums_in(it.item.syntax(), syms) {
-            add_union(&mut unions, &it.id, &e);
-        }
-    }
-    unions
 }
 
 impl ModuleRead {

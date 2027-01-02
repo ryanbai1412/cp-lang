@@ -61,20 +61,18 @@ pub fn prepare_read(
     records: &[Arc<crate::records::Written>],
     salt: u64,
 ) -> Prepared {
-    prepare_std(mods, reads, records, salt)
-}
-
-/// `records::variadics` of `mods`; a program's modules follow std's, whose its `base` holds.
-fn variadics_over(
-    base: Option<&Prepared>,
-    mods: &[crate::modules::Module],
-) -> Vec<(String, Vec<String>)> {
-    match base {
-        Some(b) => (b.variadics.iter().cloned())
-            .chain(crate::records::variadics(&mods[b.d.module_names.len()..]))
-            .collect(),
-        None => crate::records::variadics(mods),
-    }
+    let std = LayerInputs {
+        base: None,
+        reads,
+        records,
+        salt,
+    };
+    let (mut std, _) = layer(std, mods, &[], &BTreeMap::new());
+    std.variadics = crate::records::variadics(mods);
+    std.d = std::mem::take(&mut std.d).by_place_frozen();
+    std.own = std::mem::take(&mut std.own).frozen();
+    std.public = std::mem::take(&mut std.public).frozen();
+    std
 }
 
 fn records(mods: &[crate::modules::Module]) -> Vec<Arc<crate::records::Written>> {
@@ -94,25 +92,7 @@ fn reads(mods: &[crate::modules::Module]) -> Vec<Arc<ModuleRead>> {
 /// context number hashed with another salt and std's names interned in reverse: a test that
 /// ids' numbers order nothing (contracts/02-declarations.md, "Ids").
 pub fn prepare_renumbered(mods: &[crate::modules::Module]) -> Prepared {
-    prepare_std(mods, &reads(mods), &records(mods), 1)
-}
-
-fn prepare_std(
-    mods: &[crate::modules::Module],
-    reads: &[Arc<ModuleRead>],
-    records: &[Arc<crate::records::Written>],
-    salt: u64,
-) -> Prepared {
-    let std = StdStart {
-        reads,
-        records,
-        salt,
-    };
-    let (mut std, _) = layer(Start::Std(std), mods, &[], &HashMap::new());
-    std.d = std::mem::take(&mut std.d).by_place_frozen();
-    std.own = std::mem::take(&mut std.own).frozen();
-    std.public = std::mem::take(&mut std.public).frozen();
-    std
+    prepare_read(mods, &reads(mods), &records(mods), 1)
 }
 
 /// A program's declarations over std's: `mods` are std's modules in their order, then the
@@ -123,16 +103,34 @@ pub fn collect(
     seen: &[bool],
     prelude: &HashMap<String, String>,
 ) -> Decls {
-    let (layer, main) = layer(Start::Program(std), mods, seen, prelude);
-    let mut d = layer.d;
-    d.statements = main;
-    d.sort_names();
-    d
+    let reads = mods[std.d.module_names.len()..]
+        .iter()
+        .map(|m| Arc::new(super::read::read_with_base(m, Some(&std.d))))
+        .collect();
+    let inputs = super::inputs::decl_inputs(std, mods, reads, seen, prelude);
+    inputs.collect(std, mods)
 }
 
-/// What std's own layer starts from: each module read alone, and the salt its ids are hashed
-/// with (0 but in the renumbering test).
-struct StdStart<'a> {
+impl super::inputs::DeclInputs {
+    /// Consume the same reads that let a body edit stop at these inputs.
+    pub fn collect(&self, std: &Prepared, mods: &[crate::modules::Module]) -> Decls {
+        let inputs = LayerInputs {
+            base: Some(std),
+            reads: &self.reads,
+            records: &self.records,
+            salt: 0,
+        };
+        let (layer, main) = layer(inputs, mods, &self.seen, &self.prelude);
+        let mut d = layer.d;
+        d.statements = main;
+        d.sort_names();
+        d
+    }
+}
+
+/// Each layer supplies the reads for its own modules, in load order.
+struct LayerInputs<'a> {
+    base: Option<&'a Prepared>,
     reads: &'a [Arc<ModuleRead>],
     records: &'a [Arc<crate::records::Written>],
     salt: u64,
@@ -163,29 +161,27 @@ impl Decls {
     }
 }
 
-enum Start<'a> {
-    Program(&'a Prepared),
-    Std(StdStart<'a>),
-}
-
 /// Std builds every module. A program extends its prepared std with
 /// the libraries it loads and the program's own modules.
 fn layer(
-    start: Start<'_>,
+    start: LayerInputs<'_>,
     mods: &[crate::modules::Module],
     seen: &[bool],
-    prelude: &HashMap<String, String>,
+    prelude: &BTreeMap<String, String>,
 ) -> (Prepared, Vec<ItemId>) {
-    let (base, std) = match &start {
-        Start::Program(prepared) => (Some(*prepared), None),
-        Start::Std(inputs) => (None, Some(inputs)),
-    };
+    let LayerInputs {
+        base,
+        reads,
+        records: per,
+        salt,
+    } = start;
     let is_program = base.is_some();
     let first = base.map_or(0, |b| b.d.module_names.len());
     let built = &mods[first..];
     let building: Vec<bool> = (0..mods.len()).map(|mi| mi >= first).collect();
     let building = &building[..];
-    let salt = std.map_or(0, |s| s.salt);
+    assert_eq!(reads.len(), built.len());
+    assert_eq!(per.len(), built.len());
     let mut d = match base {
         Some(b) => b.d.clone(),
         None => Decls {
@@ -201,11 +197,10 @@ fn layer(
     };
     if base.is_none() {
         // Renumbered, std's names are interned in another order first: ids order nothing.
-        for r in (std.iter())
-            .filter(|s| s.salt != 0)
-            .flat_map(|s| s.reads.iter().rev())
-        {
-            r.join_names(&mut d.syms);
+        if salt != 0 {
+            for r in reads.iter().rev() {
+                r.join_names(&mut d.syms);
+            }
         }
         d.core_types = Arc::new(super::tyconv::core_types(&mut d.syms));
     }
@@ -258,19 +253,13 @@ fn layer(
     loaded::retain_claims(&mut d);
     // Each module's items as their forms, read once (only this layer's modules are read).
     let mut unknown_marks = Vec::new();
-    let read: Vec<Vec<(ItemId, Form)>> = (mods.iter().enumerate())
-        .map(|(mi, m)| match building[mi] {
-            true => {
-                let (forms, unknown) = match std {
-                    Some(s) => s.reads[mi].joined(&mut d.syms),
-                    None => read_forms(&mut d.syms, m, base),
-                };
-                unknown_marks.extend(unknown.into_iter().map(|u| (ModId(mi), u)));
-                forms
-            }
-            false => Vec::new(),
-        })
-        .collect();
+    let mut read = vec![Vec::new(); first];
+    for r in reads {
+        let mi = ModId(read.len());
+        let (forms, unknown) = r.joined(&mut d.syms);
+        unknown_marks.extend(unknown.into_iter().map(|u| (mi, u)));
+        read.push(forms);
+    }
     for (m, (item, x)) in &unknown_marks {
         let mut found = Vec::new();
         super::attr_rules::unknown(item, x, &mut found);
@@ -311,17 +300,9 @@ fn layer(
     // Every record shape the program and its modules write is a core struct (R02.5.2).
     // A program's are those std does not write.
     let mut shapes = base.map_or_else(Vec::new, |b| b.shapes.clone());
-    let variadics = variadics_over(base, mods);
-    let per: Vec<Arc<crate::records::Written>> = match std {
-        Some(s) => s.records.to_vec(),
-        None => built
-            .iter()
-            .map(|m| Arc::new(crate::records::written(std::slice::from_ref(m), &variadics)))
-            .collect(),
-    };
     // Std's: each shape it writes, and the modules that write it.
     let mut writers: HashMap<Vec<String>, Vec<ModId>> = HashMap::new();
-    for (i, w) in per.iter().enumerate().filter(|_| std.is_some()) {
+    for (i, w) in per.iter().enumerate().filter(|_| base.is_none()) {
         for s in &w.shapes {
             writers.entry(s.clone()).or_default().push(ModId(i));
         }
@@ -530,9 +511,7 @@ fn layer(
             continue;
         }
         if building[mi] {
-            for h in crate::items::items(&mods[mi]) {
-                public[mi].extend(h.exports().map(str::to_string));
-            }
+            public[mi].extend(reads[mi - first].public().iter().cloned());
         }
         for (_, f) in &synth[mi] {
             if let (true, Some(n)) = (f.public(), f.name()) {
@@ -961,7 +940,7 @@ fn layer(
         rows,
         forms,
         writers,
-        variadics,
+        variadics: Vec::new(),
         core_first,
         core_uses,
     };
@@ -984,7 +963,7 @@ fn scopes<'a>(
     public: &'a PublicNames,
     names: &'a [String],
     imports: &'a [Vec<UseForm>],
-    prelude: &'a HashMap<String, String>,
+    prelude: &'a BTreeMap<String, String>,
     within: &'a [Option<ModId>],
     core: Option<ModId>,
 ) -> Scopes<'a> {
@@ -1404,25 +1383,3 @@ pub(crate) type ReadForms = (
     Vec<(ItemId, Form)>,
     Vec<(ItemId, cpl_syntax::ast::Decorator)>,
 );
-
-/// Each item of `m` as its form, read once; and the decorators on them no attribute names, each
-/// with the item it is on, for E0107.
-fn read_forms(
-    syms: &mut crate::sym::Syms,
-    m: &crate::modules::Module,
-    base: Option<&Prepared>,
-) -> ReadForms {
-    let mut reader = Reader {
-        syms,
-        unread: Vec::new(),
-    };
-    let (mut forms, mut unknown) = (Vec::new(), Vec::new());
-    for it in m.items.iter() {
-        let (written, other) = reader.item_with_base(&it.item, base.map(|b| &b.d));
-        unknown.extend(other.into_iter().map(|x| (it.id.clone(), x)));
-        forms.extend(written.map(|form| (it.id.clone(), form)));
-    }
-    forms.extend(super::read::union_forms(m, reader.syms));
-    forms.extend(super::read::local_structs(&m.items, reader.syms));
-    (forms, unknown)
-}

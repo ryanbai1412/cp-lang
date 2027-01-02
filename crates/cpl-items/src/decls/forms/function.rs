@@ -104,28 +104,54 @@ impl Reader<'_> {
             span: e.syntax().span(),
         }
     }
+}
 
-    /// Only an operator has its parameter lists inside its name. Keep both
-    /// written names: the impl signature binds the left operand as receiver.
-    pub(super) fn operator_impl(
-        &mut self,
-        d: &Decls,
-        decl: &ast::FnDecl,
-        f: &FnForm,
-    ) -> Option<ImplForm> {
-        let op = decl.op_name()?;
-        let method = d.operator_fn(op.op()?.text(), !op.is_prefix())?;
-        let Owner::Trait(tr) = d.f(method).owner? else {
+/// The facts a written operator needs to become a trait impl (R06.1.6).
+/// Ordinary functions have no dependency on the operator table.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct OperatorHead {
+    method: crate::sym::Sym,
+    trait_name: crate::sym::Sym,
+    home: crate::decls::ModId,
+    takes_rhs: bool,
+}
+
+impl OperatorHead {
+    pub fn lookup(d: &Decls, op: &str, binary: bool) -> Option<Self> {
+        let method = d.f(d.operator_fn(op, binary)?);
+        let Owner::Trait(tr) = method.owner? else {
             return None;
         };
         let td = d.t(tr);
+        Some(Self {
+            method: d.sym(&method.name)?,
+            trait_name: d.sym(&td.name)?,
+            home: td.module,
+            takes_rhs: !td.defaults.is_empty(),
+        })
+    }
+}
+
+impl cpl_base::show::Show for OperatorHead {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("trait module", self.home.0);
+    }
+}
+
+impl Reader<'_> {
+    pub(in crate::decls) fn operator_impl(
+        &mut self,
+        head: OperatorHead,
+        op: &ast::OpFnName,
+        f: &FnForm,
+    ) -> Option<ImplForm> {
         let mut body = f.clone();
-        body.name = d.sym(&d.f(method).name)?;
+        body.name = head.method;
         for list in op.params() {
             body.params.extend(list.params().map(|p| self.param(&p)));
         }
         let self_ty = body.params.first()?.ty.clone()?;
-        let args = if td.defaults.is_empty() {
+        let args = if !head.takes_rhs {
             Vec::new()
         } else {
             vec![body.params.get(1)?.ty.clone()?]
@@ -135,13 +161,13 @@ impl Reader<'_> {
             generics: vec![],
             bounds: vec![],
             field_bounds: vec![],
-            trait_: Some(TyForm::Named(d.sym(&td.name)?, args)),
+            trait_: Some(TyForm::Named(head.trait_name, args)),
             self_ty,
             assoc: vec![],
             methods: vec![body],
             lets: vec![],
             derived: false,
-            trait_home: Some(td.module),
+            trait_home: Some(head.home),
             span: f.span,
         })
     }
