@@ -74,6 +74,14 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   await editor().click();
   await page.keyboard.insertText('print(42)');
   await page.getByLabel('Input', { exact: true }).fill('case two');
+  const brute = page.getByLabel('Brute source', { exact: true });
+  const generator = page.getByLabel('Generator source', { exact: true });
+  await button('Stress').click();
+  for (const [field, program] of [[brute, 'print(314)'], [generator, 'print(271)']]) {
+    await field.click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.insertText(program);
+  }
   await button('Upsolve').click();
   await button('Actions for C2.cp').click();
   await menu('Rename or move').click();
@@ -95,12 +103,17 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   await button('Toggle workspace').click();
   await button('B.cp').first().click();
   if ((await text()).trim() || await page.getByLabel('Input', { exact: true }).inputValue()) fail('blank files shared state');
+  await button('Stress').click();
+  await brute.waitFor();
+  if ((await brute.innerText()).trim() || (await generator.innerText()).includes('print(271)')) fail('stress drafts leaked into B');
   await button('Problems').click();
   await page.getByRole('complementary', { name: 'Workspace' }).getByRole('button', { name: 'Upsolve', exact: true }).first().click();
   await button('CF 2065C2').click();
   await page.reload();
   await page.getByText('print(42)', { exact: true }).waitFor();
   if (await page.getByLabel('Input', { exact: true }).inputValue() !== 'case two') fail('move lost sample');
+  await button('Stress').click();
+  if ((await brute.innerText()).trim() !== 'print(314)' || (await generator.innerText()).trim() !== 'print(271)') fail('move lost stress drafts');
   await button('Tried').click();
   await menu('Solved · save this revision').click();
   await button('Revisit').click();
@@ -116,5 +129,5 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   await page.getByText('print(42)', { exact: true }).waitFor();
 }
 if (errors.length) fail(`page errors: ${errors.join("; ")}`);
-console.log("drafts: edits survive a reload on /play and a practice problem; Reset forgets them");
+console.log("drafts: reload, reset, contest files, mobile search, stress drafts and accepted revision passed");
 done(0);

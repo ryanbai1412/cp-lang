@@ -187,7 +187,7 @@ export default function StressPanel({ starter, solution, scope, selection, tools
           <details><summary className="cursor-pointer text-muted-foreground">View draw helper</summary>
             <pre tabIndex={0} className={block}>{starter.helper}</pre></details>
         </div>
-        <p className="text-muted-foreground">Brute and generator drafts stay on this device. Share includes the solution and tests.</p>
+        <p className="text-muted-foreground">Brute and generator drafts sync with your workspace when signed in. Share links include only the solution and tests.</p>
       </div>
     </section>
   );
