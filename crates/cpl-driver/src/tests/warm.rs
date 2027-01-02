@@ -2,6 +2,11 @@
 //! process of the same binary wrote when there is one.
 use super::*;
 
+// Fork and drop each test's database with the allocator used by cpl and cpl-dev.
+#[cfg(not(target_arch = "wasm32"))]
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// A database with std set and a small program's std answers made once per test process; each test gets its own fork
 /// (handbook/design/v2/09: a test that checks std itself is a bug). Std's answers come from the
 /// artifact an earlier process of this binary wrote, when there is one.

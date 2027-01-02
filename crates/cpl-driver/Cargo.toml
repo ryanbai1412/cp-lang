@@ -27,3 +27,6 @@ cpl-persist.workspace = true
 [dev-dependencies]
 cpl-interp.workspace = true
 cpl-cases.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+mimalloc.workspace = true

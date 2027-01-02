@@ -154,6 +154,7 @@ dependencies = [
  "cpl-std",
  "cpl-syntax",
  "cpl-ty",
+ "mimalloc",
 ]
 
 [[package]]
