@@ -74,10 +74,14 @@ for (const colorScheme of ['dark', 'light']) {
   assert.ok(await editor.evaluate(el => {
     const scroller = el.closest('.cm-scroller');
     const gutter = scroller.querySelector('.cm-gutters');
+    scroller.scrollLeft = 0;
+    const style = getComputedStyle(gutter);
+    if (style.borderRightWidth !== '1px' || style.borderRightStyle !== 'solid' ||
+      style.borderRightColor === style.backgroundColor) return false;
     scroller.scrollLeft = parseFloat(getComputedStyle(el).backgroundPositionX) + 12;
     return scroller.scrollLeft > 700 && gutter.getBoundingClientRect().left >= scroller.getBoundingClientRect().left - 1 &&
       getComputedStyle(gutter).backgroundColor === getComputedStyle(el.closest('.not-prose')).backgroundColor;
-  }), `${colorScheme}: scrolled text must be hidden behind the gutter`);
+  }), `${colorScheme}: the gutter needs a visible divider and must hide scrolled text`);
 }
 await page.getByRole('button', { name: 'Restore playground' }).click();
 await gear.click();

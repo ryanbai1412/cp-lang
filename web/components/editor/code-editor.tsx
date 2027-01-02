@@ -103,7 +103,10 @@ const theme = EditorView.theme({
   // drawSelection draws its own cursor, black unless told: invisible on the dark theme.
   '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--cp-cursor)' },
   '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6' },
-  '.cm-gutters': { backgroundColor: 'var(--card)', border: 'none', color: 'var(--muted-foreground)' },
+  '.cm-gutters': {
+    backgroundColor: 'var(--card)', color: 'var(--muted-foreground)',
+    border: 'none', borderRight: '1px solid var(--border)',
+  },
   '.cm-foldGutter span': {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '1.3em', height: '1.3em',
     verticalAlign: 'middle', borderRadius: '4px', cursor: 'pointer',
