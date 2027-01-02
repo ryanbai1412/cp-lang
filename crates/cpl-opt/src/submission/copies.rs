@@ -34,7 +34,7 @@ pub(super) fn private_locals(f: &Func<CTy>) -> Vec<bool> {
 
 pub(super) fn forward(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) -> usize {
     let mut rewrites = 0;
-    let mut uses = local_uses(f.locals.len(), &f.params, &mut f.body);
+    let mut uses = local_uses(f.locals.len(), &f.params, &f.body);
     let private = private_locals(f);
     let mut removed = vec![false; uses.len()];
     borrow::rewrite_blocks(&mut f.body, &mut |block| {

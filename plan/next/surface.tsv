@@ -420,6 +420,12 @@ crates/cpl-interp/src/model.rs	fn reader
 crates/cpl-interp/src/model.rs	fn scalar
 crates/cpl-interp/src/model.rs	type Reader
 crates/cpl-interp/src/session.rs	struct Interp
+crates/cpl-ir/src/analysis.rs	enum Effect
+crates/cpl-ir/src/analysis.rs	fn local_uses
+crates/cpl-ir/src/analysis.rs	fn movable_scalar
+crates/cpl-ir/src/analysis.rs	fn unaddressed
+crates/cpl-ir/src/analysis.rs	fn written
+crates/cpl-ir/src/analysis.rs	struct Effects
 crates/cpl-ir/src/census.rs	fn of
 crates/cpl-ir/src/census.rs	struct Census
 crates/cpl-ir/src/census.rs	use made::{made, Made, Root, Use}
@@ -477,6 +483,7 @@ crates/cpl-ir/src/last.rs	struct Last
 crates/cpl-ir/src/layout.rs	enum Shape
 crates/cpl-ir/src/layout.rs	struct Layouts
 crates/cpl-ir/src/layout.rs	type Lay
+crates/cpl-ir/src/lib.rs	mod analysis
 crates/cpl-ir/src/lib.rs	mod census
 crates/cpl-ir/src/lib.rs	mod ir
 crates/cpl-ir/src/lib.rs	mod last
@@ -1247,6 +1254,7 @@ crates/cpl-ty/src/intr.rs	enum FloatFn
 crates/cpl-ty/src/intr.rs	enum Intr
 crates/cpl-ty/src/intr.rs	enum Rounding
 crates/cpl-ty/src/intr.rs	enum Scalar
+crates/cpl-ty/src/intr.rs	enum State
 crates/cpl-ty/src/intr.rs	struct CppBody
 crates/cpl-ty/src/lib.rs	mod intr
 crates/cpl-ty/src/lib.rs	mod order

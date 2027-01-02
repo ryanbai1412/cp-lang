@@ -22,7 +22,7 @@ pub(super) fn consumer(stmt: &mut Stmt<CTy>) -> Option<&mut Expr<CTy>> {
 }
 
 pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>]) {
-    let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
+    let uses = local_uses(f.locals.len(), &f.params, &f.body);
     let private = copies::private_locals(f);
     borrow::rewrite_blocks(&mut f.body, &mut |block| {
         let mut out = Vec::with_capacity(block.len());
@@ -41,7 +41,8 @@ pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>]) {
                 if uses[*l] != 2
                     || f.locals[*l] != value.ty
                     || !read(value, MAX_DEPTH)
-                    || !crossed.is_empty() && !stable(value, crossed, &private)
+                    || !crossed.is_empty()
+                        && !cpl_ir::analysis::movable_scalar(value, crossed, &private)
                     || !substitute(expr, fs, *l, value)
                 {
                     continue;
@@ -56,20 +57,6 @@ pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>]) {
         }
         *block = out;
     });
-}
-
-/// A non-faulting scalar read may also cross other statements when
-/// every input is a private local and stays unchanged throughout.
-fn stable(value: &Expr<CTy>, crossed: &[Stmt<CTy>], private: &[bool]) -> bool {
-    if let EK::Copy(Place::Local(l)) = value.kind {
-        return private[l] && !borrow::written(crossed, l, &Place::Local(l));
-    }
-    if let EK::Intr(_, xs, _) = &value.kind {
-        return xs
-            .iter()
-            .all(|x| matches!(x, Arg::Value(v) if stable(v, crossed, private)));
-    }
-    matches!(value.kind, EK::Int(_) | EK::Bool(_))
 }
 
 /// Turn `if p: n += 1` into `n += (if p: 1 else: 0)` so C++ can add
@@ -210,7 +197,7 @@ fn guarded(s: &Stmt<CTy>) -> Option<usize> {
 /// Every other mention roots the search, including parameters, lends,
 /// callback captures and indices in slots that are still used.
 pub(super) fn discard_unused(f: &mut Func<CTy>) {
-    let mut reads = local_uses(f.locals.len(), &f.params, &mut f.body);
+    let mut reads = local_uses(f.locals.len(), &f.params, &f.body);
     let mut inputs = vec![Vec::new(); reads.len()];
     borrow::rewrite_blocks(&mut f.body, &mut |block| {
         for s in block {

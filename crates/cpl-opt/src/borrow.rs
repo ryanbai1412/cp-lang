@@ -2,6 +2,7 @@
 //! the entire borrow (ownership-v2 design, p1.7.6 rule 3). Usually we prove
 //! stability for the whole function. For a single temporary view we can
 //! bound the borrow by the call that consumes it.
+pub(crate) use cpl_ir::analysis::{unaddressed, written};
 use cpl_ir::ir::*;
 use cpl_ir::prog::CTy;
 
@@ -22,7 +23,7 @@ pub(crate) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) -> usize {
             }
             // The binding and its drops are already stripped. A second use
             // anywhere, even on a different path, invalidates the proof.
-            if super::local_uses(f.locals.len(), &f.params, &mut body)[l] != 1 {
+            if super::local_uses(f.locals.len(), &f.params, &body)[l] != 1 {
                 continue;
             }
         }
@@ -35,23 +36,6 @@ pub(crate) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) -> usize {
         removed += 1;
     }
     removed
-}
-
-/// Exclude candidates whose address or loan can outlive a direct read.
-pub(crate) fn unaddressed(f: &Func<CTy>, candidates: impl Iterator<Item = usize>) -> Vec<bool> {
-    let mut available = vec![false; f.locals.len()];
-    for l in candidates {
-        available[l] = true;
-    }
-    any_expr(&f.body, &mut |e| {
-        if let EK::AddrOf(p) | EK::Lent(p) = &e.kind {
-            if let Some(l) = p.local() {
-                available[l] = false;
-            }
-        }
-        false
-    });
-    available
 }
 
 pub(crate) fn takes_view(value: &Expr<CTy>, slot: usize) -> bool {
@@ -114,43 +98,6 @@ fn next<'a>(
     })?;
     tried[pick.0] = true;
     Some(pick)
-}
-
-/// Whether `b` binds local `root` or writes, moves, drops or lends out a part of it that may
-/// overlap `p`.
-pub(crate) fn written(b: &[Stmt<CTy>], root: usize, p: &Place<CTy>) -> bool {
-    let hit = |q: &Place<CTy>| q.local() == Some(root) && !apart(q, p);
-    let lends = |xs: &[Arg<CTy>]| xs.iter().any(|a| matches!(a, Arg::Lend(q) if hit(q)));
-    any_stmt(b, &mut |s| {
-        matches!(s, Stmt::Let(x, _) if *x == root)
-            || matches!(s, Stmt::Assign(q, _) | Stmt::LendOut(q) | Stmt::Drop(q) if hit(q))
-            || matches!(s, Stmt::Region { args, .. } if lends(args))
-    }) || any_expr(b, &mut |e| {
-        matches!(&e.kind, EK::Move(q) | EK::AddrOf(q) if hit(q))
-            || matches!(&e.kind, EK::Call(_, xs, _) | EK::Intr(_, xs, _) | EK::CallValue(_, xs, _) if lends(xs))
-    })
-}
-
-/// Whether two places of one variable part at a field, so neither holds the other.
-fn apart(q: &Place<CTy>, p: &Place<CTy>) -> bool {
-    let (q, p) = (path(q), path(p));
-    let common = q.iter().zip(&p).find(|(a, b)| a != b);
-    matches!(common, Some((Some((true, a)), Some((true, b)))) if a != b)
-}
-
-/// A place's steps from its variable out: a field `(true, i)`, a variant `(false, i)`, or
-/// another step.
-fn path(p: &Place<CTy>) -> Vec<Option<(bool, usize)>> {
-    let (b, step) = match p {
-        Place::Walked(gen, ..) => match *gen {},
-        Place::Local(_) | Place::Global(_) | Place::Named(_) => return Vec::new(),
-        Place::Field(b, i) => (b, Some((true, *i))),
-        Place::Variant(b, i) => (b, Some((false, *i))),
-        Place::Deref(b) | Place::Slot(b, _) | Place::Through(b) => (b, None),
-    };
-    let mut v = path(b);
-    v.push(step);
-    v
 }
 
 /// Whether `is` holds of a statement of `b`, at any depth.

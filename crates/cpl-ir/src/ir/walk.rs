@@ -75,8 +75,12 @@ pub trait Walk<'f, T: IrStage + 'f> {
             Target::Case | Target::Inst(_) => {}
         }
     }
+    /// One argument, before visiting its value or place.
+    fn argument(&mut self, _: &'f Arg<T>) {}
+
     fn args(&mut self, xs: &'f [Arg<T>]) {
         for a in xs {
+            self.argument(a);
             match a {
                 Arg::Value(e) => self.expr(e.as_ref()),
                 Arg::View(p) | Arg::Lend(p) => self.place(p),

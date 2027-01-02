@@ -296,7 +296,7 @@ mod tests {
             func: 0,
             proved: &mut vec![],
             fixed: vec![(field(0), Scalar::Bool(false))],
-            uses: local_uses(2, &[(0, Mode::Read)], &mut body),
+            uses: local_uses(2, &[(0, Mode::Read)], &body),
             constants: &[None],
             globals: &BTreeMap::new(),
             origins: &[0],

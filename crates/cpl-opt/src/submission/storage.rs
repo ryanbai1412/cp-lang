@@ -106,7 +106,7 @@ pub(super) fn walk_views(
 /// Count each definition and use across all paths. Whole-slot drops
 /// disappear with ownership, but projected drops still require it.
 pub(super) fn uses(f: &mut Func<CTy>) -> Vec<usize> {
-    let mut uses = local_uses(f.locals.len(), &f.params, &mut f.body);
+    let mut uses = local_uses(f.locals.len(), &f.params, &f.body);
     borrow::any_stmt(&f.body, &mut |s| {
         if let Stmt::Drop(Place::Local(l)) = s {
             uses[*l] -= 1;
@@ -153,7 +153,7 @@ fn simplify(f: &mut Func<CTy>) -> usize {
         fresh[l] = false;
     }
     let mut rewrites = remove_empty_drops(&mut f.body, &mut fresh);
-    let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
+    let uses = local_uses(f.locals.len(), &f.params, &f.body);
     let mut body = std::mem::take(&mut f.body);
     borrow::rewrite_blocks(&mut body, &mut |block| {
         rewrites += forward_moves(block, f, &owned, &uses);

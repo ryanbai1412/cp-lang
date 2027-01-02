@@ -473,16 +473,7 @@ pub const MACHINE: [Intr; 25] = [
 
 /// Whether machine row `op` reads the run's input, so a run given none can't decide it.
 pub fn reads_input(op: Intr) -> bool {
-    matches!(
-        op,
-        Intr::InputLeft
-            | Intr::ReadInt
-            | Intr::ReadU64
-            | Intr::ReadI128
-            | Intr::ReadByte
-            | Intr::PeekByte
-            | Intr::SwapInput
-    )
+    op.state() == cpl_ty::intr::State::Input
 }
 
 /// Whether machine row `op` can fault: a token that is no number, a swap with no peer, a

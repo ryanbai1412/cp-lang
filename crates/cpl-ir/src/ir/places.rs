@@ -14,21 +14,7 @@ struct Read<F>(F);
 impl<'f, T: IrStage + 'f, F: FnMut(&Place<T>)> Walk<'f, T> for Read<F> {
     fn place(&mut self, p: &'f Place<T>) {
         (self.0)(p);
-        let mut at = p;
-        loop {
-            at = match at {
-                Place::Slot(b, i) => {
-                    (self.0)(&Place::Local(*i));
-                    b
-                }
-                Place::Field(b, _)
-                | Place::Variant(b, _)
-                | Place::Deref(b)
-                | Place::Through(b)
-                | Place::Walked(_, b, _) => b,
-                Place::Local(_) | Place::Global(_) | Place::Named(_) => break,
-            };
-        }
+        p.indices(|i| (self.0)(&Place::Local(i)));
     }
     fn binds(&mut self, l: usize) {
         (self.0)(&Place::Local(l));
@@ -153,5 +139,26 @@ fn expr<T: IrStage>(e: &mut Expr<T>, f: &mut impl FnMut(&mut Place<T>)) {
         | EK::DomCounted(_)
         | EK::TypeValue(_)
         | EK::HasBound(..) => {}
+    }
+}
+
+impl<T: IrStage> Place<T> {
+    /// The locals used to address slots, including a store's destination.
+    pub(crate) fn indices(&self, mut visit: impl FnMut(usize)) {
+        let mut at = self;
+        loop {
+            at = match at {
+                Place::Slot(b, i) => {
+                    visit(*i);
+                    b
+                }
+                Place::Field(b, _)
+                | Place::Variant(b, _)
+                | Place::Deref(b)
+                | Place::Through(b)
+                | Place::Walked(_, b, _) => b,
+                Place::Local(_) | Place::Global(_) | Place::Named(_) => break,
+            };
+        }
     }
 }

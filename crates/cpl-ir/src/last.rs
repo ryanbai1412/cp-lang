@@ -13,7 +13,7 @@ pub struct Last {
     pub here: BTreeSet<usize>,
 }
 impl Last {
-    pub fn new<T: IrStage + Clone>(b: &[Stmt<T>]) -> Last {
+    pub fn new<T: IrStage>(b: &[Stmt<T>]) -> Last {
         let mut lasts = vec![BTreeSet::new(); count(b)];
         let mut lets = BTreeMap::new();
         binds(b, &mut lets);
@@ -24,7 +24,7 @@ impl Last {
         }
     }
     /// Steps to `s`, the next statement of the walk: `here` is what it reads for the last time.
-    pub fn stmt<T: IrStage + Clone>(&mut self, _: &Stmt<T>) {
+    pub fn stmt<T: IrStage>(&mut self, _: &Stmt<T>) {
         self.here = self.lasts.get(self.next).cloned().unwrap_or_default();
         self.next += 1;
     }
@@ -52,7 +52,7 @@ type Exits = (BTreeSet<usize>, BTreeSet<usize>);
 
 /// The locals live before `b`, whose first statement is number `at`, given those live after it;
 /// notes in `lasts` what each of its statements reads for the last time.
-fn live_block<T: IrStage + Clone>(
+fn live_block<T: IrStage>(
     b: &[Stmt<T>],
     at: usize,
     mut live: BTreeSet<usize>,
@@ -72,7 +72,25 @@ fn live_block<T: IrStage + Clone>(
     live
 }
 
-fn live_stmt<T: IrStage + Clone>(
+/// Add just the operands of a compound statement. Its nested blocks
+/// have already been visited with their own control-flow successors.
+struct LiveReads<'a>(&'a mut BTreeSet<usize>);
+
+impl<'f, T: IrStage + 'f> Walk<'f, T> for LiveReads<'_> {
+    fn place(&mut self, place: &'f Place<T>) {
+        self.0.extend(place.local());
+        place.indices(|index| {
+            self.0.insert(index);
+        });
+    }
+}
+
+fn condition<T: IrStage>(expr: &Expr<T>, mut live: BTreeSet<usize>) -> BTreeSet<usize> {
+    LiveReads(&mut live).expr(expr);
+    live
+}
+
+fn live_stmt<T: IrStage>(
     s: &Stmt<T>,
     i: usize,
     after: BTreeSet<usize>,
@@ -80,12 +98,6 @@ fn live_stmt<T: IrStage + Clone>(
     lets: &Lets,
     lasts: &mut [BTreeSet<usize>],
 ) -> BTreeSet<usize> {
-    let head = |s: &Stmt<T>, mut live: BTreeSet<usize>| {
-        let mut n = BTreeMap::new();
-        uses(std::slice::from_ref(s), &mut n);
-        live.extend(n.into_keys());
-        live
-    };
     match s {
         // Releasing a whole local accepts an empty slot after a move.
         // A projected drop still needs the enclosing value to be present.
@@ -99,7 +111,7 @@ fn live_stmt<T: IrStage + Clone>(
         Stmt::If(c, a, b) => {
             let ya = live_block(a, i + 1, after.clone(), exits, lets, lasts);
             let yb = live_block(b, i + 1 + count(a), after, exits, lets, lasts);
-            head(&Stmt::Expr(c.clone()), ya.union(&yb).copied().collect())
+            condition(c, ya.union(&yb).copied().collect())
         }
         Stmt::Switch(c, arms) => {
             let (mut at, mut live) = (i + 1, BTreeSet::new());
@@ -107,16 +119,22 @@ fn live_stmt<T: IrStage + Clone>(
                 live.extend(live_block(a, at, after.clone(), exits, lets, lasts));
                 at += count(a);
             }
-            head(&Stmt::Expr(c.clone()), live)
+            condition(c, live)
         }
         Stmt::Loop(body, step, _) => cycle(body, step, None, i, &after, lets, lasts),
-        Stmt::Region { body, var, .. } => {
-            let top = cycle(body, &[], Some(*var), i, &after, lets, lasts);
-            let mut h = s.clone();
-            if let Stmt::Region { body, .. } = &mut h {
-                body.clear();
-            }
-            head(&h, top)
+        Stmt::Region {
+            body,
+            var,
+            target,
+            args,
+            ..
+        } => {
+            let mut top = cycle(body, &[], Some(*var), i, &after, lets, lasts);
+            let mut reads = LiveReads(&mut top);
+            reads.target(target);
+            reads.args(args);
+            top.insert(*var);
+            top
         }
         _ => {
             let mut n = BTreeMap::new();
@@ -147,7 +165,7 @@ fn live_stmt<T: IrStage + Clone>(
 /// binding each round (R05.7.1), so none of it is live at the top: a way that skips its `let`
 /// never reads it. A region also binds its item anew on each entry, including after
 /// a `continue`. An inner loop still sees the same outer item on every iteration.
-fn cycle<T: IrStage + Clone>(
+fn cycle<T: IrStage>(
     body: &[Stmt<T>],
     step: &[Stmt<T>],
     item: Option<usize>,
@@ -195,7 +213,7 @@ fn binds<T: IrStage>(b: &[Stmt<T>], n: &mut Lets) {
 }
 
 /// How many places in `b` each local is part of.
-fn uses<T: IrStage + Clone>(b: &[Stmt<T>], n: &mut BTreeMap<usize, usize>) {
+fn uses<T: IrStage>(b: &[Stmt<T>], n: &mut BTreeMap<usize, usize>) {
     read_places(b, &mut |p| {
         if let Some(l) = p.local() {
             *n.entry(l).or_default() += 1;

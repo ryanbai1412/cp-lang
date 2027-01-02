@@ -179,7 +179,7 @@ mod tests {
         let read = e(EK::Copy(Place::Local(0)));
         let pack = |fields| Stmt::Let(1, e(EK::MakeStruct(fields)));
         let run = |mut body: Vec<_>, lent| {
-            let uses = crate::local_uses(2, &[], &mut body);
+            let uses = crate::local_uses(2, &[], &body);
             transfer_block(&mut body, &[], &uses, &[true, false], &[false, lent]);
             body
         };
@@ -204,7 +204,7 @@ mod tests {
         let unpack = Stmt::Let(1, e(EK::Copy(field.clone())));
         let drop = Stmt::Drop(owner.clone());
         let run = |mut body: Vec<_>, lent| {
-            let uses = crate::local_uses(2, &[], &mut body);
+            let uses = crate::local_uses(2, &[], &body);
             transfer_block(&mut body, &[], &uses, &[true, false], &[false, lent]);
             body
         };
@@ -236,7 +236,7 @@ mod tests {
             )
         };
         let run = |mut body: Vec<_>, lent| {
-            let uses = crate::local_uses(3, &[], &mut body);
+            let uses = crate::local_uses(3, &[], &body);
             transfer_block(
                 &mut body,
                 &[],
@@ -275,7 +275,7 @@ mod tests {
         let read = Stmt::Expr(e(EK::Copy(src.clone())));
         let write = region(true, vec![], copy.clone());
         let mut body = vec![init.clone(), write.clone()];
-        let uses = crate::local_uses(2, &[], &mut body);
+        let uses = crate::local_uses(2, &[], &body);
         transfer_block(&mut body, &[], &uses, &[true, false], &[]);
         assert_eq!(body[1], region(true, vec![], moved));
 
@@ -285,7 +285,7 @@ mod tests {
             vec![init, region(true, vec![Arg::View(src)], copy)],
         ] {
             let original = body.clone();
-            let uses = crate::local_uses(2, &[], &mut body);
+            let uses = crate::local_uses(2, &[], &body);
             transfer_block(&mut body, &[], &uses, &[true, false], &[]);
             assert_eq!(body, original);
         }

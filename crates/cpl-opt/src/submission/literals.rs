@@ -177,7 +177,7 @@ fn shared(f: &mut Func<CTy>, insts: &Insts, main: bool) -> BTreeMap<usize, Expr<
     let mut once = BTreeSet::new();
     built_once(&f.body, main, &insts.never, &mut once);
     let private = copies::private_locals(f);
-    let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
+    let uses = local_uses(f.locals.len(), &f.params, &f.body);
     found.retain(|l, _| private[*l] && uses[*l] == other[*l] + 1 && !once.contains(l));
     found
 }

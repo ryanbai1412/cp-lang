@@ -168,6 +168,16 @@ impl Rounding {
         }
     }
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum State {
+    None,
+    Allocate,
+    StorageWrite,
+    /// Even a peek may refill the buffer, flushing pending output.
+    Input,
+    Machine,
+}
+
 impl Intr {
     /// Whether it makes a value of whatever type it is given, holding nothing.
     pub fn untyped(self) -> bool {
@@ -228,23 +238,81 @@ impl Intr {
             _ => &[],
         }
     }
-    /// Whether this operation can trap. One that can is a statement of its own.
-    /// Whether it reads or writes state outside its operands, so it is never dropped or moved.
+    /// State touched directly by the operation, independent of argument evaluation
+    /// and traps. A new intrinsic must declare its state dependencies here.
+    pub fn state(self) -> State {
+        match self {
+            Intr::InputLeft
+            | Intr::ReadInt
+            | Intr::ReadU64
+            | Intr::ReadI128
+            | Intr::ReadByte
+            | Intr::PeekByte
+            | Intr::SwapInput => State::Input,
+            Intr::Out | Intr::ErrOut | Intr::Flush | Intr::RandWord => State::Machine,
+            Intr::RawEmpty | Intr::RawNew | Intr::RawCap | Intr::RawGet => State::Allocate,
+            Intr::RawSet | Intr::RawTake => State::StorageWrite,
+            Intr::Add
+            | Intr::Sub
+            | Intr::Mul
+            | Intr::Div
+            | Intr::Rem
+            | Intr::DivOrZero
+            | Intr::RemOrZero
+            | Intr::Neg
+            | Intr::Abs
+            | Intr::BitAnd
+            | Intr::BitOr
+            | Intr::BitXor
+            | Intr::Pow
+            | Intr::Shl
+            | Intr::Shr
+            | Intr::Eq
+            | Intr::Ne
+            | Intr::Lt
+            | Intr::Le
+            | Intr::Gt
+            | Intr::Ge
+            | Intr::Below
+            | Intr::Not
+            | Intr::CheckKey
+            | Intr::CheckRange
+            | Intr::CheckVariant
+            | Intr::CheckToken
+            | Intr::CheckInput
+            | Intr::Fail
+            | Intr::ParseF64
+            | Intr::CharOf
+            | Intr::CodeOf
+            | Intr::ToU64
+            | Intr::FromU64
+            | Intr::ToI128
+            | Intr::FromI128
+            | Intr::I128OfU64
+            | Intr::U64OfI128
+            | Intr::Popcount
+            | Intr::Ctz
+            | Intr::Clz
+            | Intr::BitWidth
+            | Intr::BitCeil
+            | Intr::ToF64
+            | Intr::F64OfI128
+            | Intr::F64Bits
+            | Intr::Float(_)
+            | Intr::ToInt(_)
+            | Intr::Unset
+            | Intr::AddWrap
+            | Intr::SubWrap
+            | Intr::MulWrap
+            | Intr::PowWrap
+            | Intr::ShlWrap => State::None,
+        }
+    }
+    /// Whether dropping an unused result can lose a state change.
     pub fn effectful(self) -> bool {
         matches!(
-            self,
-            Intr::RawSet
-                | Intr::RawTake
-                | Intr::ReadInt
-                | Intr::ReadU64
-                | Intr::ReadI128
-                | Intr::ReadByte
-                | Intr::PeekByte
-                | Intr::Out
-                | Intr::ErrOut
-                | Intr::Flush
-                | Intr::SwapInput
-                | Intr::RandWord
+            self.state(),
+            State::StorageWrite | State::Machine | State::Input
         )
     }
     pub fn checked(self) -> bool {

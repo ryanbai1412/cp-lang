@@ -176,10 +176,10 @@
 [opt-debt]
 "C++ mentions" = 10
 "literal use counts" = 18
-"loop arms" = 14
-"privacy" = 3
+"loop arms" = 12
+"privacy" = 2
 "purity" = 3
-"submission code lines" = 2860
+"submission code lines" = 2850
 
 [scope-match]
 "Program" = 27
@@ -272,7 +272,7 @@
 "crates/cpl-lower/src/structs.rs" = 2
 "crates/cpl-ops/src/lib.rs" = 4
 "crates/cpl-ops/src/rules.rs" = 2
-"crates/cpl-opt/src/facts.rs" = 13
+"crates/cpl-opt/src/facts.rs" = 11
 "crates/cpl-opt/src/lib.rs" = 2
 "crates/cpl-own/src/drops.rs" = 8
 "crates/cpl-own/src/escape.rs" = 3

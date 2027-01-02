@@ -5,7 +5,7 @@ use super::*;
 
 pub(super) fn forward(f: &mut Func<CTy>, fs: &[Func<CTy>], plain: &dyn Fn(&CTy) -> bool) -> usize {
     let mut rewrites = 0;
-    let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
+    let uses = local_uses(f.locals.len(), &f.params, &f.body);
     let private = copies::private_locals(f);
     let stable = |a: &Arg<CTy>| match a {
         Arg::Value(x) => {

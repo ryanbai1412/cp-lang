@@ -130,7 +130,7 @@ pub(super) fn reuse(f: &mut Func<CTy>, builders: &[bool], p: &Program) -> usize 
     // Each initialized region adds one first-turn flag.
     let before = f.locals.len();
     let private = copies::private_locals(f);
-    let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
+    let uses = local_uses(f.locals.len(), &f.params, &f.body);
     borrow::rewrite_blocks(&mut f.body, &mut |block| {
         let mut out = Vec::with_capacity(block.len());
         for mut stmt in block.drain(..) {

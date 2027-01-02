@@ -48,7 +48,7 @@ fn slots(f: &mut Func<CTy>, p: &Program, writes_only: bool, observed: &mut BTree
 /// Count the region binding and its assignment. No use of the cell
 /// remains, even inside the RHS or a nested callback.
 fn readers(f: &mut Func<CTy>, reads: &mut [bool]) {
-    let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
+    let uses = local_uses(f.locals.len(), &f.params, &f.body);
     borrow::any_stmt(&f.body, &mut |s| {
         if let Stmt::Region {
             target: Target::Inst(j),

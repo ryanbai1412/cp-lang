@@ -6,6 +6,7 @@
 //! region drops, on entry, the facts on what it writes. `prove` is the step of optimized IR
 //! (`opt`) that reads them: it drops a domain or range check only when the facts prove its condition,
 //! records each drop, and drops the `Fact`s, which no backend runs.
+use cpl_ir::analysis::{Effect, Effects};
 use cpl_ir::ir::*;
 use cpl_ir::prog::CTy;
 use cpl_ty::intr::*;
@@ -154,80 +155,20 @@ struct Writes {
     calls: bool,
 }
 impl Writes {
-    fn expr(&mut self, e: &Expr<CTy>) {
-        match &e.kind {
-            EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| self.expr(x)),
-            EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.expr(x),
-            EK::Intr(_, args, _) => self.args(args),
-            EK::Call(_, args, _) => {
-                self.calls = true;
-                self.args(args);
-            }
-            EK::CallValue(f, xs, _) => {
-                self.calls = true;
-                self.expr(f);
-                self.args(xs);
-            }
-            _ => {}
+    fn record(&mut self, effect: Effect<'_>) {
+        use Effect::*;
+        match effect {
+            Bind(local) | RegionItem(local) => self.places.push(Place::Local(local)),
+            Store(p) | BorrowMut(p) | Drop(p) => self.places.extend(root(p).cloned()),
+            Call | Suspend => self.calls = true,
+            // An escaped root is excluded by Pass::atom throughout the function.
+            Index(_) | Read(_) | Consume(_) | Address(_) | Loan(_) | Trap(_) | Trace | Allocate
+            | Machine | StorageWrite => {}
         }
     }
-    fn args(&mut self, args: &[Arg<CTy>]) {
-        for a in args {
-            match a {
-                Arg::Value(v) => self.expr(v),
-                Arg::Lend(p) => self.places.extend(root(p).cloned()),
-                Arg::View(_) => {}
-            }
-        }
-    }
-    fn block(&mut self, b: &[Stmt<CTy>]) {
-        for s in b {
-            match s {
-                Stmt::Walk { gen, .. } => match *gen {},
-                Stmt::Let(l, e) => {
-                    self.places.push(Place::Local(*l));
-                    self.expr(e);
-                }
-                Stmt::Assign(p, e) => {
-                    self.places.extend(root(p).cloned());
-                    self.expr(e);
-                }
-                Stmt::Expr(e) | Stmt::Yield(e) | Stmt::Fact(e) => {
-                    self.calls |= matches!(s, Stmt::Yield(_));
-                    self.expr(e);
-                }
-                Stmt::Return(e) => e.iter().for_each(|e| self.expr(e)),
-                Stmt::Check { cond, .. } => self.expr(cond),
-                Stmt::If(c, a, b) => {
-                    self.expr(c);
-                    self.block(a);
-                    self.block(b);
-                }
-                Stmt::Loop(a, b, _) => {
-                    self.block(a);
-                    self.block(b);
-                }
-                Stmt::Switch(c, arms) => {
-                    self.expr(c);
-                    arms.iter().for_each(|a| self.block(a));
-                }
-                Stmt::Region {
-                    args, var, body, ..
-                } => {
-                    self.calls = true;
-                    self.args(args);
-                    self.places.push(Place::Local(*var));
-                    self.block(body);
-                }
-                Stmt::LendOut(p) => {
-                    self.calls = true;
-                    self.places.extend(root(p).cloned());
-                }
-                Stmt::Drop(p) => self.places.extend(root(p).cloned()),
-                Stmt::Event(EventPoint { vals: xs, .. }) => xs.iter().for_each(|x| self.expr(x)),
-                Stmt::Break | Stmt::Continue => {}
-            }
-        }
+
+    fn block(&mut self, body: &[Stmt<CTy>]) {
+        Effects(|effect| self.record(effect)).block(body);
     }
 }
 
@@ -314,7 +255,7 @@ impl Pass<'_> {
     }
     fn writes_of(&self, e: &Expr<CTy>, k: &mut Known) {
         let mut w = Writes::default();
-        w.expr(e);
+        Effects(|effect| w.record(effect)).expr(e);
         self.drop_writes(k, &w);
     }
     /// Optimizes `b` in place from what is known on entry; returns what is known after it.
@@ -481,9 +422,10 @@ impl Pass<'_> {
 /// Places whose address is taken or that are lent as a value: `(Some(fn), local)` or `(None, global)`.
 /// The places an `AddrOf` or lend in instance `f` reaches: its locals, and globals as `None`.
 fn escaped(f: usize, func: &Func<CTy>) -> BTreeSet<(Option<usize>, usize)> {
-    fn ex(e: &Expr<CTy>, f: usize, out: &mut BTreeSet<(Option<usize>, usize)>) {
-        match &e.kind {
-            EK::AddrOf(p) | EK::Lent(p) => match root(p) {
+    let mut out = BTreeSet::new();
+    Effects(|effect| {
+        if let Effect::Address(p) | Effect::Loan(p) = effect {
+            match root(p) {
                 Some(Place::Local(l)) => {
                     out.insert((Some(f), *l));
                 }
@@ -491,64 +433,10 @@ fn escaped(f: usize, func: &Func<CTy>) -> BTreeSet<(Option<usize>, usize)> {
                     out.insert((None, *g));
                 }
                 _ => {}
-            },
-            EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| ex(x, f, out)),
-            EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => ex(x, f, out),
-            EK::Intr(_, args, _) | EK::Call(_, args, _) => args.iter().for_each(|a| {
-                if let Arg::Value(v) = a {
-                    ex(v, f, out)
-                }
-            }),
-            EK::CallValue(g, xs, _) => {
-                ex(g, f, out);
-                xs.iter().for_each(|a| {
-                    if let Arg::Value(v) = a {
-                        ex(v, f, out)
-                    }
-                });
-            }
-            _ => {}
-        }
-    }
-    fn st(b: &[Stmt<CTy>], f: usize, out: &mut BTreeSet<(Option<usize>, usize)>) {
-        for s in b {
-            match s {
-                Stmt::Walk { gen, .. } => match *gen {},
-                Stmt::Let(_, e)
-                | Stmt::Assign(_, e)
-                | Stmt::Expr(e)
-                | Stmt::Yield(e)
-                | Stmt::Fact(e)
-                | Stmt::Check { cond: e, .. } => ex(e, f, out),
-                Stmt::Return(e) => e.iter().for_each(|e| ex(e, f, out)),
-                Stmt::If(c, a, b) => {
-                    ex(c, f, out);
-                    st(a, f, out);
-                    st(b, f, out);
-                }
-                Stmt::Loop(a, b, _) => {
-                    st(a, f, out);
-                    st(b, f, out);
-                }
-                Stmt::Switch(c, arms) => {
-                    ex(c, f, out);
-                    arms.iter().for_each(|a| st(a, f, out));
-                }
-                Stmt::Region { args, body, .. } => {
-                    args.iter().for_each(|a| {
-                        if let Arg::Value(v) = a {
-                            ex(v, f, out)
-                        }
-                    });
-                    st(body, f, out);
-                }
-                Stmt::Event(EventPoint { vals: xs, .. }) => xs.iter().for_each(|x| ex(x, f, out)),
-                Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Break | Stmt::Continue => {}
             }
         }
-    }
-    let mut out = BTreeSet::new();
-    st(&func.body, f, &mut out);
+    })
+    .block(&func.body);
     out
 }
 

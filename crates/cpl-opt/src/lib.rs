@@ -13,6 +13,7 @@ pub use submission::{shared_literals, submission, write_only};
 
 use cpl_base::ev;
 use cpl_base::log::{Level, Log, Topic};
+use cpl_ir::analysis::local_uses;
 use cpl_ir::ir::*;
 use cpl_ir::prog::{CTy, Program};
 use cpl_ir::verify::{Callee, Signature};
@@ -190,7 +191,7 @@ pub fn optimize_one(
     r.pass(entry && runs(1), "localize", &mut f, |f, _| localize(f, v));
     let plain = |t: &CTy| (v.holds)(t) == Holds::Nothing;
     r.recovery(runs(2), "borrow", &mut f, |f| borrow::borrow(f, &plain));
-    let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
+    let uses = local_uses(f.locals.len(), &f.params, &f.body);
     // Replacing a copy with a move preserves the number of mentions.
     r.recovery(runs(3), "last", &mut f, |f| last::last(f, v.callees, &uses));
     let flags: Vec<bool> = (f.locals.iter().zip(&uses))
@@ -207,20 +208,6 @@ pub fn optimize_one(
         faults: r.faults,
         events,
     }
-}
-
-/// Count all mentions, including bindings. A parameter is never a temporary.
-fn local_uses(n: usize, params: &[(usize, Mode)], body: &mut [Stmt<CTy>]) -> Vec<usize> {
-    let mut uses = vec![0usize; n];
-    for (l, _) in params {
-        uses[*l] = usize::MAX;
-    }
-    visit_places(body, &mut |p| {
-        if let Place::Local(l) = p.root_mut() {
-            uses[*l] = uses[*l].saturating_add(1);
-        }
-    });
-    uses
 }
 
 /// The pass runner of one instance: runs each pass, hands `keep` its output and verifies it.
