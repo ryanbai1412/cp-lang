@@ -1,0 +1,17 @@
+cell: runtime/R0401
+from: registry
+--- program ---
+let k = 1
+assert k > 2
+print(k)
+--- input ---
+--- trap message ---
+assertion failed
+--- intended ---
+let k = 3
+assert k > 2
+print(k)
+--- gates ---
+code: R0401
+location: 10..22
+control exits: true

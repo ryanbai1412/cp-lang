@@ -1,0 +1,41 @@
+cell: wrong-index/match
+target: 201..206 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+let result: Int = match x:
+    0 => xs[false]
+    _ => 1
+print(result)
+--- shown ---
+error[E0302]: expected `Int`, found `Bool`
+  --> case.cp:9:13
+  |
+9 |     0 => xs[false]
+  |             ^^^^^
+  = note: `at`'s parameter `i` is `Int`
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+let result: Int = match x:
+    0 => xs[x]
+    _ => 1
+print(result)
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

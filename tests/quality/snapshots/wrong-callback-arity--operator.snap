@@ -1,0 +1,34 @@
+cell: wrong-callback-arity/operator
+target: 180..195 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print(1 + (xs.map((i, j) => i + j).sum()))
+--- shown ---
+error[E0303]: this lambda takes 2 parameters; `(Int) -> _` takes 1
+  --> case.cp:8:19
+  |
+8 | print(1 + (xs.map((i, j) => i + j).sum()))
+  |                   ^^^^^^^^^^^^^^^
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print(1 + (xs.map(i => i).sum()))
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

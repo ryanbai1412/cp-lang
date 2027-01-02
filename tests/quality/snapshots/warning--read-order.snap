@@ -1,0 +1,19 @@
+cell: warning/read-order
+from: feedback (candidate warning, not a spec violation)
+--- program ---
+@!multitest
+var n = 0
+var k = 0
+print(n + k)
+n = read()
+k = read()
+--- shown ---
+--- control ---
+@!multitest
+var n = 0
+var k = 0
+n = read()
+k = read()
+print(n + k)
+--- gates ---
+warning-on-target: false

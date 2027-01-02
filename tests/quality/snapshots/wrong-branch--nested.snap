@@ -1,0 +1,43 @@
+cell: wrong-branch/nested
+target: 204..209 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+if x > 0:
+    print(abs((if true: x else: false)))
+--- shown ---
+error[E0606]: `Bool` does not implement `Signed`
+  --> case.cp:9:11
+  |
+9 |     print(abs((if true: x else: false)))
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0302]: expected `Bool`, found `Int`
+  --> case.cp:9:25
+  |
+9 |     print(abs((if true: x else: false)))
+  |                         ^
+  |                                 ----- this branch gives `Bool`
+
+case.cp: 2 errors
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+if x > 0:
+    print(abs((if true: x else: x)))
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: false

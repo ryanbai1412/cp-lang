@@ -1,0 +1,15 @@
+cell: warning/append
+from: feedback (candidate warning, not a spec violation)
+--- program ---
+var ans = ""
+for c in "abc":
+    ans += c
+print(ans)
+--- shown ---
+--- control ---
+var ans = ""
+for c in "abc":
+    ans.push(c)
+print(ans)
+--- gates ---
+warning-on-target: false

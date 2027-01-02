@@ -1,8 +1,11 @@
 # The rubric: design
 
-> Status: design agreed in outline with Ryan on 2027-01-01; not written. Part of
-> [README.md](README.md). Sections 1 to 7 are the design; section 8 is the guide for
-> building it.
+> Drafts: `tests/quality/cards.tsv`. Each kind has exactly one family, with
+> positive and negative criteria and references to mechanical checks. References
+> are not proof of the qualitative criteria. Human decisions and reasons live in
+> `tests/quality/reviews.tsv`, joined to examples by exact ID and fingerprint
+> ([review procedure](snapshots.md)). Empty review history means no approved
+> examples. Sections below describe the target, including editor cards.
 
 ## 1. The claim this document set exists to make
 

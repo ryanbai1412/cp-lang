@@ -1,0 +1,39 @@
+cell: wrong-branch/return
+target: 204..209 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+fn answer() -> Int:
+    (if true: x else: false)
+print(answer())
+--- shown ---
+error[E0302]: expected `Int`, found `Bool`
+  --> case.cp:9:23
+  |
+9 |     (if true: x else: false)
+  |                       ^^^^^
+  = note: `answer` returns `Int`
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+fn answer() -> Int:
+    (if true: x else: x)
+print(answer())
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

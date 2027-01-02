@@ -1,0 +1,15 @@
+cell: runtime/R0203
+from: registry
+--- program ---
+let z = 0
+print(5 / z)
+--- input ---
+--- trap message ---
+division by zero
+--- intended ---
+let z = 1
+print(5 / z)
+--- gates ---
+code: R0203
+location: 16..21
+control exits: true

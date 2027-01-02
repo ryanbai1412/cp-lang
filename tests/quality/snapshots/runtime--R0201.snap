@@ -1,0 +1,20 @@
+cell: runtime/R0201
+from: registry
+--- program ---
+var x: 0..10 = 0
+let k: Int = read()
+x = k * 2
+print(x)
+--- input ---
+7
+--- trap message ---
+value outside its range
+--- intended ---
+var x: 0..10 = 0
+let k: Int = read()
+x = k
+print(x)
+--- gates ---
+code: R0201
+location: 41..46
+control exits: true

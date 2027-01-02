@@ -1,0 +1,23 @@
+cell: trait/show
+target: 19..20 (bytes)
+--- program ---
+let b = true
+print(b)
+--- shown ---
+error[E0606]: `Bool` does not implement `Show`
+  --> case.cp:2:1
+  |
+2 | print(b)
+  | ^^^^^^^^
+  = help: for a Boolean `b`, use `print(yes(b))` to output the answer word
+
+case.cp: 1 error
+--- intended ---
+let b = true
+print(yes(b))
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

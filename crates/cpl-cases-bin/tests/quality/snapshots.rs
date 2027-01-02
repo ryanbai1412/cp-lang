@@ -1,0 +1,379 @@
+//! Render candidates outside the checkout's expectations. A change to either
+//! the source or the answer invalidates the reader's verdict.
+use super::*;
+use std::fmt::Write;
+use std::fs;
+
+fn reports() -> Vec<Case> {
+    let mut cases = Vec::new();
+    for table in TABLES {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("tests/seeded/{}.cp", table.name));
+        let good = fs::read_to_string(path).unwrap();
+        for seed in table.seeds {
+            let mut case = Case::new(
+                format!("{}/{}", table.name, seed.name),
+                &good,
+                good.find(seed.old).unwrap(),
+                seed.old,
+                seed.new,
+            );
+            case.change = seed.target(&case.broken);
+            cases.push(case);
+        }
+    }
+    for (id, src, old, new) in [
+        (
+            "inference/none",
+            "var x: ?Int = None\ndebug(x)\n",
+            "x: ?Int",
+            "x",
+        ),
+        (
+            "optional-drop/debug",
+            "let a: ?Int = None\ndebug(a?.abs ?? 0)\n",
+            "a?.abs ?? 0",
+            "a?.abs",
+        ),
+        ("trait/show", "let b = true\nprint(yes(b))\n", "yes(b)", "b"),
+        (
+            "domain/index",
+            "domain I = 0..3\ndomain J = 0..3\nlet xs: [I]Int = read()\nprint(xs[I(1)])\n",
+            "I(1)",
+            "J(1)",
+        ),
+        ("syntax/true", "if true:\n    print(1)\n", "true", "True"),
+    ] {
+        cases.push(Case::new(id.into(), src, src.find(old).unwrap(), old, new));
+    }
+    cases
+}
+
+fn warnings(ws: &mut Workspace, file: &FileId) -> Vec<(String, String)> {
+    let mut score = Score::default();
+    let mut rows = Vec::new();
+    for (kind, good, old, new, target) in [
+        (
+            "append",
+            "var ans = \"\"\nfor c in \"abc\":\n    ans.push(c)\nprint(ans)\n",
+            "ans.push(c)",
+            "ans += c",
+            "ans += c",
+        ),
+        (
+            "read-order",
+            "@!multitest\nvar n = 0\nvar k = 0\nn = read()\nk = read()\nprint(n + k)\n",
+            "n = read()\nk = read()\nprint(n + k)",
+            "print(n + k)\nn = read()\nk = read()",
+            "n + k",
+        ),
+    ] {
+        let id = format!("warning/{kind}");
+        let broken = good.replacen(old, new, 1);
+        let start = broken.find(target).unwrap();
+        let at = start..start + target.len();
+        let before = check(ws, file, good);
+        let after = check(ws, file, &broken);
+        assert!(
+            before
+                .iter()
+                .chain(&after)
+                .all(|d| d.severity != Severity::Error),
+            "{id}: {before:?} {after:?}"
+        );
+        let warning = |d: &Diagnostic| d.severity == Severity::Warning;
+        assert!(!before.iter().any(warning), "{id}: {before:?}");
+        let hit = after.iter().any(|d| warning(d) && intersects(d.span, &at));
+        score.record("warning-on-target", &id, hit, || format!("{after:?}"));
+        let shown = cpl_api::render_diagnostics(&after, "case.cp", &broken);
+        let text = format!("cell: {id}\nfrom: feedback (candidate warning, not a spec violation)\n--- program ---\n{broken}--- shown ---\n{shown}--- control ---\n{good}--- gates ---\nwarning-on-target: {hit}\n");
+        rows.push((id, text));
+    }
+    score.finish("warnings");
+    rows
+}
+
+#[test]
+fn numeric_plus_in_a_counter_update_is_legal() {
+    let src = "var counts = Counter<Int>()\ncounts.add(1, +1)\nprint(counts[1])\n";
+    let diags = check(
+        &mut Workspace::closed_warm(),
+        &FileId::new("counter.cp"),
+        src,
+    );
+    assert!(diags.is_empty(), "{diags:?}");
+}
+
+fn runtime(ws: &mut Workspace, file: &FileId) -> Vec<(String, String)> {
+    use cpl_api::{Cancel, Limits, RunEnd, RunInput};
+    let mut rows = Vec::new();
+    for info in cpl_diag::registry::REGISTRY
+        .iter()
+        .filter(|i| i.mode == "run")
+    {
+        let mut run = |source: &str| {
+            let diags = check(ws, file, source);
+            assert!(
+                !diags.iter().any(|d| d.severity == Severity::Error),
+                "{diags:?}"
+            );
+            let program = ws.snapshot().program(file).unwrap().unwrap();
+            let input = RunInput {
+                stdin: info.input.as_bytes().to_vec(),
+                limits: Limits {
+                    steps: 100_000_000,
+                    output: 1 << 20,
+                },
+            };
+            program.run(input, &Cancel::default()).end
+        };
+        let RunEnd::Trap { code, message, at } = run(info.trigger) else {
+            panic!("{} did not trap", info.code.0);
+        };
+        assert_eq!(code, info.code.0);
+        assert!(
+            !message.trim().is_empty() && !message.contains("<error>"),
+            "{message}"
+        );
+        assert!(
+            matches!(run(info.fix), RunEnd::Exit(0)),
+            "{code}: broken control"
+        );
+        let (source, s) = at.unwrap_or_else(|| panic!("{code}: missing trap location"));
+        assert_eq!(&source, file);
+        assert!(s.start < s.end && info.trigger.get(s.start as usize..s.end as usize).is_some());
+        let target = format!("{}..{}", s.start, s.end);
+        let id = format!("runtime/{code}");
+        let text = format!(
+            "cell: {id}\nfrom: registry\n--- program ---\n{}--- input ---\n{}--- trap message ---\n{message}\n--- intended ---\n{}--- gates ---\ncode: {code}\nlocation: {target}\ncontrol exits: true\n",
+            info.trigger, info.input, info.fix
+        );
+        rows.push((id, text));
+    }
+    assert!(!rows.is_empty());
+    rows
+}
+
+fn render(ws: &mut Workspace, file: &FileId, case: &Case) -> String {
+    let before = check(ws, file, &case.good);
+    assert!(
+        !before.iter().any(|d| d.severity == Severity::Error),
+        "{}: {before:?}",
+        case.id
+    );
+    let diags = check(ws, file, &case.broken);
+    let errors: Vec<_> = diags
+        .iter()
+        .filter(|d| d.severity == Severity::Error)
+        .collect();
+    let shown = cpl_api::render_diagnostics(&diags, "case.cp", &case.broken);
+    let mut out = format!(
+        "cell: {}\ntarget: {}..{} (bytes)\n--- program ---\n{}--- shown ---\n{shown}--- intended ---\n{}--- fixes ---\n",
+        case.id, case.change.start, case.change.end, case.broken, case.good
+    );
+    let mut offered = 0;
+    for d in &errors {
+        for fix in &d.fixes {
+            offered += 1;
+            let mut one = (*d).clone();
+            one.fixes = vec![fix.clone()];
+            let (after, n) = cpl_diag::splice_fixes(&case.broken, &[one]);
+            assert_eq!(n, 1, "{}", case.id);
+            let clean = !check(ws, file, &after)
+                .iter()
+                .any(|d| d.severity == Severity::Error);
+            writeln!(
+                out,
+                "{}: {} (restores: {}, checks: {clean})",
+                d.code.0,
+                fix.title,
+                after == case.good
+            )
+            .unwrap();
+            if after != case.good {
+                writeln!(out, "{}", after.trim_end_matches('\n')).unwrap();
+            }
+        }
+    }
+    if offered == 0 {
+        out.push_str("none\n");
+    }
+    let located = errors
+        .first()
+        .is_some_and(|d| intersects(d.span, &case.change));
+    writeln!(
+        out,
+        "--- gates ---\nreported: {}\nfirst-on-change: {located}\nonly-error: {}",
+        !errors.is_empty(),
+        errors.len() == 1
+    )
+    .unwrap();
+    out
+}
+
+fn verdict(row: &str, candidate: &str) -> Result<&'static str, &'static str> {
+    let parts: Vec<_> = row.split('\t').collect();
+    let [fingerprint, status, reviewer, date, reason] = parts.as_slice() else {
+        return Err("expected fingerprint, status, reviewer, date, reason");
+    };
+    if *fingerprint != format!("{:016x}", fnv(&[candidate.as_bytes()])) {
+        return Err("output changed; remove stale verdict and review again");
+    }
+    if reviewer.trim().is_empty() || reason.trim().is_empty() || date.trim().is_empty() {
+        return Err("reviewer, date and reason required");
+    }
+    match *status {
+        "approved" => Ok("approved"),
+        "rejected" => Ok("rejected"),
+        _ => Err("expected approved or rejected"),
+    }
+}
+
+#[test]
+fn verdicts_belong_to_the_exact_text_read() {
+    for status in ["approved", "rejected"] {
+        let row = format!(
+            "{:016x}\t{status}\treader\t2027-01-02\twhy",
+            fnv(&[b"original"])
+        );
+        assert_eq!(verdict(&row, "original"), Ok(status));
+        assert!(verdict(&row, "changed").is_err());
+        assert!(verdict(row.trim_end_matches("why"), "original").is_err());
+        assert!(verdict(&row.replace(status, "maybe"), "original").is_err());
+    }
+}
+
+fn cards() -> BTreeMap<String, String> {
+    let mut kinds = BTreeMap::new();
+    let mut families = BTreeSet::new();
+    let cards = fs::read_to_string(repo().join("tests/quality/cards.tsv")).unwrap();
+    for line in cards.lines().filter(|l| !l.starts_with('#')) {
+        let cols: Vec<_> = line.split('\t').collect();
+        let [family, covers, must, avoid, rules] = cols.as_slice() else {
+            panic!("malformed card: {line}");
+        };
+        assert!(families.insert(*family), "duplicate family: {family}");
+        assert!(
+            !must.trim().is_empty() && !avoid.trim().is_empty(),
+            "{family}"
+        );
+        for kind in covers.split(',') {
+            assert!(
+                kinds.insert(kind.to_string(), family.to_string()).is_none(),
+                "two cards for {kind}"
+            );
+        }
+        for rule in rules.split(',') {
+            assert!(
+                RULES.iter().any(|r| r.name == rule)
+                    || matches!(
+                        rule,
+                        "first-on-change"
+                            | "fix-checks"
+                            | "fix-restores"
+                            | "warning-on-target"
+                            | "trap-code"
+                            | "trap-location"
+                    ),
+                "{family}: unknown rule {rule}"
+            );
+        }
+    }
+    kinds
+}
+
+#[test]
+fn exact_diagnostic_snapshots() {
+    let root = repo().join("tests/quality");
+    let dir = root.join("snapshots");
+    let out = repo().join("target/quality/snapshots");
+    fs::create_dir_all(&out).unwrap();
+    let reviews = fs::read_to_string(root.join("reviews.tsv")).unwrap();
+    let mut pending = BTreeMap::new();
+    for line in reviews.lines().filter(|l| !l.starts_with('#')) {
+        let (id, review) = line
+            .split_once('\t')
+            .expect("review must start with case id");
+        assert!(
+            pending.insert(id, review).is_none(),
+            "duplicate review {id}"
+        );
+    }
+    let mut ws = Workspace::closed_warm();
+    let file = FileId::new("case.cp");
+    let mut expected = BTreeSet::new();
+    let mut changed = Vec::new();
+    let mut counts = BTreeMap::<&str, usize>::new();
+    let mut index = String::new();
+    let cards = cards();
+    let mut reached = BTreeSet::new();
+    let mut approved = BTreeSet::new();
+    let probes = warnings(&mut ws, &file);
+    let traps = runtime(&mut ws, &file);
+    let diagnostics = catalogue::matrix()
+        .into_iter()
+        .chain(reports())
+        .map(|case| {
+            let text = render(&mut ws, &file, &case);
+            (case.id, text)
+        });
+    for (id, candidate) in diagnostics.chain(traps).chain(probes) {
+        let name = format!("{}.snap", id.replace('/', "--"));
+        let kind = id.split_once('/').unwrap().0;
+        let family = cards
+            .get(kind)
+            .unwrap_or_else(|| panic!("no card for {kind}"));
+        reached.insert(kind.to_owned());
+        assert!(expected.insert(name.clone()), "duplicate {name}");
+        fs::write(out.join(&name), &candidate).unwrap();
+        let status = pending.remove(id.as_str()).map_or("unreviewed", |r| {
+            verdict(r, &candidate).unwrap_or_else(|e| panic!("{id}: {e}"))
+        });
+        *counts.entry(status).or_default() += 1;
+        if status == "approved" {
+            approved.insert(family);
+        }
+        writeln!(
+            index,
+            "{}\t{:016x}\t{status}\t{family}",
+            id,
+            fnv(&[candidate.as_bytes()])
+        )
+        .unwrap();
+        if fs::read_to_string(dir.join(&name)).ok().as_ref() != Some(&candidate) {
+            changed.push(name);
+        }
+    }
+    fs::write(out.with_file_name("review.tsv"), index).unwrap();
+    assert_eq!(
+        reached,
+        cards.keys().cloned().collect(),
+        "card without a snapshot"
+    );
+    eprintln!(
+        "rubric: {}/{} families have an approved example",
+        approved.len(),
+        cards.values().collect::<BTreeSet<_>>().len()
+    );
+    assert!(
+        pending.is_empty(),
+        "reviews for removed cases: {:?}",
+        pending.keys()
+    );
+    if dir.exists() {
+        for entry in fs::read_dir(dir).unwrap() {
+            let name = entry.unwrap().file_name().into_string().unwrap();
+            assert!(expected.contains(&name), "orphan snapshot {name}");
+        }
+    }
+    eprintln!(
+        "snapshots: {}/{} unchanged, {counts:?}",
+        expected.len() - changed.len(),
+        expected.len()
+    );
+    assert!(
+        changed.is_empty(),
+        "inspect target/quality/snapshots vs tests/quality/snapshots: {:?}",
+        changed.iter().take(12).collect::<Vec<_>>()
+    );
+}

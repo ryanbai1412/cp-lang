@@ -1,0 +1,37 @@
+cell: field-called/assignment
+target: 183..188 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+let answer: Int = xs.len()
+print(answer)
+--- shown ---
+error[E0304]: `len` is a getter, read without `()`
+  --> case.cp:8:19
+  |
+8 | let answer: Int = xs.len()
+  |                   ^^^^^^^^
+  = help: write `xs.len`
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+let answer: Int = xs.len
+print(answer)
+--- fixes ---
+E0304: write `xs.len` (restores: true, checks: true)
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

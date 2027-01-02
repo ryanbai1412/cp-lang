@@ -1,0 +1,15 @@
+cell: runtime/R0402
+from: registry
+--- program ---
+fn f() -> Int = todo
+print(f())
+--- input ---
+--- trap message ---
+`todo` reached
+--- intended ---
+fn f() -> Int = 1
+print(f())
+--- gates ---
+code: R0402
+location: 16..20
+control exits: true

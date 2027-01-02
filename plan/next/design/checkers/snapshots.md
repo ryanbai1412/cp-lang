@@ -1,8 +1,22 @@
 # Snapshot review (the "cold reader"): design
 
-> Status: design agreed in outline with Ryan on 2027-01-01; not built. Part of
-> [README.md](README.md). Sections 1 to 8 are the design; section 9 is the guide for
-> building it.
+> Running: matrix, named reports, two proposed warnings and registry traps.
+> Agent-generated cases and reviewer judgments are not part of generation.
+> The design below is the target. See [README.md](README.md).
+
+Run `cargo test -p cpl-cases-bin --test diag_rules quality::snapshots -- --nocapture`.
+Compare `target/quality/snapshots/` to `tests/quality/snapshots/`. Only candidates
+listed in `target/quality/review.tsv` belong to this run. Copy intended changes
+individually after reading the diff. This records **what happens**, not approval.
+The matrix comes from `quality/catalogue.rs`; `quality/snapshots.rs` adds the
+seeded cases and feedback probes. Runtime output is the API trap message and
+byte range, not terminal formatting. Independent second errors are tested in
+`an_independent_error_survives_each_wrong_turn`, separately from the reader text.
+
+For a human decision copy the first two fields (case ID and fingerprint) from
+the generated index to `tests/quality/reviews.tsv`. Append, tab-separated,
+`approved` or `rejected`, reviewer, date and their exact reason. Remove stale
+rows when the candidate changes; the default is unreviewed. Never bulk approve.
 
 ## 1. The claim this checker exists to make
 

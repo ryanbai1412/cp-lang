@@ -1,0 +1,42 @@
+cell: wrong-literal/match
+target: 198..203 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+let result: Int = match x:
+    0 => "one"
+    _ => 1
+print(result)
+--- shown ---
+error[E0302]: expected `Int`, found `Str`
+  --> case.cp:9:10
+  |
+8 | let result: Int = match x:
+  |             --- the type is written here
+9 |     0 => "one"
+  |          ^^^^^
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+let result: Int = match x:
+    0 => 1
+    _ => 1
+print(result)
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

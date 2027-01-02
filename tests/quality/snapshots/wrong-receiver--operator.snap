@@ -1,0 +1,35 @@
+cell: wrong-receiver/operator
+target: 173..174 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print(1 + (x.sum()))
+--- shown ---
+error[E0203]: `Int` has no member `sum`
+  --> case.cp:8:12
+  |
+8 | print(1 + (x.sum()))
+  |            ^^^^^^^
+  = help: its methods are `abs`, `add`, `after`, `ahead`, `back`, `before`, `bit`, `bitand`, `bitor`, `bitxor` and 44 more
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print(1 + (xs.sum()))
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

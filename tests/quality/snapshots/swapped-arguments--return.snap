@@ -1,0 +1,46 @@
+cell: swapped-arguments/return
+target: 193..200 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+fn answer() -> Int:
+    choose(true, x)
+print(answer())
+--- shown ---
+error[E0302]: expected `Int`, found `Bool`
+  --> case.cp:9:12
+  |
+9 |     choose(true, x)
+  |            ^^^^
+  = note: `choose`'s parameter `n` is `Int`
+
+error[E0302]: expected `Bool`, found `Int`
+  --> case.cp:9:18
+  |
+9 |     choose(true, x)
+  |                  ^
+  = note: `choose`'s parameter `flag` is `Bool`
+
+case.cp: 2 errors
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+fn answer() -> Int:
+    choose(x, true)
+print(answer())
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: false

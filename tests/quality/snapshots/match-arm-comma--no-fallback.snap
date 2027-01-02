@@ -1,0 +1,39 @@
+cell: match-arm-comma/no-fallback
+target: 84..91 (bytes)
+--- program ---
+@!multitest
+
+let n: Int = read()
+let s: Str = read()
+
+print(s.runs(by: c =>
+        match c:
+            'L' | 'R' => 0
+            'U' | 'D' => 1
+).count())
+--- shown ---
+error[E0314]: `match` misses _
+  --> case.cp:7:9
+  |
+7 |         match c:
+  |         ^^^^^^^^
+
+case.cp: 1 error
+--- intended ---
+@!multitest
+
+let n: Int = read()
+let s: Str = read()
+
+print(s.runs(by: c =>
+        match c:
+            'L' | 'R' => 0
+            'U' | 'D' => 1
+            _ => 2
+).count())
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

@@ -476,6 +476,29 @@ struct Seed {
     at: &'static str,
 }
 
+impl Seed {
+    fn target(&self, text: &str) -> std::ops::Range<usize> {
+        // Anchor inside the replacement: an earlier `..` can be a legitimate range.
+        let start = if let Some(offset) = self.new.find(self.at) {
+            assert_eq!(text.matches(self.new).count(), 1, "ambiguous {}", self.name);
+            text.find(self.new).unwrap() + offset
+        } else {
+            assert_eq!(text.matches(self.at).count(), 1, "ambiguous {}", self.name);
+            text.find(self.at).unwrap()
+        };
+        start..start + self.at.len()
+    }
+}
+
+#[test]
+fn target_is_the_damaged_chain_not_the_domain() {
+    let text = "domain I = 1..=n\narr.inverse()..adjacent";
+    assert_eq!(
+        TABLES[1].seeds[0].target(text).start,
+        text.rfind("..").unwrap()
+    );
+}
+
 /// A working program and the changes seeded into it, one at a time and together.
 struct Table {
     /// `tests/seeded/NAME.cp`.
@@ -542,22 +565,8 @@ fn cell(
         .filter(|d| d.severity == Severity::Error)
         .collect();
     let lines = LineIndex::new(text.as_str());
-    let touches = |d: &Diagnostic, seed: &Seed| {
-        text.find(seed.at).is_some_and(|at| {
-            let (start, end) = (at as u32, (at + seed.at.len()) as u32);
-            d.span.start <= end && start <= d.span.end
-        })
-    };
-    // The first seed is the one reported first: a later one may wait behind it, and is
-    // reported in its own cell.
-    let ok = match on {
-        [] => errors.is_empty(),
-        [first, rest @ ..] => {
-            errors.first().is_some_and(|d| touches(d, first))
-                && errors.len() <= on.len()
-                && (errors[1..].iter()).all(|d| rest.iter().any(|seed| touches(d, seed)))
-        }
-    };
+    let touches = |d: &Diagnostic, seed: &Seed| quality::intersects(d.span, &seed.target(&text));
+    let ok = errors.len() == on.len() && errors.iter().zip(on).all(|(d, s)| touches(d, s));
     (!ok).then(|| {
         let said: Vec<String> = (errors.iter())
             .map(|d| {

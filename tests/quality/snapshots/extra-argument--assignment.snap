@@ -1,0 +1,36 @@
+cell: extra-argument/assignment
+target: 184..188 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+let answer: Int = abs(x, x)
+print(answer)
+--- shown ---
+error[E0303]: this call takes 0 arguments by position, not 1
+  --> case.cp:8:19
+  |
+8 | let answer: Int = abs(x, x)
+  |                   ^^^^^^^^^
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+let answer: Int = abs(x)
+print(answer)
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

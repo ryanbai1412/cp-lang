@@ -1,0 +1,23 @@
+cell: syntax/true
+target: 3..7 (bytes)
+--- program ---
+if True:
+    print(1)
+--- shown ---
+error[E0201]: no `True` in scope
+  --> case.cp:1:4
+  |
+1 | if True:
+  |    ^^^^
+  = help: CP Lang spells it `true`
+
+case.cp: 1 error
+--- intended ---
+if true:
+    print(1)
+--- fixes ---
+E0201: change to `true` (restores: true, checks: true)
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

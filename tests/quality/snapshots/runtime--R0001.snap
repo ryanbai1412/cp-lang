@@ -1,0 +1,15 @@
+cell: runtime/R0001
+from: registry
+--- program ---
+let s = 70
+print(1 << s)
+--- input ---
+--- trap message ---
+a shift outside 0..64
+--- intended ---
+let s = 7
+print(1 << s)
+--- gates ---
+code: R0001
+location: 17..23
+control exits: true

@@ -1,0 +1,35 @@
+cell: guessed-method/lambda
+target: 191..196 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print([1, 2].map(i => abs(xs.total())).sum())
+--- shown ---
+error[E0203]: `List<Int>` has no member `total`
+  --> case.cp:8:27
+  |
+8 | print([1, 2].map(i => abs(xs.total())).sum())
+  |                           ^^^^^^^^^^
+  = help: its methods are `add`, `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `buckets`, `chunks` and 158 more
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print([1, 2].map(i => abs(xs.sum())).sum())
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

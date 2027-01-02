@@ -1,0 +1,57 @@
+cell: optional-value/assignment
+target: 180..185 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+let answer: Int = maybe
+print(answer)
+--- shown ---
+error[E0302]: `maybe` may be None: it is a `?Int`, and here the `Int` inside is needed
+  --> case.cp:8:19
+  |
+8 | let answer: Int = maybe
+  |             --- the type is written here
+  |                   ^^^^^
+  = help: write `maybe ?? -1`: -1 when it is None
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+let answer: Int = maybe ?? 0
+print(answer)
+--- fixes ---
+E0302: write `maybe ?? -1`: -1 when it is None (restores: false, checks: true)
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+let answer: Int = maybe ?? -1
+print(answer)
+E0302: write `maybe!`: it is never None, and traps if it is (restores: false, checks: true)
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+let answer: Int = maybe!
+print(answer)
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

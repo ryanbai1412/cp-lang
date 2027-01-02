@@ -1,0 +1,35 @@
+cell: unknown-name/argument
+target: 172..179 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print(abs(missing))
+--- shown ---
+error[E0201]: no `missing` in scope, and not in the stdlib (yet)
+  --> case.cp:8:11
+  |
+8 | print(abs(missing))
+  |           ^^^^^^^
+  = help: declare it first: `let missing = todo`
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print(abs(x))
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

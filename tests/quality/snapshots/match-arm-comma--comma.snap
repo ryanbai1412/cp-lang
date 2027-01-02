@@ -1,0 +1,40 @@
+cell: match-arm-comma/comma
+target: 118..120 (bytes)
+--- program ---
+@!multitest
+
+let n: Int = read()
+let s: Str = read()
+
+print(s.runs(by: c =>
+        match c:
+            'L' | 'R' => 0,
+            'U' | 'D' => 1
+            _ => 2
+).count())
+--- shown ---
+error[E0103]: expected `)` to close the argument list, found `=>`
+  --> case.cp:9:23
+  |
+9 |             'U' | 'D' => 1
+  |                       ^^
+
+case.cp: 1 error
+--- intended ---
+@!multitest
+
+let n: Int = read()
+let s: Str = read()
+
+print(s.runs(by: c =>
+        match c:
+            'L' | 'R' => 0
+            'U' | 'D' => 1
+            _ => 2
+).count())
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: false
+only-error: true

@@ -1,0 +1,17 @@
+cell: runtime/R0101
+from: registry
+--- program ---
+let xs = [1, 2]
+let i = 5
+print(xs[i])
+--- input ---
+--- trap message ---
+key outside the sequence
+--- intended ---
+let xs = [1, 2]
+let i = 1
+print(xs[i])
+--- gates ---
+code: R0101
+location: 32..37
+control exits: true

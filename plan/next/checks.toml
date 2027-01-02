@@ -2110,6 +2110,15 @@ built = true
 run = "pnpm --dir web test && node web/tests/editor-parity.mjs --keys-only && npm --prefix editors/vscode run test:integration"
 
 [[check]]
+id = "diag.reader"
+step = "p2.1"
+tier = "blocking"
+oracle = "Compare the exact rendered answer, intended program, edits and mechanical checks to named snapshots. A verdict requires a matching fingerprint, reviewer and reason. Each kind maps to one card."
+built = true
+run = "python3 scripts/test_map.py --ci main"
+tests = "exact_diagnostic_snapshots, verdicts_belong_to_the_exact_text_read, target_is_the_damaged_chain_not_the_domain, numeric_plus_in_a_counter_update_is_legal"
+
+[[check]]
 id = "diag.sessions"
 step = "p2.1"
 tier = "blocking"

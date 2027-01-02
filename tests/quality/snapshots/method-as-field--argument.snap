@@ -1,0 +1,35 @@
+cell: method-as-field/argument
+target: 175..178 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print(abs(xs.sum))
+--- shown ---
+error[E0203]: `sum` is a method: call it with `()`
+  --> case.cp:8:11
+  |
+8 | print(abs(xs.sum))
+  |           ^^^^^^
+  = help: write `xs.sum()`
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print(abs(xs.sum()))
+--- fixes ---
+E0203: write `xs.sum()` (restores: true, checks: true)
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

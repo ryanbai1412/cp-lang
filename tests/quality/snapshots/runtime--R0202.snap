@@ -1,0 +1,17 @@
+cell: runtime/R0202
+from: registry
+--- program ---
+var x = 4e18
+x = x * 3
+print(x)
+--- input ---
+--- trap message ---
+integer overflow: `4000000000000000000 * 3` does not fit in an `Int` (64 bits)
+--- intended ---
+var x = 4e18
+x = x / 3
+print(x)
+--- gates ---
+code: R0202
+location: 17..22
+control exits: true

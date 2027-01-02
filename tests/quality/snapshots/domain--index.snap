@@ -1,0 +1,26 @@
+cell: domain/index
+target: 65..69 (bytes)
+--- program ---
+domain I = 0..3
+domain J = 0..3
+let xs: [I]Int = read()
+print(xs[J(1)])
+--- shown ---
+error[E0301]: a `J` indexes a `[I]` array: index it with a `I`
+  --> case.cp:4:10
+  |
+4 | print(xs[J(1)])
+  |          ^^^^
+
+case.cp: 1 error
+--- intended ---
+domain I = 0..3
+domain J = 0..3
+let xs: [I]Int = read()
+print(xs[I(1)])
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

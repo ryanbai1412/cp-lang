@@ -1,0 +1,44 @@
+cell: optional-arithmetic/index
+target: 171..176 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print(xs[maybe + x])
+--- shown ---
+error[E0302]: `maybe + x` may be None: it is a `?Int`, and here the `Int` inside is needed
+  --> case.cp:8:10
+  |
+8 | print(xs[maybe + x])
+  |          ^^^^^^^^^
+  = note: `at`'s parameter `i` is `Int`
+  = help: write `(maybe + x)!`: it is never None, and traps if it is
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print(xs[(maybe ?? 0) + x])
+--- fixes ---
+E0302: write `(maybe + x)!`: it is never None, and traps if it is (restores: false, checks: true)
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print(xs[(maybe + x)!])
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

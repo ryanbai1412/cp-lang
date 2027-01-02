@@ -1,0 +1,15 @@
+cell: runtime/R0301
+from: registry
+--- program ---
+let x: ?Int = None
+print(x!)
+--- input ---
+--- trap message ---
+the value is None
+--- intended ---
+let x: ?Int = None
+print(x ?? -1)
+--- gates ---
+code: R0301
+location: 25..27
+control exits: true

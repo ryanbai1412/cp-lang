@@ -1,0 +1,19 @@
+cell: runtime/R0102
+from: registry
+--- program ---
+domain D = 0..3
+let k = 7
+let d = D(k)
+print(d)
+--- input ---
+--- trap message ---
+value outside the domain
+--- intended ---
+domain D = 0..3
+let k = 7
+let d = D(k % 3)
+print(d)
+--- gates ---
+code: R0102
+location: 34..38
+control exits: true

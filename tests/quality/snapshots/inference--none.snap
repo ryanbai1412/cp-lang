@@ -1,0 +1,23 @@
+cell: inference/none
+target: 4..5 (bytes)
+--- program ---
+var x = None
+debug(x)
+--- shown ---
+error[E0806]: nothing here says what `None` is an optional of; write the type
+  --> case.cp:1:9
+  |
+1 | var x = None
+  |         ^^^^
+  = help: later statements cannot set the type. For integers, write `var dist: ?Int = None` or, over a domain `V`, `var dist: [V]?Int = [V]None`
+
+case.cp: 1 error
+--- intended ---
+var x: ?Int = None
+debug(x)
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: false
+only-error: true

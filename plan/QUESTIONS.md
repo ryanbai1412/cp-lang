@@ -179,3 +179,9 @@ Options: (a) keep `?List<V>`; callers write `if let order = topo(g): ... else: p
 Recommendation: (a). The type says a cycle has no order; the example teaches it.
 How to reverse it: std/graph only.
 Meanwhile: (a), with the example on topo's page.
+
+### diagnostics: does consuming an optional argument discard propagation?
+`let a: ?Int = None` followed by `debug(a?.abs)` gives E0804. R02.4.7 lists a call argument as an extent, but `dropped_question` looks inside calls in a discarded statement. (a) `debug` receives the optional argument; (b) the entire statement propagates, so require a fallback even here.
+Recommendation: (a), because inspecting `None` should not require replacing it with `0`. Check ordinary calls and indexing too, rather than special-casing `debug`.
+How to reverse it: clarify the extent rule and change the dropped-expression cases together.
+Meanwhile: keep (b) visible in the `optional-drop/debug` snapshot. The control consumes the optional; it is not an equivalent rewrite.

@@ -6,6 +6,7 @@ use std::ops::Range;
 
 mod catalogue;
 mod sessions;
+mod snapshots;
 
 fn check(ws: &mut Workspace, file: &FileId, text: &str) -> Vec<Diagnostic> {
     ws.apply(vec![Change::SetText {
@@ -19,7 +20,7 @@ fn check(ws: &mut Workspace, file: &FileId, text: &str) -> Vec<Diagnostic> {
         .unwrap()
 }
 
-fn intersects(span: Span, target: &Range<usize>) -> bool {
+pub(super) fn intersects(span: Span, target: &Range<usize>) -> bool {
     let (a, b) = (span.start as usize, span.end as usize);
     if a == b || target.is_empty() {
         a <= target.end && target.start <= b

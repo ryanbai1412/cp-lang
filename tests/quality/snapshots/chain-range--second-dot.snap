@@ -1,0 +1,48 @@
+cell: chain-range/second-dot
+target: 95..97 (bytes)
+--- program ---
+@!multitest
+
+let n: Int = read()
+
+domain I = 1..=n
+
+let arr: [I]I = read()
+
+print(arr.inverse()..adjacent.map((a, b) => abs(a - b)).sum())
+--- shown ---
+error[E0302]: a range's ends cannot be `[I]I`: it has no `Endpoint` impl
+  --> case.cp:9:7
+  |
+9 | print(arr.inverse()..adjacent.map((a, b) => abs(a - b)).sum())
+  |       ^^^^^^^^^^^^^
+
+error[E0606]: `a function` does not implement `Seq`
+  --> case.cp:9:22
+  |
+9 | print(arr.inverse()..adjacent.map((a, b) => abs(a - b)).sum())
+  |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0303]: this lambda takes 2 parameters; `(_) -> _` takes 1
+  --> case.cp:9:35
+  |
+9 | print(arr.inverse()..adjacent.map((a, b) => abs(a - b)).sum())
+  |                                   ^^^^^^^^^^^^^^^^^^^^
+
+case.cp: 3 errors
+--- intended ---
+@!multitest
+
+let n: Int = read()
+
+domain I = 1..=n
+
+let arr: [I]I = read()
+
+print(arr.inverse().adjacent.map((a, b) => abs(a - b)).sum())
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: false
+only-error: false

@@ -1,0 +1,16 @@
+cell: runtime/R0502
+from: registry
+--- program ---
+let n: 1..=5 = read()
+print(n)
+--- input ---
+9
+--- trap message ---
+a value in the input is outside its contract
+--- intended ---
+let n: 1..=10 = read()
+print(n)
+--- gates ---
+code: R0502
+location: 15..21
+control exits: true

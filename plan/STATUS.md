@@ -12,7 +12,7 @@ Authority: handbook leads design; spec/ is its downstream exhaustive form.
 |---|---|---|---|
 | [compiler](domains/compiler/README.md) | 15 |  | 3 |
 | [debugger](domains/debugger/README.md) | 19 |  | 0 |
-| [diagnostics](domains/diagnostics/README.md) | 20 |  | 0 |
+| [diagnostics](domains/diagnostics/README.md) | 20 |  | 1 |
 | [idioms](domains/idioms/README.md) | 15 |  | 8 |
 | [infra](domains/infra/README.md) | 15 |  | 0 |
 | [lint-fmt](domains/lint-fmt/README.md) | 20 |  | 0 |
@@ -406,3 +406,4 @@ Process costing more than 10% of a change is skipped with a trailer
 - stdlib: does a domain of pairs build its index like a domain of ints does?
 - stdlib: does `count` take a value as well as a predicate?
 - stdlib: what does `topo` give on a cycle?
+- diagnostics: does consuming an optional argument discard propagation?

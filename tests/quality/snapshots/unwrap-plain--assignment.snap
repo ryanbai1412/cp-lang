@@ -1,0 +1,36 @@
+cell: unwrap-plain/assignment
+target: 180..182 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+let answer: Int = x!
+print(answer)
+--- shown ---
+error[E0501]: `!` on a `Int`
+  --> case.cp:8:19
+  |
+8 | let answer: Int = x!
+  |                   ^^
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+let answer: Int = x
+print(answer)
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

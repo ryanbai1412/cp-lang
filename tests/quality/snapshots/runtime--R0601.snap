@@ -1,0 +1,15 @@
+cell: runtime/R0601
+from: registry
+--- program ---
+fn f(n: Int) -> Int = f(n + 1) + 1
+print(f(0))
+--- input ---
+--- trap message ---
+the stack ran out
+--- intended ---
+fn f(n: Int) -> Int = if n == 0: 0 else: f(n - 1) + 1
+print(f(10))
+--- gates ---
+code: R0601
+location: 22..30
+control exits: true

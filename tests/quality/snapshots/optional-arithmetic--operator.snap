@@ -1,0 +1,52 @@
+cell: optional-arithmetic/operator
+target: 173..178 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print(1 + (maybe + x))
+--- shown ---
+error[E0606]: `1 + (maybe + x)` may be None: it is a `?Int`, and `print` needs the `Int` inside
+  --> case.cp:8:7
+  |
+8 | print(1 + (maybe + x))
+  |       ^^^^^^^^^^^^^^^
+  = help: write `(1 + (maybe + x)) ?? -1`: -1 when it is None
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print(1 + ((maybe ?? 0) + x))
+--- fixes ---
+E0606: write `(1 + (maybe + x)) ?? -1`: -1 when it is None (restores: false, checks: true)
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print((1 + (maybe + x)) ?? -1)
+E0606: write `(1 + (maybe + x))!`: it is never None, and traps if it is (restores: false, checks: true)
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print((1 + (maybe + x))!)
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

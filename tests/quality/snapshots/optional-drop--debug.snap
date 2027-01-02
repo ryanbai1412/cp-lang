@@ -1,0 +1,22 @@
+cell: optional-drop/debug
+target: 25..31 (bytes)
+--- program ---
+let a: ?Int = None
+debug(a?.abs)
+--- shown ---
+error[E0804]: the result of `a?` is dropped: `?` makes its expression `None`, it never returns early
+  --> case.cp:2:7
+  |
+2 | debug(a?.abs)
+  |       ^^
+
+case.cp: 1 error
+--- intended ---
+let a: ?Int = None
+debug(a?.abs ?? 0)
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

@@ -1,0 +1,35 @@
+cell: optional-argument/operator
+target: 177..182 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print(1 + (abs(maybe)))
+--- shown ---
+error[E0606]: `?Int` may be None, and `Signed` needs the `Int` inside
+  --> case.cp:8:12
+  |
+8 | print(1 + (abs(maybe)))
+  |            ^^^^^^^^^^
+  = help: give it a value first: `x ?? d` is `d` when `x` is None, and `x!` says it never is
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print(1 + (abs(x)))
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

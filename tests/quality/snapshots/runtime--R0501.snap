@@ -1,0 +1,16 @@
+cell: runtime/R0501
+from: registry
+--- program ---
+let n: Int = read()
+print(n)
+--- input ---
+abc
+--- trap message ---
+expected an integer in the input
+--- intended ---
+let s: Str = read()
+print(s)
+--- gates ---
+code: R0501
+location: 13..19
+control exits: true

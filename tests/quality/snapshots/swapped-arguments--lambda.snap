@@ -1,0 +1,42 @@
+cell: swapped-arguments/lambda
+target: 195..202 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print([1, 2].map(i => abs(choose(true, x))).sum())
+--- shown ---
+error[E0302]: expected `Int`, found `Bool`
+  --> case.cp:8:34
+  |
+8 | print([1, 2].map(i => abs(choose(true, x))).sum())
+  |                                  ^^^^
+  = note: `choose`'s parameter `n` is `Int`
+
+error[E0302]: expected `Bool`, found `Int`
+  --> case.cp:8:40
+  |
+8 | print([1, 2].map(i => abs(choose(true, x))).sum())
+  |                                        ^
+  = note: `choose`'s parameter `flag` is `Bool`
+
+case.cp: 2 errors
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print([1, 2].map(i => abs(choose(x, true))).sum())
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: false

@@ -1,0 +1,34 @@
+cell: wrong-predicate/lambda
+target: 198..204 (bytes)
+--- program ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print([1, 2].map(i => abs(xs.filter(i => i).count())).sum())
+--- shown ---
+error[E0302]: expected `Bool`, found `Int`
+  --> case.cp:8:42
+  |
+8 | print([1, 2].map(i => abs(xs.filter(i => i).count())).sum())
+  |                                          ^
+
+case.cp: 1 error
+--- intended ---
+fn choose(n: Int, flag: Bool) -> Int:
+    if flag: n else: 0
+fn pair_sum(p: (Int, Int)) -> Int:
+    p.0 + p.1
+let x = 1
+let xs = [1, 2, 3]
+let maybe: ?Int = None
+print([1, 2].map(i => abs(xs.filter(i => i > 0).count())).sum())
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

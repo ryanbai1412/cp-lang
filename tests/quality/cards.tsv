@@ -1,0 +1,13 @@
+# family	snapshot kinds	must	must not	mechanical checks
+operations	method-as-field,field-called,wrong-receiver	Name the receiver's type, the operation it supports, and the spelling for a value, getter or call.	Do not suggest parentheses on an indexed value or dump the method catalogue.	first-on-change,first-error-no-help
+optionals	optional-value,optional-argument,optional-arithmetic,unwrap-plain,optional-drop	Name what can be absent, where propagation ends and what each fallback means.	Do not suggest a cast or promise an unwrap is safe without proof.	shows-error-type,fix-checks
+callbacks	wrong-callback-arity,wrong-predicate	Show the expected parameter list and result, pointing at the callback.	Do not confuse tuple destructuring with a multi-argument lambda.	shows-placeholder,first-on-change
+inference	inference	Name the binding that needs an annotation, with a type grounded in the example.	Do not present an arbitrary Int as an inferred solution.	shows-type-variable,identical-mismatch
+indices	domain,wrong-index	Name the indexed collection, its domain and the supplied key's domain.	Do not imply equal bounds make distinct domains interchangeable.	first-on-change,identical-mismatch
+traits	trait	Show what the operation requires and one way to supply it.	Do not stop at the internal trait name or suggest a nonexistent member.	shows-internal-name,first-error-no-help
+names	guessed-method,unknown-name	Show the unknown spelling and a relevant public alternative if available.	Do not make up a binding or suggest a placeholder initializer.	advises-todo,shows-internal-name
+syntax	syntax,match-arm-comma,chain-range	Mark the unexpected token and show the smallest repair.	Do not blame the next arm or turn one typo into unrelated type errors.	first-on-change,several-errors-one-mistake
+arguments	wrong-argument,extra-argument,swapped-arguments	State which argument disagrees with which parameter and where it is declared.	Do not point into std or suggest a repair to a different call.	error-outside-the-file,fix-restores
+values	wrong-literal,wrong-branch,wrong-tuple	Compare the conflicting parts first and name the origin of the expected type.	Do not print equal-looking types as a mismatch.	identical-mismatch,shows-error-type
+warnings	warning	Explain the surprising cost or order of reads and show a safe alternative.	Do not call an initialized default uninitialized or assert quadratic cost without evidence.	warning-on-target
+runtime	runtime	Show the failed operation and its source location, with the offending value if available.	Do not describe a runtime check as a compilation failure.	trap-code,trap-location
