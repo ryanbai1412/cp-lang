@@ -244,7 +244,12 @@ assert.equal(await generated.textContent(), '1\n1\n');
 
 await button('Run all').click();
 const status = page.getByRole('status');
-assert.equal(await status.filter({ hasText: /^error\[/ }).getByRole('link').first().getAttribute('href'), href);
+const runError = status.filter({ hasText: /^error\[/ }).getByRole('link').first();
+assert.equal(await runError.getAttribute('href'), href);
+assert.equal(await button('Case 2: Error').getAttribute('aria-pressed'), 'true');
+assert.equal(await input.inputValue(), '0');
+await button('Case 1: Error').click();
+assert.equal(await runError.getAttribute('href'), href);
 await button('Copy C++').click();
 assert.equal(await status.filter({ hasText: /^Not built/ }).getByRole('link').first().getAttribute('href'), href);
 await replace(editor, 'print(42)');

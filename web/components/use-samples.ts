@@ -53,6 +53,12 @@ export function useSamples(source: string, starter: string, stdin: string, initi
       only,
       begin: () => setRecords((prev) => cases.map((_, i) => only !== undefined && i !== only ? prev[i] : undefined)),
       finished(i, record) {
+        // Run all stops on a build error before reading any input. Show the
+        // same diagnostic whichever case is selected.
+        if (only === undefined && record.result.kind === 'output' && record.result.diagnostics.length) {
+          setRecords(cases.map(({ input }) => ({ ...record, input })));
+          return;
+        }
         setRecords((prev) => prev.map((v, index) => index === i ? record : v));
       },
     });
