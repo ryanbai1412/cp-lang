@@ -7,6 +7,7 @@ use cpl_ir::ir::{Arg, Expr, Func, Hands, Mode, Passed, Place, Stmt, Target, EK};
 use cpl_ty::ty::{ByValue, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::place::{field_path, Step};
 use super::Exits;
 
 /// A join keeps every path that may be missing on arrival. Keep the move
@@ -14,7 +15,7 @@ use super::Exits;
 #[derive(Clone)]
 enum Taken {
     Whole(u32),
-    Fields(BTreeMap<Vec<usize>, u32>),
+    Fields(BTreeMap<Vec<Step>, u32>),
 }
 
 type Moved = BTreeMap<Var, Taken>;
@@ -36,7 +37,7 @@ impl Taken {
         fields.len() != before
     }
 
-    fn conflict(&self, path: impl FnOnce() -> Vec<usize>) -> Option<u32> {
+    fn conflict(&self, path: impl FnOnce() -> Vec<Step>) -> Option<u32> {
         match self {
             Taken::Whole(at) => Some(*at),
             Taken::Fields(fields) => {
@@ -488,7 +489,9 @@ impl<'a> Moves<'a> {
         let touch = self.fx.callee_touch(target, value);
         for place in touch.reads.iter().chain(&touch.writes) {
             if matches!(place.var, Var::Global(_)) {
-                self.check_moved(place.var, site, || place.fields().collect());
+                self.check_moved(place.var, site, || {
+                    place.fields().map(Step::Field).collect()
+                });
             }
         }
     }
@@ -588,7 +591,7 @@ impl<'a> Moves<'a> {
         });
     }
 
-    fn check_moved(&mut self, v: Var, site: u32, path: impl FnOnce() -> Vec<usize>) {
+    fn check_moved(&mut self, v: Var, site: u32, path: impl FnOnce() -> Vec<Step>) {
         let Some(moved_at) = self.moved.get(&v).and_then(|taken| taken.conflict(path)) else {
             return;
         };
@@ -654,22 +657,5 @@ fn each_stmt<'s>(b: &'s [Stmt<Ty>], out: &mut Vec<&'s Stmt<Ty>>) {
             | Stmt::Event(_)
             | Stmt::Fact(_) => {}
         }
-    }
-}
-
-/// `p` as a variable and the field indices under it, outermost first: `a.f.g` is `(a, [f, g])`.
-fn field_path(b: &Bodies, p: &Place<Ty>) -> Option<(Var, Vec<usize>)> {
-    match p {
-        Place::Field(inner, k) => {
-            let (v, mut path) = field_path(b, inner)?;
-            path.push(*k);
-            Some((v, path))
-        }
-        Place::Local(_) | Place::Global(_) | Place::Named(_) => Some((root(b, p)?, Vec::new())),
-        Place::Variant(..)
-        | Place::Deref(_)
-        | Place::Slot(..)
-        | Place::Through(_)
-        | Place::Walked(..) => None,
     }
 }

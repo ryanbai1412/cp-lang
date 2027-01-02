@@ -9,6 +9,7 @@ use cpl_ty::ty::Ty;
 mod conflicts;
 mod keep;
 mod moves;
+mod place;
 mod unequal;
 pub(crate) use conflicts::{reach, takes_fn, Reach};
 pub(crate) use keep::globals_named;

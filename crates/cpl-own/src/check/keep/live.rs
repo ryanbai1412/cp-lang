@@ -2,7 +2,8 @@
 //! an error once the value borrowing it is used after the write; a walk keeps what it walks
 //! lent for its whole body (R05.9.1). A statement's reads come before its writes (R11).
 use super::{Keep, Src, Srcs};
-use crate::check::conflicts::{pl, uses_args, uses_in, uses_of, Pl, Use};
+use crate::check::conflicts::{uses_args, uses_in, uses_of, Use};
+use crate::check::place::{pl, Pl};
 use crate::check::{moves_whole, root, Var};
 use cpl_base::msg::Msg;
 use cpl_diag::codes;

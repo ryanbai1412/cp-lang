@@ -3,6 +3,7 @@
 //! fn reach through their captures; those accesses must not conflict with each other or with a
 //! lend the call runs inside. A closure's captures are read from its body, which this scope
 //! wrote (decision 761).
+use super::place::{pl, Pl};
 use super::{named, root, var_name, Var};
 use crate::generic::Bodies;
 use cpl_base::msg::Msg;
@@ -15,100 +16,6 @@ mod cells;
 mod debug;
 mod reach;
 pub(crate) use reach::{reach, takes_fn, Reach};
-
-/// A variable, or a path into it: `s.a` and `s.b` are apart (R05.10.3), and so are `a[0]` and
-/// `a[2]` (R05.8.2).
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) struct Pl {
-    pub(super) var: Var,
-    path: Vec<Step>,
-}
-
-/// One step under a variable: a field, or the cell at a literal key.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Step {
-    Field(usize),
-    Key(i64),
-}
-
-impl Pl {
-    pub(super) fn whole(var: Var) -> Pl {
-        Pl {
-            var,
-            path: Vec::new(),
-        }
-    }
-    /// The cell at literal key `k` of this place.
-    pub(super) fn cell(mut self, k: i64) -> Pl {
-        self.path.push(Step::Key(k));
-        self
-    }
-    /// The fields this place goes through under its variable, up to the first cell.
-    pub(super) fn fields(&self) -> impl Iterator<Item = usize> + '_ {
-        (self.path.iter()).map_while(|s| match s {
-            Step::Field(i) => Some(*i),
-            Step::Key(_) => None,
-        })
-    }
-    pub(super) fn overlaps(&self, o: &Pl) -> bool {
-        if self.var != o.var {
-            return false;
-        }
-        for (a, b) in self.path.iter().zip(&o.path) {
-            if a != b {
-                // A lender can implement a key with storage in any field.
-                // Steps after this point no longer have a common base.
-                return matches!(
-                    (a, b),
-                    (Step::Key(_), Step::Field(_)) | (Step::Field(_), Step::Key(_))
-                );
-            }
-        }
-        true
-    }
-}
-
-/// The place `p` names, its field path cut at the first cell or variant, with whether it is
-/// still open to more fields.
-fn pl_open(b: &Bodies, p: &Place<Ty>) -> Option<(Pl, bool)> {
-    match p {
-        // A walked field may be any field: its path stops at its value.
-        Place::Walked(_, q, _) => pl_open(b, q).map(|(x, _)| (x, false)),
-        Place::Local(_) | Place::Global(_) | Place::Named(_) => Some((
-            Pl {
-                var: root(b, p)?,
-                path: Vec::new(),
-            },
-            true,
-        )),
-        Place::Field(q, i) => {
-            let (mut x, open) = pl_open(b, q)?;
-            if open {
-                x.path.push(Step::Field(*i));
-            }
-            Some((x, open))
-        }
-        Place::Deref(q) | Place::Through(q) => pl_open(b, q),
-        Place::Variant(q, _) | Place::Slot(q, _) => pl_open(b, q).map(|(x, _)| (x, false)),
-    }
-}
-
-/// The variable slot `p` is a path into.
-fn base(p: &Place<Ty>) -> &Place<Ty> {
-    match p {
-        Place::Field(q, _)
-        | Place::Walked(_, q, _)
-        | Place::Variant(q, _)
-        | Place::Deref(q)
-        | Place::Slot(q, _)
-        | Place::Through(q) => base(q),
-        Place::Local(_) | Place::Global(_) | Place::Named(_) => p,
-    }
-}
-
-pub(super) fn pl(b: &Bodies, p: &Place<Ty>) -> Option<Pl> {
-    pl_open(b, p).map(|(x, _)| x)
-}
 
 /// The places a use reads and writes.
 #[derive(Clone, Default, Debug, PartialEq, Eq)]

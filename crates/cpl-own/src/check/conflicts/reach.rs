@@ -1,6 +1,7 @@
 //! What running a body touches outside it, as a fact of the body alone (ownership.md §2):
 //! read by every body that calls it or holds it as a value.
-use super::{base, is_fn, pl, uses_in, Bodies, Conflicts, Pl, Step, Touch, Use, Var};
+use super::{is_fn, pl, uses_in, Bodies, Conflicts, Pl, Touch, Use, Var};
+use crate::check::place::Step;
 use crate::generic::SetArgs;
 use cpl_ir::ir::{Func, FuncKey, Place, Target};
 use cpl_ty::ty::{FnId, SetTy, Ty};
@@ -44,7 +45,7 @@ pub(crate) fn reach(b: &Bodies, i: usize) -> Reach {
                 continue;
             }
         };
-        if !top && matches!(base(p), Place::Global(_)) {
+        if !top && matches!(p.root(), Place::Global(_)) {
             continue;
         }
         let Some(q) = pl(b, p) else { continue };

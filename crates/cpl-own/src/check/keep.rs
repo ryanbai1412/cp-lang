@@ -76,7 +76,7 @@ pub(super) struct Keep<'a> {
     fn_vals: BTreeMap<Var, crate::check::conflicts::Touch>,
     via_fn: bool,
     /// Where the body last read each place into a value: the label of a write it conflicts with.
-    read_at: BTreeMap<crate::check::conflicts::Pl, u32>,
+    read_at: BTreeMap<crate::check::place::Pl, u32>,
     /// The bindings holding a lent value, which own nothing to write through (R05.3.8).
     relent: BTreeSet<Var>,
     /// Each active cell and the mutable arguments that can own its contents.
