@@ -17,8 +17,15 @@ const baseLabels = {
   methodParentheses: 'Insert method parentheses', formatOnSave: 'Format on save',
   lineWidth: 'Format line width',
   widthGuide: 'Show format width guide',
+  multitest: 'Multitest tools',
 } satisfies Record<keyof Settings, string>;
 
+const sections = {
+  Appearance: ['fontSize', 'numbers', 'wrap'],
+  'Editing & hints': ['keymap', 'tabWidth', 'inlayHints', 'parameterHints', 'methodParentheses'],
+  Formatting: ['formatOnSave', 'lineWidth', 'widthGuide'],
+  Playground: ['multitest'],
+} as const satisfies Record<string, readonly (keyof Settings)[]>;
 
 const openEvent = 'cp-open-editor-settings';
 export function SettingsButton() {
@@ -37,7 +44,8 @@ export function EditorSettings() {
   const shortcuts: Partial<Record<keyof Settings, string>> = {
     keymap: 'Shift+F1 for documentation at the caret · Esc to return',
     parameterHints: 'Ctrl+Shift+Space to show on demand',
-    lineWidth: `Columns Format (${useShortcut('Shift+Alt+F')}) breaks long lines at`,
+    lineWidth: `Target columns for Format (${useShortcut('Shift+Alt+F')})`,
+    multitest: 'Highlight matching input and output, inspect tests and extract individual cases.',
   };
   const [open, setOpen] = useState(false);
   const [incoming, setIncoming] = useState<Settings>();
@@ -95,8 +103,11 @@ export function EditorSettings() {
     }
   }
   const matches = (s: string) => s.toLowerCase().includes(filter.trim().toLowerCase());
-  const keys = (Object.keys(labels) as (keyof Settings)[]).filter((k) => matches(`${labels[k]} ${choices[k].join(' ')}`));
-  const appearance = matches('site theme system dark light');
+  const groups = Object.entries(sections).map(([title, items]) => ({
+    title, keys: items.filter(k => matches(`${title} ${labels[k]} ${choices[k].join(' ')} ${shortcuts[k] ?? ''}`)),
+  }));
+  const keys = groups.flatMap(group => group.keys);
+  const appearance = matches('appearance site theme system dark light');
   const select = 'rounded-md border bg-background px-2 py-1.5 text-sm';
   return (
     <Dialog.Root open={open} onOpenChange={(next) => {
@@ -111,16 +122,23 @@ export function EditorSettings() {
     }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-fd-overlay" />
-        <Dialog.Content tabIndex={0} className="fixed inset-y-0 end-0 z-50 flex w-full flex-col gap-5 overflow-y-auto border-s bg-background p-5 text-foreground shadow-xl sm:max-w-sm"
+        <Dialog.Content tabIndex={0} className="fixed inset-y-0 end-0 z-50 flex w-full flex-col gap-3 overflow-y-auto scroll-pt-28 border-s bg-background p-5 text-foreground shadow-xl sm:max-w-md"
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             focus.current?.focus({ preventScroll: true });
           }}>
-          <div className="flex items-center justify-between">
-            <Dialog.Title className="text-lg font-semibold">Editor settings</Dialog.Title>
-            <Dialog.Close asChild><Button size="sm" variant="ghost" aria-label="Close settings"><X /></Button></Dialog.Close>
+          <div className="sticky -top-5 z-10 -mx-5 -mt-5 space-y-3 border-b bg-background px-5 py-3">
+            <div className="flex items-center justify-between">
+              <Dialog.Title className="text-lg font-semibold">Editor settings</Dialog.Title>
+              <Dialog.Close asChild><Button size="sm" variant="ghost" aria-label="Close settings"><X /></Button></Dialog.Close>
+            </div>
+            {!incoming && <input type="search" className={`${select} w-full`} placeholder="Find a setting" aria-label="Find a setting"
+              value={filter} onChange={(e) => {
+                setFilter(e.target.value);
+                e.currentTarget.closest('[role=dialog]')?.scrollTo(0, 0);
+              }} />}
           </div>
-          <Dialog.Description className="text-sm text-muted-foreground">
+          <Dialog.Description className="text-xs text-muted-foreground">
             {issue ? 'Changes apply in this tab only. ' : 'Saved in this browser across the playground, docs and Learn.'}
             {issue === 'invalid' && 'Your saved settings could not be read and were left untouched.'}
             {issue === 'storage' && 'Browser storage is unavailable.'}
@@ -136,38 +154,43 @@ export function EditorSettings() {
             </>
           ) : (
             <>
-              <input type="search" className={select} placeholder="Find a setting" aria-label="Find a setting"
-                value={filter} onChange={(e) => setFilter(e.target.value)} />
-              <div className="divide-y">
-                {keys.map((k) => (
-                  <div key={k} className="flex min-h-14 items-center gap-2 py-2">
-                    <label className="flex flex-1 items-center justify-between gap-2 text-sm">
-                      <span>
-                        {labels[k]}
-                        {shortcuts[k] && (
-                          <small id={`shortcut-${k}`} className="block text-muted-foreground">{shortcuts[k]}</small>
-                        )}
-                      </span>
-                      {typeof values[k] === 'boolean'
-                        ? <input type="checkbox" checked={Boolean(values[k])} className="size-4"
-                            aria-label={labels[k]} aria-describedby={shortcuts[k] && `shortcut-${k}`}
-                            onChange={(e) => change({ [k]: e.target.checked })} />
-                        : <ChoiceSelect value={String(values[k])}
-                            aria-label={labels[k]} aria-describedby={shortcuts[k] && `shortcut-${k}`}
-                            options={choices[k].map(v => ({ value: String(v), label: v === 'Emacs' ? 'Emacs-style' : String(v) }))}
-                            onChange={v => change({ [k]: typeof defaults[k] === 'number' ? Number(v) : v })} />}
-                    </label>
-                    <Button size="sm" variant="ghost" disabled={defaults[k] === values[k]} title={`Reset to ${defaults[k]}`}
-                      aria-label={`Reset ${labels[k]}`} onClick={() => change({ [k]: defaults[k] })}><RotateCcw /></Button>
+              {groups.map(({ title, keys }) => {
+                const themeRow = title === 'Appearance' && appearance;
+                if (!keys.length && !themeRow) return null;
+                return <section key={title} aria-label={title} className="space-y-1">
+                  <h3 className="text-sm font-semibold">{title}</h3>
+                  <div className="divide-y rounded-lg border px-3">
+                    {themeRow && <label className="flex min-h-12 items-center justify-between gap-2 text-sm">
+                      Site theme
+                      <ChoiceSelect aria-label="Site theme" value={theme ?? 'system'} onChange={setTheme}
+                        options={['System', 'Light', 'Dark'].map(label => ({ label, value: label.toLowerCase() }))} />
+                    </label>}
+                    {keys.map((k) => (
+                      <div key={k} className="flex min-h-12 scroll-mt-28 items-center gap-2 py-2">
+                        <label className="flex flex-1 items-center justify-between gap-2 text-sm">
+                          <span>
+                            {labels[k]}
+                            {shortcuts[k] && (
+                              <small id={`shortcut-${k}`} className="block text-muted-foreground">{shortcuts[k]}</small>
+                            )}
+                          </span>
+                          {typeof values[k] === 'boolean'
+                            ? <input type="checkbox" checked={Boolean(values[k])} className="size-4 shrink-0"
+                                aria-label={labels[k]} aria-describedby={shortcuts[k] && `shortcut-${k}`}
+                                onChange={(e) => change({ [k]: e.target.checked })} />
+                            : <ChoiceSelect value={String(values[k])}
+                                aria-label={labels[k]} aria-describedby={shortcuts[k] && `shortcut-${k}`}
+                                options={choices[k].map(v => ({ value: String(v), label: v === 'Emacs' ? 'Emacs-style' : String(v) }))}
+                                onChange={v => change({ [k]: typeof defaults[k] === 'number' ? Number(v) : v })} />}
+                        </label>
+                        {defaults[k] !== values[k] && <Button size="icon-sm" variant="ghost" title={`Reset to ${defaults[k]}`}
+                          aria-label={`Reset ${labels[k]}`} onClick={() => change({ [k]: defaults[k] })}><RotateCcw /></Button>}
+                      </div>
+                    ))}
                   </div>
-                ))}
-                {appearance && <label className="flex min-h-14 items-center justify-between gap-2 text-sm">
-                  Site theme
-                  <ChoiceSelect aria-label="Site theme" value={theme ?? 'system'} onChange={setTheme}
-                    options={['System', 'Light', 'Dark'].map(label => ({ label, value: label.toLowerCase() }))} />
-                </label>}
-                {!appearance && !keys.length && <p className="text-sm">No matching settings.</p>}
-              </div>
+                </section>;
+              })}
+              {!appearance && !keys.length && <p className="text-sm">No matching settings.</p>}
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={share}>Copy settings link</Button>
                 {undo ? <Button size="sm" onClick={() => change(undo)}>Undo</Button>

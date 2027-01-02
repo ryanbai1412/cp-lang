@@ -38,12 +38,35 @@ export function matchCases(input: string, output: string, spans?: CaseSpan[], co
   }
 }
 
-type Range = { start: number; end: number };
-type Band = Range & { test?: number };
+type Band = { start: number; end: number; test?: number; debug?: boolean };
+
+// Token reads often consume the newline *before* a test. For painting only,
+// give that separator to the preceding line. Never change extraction bytes.
+export function inputBands(value: string, batch: Multitest) {
+  let pos = 0;
+  return batch.iterations.map(({ inputStart, input }, test) => {
+    let start = Math.max(pos, inputStart);
+    let end = inputStart + input.length;
+    if (start && value[start - 1] !== '\n') {
+      const separator = /^[ \t\r]*\n/.exec(value.slice(start, end));
+      if (separator) start += separator[0].length;
+    }
+    if (end > start && value[end - 1] !== '\n') {
+      const separator = /^[ \t\r]*\n/.exec(value.slice(end));
+      if (separator) end += separator[0].length;
+    }
+    pos = Math.max(start, end);
+    return { start, end: pos, test };
+  });
+}
+
+export function wholeLines(value: string, start: number, end: number) {
+  return (!start || value[start - 1] === '\n') && (end === value.length || value[end - 1] === '\n');
+}
 
 // Logs occupy display space but consume no answer characters. Never associate a
 // log with a test just because it falls on a shared stdout boundary.
-export function outputBands(batch?: Multitest, logs: readonly Range[] = []): Band[] {
+export function outputBands(batch?: Multitest, logs: readonly Band[] = []): Band[] {
   const bands: Band[] = [];
   let shift = 0, next = 0;
   for (const [test, part] of (batch?.iterations ?? []).entries()) {
@@ -52,12 +75,12 @@ export function outputBands(batch?: Multitest, logs: readonly Range[] = []): Ban
     while (next < logs.length && logs[next].start < end + shift) {
       const log = logs[next++];
       if (start < log.start) bands.push({ start, end: log.start, test });
-      bands.push(log);
+      bands.push({ ...log, debug: true });
       shift += log.end - log.start;
       start = Math.max(start + log.end - log.start, log.end);
     }
     if (start < end + shift) bands.push({ start, end: end + shift, test });
   }
-  for (; next < logs.length; next++) bands.push(logs[next]);
+  for (; next < logs.length; next++) bands.push({ ...logs[next], debug: true });
   return bands;
 }

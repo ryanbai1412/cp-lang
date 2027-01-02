@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { firstDifference, MAX_CASES, parseCases, verdict, type CaseRun } from './cases';
-import { matchCases, outputBands } from './multitest';
+import { inputBands, matchCases, outputBands, wholeLines } from './multitest';
 
 describe('multitest boundaries', () => {
+  it('paints token separators without assigning a shared line to either test', () => {
+    const text = '3\n11\n2 3';
+    const batch = matchCases(text, '', [[1, 4], [4, 6], [6, 8]].map(([a, b]) =>
+      ({ input: [a, b], output: [0, 0], complete: true })), true)!;
+    expect(inputBands(text, batch).map(({ start, end }) =>
+      [text.slice(start, end), wholeLines(text, start, end)])).toEqual([['11\n', true], ['2', false], [' 3', false]]);
+  });
   it('keeps setup and whitespace, replacing only the count', () => {
     const batch = matchCases('7\n2\né\n\nb\n', '⭐\n', [
       { input: [4, 7], output: [0, 4], complete: true },
@@ -21,9 +28,9 @@ describe('multitest boundaries', () => {
       { input: [1, 2], output: [1, 1], complete: true },
       { input: [2, 3], output: [1, 3], complete: true },
     ], false);
-    expect(outputBands(batch, [{ start: 1, end: 4 }, { start: 5, end: 7 }])).toEqual([
-      { start: 0, end: 1, test: 0 }, { start: 1, end: 4 },
-      { start: 4, end: 5, test: 2 }, { start: 5, end: 7 }, { start: 7, end: 8, test: 2 },
+    expect(outputBands(batch, [{ start: 1, end: 4, test: 1 }, { start: 5, end: 7, test: 2 }])).toEqual([
+      { start: 0, end: 1, test: 0 }, { start: 1, end: 4, test: 1, debug: true },
+      { start: 4, end: 5, test: 2 }, { start: 5, end: 7, test: 2, debug: true }, { start: 7, end: 8, test: 2 },
     ]);
   });
 

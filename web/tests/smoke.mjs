@@ -202,9 +202,27 @@ await button('Run').click();
 const pairs = page.getByRole('group', { name: 'Matched input and output' });
 await pairs.getByText('No output').waitFor();
 const third = pairs.getByRole('button').nth(2);
-const selectedInput = page.locator('#sample-input + [aria-hidden=true] .underline');
-const selectedOutput = page.locator('pre[role=status] .underline');
-await page.locator('pre[role=status] [data-test-index="2"]').click();
+const selectedInput = page.locator('#sample-input + [aria-hidden=true] [data-selected=true]');
+const selectedOutput = page.locator('pre[role=status] [data-selected=true]');
+const thirdAnswer = page.locator('pre[role=status] [data-test-index="2"]');
+const thirdInput = page.locator('#sample-input + [aria-hidden=true] [data-test-index="2"]');
+for (const line of [thirdAnswer, thirdInput]) {
+  if (!await line.evaluate(el => el.offsetWidth >= el.parentElement.clientWidth - 1 &&
+    getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)')) fail('unselected test needs a full line band');
+}
+await third.hover();
+if (!await thirdAnswer.evaluate(el => el.hasAttribute('data-hovered'))) fail('pair hover should preview its answer');
+await input.scrollIntoViewIfNeeded();
+const box3 = await thirdInput.boundingBox();
+await page.mouse.move(box3.x + box3.width - 20, box3.y + 6);
+await page.getByText('Test 3', { exact: true }).waitFor();
+if (await third.getAttribute('aria-pressed') !== 'false') fail('hover changed extract target');
+await page.mouse.click(box3.x + box3.width - 20, box3.y + 6);
+await pairs.locator('[aria-pressed=true][data-test-index="2"]').waitFor();
+await button('Previous test').click();
+await thirdAnswer.hover();
+await page.getByText('Test 3', { exact: true }).waitFor();
+await thirdAnswer.click();
 if ((await selectedInput.textContent()).trim() !== '5' || await selectedOutput.textContent() !== '12\n5\n') fail('paired highlight mismatch');
 await input.focus();
 await input.press('ControlOrMeta+Home');
@@ -233,7 +251,23 @@ await page.goto(base + '/play#c=' + Buffer.from(JSON.stringify({ v: 1, src: cumu
 await button('Run').click();
 const mixed = page.locator('pre[role=status]').filter({ hasText: 'total = 15' });
 await mixed.waitFor();
+await mixed.locator('[data-test-index="1"]').first().hover();
+await page.getByText('Test 2', { exact: true }).waitFor();
+if (await mixed.locator('[data-hovered]').count() !== 2) fail('debug hover did not include its answer');
 if (!/total = 10\n10\n.*total = 15\n15\n$/.test(await mixed.textContent())) fail('debug writes out of order');
+const transcript = await mixed.textContent();
+await button('Editor settings').click();
+const tools = page.getByRole('checkbox', { name: 'Multitest tools' });
+await page.getByRole('searchbox', { name: 'Find a setting' }).fill('playground');
+await tools.uncheck();
+await button('Close settings').click();
+await pairs.waitFor({ state: 'detached' });
+if (await mixed.locator('[data-test-index]').count() || await mixed.textContent() !== transcript)
+  fail('disabling multitest tools should remove highlights but preserve the transcript');
+await button('Editor settings').click();
+await page.getByRole('button', { name: 'Reset Multitest tools' }).click();
+await button('Close settings').click();
+await pairs.waitFor();
 await expected.fill('10 15');
 await button('Case 1: Pass').waitFor();
 await expected.fill('10 99');
@@ -257,7 +291,10 @@ await input.fill(many);
 await button('Run').click();
 const firstRow = pairs.getByRole('button').first();
 await firstRow.waitFor();
-if ((await firstRow.textContent()).length > 200 || (await firstRow.boundingBox()).height > 100) fail('unbounded pair preview');
+if ((await firstRow.textContent()).length > 4200 || !await firstRow.evaluate(el => {
+  const cell = el.children[1];
+  return Math.round(cell.clientHeight / parseFloat(getComputedStyle(cell).lineHeight)) === 20;
+})) fail('large pair preview should show twenty lines');
 await button('View full test').click();
 const full = page.getByRole('dialog', { name: 'Test 1 of 103' });
 const rawInput = await full.getByLabel('Full input').inputValue();
@@ -267,7 +304,7 @@ await full.getByRole('button', { name: 'Copy input' }).click();
 await page.waitForFunction(async text => await navigator.clipboard.readText() === text, rawInput);
 await page.keyboard.press('Escape');
 await full.waitFor({ state: 'hidden' });
-const jump = page.getByRole('spinbutton', { name: 'Go to test' });
+const jump = page.getByRole('spinbutton', { name: 'Test number' });
 const selectedVisible = async number => {
   const row = button(`Test ${number}: select`);
   await row.waitFor();
@@ -287,7 +324,7 @@ if (!await selectedOutput.evaluate(el => el.closest('pre').scrollTop > 0)) fail(
 await button('Next page').click();
 await selectedVisible(51);
 await jump.fill('103');
-await button('Go to test').click();
+await jump.press('Enter');
 await selectedVisible(103);
 if (!await selectedInput.evaluate(el => {
   const input = el.parentElement.previousElementSibling;

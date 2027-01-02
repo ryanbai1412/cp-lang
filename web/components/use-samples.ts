@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { MAX_CASES, parseCases, verdict, type CaseRun, type Sample } from '@/lib/cases';
 import { useDraft } from '@/lib/draft';
+import { useEditorSettings } from '@/lib/editor-settings';
 import { useCaseRunner } from './use-case-runner';
 import { toast } from 'sonner';
 import type { Iteration, Multitest } from '@/lib/multitest';
@@ -64,7 +65,8 @@ export function useSamples(source: string, starter: string, stdin: string, initi
     });
   const current = results[active];
   const result = running === active ? { kind: 'running', phase } as const : current.result ?? { kind: 'idle' } as const;
-  const multi = result.kind === 'output' && current.status !== 'Stale' ? result.batch : undefined;
+  const { values } = useEditorSettings();
+  const multi = values.multitest && result.kind === 'output' && current.status !== 'Stale' ? result.batch : undefined;
   const [picked, pick] = useState<{ batch: Multitest; index: number; offset?: number }>();
   const offset = current.diff?.offset;
   const mismatch = !multi || offset === undefined ? -1 : multi.iterations.findIndex(

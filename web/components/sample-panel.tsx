@@ -11,8 +11,9 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Samples } from '@/components/use-samples';
 import { MAX_CASES } from '@/lib/cases';
 import { cn } from '@/lib/utils';
-import { InputBands, revealTest } from './test-bands';
+import { InputBands, inputTest, revealTest, useTestHover } from './test-bands';
 import { TestPairs } from './test-pairs';
+import { inputBands } from '@/lib/multitest';
 
 const sizeKey = 'cp-play-editor-width';
 
@@ -90,6 +91,7 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
   const output = useRef<HTMLDivElement>(null);
   const [confirm, setConfirm] = useState(false);
   const { multi, test, selectTest } = samples;
+  const { panel, label } = useTestHover(multi);
   useEffect(() => {
     const pane = output.current?.querySelector('pre');
     if (multi && pane) revealTest(pane, test);
@@ -102,7 +104,8 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
     }
   }, [running, current.result]);
   return (
-    <section aria-label="Tests" className="flex h-full flex-col text-xs">
+    <section ref={panel} aria-label="Tests" className="flex h-full flex-col text-xs">
+      <span hidden aria-hidden="true" ref={label} className="pointer-events-none fixed z-50 rounded-md bg-foreground px-2 py-1 text-xs tabular-nums text-background" />
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
         <h2 className="text-sm font-semibold">Cases</h2>
         <span aria-live="polite" className="text-muted-foreground">
@@ -143,12 +146,19 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
           </>}
         </div>
         <div className="relative -mt-1">
-          <Textarea ref={input} id="sample-input" className={cn(inputStyle, 'mt-0')} placeholder="Standard input"
+          <Textarea ref={input} id="sample-input" className={cn(inputStyle, 'relative z-1 mt-0')} placeholder="Standard input"
             spellCheck={false} value={sample.input} onChange={(e) => samples.edit({ ...sample, input: e.target.value })}
+            onClick={event => {
+              const field = event.currentTarget;
+              if (!multi || field.selectionStart !== field.selectionEnd) return;
+              const index = inputTest(field, event.clientX, event.clientY);
+              if (index != null) selectTest(Number(index));
+            }}
             onSelect={event => {
-              if (!multi) return;
+              if (!multi || event.currentTarget.selectionStart !== event.currentTarget.selectionEnd) return;
               const pos = event.currentTarget.selectionStart;
-              const index = multi.iterations.findIndex(item => pos >= item.inputStart && pos < item.inputStart + item.input.length);
+              const index = inputBands(sample.input, multi).findIndex(({ start, end }) =>
+                pos >= start && (pos < end || pos === end && end === sample.input.length));
               if (index >= 0 && index !== test) selectTest(index);
             }} />
           {multi && <InputBands field={input} batch={multi} test={test} value={sample.input} typography={sampleText} />}

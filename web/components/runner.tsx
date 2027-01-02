@@ -12,8 +12,8 @@ import { CodeEditor } from '@/components/editor/code-editor';
 import { SettingsButton } from '@/components/editor/settings';
 import { PlaygroundSplit, SamplePanel, sampleText } from '@/components/sample-panel';
 import { useSamples, type Samples } from '@/components/use-samples';
-import { bandColor } from './test-bands';
-import { outputBands } from '@/lib/multitest';
+import { bandStyle } from './test-bands';
+import { outputBands, wholeLines } from '@/lib/multitest';
 import { type Status, StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/hint';
@@ -397,13 +397,15 @@ function Answer({ result, diff, pairs }: { result: Ran; diff?: Difference | null
     if (!bands.length) return text.slice(from, to);
     const parts = [];
     let pos = from;
-    for (const { start, end, test } of bands) {
+    for (const { start, end, test, debug } of bands) {
       if (start >= to) break;
       if (end <= from) continue;
       if (pos < start) parts.push(text.slice(pos, start));
-      const color = pairs && test !== undefined ? bandColor(test, pairs.test) : debugColor;
-      parts.push(<span key={start} data-test-index={test} className={color}>
-        {text.slice(Math.max(start, from), Math.min(end, to))}
+      const a = Math.max(start, from), b = Math.min(end, to);
+      const index = pairs && test;
+      parts.push(<span key={start} data-test-index={index} data-selected={pairs && index === pairs.test}
+        className={cn(debug && debugColor, pairs && index !== undefined && bandStyle(index, pairs.test, wholeLines(text, a, b)))}>
+        {text.slice(a, b)}
       </span>);
       pos = end;
     }
@@ -422,8 +424,8 @@ function Answer({ result, diff, pairs }: { result: Ran; diff?: Difference | null
   const newline = text.indexOf('\n', at);
   const end = newline < 0 ? text.length : newline + 1;
   const after = Math.min(end, at + (diff.actual?.length ?? 0));
-  return <>{render(0, start)}<span className="-mx-3 block bg-destructive/15 px-3 inset-shadow-[3px_0_var(--destructive)]">
-    {render(start, at)}<mark data-test-index={mismatch} className="rounded-sm bg-red-700 font-bold text-white dark:bg-red-300 dark:text-red-950">{diff.actual ? text.slice(at, after) : '∅'}</mark>{render(after, end)}
+  return <>{render(0, start)}<span data-test-index={pairs && mismatch} className="-mx-3 block bg-destructive/15 px-3 inset-shadow-[3px_0_var(--destructive)] data-hovered:bg-destructive/25">
+    {render(start, at)}<mark className="rounded-sm bg-red-700 font-bold text-white dark:bg-red-300 dark:text-red-950">{diff.actual ? text.slice(at, after) : '∅'}</mark>{render(after, end)}
   </span>{render(end, text.length)}</>;
 }
 
@@ -437,7 +439,7 @@ export function Output({ result, diff, empty, sample, pairs }: { result: Result;
   const text = result.transcript?.text ?? result.stdout;
   return (
     <pre tabIndex={0} className={box} role="status" onClick={event => {
-      const index = (event.target as HTMLElement).dataset.testIndex;
+      const index = (event.target as HTMLElement).closest<HTMLElement>('[data-test-index]')?.dataset.testIndex;
       if (index !== undefined && window.getSelection()?.isCollapsed) pairs?.selectTest(Number(index));
     }}>
       {diff || text ? <Answer result={result} diff={diff} pairs={pairs} /> : !errors && (empty ?? (sample && <em className="text-muted-foreground">No output</em>))}

@@ -1,7 +1,7 @@
 'use client';
 
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useRef } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
 import { Hint } from '@/components/hint';
 import { Button } from './button';
 
@@ -11,14 +11,39 @@ export function pageRange(index: number, count: number, size: number) {
   return { start, end: Math.min(start + size, count) };
 }
 
-export function Pagination({ index, count, size, item, onSelect }: {
-  index: number; count: number; size: number; item: string; onSelect: (index: number) => void;
-}) {
-  const field = useRef<HTMLInputElement>(null);
+type Position = { index: number; count: number; item: string; onSelect: (index: number) => void };
+
+export function ItemPosition({ index, count, item, onSelect, capped }: Position & { capped?: boolean }) {
+  const [draft, setDraft] = useState<string>();
+  const name = item.toLowerCase();
+  return <form className="mr-auto flex items-center gap-1 text-xs tabular-nums" onSubmit={event => {
+    event.preventDefault();
+    if (draft !== undefined) onSelect(Number(draft) - 1);
+    setDraft(undefined);
+  }}>
+    <Button type="button" variant="ghost" size="icon-sm" aria-label={`Previous ${name}`} disabled={!index}
+      onClick={() => onSelect(index - 1)}><ChevronLeft /></Button>
+    <label className="flex items-center gap-1 font-medium">{item}
+      <input type="number" inputMode="numeric" enterKeyHint="go" min={1} max={count} required
+        aria-label={`${item} number`} value={draft ?? index + 1}
+        onChange={e => setDraft(e.target.value)} onFocus={e => e.target.select()}
+        onBlur={() => setDraft(undefined)}
+        onKeyDown={e => {
+          if (e.key === 'Escape') { e.preventDefault(); setDraft(undefined); e.currentTarget.blur(); }
+        }}
+        style={{ width: `${Math.max(4, String(count).length + 2)}ch` }}
+        className="h-8 appearance-textfield rounded-md border border-input bg-background text-center text-base outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-xs [&::-webkit-inner-spin-button]:appearance-none" />
+    </label>
+    <span className="text-muted-foreground">of {count}{capped && '+'}</span>
+    <Button type="button" variant="ghost" size="icon-sm" aria-label={`Next ${name}`} disabled={index + 1 === count}
+      onClick={() => onSelect(index + 1)}><ChevronRight /></Button>
+  </form>;
+}
+
+export function Pagination({ index, count, size, item, onSelect }: Position & { size: number }) {
   const { start, end } = pageRange(index, count, size);
   if (count <= size) return null;
-  const jump = `Go to ${item}`;
-  return <nav aria-label={`${item} pagination`} className="flex flex-wrap items-center justify-between gap-1 text-xs">
+  return <nav aria-label={`${item} pagination`} className="flex justify-center text-xs">
     <div className="flex items-center gap-1">
       <Hint label="Previous page">
         <Button type="button" variant="ghost" size="icon-sm" aria-label="Previous page" disabled={!start}
@@ -30,17 +55,5 @@ export function Pagination({ index, count, size, item, onSelect }: {
           onClick={() => onSelect(end)}><ChevronRight /></Button>
       </Hint>
     </div>
-    <form className="flex items-center gap-1" onSubmit={event => {
-      event.preventDefault();
-      const input = field.current!;
-      onSelect(input.valueAsNumber - 1);
-      input.value = '';
-    }}>
-      <label className="flex items-center gap-2">{jump}
-        <input ref={field} type="number" inputMode="numeric" enterKeyHint="go" min={1} max={count} required
-          className="h-8 w-18 rounded-md border border-input bg-transparent px-1.5 text-base tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-xs" />
-      </label>
-      <Button type="submit" variant="ghost" size="icon-sm" aria-label={jump}><ArrowRight /></Button>
-    </form>
   </nav>;
 }

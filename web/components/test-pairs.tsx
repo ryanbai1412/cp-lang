@@ -1,6 +1,6 @@
 import { Expand, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
-import { pageRange, Pagination } from './ui/pagination';
+import { ItemPosition, pageRange, Pagination } from './ui/pagination';
 import { useLayoutEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import type { Samples } from './use-samples';
 import { MAX_CASES } from '@/lib/cases';
 import { cn } from '@/lib/utils';
 import type { Multitest } from '@/lib/multitest';
+import { bandStyle } from './test-bands';
 
 function FullText({ label, text }: { label: string; text: string }) {
   const field = useRef<HTMLTextAreaElement>(null);
@@ -33,8 +34,8 @@ function FullText({ label, text }: { label: string; text: string }) {
 function Preview({ text, empty }: { text: string; empty: string }) {
   if (!text) return <em className="text-muted-foreground">{empty}</em>;
   // Clamp the actual DOM payload as well as the row height. Never split a surrogate pair.
-  const head = Array.from(text.slice(0, 320)).slice(0, 150).join('');
-  return <span className="line-clamp-3 whitespace-pre-wrap break-words pr-2 font-mono text-base md:text-xs">
+  const head = Array.from(text.slice(0, 8192)).slice(0, 4096).join('');
+  return <span className="line-clamp-[20] whitespace-pre-wrap break-words pr-2 font-mono text-base md:text-xs">
     {head}{head.length < text.length && '…'}
   </span>;
 }
@@ -52,7 +53,7 @@ export function TestPairs({ samples, batch, building }: { samples: Samples; batc
     if (!row || !list) return;
     const top = row.offsetTop;
     if (top < list.scrollTop || top + row.offsetHeight > list.scrollTop + list.clientHeight)
-      list.scrollTop = top - (list.clientHeight - row.offsetHeight) / 2;
+      list.scrollTop = top - Math.max(0, (list.clientHeight - row.offsetHeight) / 2);
   }, [index]);
   const item = iterations[index];
   const atLimit = samples.cases.length >= MAX_CASES;
@@ -62,7 +63,7 @@ export function TestPairs({ samples, batch, building }: { samples: Samples; batc
   return (
     <section aria-label="Multitest" className="mt-3 space-y-1">
       <div className="flex flex-wrap items-center gap-1">
-        <h4 className="mr-auto font-medium">Test {index + 1} of {iterations.length}{iterations.length === 4096 && '+'}</h4>
+        <ItemPosition item="Test" index={index} count={iterations.length} capped={iterations.length === 4096} onSelect={select} />
         <Dialog.Root>
           <Dialog.Trigger asChild><Button variant="ghost" size="xs"><Expand />View full test</Button></Dialog.Trigger>
           <Dialog.Portal>
@@ -93,13 +94,14 @@ export function TestPairs({ samples, batch, building }: { samples: Samples; batc
         <div className="grid grid-cols-[5ch_1fr_1fr] bg-card p-2 text-muted-foreground">
           <span>#</span><span>Input</span><span>Output</span>
         </div>
-        <div tabIndex={0} className="relative max-h-56 overflow-auto [scrollbar-color:var(--muted-foreground)_transparent]">
+        <div tabIndex={0} className="relative max-h-[min(25rem,55dvh)] overflow-auto [scrollbar-color:var(--muted-foreground)_transparent]">
           {iterations.slice(start, end).map((part, row) => {
             const i = row + start;
             return (
               <button key={i} ref={index === i ? selectedRow : undefined} type="button" aria-pressed={index === i} aria-label={`Test ${i + 1}: ${part.complete ? 'select' : 'incomplete'}`}
-                onClick={() => select(i)}
-                className={cn('grid w-full grid-cols-[5ch_minmax(0,1fr)_minmax(0,1fr)] border-t p-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-primary/10',
+                onClick={() => select(i)} data-test-index={i}
+                className={cn('grid w-full grid-cols-[5ch_minmax(0,1fr)_minmax(0,1fr)] items-start border-t p-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                  bandStyle(i, index, false),
                   i === mismatch && 'text-destructive')}>
                 <span className="tabular-nums">{i + 1}{i === mismatch && ' !'}</span>
                 <Preview text={part.input} empty="No input" />

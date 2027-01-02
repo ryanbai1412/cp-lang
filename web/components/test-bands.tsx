@@ -1,10 +1,67 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
-import type { Multitest } from '@/lib/multitest';
+import { inputBands, wholeLines, type Multitest } from '@/lib/multitest';
 import { cn } from '@/lib/utils';
 
-export function bandColor(index: number, selected: number) {
-  if (index === selected) return 'rounded-sm bg-sky-500/25 underline decoration-sky-600 dark:decoration-sky-300';
-  return index % 2 ? 'bg-foreground/[0.075]' : undefined;
+// The textarea sits above its mirror. Let the browser hit-test wrapped text
+// without replacing the native caret or measuring thousands of spans.
+export function inputTest(field: HTMLTextAreaElement, x: number, y: number) {
+  const layer = field.nextElementSibling;
+  if (!layer) return;
+  return document.elementsFromPoint(x, y).find(el => el.parentElement === layer)?.getAttribute('data-test-index');
+}
+
+export function useTestHover(batch?: Multitest) {
+  const panel = useRef<HTMLElement>(null);
+  const label = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const root = panel.current, tip = label.current;
+    if (!root || !tip || !batch) return;
+    let active: string | undefined;
+    let matches: HTMLElement[] = [];
+    let pointer: PointerEvent | undefined;
+    const clear = () => {
+      for (const node of matches) delete node.dataset.hovered;
+      matches = [];
+      active = undefined;
+      tip.hidden = true;
+      pointer = undefined;
+    };
+    const move = (event: PointerEvent) => {
+      const target = document.elementFromPoint(event.clientX, event.clientY);
+      if (!target || !root.contains(target) || event.buttons || event.pointerType === 'touch') return clear();
+      const index = target instanceof HTMLTextAreaElement
+        ? inputTest(target, event.clientX, event.clientY)
+        : target.closest<HTMLElement>('[data-test-index]')?.dataset.testIndex;
+      if (index == null) return clear();
+      if (active !== index) {
+        clear();
+        active = index;
+        matches = Array.from(root.querySelectorAll<HTMLElement>(`[data-test-index="${index}"]`));
+        for (const node of matches) node.dataset.hovered = '';
+        tip.textContent = `Test ${Number(index) + 1}`;
+      }
+      pointer = event;
+      tip.hidden = !!target.closest('button');
+      tip.style.left = `${Math.min(event.clientX + 12, window.innerWidth - 92)}px`;
+      tip.style.top = `${event.clientY < 42 ? event.clientY + 16 : event.clientY - 36}px`;
+    };
+    const events = new AbortController();
+    const { signal } = events;
+    root.addEventListener('pointermove', move, { signal });
+    root.addEventListener('pointerleave', clear, { signal });
+    root.addEventListener('pointerdown', clear, { signal });
+    window.addEventListener('scroll', () => { if (pointer) move(pointer); }, { capture: true, signal });
+    window.addEventListener('keydown', clear, { signal });
+    return () => { events.abort(); clear(); };
+  }, [batch]);
+  return { panel, label };
+}
+
+export function bandStyle(index: number, selected: number, line: boolean) {
+  return cn(line && 'block -mx-3 px-3',
+    index === selected
+      ? 'bg-sky-500/25 inset-shadow-[3px_0_var(--color-sky-600)] data-hovered:bg-sky-500/35'
+      : [index % 2 ? 'bg-foreground/[0.09]' : 'bg-foreground/[0.035]', 'data-hovered:bg-sky-500/15']);
 }
 
 // Move only this pane, never the document or the editor alongside it.
@@ -45,13 +102,14 @@ export function InputBands({ field, batch, test, value, typography }: {
   }, [field, batch, test]);
   const parts = [];
   let pos = 0;
-  for (const [i, item] of batch.iterations.entries()) {
-    if (pos < item.inputStart) parts.push(value.slice(pos, item.inputStart));
-    parts.push(<span key={i} data-test-index={i} className={bandColor(i, test)}>{item.input}</span>);
-    pos = item.inputStart + item.input.length;
+  for (const { test: i, start, end } of inputBands(value, batch)) {
+    if (pos < start) parts.push(value.slice(pos, start));
+    if (start < end) parts.push(<span key={i} data-test-index={i} data-selected={test === i}
+      className={bandStyle(i, test, wholeLines(value, start, end))}>{value.slice(start, end)}</span>);
+    pos = end;
   }
   return <div aria-hidden="true" ref={mirror} className={cn(typography,
-    'pointer-events-none absolute top-px left-px overflow-hidden px-3 py-2 whitespace-pre-wrap text-transparent [overflow-wrap:break-word] forced-colors:hidden')}>
+    'absolute top-px left-px overflow-hidden px-3 py-2 whitespace-pre-wrap text-transparent [overflow-wrap:break-word] forced-colors:hidden')}>
     {parts}{value.slice(pos)}{'\u200b'}
   </div>;
 }
