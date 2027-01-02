@@ -168,9 +168,39 @@ try {
   assert.deepEqual((await broken.published(1)).map((d) => d.code), ['E0302']);
   assert.equal(page.compiles, before + 2, 'the next request retries once');
   broken.lang.terminate();
+
+  // An uncaught exception in the worker must reach the editor, even
+  // when the worker dies before it can answer its first request.
+  writeFileSync(join(dir, 'cpl.worker.js'), 'throw new Error("worker stopped");');
+  const crashed = language(await import(pathToFileURL(join(dir, 'cpl.js'))));
+  const failure = await crashed.next((m) => 'panic' in m);
+  assert.equal(failure.kind, 'load');
+  assert.match(failure.panic, /worker stopped/);
+  crashed.lang.terminate();
+
+  // A crash while warming has no caller waiting for an error. The next
+  // Run must still start a fresh worker after the script is repaired.
+  const standby = await import(pathToFileURL(join(dir, 'cpl.js')));
+  const original = globalThis.Worker;
+  const stopped = Promise.withResolvers();
+  globalThis.Worker = class extends original {
+    constructor(url) {
+      super(url);
+      this.thread.once('error', stopped.resolve);
+    }
+  };
+  standby.warm();
+  await stopped.promise;
+  globalThis.Worker = original;
+  copyFileSync(join(built, 'cpl.worker.js'), join(dir, 'cpl.worker.js'));
+  assert.equal((await standby.run(doubled, '6\n').result).stdout, '12\n');
+  standby.retire();
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
+const finishing = cpl.run(doubled, '4\n');
+cpl.retire();
+assert.equal((await finishing.result).stdout, '8\n', 'retiring a compiler lets its queued runs finish');
 console.log(`workers: ok (${page.workers} workers, cpl.wasm compiled once per page)`);
 // The kept run worker would hold the process open.
 process.exit(0);

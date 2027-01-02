@@ -18,6 +18,13 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('prebuild cache', () => {
+  it('limits loader edits to the browser stage', () => {
+    const affected = (file) => playStages.filter((s) => covers(s.inputs, join(repo, file))).map((s) => s.name);
+    expect(affected('crates/cpl-wasm/js/cpl.js')).toEqual(['wasm']);
+    expect(affected('crates/cpl-wasm/src/lib.rs')).toEqual(['wasm', 'gen-tools', 'gate']);
+    expect(affected('web/content/landing/hero/input.in')).toEqual(['gate']);
+  });
+
   it('tracks imported files without treating directory URLs as scripts', () => {
     const entry = join(dir, 'main.mjs');
     const helper = join(dir, 'sub/helper.mjs');

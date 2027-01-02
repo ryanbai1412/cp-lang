@@ -5,7 +5,7 @@ import type { BuildResult, JobProgress, LanguageWorker, Limits, LspDiagnostic, R
 export type * from '../../crates/cpl-wasm/js/cpl';
 
 // The shim the site serves at /wasm/cpl.js (crates/cpl-wasm/js/cpl.js; editor web.md 3).
-type Shim = Pick<typeof import('../../crates/cpl-wasm/js/cpl'), 'spawnLanguage' | 'run' | 'warm' | 'build'>;
+type Shim = Pick<typeof import('../../crates/cpl-wasm/js/cpl'), 'spawnLanguage' | 'run' | 'warm' | 'retire' | 'build'>;
 
 type State = 'idle' | 'loading' | 'ready' | 'failed';
 let shim: Promise<Shim> | null = null;
@@ -23,8 +23,30 @@ export const compilerIs = (s: 'ready' | 'failed') => {
 const loadError = (message: string) =>
   Object.assign(new Error(`cpl: can't load the compiler: ${message.replace(/^cpl: /, '').replace(/; check the connection and try again$/, '')}; check the connection and try again`), { kind: 'load' });
 
+export let compilerVersion = process.env.NEXT_PUBLIC_CPL_VERSION ?? '';
+let generation = '';
+// The editor can request diagnostics before the first build has finished.
+const firstBuild = process.env.NEXT_PUBLIC_PLAY_PREVIEW && typeof window !== 'undefined' && /^\/play\/?$/.test(location.pathname)
+  ? Promise.withResolvers<Shim>() : null;
+
+export async function activateCompiler(build: string, version: string) {
+  if (build === generation) {
+    compilerVersion = version;
+    return false;
+  }
+  const next: Shim = await import(/* webpackIgnore: true */ `${location.origin}/wasm/${build}/cpl.js`);
+  const replacing = !!generation;
+  if (replacing) void shim?.then((previous) => previous.retire?.());
+  generation = build;
+  compilerVersion = version;
+  shim = Promise.resolve(next);
+  firstBuild?.resolve(next);
+  return replacing;
+}
+
 function loadShim(): Promise<Shim> {
   if (state !== 'ready') state = 'loading';
+  if (!shim && firstBuild) return firstBuild.promise;
   shim ??= import(/* webpackIgnore: true */ `${location.origin}/wasm/cpl.js`).catch((e: Error) => {
     shim = null;
     state = 'failed';

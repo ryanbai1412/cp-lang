@@ -30,14 +30,11 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import type { Generator } from '@/lib/stress';
 import { MAX_CASES, parseCases, type CaseResult, type Difference, type Sample } from '@/lib/cases';
-import { RUN_MS, run as runProgram, build as buildCpp, severity, type BuildResult, type JobPhase, type LspDiagnostic } from '@/lib/cpl';
-import { tools } from '@/lib/tools';
+import { compilerVersion, RUN_MS, run as runProgram, build as buildCpp, severity, type BuildResult, type JobPhase, type LspDiagnostic } from '@/lib/cpl';
 import { cn } from '@/lib/utils';
 
 const DebugPanel = dynamic(() => import('./debug-panel'));
 const StressPanel = dynamic(() => import('./stress-panel'));
-
-const compilerVersion = tools.version.replace(/^cpl /, '');
 
 export interface RunnerProps {
   source: string;
@@ -52,6 +49,7 @@ export interface RunnerProps {
   editorHeight?: string;
   playgroundLink?: boolean;
   shareMenu?: boolean;
+  compilerPending?: boolean;
   checkOnLoad?: boolean;
   /** A doc example: no input box, and output only once it has run. */
   compact?: boolean;
@@ -111,7 +109,7 @@ function Example(props: RunnerProps) {
 }
 
 function Workspace({ source: initial, setup = '', stdin: initialStdin = '', cases, generator, status, caption, className, editorHeight, playgroundLink = true,
-  shareMenu = false, checkOnLoad = false, compact = false, run: runnable = true, build: buildable = false }: RunnerProps) {
+  shareMenu = false, compilerPending = false, checkOnLoad = false, compact = false, run: runnable = true, build: buildable = false }: RunnerProps) {
   const legacy = useMemo(() => cases && ({ initial, scope: `src:${setup}`, convert: (src: string) => src }), [cases, initial, setup]);
   const [source, setSource] = useDraft(initial, `src:${cases ? JSON.stringify(cases) : setup}`, legacy);
   const program = setup ? `${setup}\n${source}` : source;
@@ -175,13 +173,13 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
       setRecording({
         id: (recording?.id ?? 0) + 1,
         source: program, input, number, selectedCase: caseNumber, result, trace: result.recording,
-        version: tools.version, limits, timeout: RUN_MS,
+        version: compilerVersion, limits, timeout: RUN_MS,
       });
     }, setDebugError);
   }
   const [openedStress, setOpenedStress] = useState(false);
   const selection = useRef<(() => string) | null>(null);
-  const unavailable = running !== null || built.kind === 'building';
+  const unavailable = compilerPending || running !== null || built.kind === 'building';
   const run = (only?: number) => {
     if (!runnable || unavailable || panel.busy) return;
     panel.select('Tests');
@@ -256,7 +254,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
           </Hint>
         )}
         <Hint label="Format" shortcut="Shift+Alt+F">
-          <Button size="icon-sm" variant="ghost" onClick={() => format.current?.()} aria-label="Format">
+          <Button size="icon-sm" variant="ghost" disabled={compilerPending} onClick={() => format.current?.()} aria-label="Format">
             <AlignLeft />
           </Button>
         </Hint>
@@ -502,7 +500,7 @@ function ShareMenu({ source, stdin, cases }: { source: string; stdin: string; ca
         method: 'POST',
         signal: AbortSignal.timeout(10000),
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ src: source, in: stdin, cases, version: compilerVersion }),
+        body: JSON.stringify({ src: source, in: stdin, cases, version: compilerVersion.replace(/^cpl /, '') }),
       });
       if (!r.ok) throw new Error(r.statusText);
       const { url } = await r.json();

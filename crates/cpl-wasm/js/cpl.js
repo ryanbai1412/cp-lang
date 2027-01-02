@@ -146,6 +146,9 @@ export function spawnLanguage() {
   );
   let initial = loadModule();
   const listeners = { messages: [], panic: [] };
+  worker.onerror = (event) => {
+    for (const f of listeners.panic) f(event.message || "Language worker stopped", null, "load");
+  };
   worker.onmessage = ({ data }) => {
     if (data.wantWasm) {
       (initial ?? loadModule()).then((reply) => worker.postMessage(reply));
@@ -171,13 +174,24 @@ function runWorker() {
   if (kept) return kept;
   const r = { worker: new Worker(WORKER, { type: "module" }), settle: null };
   r.worker.onmessage = ({ data }) => r.settle?.(data);
-  r.worker.onerror = (e) => r.settle?.({ error: e.message, kind: "load" });
+  r.worker.onerror = (e) => {
+    if (r.settle) r.settle({ error: e.message, kind: "load" });
+    else drop(r); // An idle or warming worker died. Never queue the next run on it.
+  };
   return (kept = r);
 }
 
 function drop(r) {
   r.worker.terminate();
   if (kept === r) kept = null;
+}
+
+/** Release a replaced preview compiler after its last queued job finishes. */
+export function retire() {
+  queue.then(() => {
+    if (kept) drop(kept);
+    compiled = null;
+  });
 }
 
 /** Starts the run worker and has it check std, so the first run is as quick as the next. */

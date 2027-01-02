@@ -62,6 +62,23 @@ const until = async (done: () => boolean) => {
 };
 
 describe('LSP client', () => {
+  it('reopens the latest draft and releases pending requests on a compiler swap', async () => {
+    const { LspDoc, reconnect } = await import('./lsp');
+    let text = 'print(1)';
+    const doc = new LspDoc(() => text);
+    await doc.request('textDocument/hover', {});
+    workers[0].hold.add('textDocument/definition');
+    const outstanding = doc.request('textDocument/definition', {});
+    await until(() => workers[0].log().includes('textDocument/definition'));
+    text = 'print(2)';
+    await reconnect();
+    expect(await outstanding).toBeNull();
+    expect(workers[0].terminated).toBe(true);
+    expect(workers[1].log()).toEqual(['initialize', 'initialized', 'textDocument/didOpen']);
+    expect(workers[1].sent.at(-1)?.params?.textDocument).toMatchObject({ uri: doc.uri, text });
+    doc.close();
+  });
+
   it('warms the run worker once, after diagnostics catch up to the first edit', async () => {
     const warm = vi.fn();
     vi.stubGlobal('fakeWarm', warm);

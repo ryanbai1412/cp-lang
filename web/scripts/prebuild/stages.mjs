@@ -26,18 +26,19 @@ export const stages = [
 // The playground consumes the same CLI metadata and browser build as the site.
 // Keep its partial gate outside .gate so it can never satisfy a publishing build.
 export const playStages = [
-  ...stages.filter(({ name }) => ['gen-tools', 'stamp', 'wasm'].includes(name)),
+  ...stages.filter(({ name }) => ['gen-tools', 'stamp', 'wasm'].includes(name))
+    .map((stage) => stage.cpl ? { ...stage, inputs: [...stage.inputs, '!crates/cpl-wasm/js'] } : stage),
   {
     name: 'gate',
     args: ['--landing'],
     cpl: true,
-    inputs: [...compiler, 'web/content/landing', 'tests/debt.toml'],
+    inputs: [...compiler, '!crates/cpl-wasm/js', 'web/content/landing', 'tests/debt.toml'],
     outputs: ['web/generated/play-status.json'],
   },
 ];
 
-// The page also reads the stress generator directly from disk.
-export const playInputs = new Set([...playStages.flatMap((stage) => stage.inputs), 'web/content/stress/generator.cp']);
+// The preview also reads the stress generator directly from disk.
+export const playInputs = new Set([...playStages.flatMap((stage) => stage.inputs.filter((path) => !path.startsWith('!'))), 'web/content/stress/generator.cp']);
 
 // Stages that run after every other stage, one at a time (a stage that times
 // itself, which another chain's load on the runner would break).

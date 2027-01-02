@@ -5,10 +5,23 @@ const withMDX = createMDX();
 // A report from an old tab must identify the build it loaded, not the latest deployment.
 const stamp = new URL('./public/version.json', import.meta.url);
 
+const preview = process.env.NODE_ENV === 'development' && process.env.CPL_PLAY_PREVIEW === '1';
+const cli = new URL('./content/generated/cli.json', import.meta.url);
+
 /** @type {import('next').NextConfig} */
 const config = {
-  env: { NEXT_PUBLIC_SITE_COMMIT: existsSync(stamp) ? JSON.parse(readFileSync(stamp, 'utf8')).commit : 'local' },
-  output: 'export',
+  env: {
+    NEXT_PUBLIC_PLAY_PREVIEW: preview ? '1' : '',
+    NEXT_PUBLIC_CPL_VERSION: existsSync(cli) ? JSON.parse(readFileSync(cli, 'utf8')).version : '',
+    NEXT_PUBLIC_SITE_COMMIT: existsSync(stamp) ? JSON.parse(readFileSync(stamp, 'utf8')).commit : 'local',
+  },
+  ...(preview ? {
+    async rewrites() {
+      return { beforeFiles: [
+        { source: '/wasm/:path*', destination: `${process.env.CPL_PLAY_ORIGIN}/wasm/:path*` },
+      ] };
+    },
+  } : { output: 'export' }),
   reactStrictMode: true,
   images: { unoptimized: true },
   trailingSlash: true,

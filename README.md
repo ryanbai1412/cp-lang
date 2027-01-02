@@ -142,9 +142,16 @@ With Rust's `wasm32-unknown-unknown` target and dependencies installed,
 preview works offline. It builds the native CLI and browser compiler as
 needed and checks the landing examples.
 
-CSS and React edits reload live. Saving compiler, std or example changes
-reruns the affected stages and restarts Next. Refresh the tab to load the
-new compiler. If a rebuild fails, fix the error and save to retry.
+You can edit while the first compiler builds. Wait for `dev:play: verified`
+before testing. It checks the rendered picker, served compiler bytes,
+Format and Run. CSS and React edits use Next hot reload.
+
+Keep the tab open while working on Rust or std. Preview uses its own Cargo
+directory (`target/preview`) and switches workers in place after checks
+pass. The current draft and last run stay in the editor. A failed rebuild
+shows the error and keeps the previous compiler available. Save a fix to
+retry. Loader edits reuse WASM, and example edits recheck only changed
+programs. Pick the example again to load its updated source or input.
 
 For the full site, `pnpm --dir web build` packages the extension and runs
 the publishing gate, including browser comparisons and the corpus.

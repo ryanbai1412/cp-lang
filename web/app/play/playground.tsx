@@ -12,12 +12,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { tools } from '@/lib/tools';
+import { compilerVersion, activateCompiler } from '@/lib/cpl';
+import { onBroken, reconnect } from '@/lib/lsp';
 import type { Generator } from '@/lib/stress';
 import type { Sample } from '@/lib/cases';
 import { parseSnapshot } from '@/worker/share';
-
-const compilerVersion = tools.version.replace(/^cpl /, '');
 
 export interface Example {
   id: string;
@@ -26,14 +25,82 @@ export interface Example {
   stdin: string;
 }
 
-export function Playground({ examples, generator }: { examples: Example[]; generator: Generator }) {
-  // This route always checks on mount. Start the same fetch before hydration.
-  preloadModule('/wasm/cpl.js');
-  preload('/wasm/cpl.wasm', { as: 'fetch', crossOrigin: 'anonymous', type: 'application/wasm' });
+interface Preview {
+  examples: Example[];
+  generator?: Generator;
+  build?: string;
+  version: string;
+  progress?: string;
+  error?: string;
+  details?: string;
+}
+
+function usePreview(initial?: Preview) {
+  const [current, setCurrent] = useState(initial);
+  const [error, setError] = useState('');
+  const [crash, setCrash] = useState('');
+  const [loaded, setLoaded] = useState('');
+  useEffect(() => {
+    if (!initial) return;
+    let stopped = false;
+    let previous = '';
+    let timer: ReturnType<typeof setTimeout>;
+    const unsubscribe = onBroken((message) => setCrash(`Compiler stopped: ${message}`));
+    async function update(next?: Preview) {
+      try {
+        if (!next) {
+          const response = await fetch('/wasm/status.json', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+          if (!response.ok) throw new Error(`Preview server returned HTTP ${response.status}`);
+          const body = await response.text();
+          if (body === previous) {
+            setError('');
+            return;
+          }
+          next = JSON.parse(body) as Preview;
+        }
+        if (stopped) return;
+        if (next.build) {
+          if (await activateCompiler(next.build, next.version)) {
+            setCrash('');
+            await reconnect();
+          }
+          setLoaded(next.build);
+        }
+        previous = JSON.stringify(next);
+        setCurrent(next);
+        setError('');
+      } catch (e) {
+        setError(`Preview update failed: ${(e as Error).message}. Retrying…`);
+      } finally {
+        if (!stopped) timer = setTimeout(update, 1200);
+      }
+    }
+    void update(initial);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [initial]);
+  const problem = error || current?.error;
+  const message = problem
+    ? `${loaded ? 'Using previous build' : 'Preview unavailable'} — ${problem}`
+    : current?.progress;
+  return { current, pending: !!initial && !loaded, message: crash || message };
+}
+
+export function Playground({ examples, generator, preview }: { examples: Example[]; generator?: Generator; preview?: Preview }) {
+  const { current, pending, message } = usePreview(preview);
+  const picker = current?.examples ?? examples;
+  if (!preview) {
+    preloadModule('/wasm/cpl.js');
+    preload('/wasm/cpl.wasm', { as: 'fetch', crossOrigin: 'anonymous', type: 'application/wasm' });
+  }
+  const [openingExamples] = useState(examples);
   const [initial, setInitial] = useState<{ src: string; in: string; cases?: Sample[] } | null>(null);
   const [notice, setNotice] = useState('');
   useEffect(() => {
-    const fallback = { src: examples[0].source, in: examples[0].stdin };
+    const fallback = { src: openingExamples[0]?.source ?? '', in: openingExamples[0]?.stdin ?? '' };
     const id = /^\/p\/([0-9A-Za-z]{10})\/?$/.exec(location.pathname)?.[1];
     if (!id) return setInitial(decodeShare(location.hash) ?? fallback);
     const pending = new AbortController();
@@ -43,7 +110,8 @@ export function Playground({ examples, generator }: { examples: Example[]; gener
         if (pending.signal.aborted) return;
         const s = parseSnapshot(raw);
         if (!s) throw new Error('Invalid shared program');
-        if (s.version !== compilerVersion) setNotice(`Made with cpl ${s.version}; running on cpl ${compilerVersion}.`);
+        const version = compilerVersion.replace(/^cpl /, '');
+        if (version && s.version !== version) setNotice(`Made with cpl ${s.version}; running on cpl ${version}.`);
         setInitial({ src: s.src, in: s.in, cases: s.cases });
       })
       .catch(() => {
@@ -52,19 +120,19 @@ export function Playground({ examples, generator }: { examples: Example[]; gener
         setInitial(fallback);
       });
     return () => pending.abort();
-  }, [examples]);
+  }, [openingExamples]);
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-3 sm:py-6">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-4">
         <h1 className="text-2xl font-semibold tracking-tight">Playground</h1>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild disabled={!initial}>
-            <Button variant="outline" size="sm">
+          <DropdownMenuTrigger asChild disabled={!initial || !picker.length}>
+            <Button variant="outline" size="sm" data-examples={picker.length}>
               Load an example <ChevronDown />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {examples.map((e) => (
+            {picker.map((e) => (
               <DropdownMenuItem
                 key={e.id}
                 onSelect={() => {
@@ -78,10 +146,17 @@ export function Playground({ examples, generator }: { examples: Example[]; gener
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      {message && <p role="status" className="mb-2 break-words text-sm">{message}</p>}
+      {current?.details && (
+        <details className="mb-3 text-sm">
+          <summary className="cursor-pointer">Build output</summary>
+          <pre tabIndex={0} className="max-h-48 overflow-auto whitespace-pre-wrap">{current.details}</pre>
+        </details>
+      )}
       {notice && <p className="mb-3 text-sm text-muted-foreground">{notice}</p>}
       {initial ? (
         <Runner key={JSON.stringify(initial)} source={initial.src} cases={initial.cases ?? [{ input: initial.in }]}
-          generator={generator} playgroundLink={false} shareMenu checkOnLoad build />
+          compilerPending={pending} generator={current?.generator ?? generator} playgroundLink={false} shareMenu checkOnLoad build />
       ) : <PlaygroundPlaceholder />}
     </main>
   );

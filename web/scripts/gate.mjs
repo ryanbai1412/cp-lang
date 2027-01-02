@@ -18,6 +18,7 @@
 // compiler does not build yet: it passes only while the compiler refuses it with
 // an unbuilt code (cpl-diag's UNBUILT) and an unexpired tests/debt.toml row names
 // `site: release 2: stress decorators`; once it runs, the attribute must go.
+import { createHash } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -106,6 +107,23 @@ walk(join(web, landingOnly ? 'content/landing' : 'content'), (p) => {
   }
 });
 
+// Reuse only results from the same checker and the exact program, input
+// and expected output. Prebuild verifies the previous file before reuse.
+const landingFile = join(web, 'generated/play-status.json');
+const reused = {};
+const fingerprints = new Map();
+if (landingOnly) {
+  if (!snippets.length) throw new Error('gate: no landing programs found');
+  const prior = process.env.PLAY_REUSE ? JSON.parse(readFileSync(landingFile, 'utf8')) : {};
+  for (const program of snippets) {
+    const key = createHash('sha256').update(JSON.stringify([process.env.PLAY_CHECKER_KEY, program])).digest('hex');
+    fingerprints.set(program.id, key);
+    if (prior[program.id]?.key === key) reused[program.id] = prior[program.id];
+  }
+  const changed = snippets.filter((s) => !reused[s.id]);
+  snippets.splice(0, snippets.length, ...changed);
+}
+
 const tmp = mkdtempSync(join(tmpdir(), 'cp-gate-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 // `sh` without blocking, so snippets run on every core.
@@ -160,7 +178,7 @@ async function checkLibrary() {
   }
 }
 if (!landingOnly) await checkLibrary();
-const pool = lspPool(availableParallelism());
+const pool = lspPool(landingOnly ? Math.min(2, availableParallelism(), snippets.length) : availableParallelism());
 const ranFirst = new Map();
 const checked = new Map();
 const refused = (r) => r.check.status !== 0 && r.check.stderr.startsWith('error[');
@@ -291,16 +309,16 @@ await Promise.all(
     while (next < snippets.length) await gate(next++, dir);
   }),
 );
-console.log(`gate: ${snippets.length} programs checked and run in ${((Date.now() - fencesFrom) / 1000).toFixed(1)}s`);
+console.log(`gate: ${snippets.length} ${snippets.length === 1 ? 'program' : 'programs'} checked and run in ${((Date.now() - fencesFrom) / 1000).toFixed(1)}s`);
 if (landingOnly) {
   pool.close();
   const errors = [...errorsOf.flat(), ...short.values()];
-  if (!snippets.length) errors.push('gate: no landing programs found');
   for (const error of errors) console.error(error);
   if (errors.length) process.exit(1);
   mkdirSync(join(web, 'generated'), { recursive: true });
-  const statuses = Object.fromEntries(snippets.map((s, k) => [s.id, slots[k]]));
-  writeFileSync(join(web, 'generated/play-status.json'), JSON.stringify(statuses, null, 2) + '\n');
+  const statuses = { ...reused };
+  snippets.forEach((s, k) => { statuses[s.id] = { ...slots[k], key: fingerprints.get(s.id), source: s.source, stdin: s.stdin }; });
+  writeFileSync(landingFile, JSON.stringify(statuses, null, 2) + '\n');
   process.exit(0);
 }
 // A program below its declared status because the compiler is wrong (the page is right

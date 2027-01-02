@@ -83,6 +83,20 @@ function connect(): Promise<LanguageWorker> {
   return server;
 }
 
+// Retain the editor and its open documents. Re-open the current text, even
+// if it changed while the replacement module was downloading.
+export async function reconnect() {
+  const previous = await server?.catch(() => null);
+  previous?.terminate();
+  for (const resolve of waiting.values()) resolve({ error: { code: -32800, message: 'Compiler replaced' } });
+  waiting.clear();
+  server = null;
+  panics.length = 0;
+  broken = null;
+  warmed = false;
+  if (docs.size) syncAll(await connect());
+}
+
 function initialize(w: LanguageWorker, skip: Failed | null) {
   for (const d of docs.values()) {
     d.sent = null;
@@ -108,6 +122,7 @@ function panicked(w: LanguageWorker, message: string, failed: Failed | null, kin
     w.terminate();
     server = null;
     compilerIs('failed');
+    if (process.env.NEXT_PUBLIC_PLAY_PREVIEW) for (const f of brokenListeners) f(message);
     return;
   }
   const now = Date.now();

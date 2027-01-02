@@ -13,14 +13,20 @@ pinned Rust toolchain and `wasm32-unknown-unknown`, preview works offline.
 
 ## Verify before sharing
 
-Next can report Ready even when the first render fails. From the repo root
-check the page and compare every served compiler file with the build:
+Wait for `dev:play: verified` after the latest change. Next's Ready line
+only signals that the editor can open. The preview checks the rendered
+picker and served bytes, then exercises Format and Run in worker threads
+on each new compiler. To independently check readiness from the repo root:
 
 ```bash
 set -eo pipefail
 base=http://127.0.0.1:3000
 page=$(curl -fsS "$base/play/")
-grep -q 'Load an example' <<<"$page"
+grep -Eq 'data-examples="[1-9][0-9]*"' <<<"$page"
+curl -fsS "$base/wasm/status.json" | node -e '
+  const s = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+  if (!s.build || s.error || s.progress) throw Error(s.error || s.progress || "no build")
+'
 for file in cpl.js cpl.worker.js cpl.wasm; do
   curl -fsS "$base/wasm/$file" | cmp - "dist/wasm/$file"
 done
@@ -36,9 +42,17 @@ This workflow needs no deployment or CI run.
 ## Refresh and recover
 
 - CSS edits reload live. On restart, expect cached wasm, gen-tools and gate stages.
-- Compiler, std and example edits trigger a rebuild and Next restart. After it
-  finishes, reload the tab and verify again. A failed rebuild waits for the next
-  edit. A failed initial build exits, so rerun the command after fixing it.
+- Keep the server and tab open during compiler work. Preview builds in
+  `target/preview` alongside regular Cargo builds. On save, watch the terminal
+  and the in-page status. A verified compiler replaces the language worker,
+  resends the draft for diagnostics and lets an active Run finish.
+- A loader edit reuses the WASM. An example edit updates the picker after its
+  check. Select the example again to load it without disturbing other drafts.
+- **Using previous build** means the visible output is from the last good
+  compiler. Expand **Build output**, fix the first error and save. Check for
+  a new verified line before trusting results. If Next exits, check the
+  terminal for the restart or failure reason. If the supervisor has exited,
+  rerun the command and repeat the checks.
 - For a 500 after starting Next directly, stop that server and run
   `pnpm dev:play`. Resolve the first failing stage before retrying. Never
   synthesize passing results. Preview reads `web/generated/play-status.json`.

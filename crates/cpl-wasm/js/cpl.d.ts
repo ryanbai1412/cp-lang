@@ -90,6 +90,8 @@ export type RunRole = 'generator' | 'brute' | 'debug' | 'samples';
 export declare function run(source: string, stdin?: string, limits?: Limits, role?: RunRole, progress?: JobProgress): { result: Promise<RunResult>; cancel(): void };
 
 export declare function warm(): void;
+/** Release a replaced preview compiler after queued jobs finish. */
+export declare function retire(): void;
 /** Runs and builds on a server on the calling thread, reusing the last source for each role. */
 export type Runner = {
   run(source: string, stdin?: string, limits?: Limits, role?: RunRole): Promise<RunResult>;

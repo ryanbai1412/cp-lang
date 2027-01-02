@@ -8,14 +8,14 @@
 // Then the timed stages run alone (stages.mjs `alone`). PREBUILD_CACHE=0
 // runs every stage.
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { dependencies, hashFiles, record, recorded, saveMemo, stageKey, undeclared, web } from './prebuild/cache.mjs';
 import { alone, playStages, stages as siteStages } from './prebuild/stages.mjs';
-import { dist, verifyCopy, whyRebuild } from './browser-build.mjs';
+import { dist, files, verifyCopy, whyRebuild } from './browser-build.mjs';
 
 // A stage that hangs fails by name instead of running into CI's job timeout
 // with no log; each stage's time is printed so slow ones show.
@@ -23,6 +23,9 @@ const limit = Number(process.env.PREBUILD_STAGE_SECONDS ?? 420);
 const useCache = process.env.PREBUILD_CACHE !== '0';
 const tracer = pathToFileURL(join(web, 'scripts/prebuild/trace-reads.mjs')).href;
 const play = process.argv[2] === '--play';
+// A compiler developer's cargo build or test run must not compete
+// for the preview's Cargo lock or replace its native executable.
+if (play) process.env.CARGO_TARGET_DIR = join(web, '../target/preview');
 const stages = play ? playStages : siteStages;
 const only = play ? [] : process.argv.slice(2);
 
@@ -35,10 +38,30 @@ let previewBuild;
 async function buildPreviewCli() {
   const cargo = promisify(execFile);
   const cwd = join(web, '..');
+  const binary = 'target/preview/debug/cpl';
+  const stage = playStages.find((stage) => stage.name === 'gen-tools');
+  const key = stageKey(stage);
+  const last = recorded('play-cli');
+  if (useCache && last?.key === key && last.outputs === hashFiles([binary]))
+    return join(cwd, binary);
   console.log('dev:play: building cpl-cli');
   await cargo('cargo', ['build', '-q', '-p', 'cpl-cli'], { cwd });
-  const { stdout } = await cargo('cargo', ['metadata', '--format-version', '1', '--no-deps'], { cwd });
-  return join(JSON.parse(stdout).target_directory, 'debug', 'cpl');
+  if (stageKey(stage) !== key) throw new Error('CLI inputs changed during build');
+  record('play-cli', { key, outputs: hashFiles([binary]) });
+  return join(cwd, binary);
+}
+
+function refreshLoader(stage, expected) {
+  const key = () => execFileSync(join(web, '../scripts/build-wasm.sh'), ['--source'], { encoding: 'utf8' });
+  const before = key();
+  if (stageKey(stage) !== expected) throw new Error('wasm: inputs changed before copying the loader');
+  const stamp = join(dist, 'source.txt');
+  rmSync(stamp, { force: true });
+  for (const file of files.filter((f) => f.endsWith('.js')))
+    copyFileSync(join(web, '../crates/cpl-wasm/js', file), join(dist, file));
+  if (before !== key()) throw new Error('wasm: inputs changed while copying the loader');
+  writeFileSync(stamp, before);
+  console.log('wasm: refreshed JS, reused compiled module');
 }
 
 async function run(stage) {
@@ -46,7 +69,8 @@ async function run(stage) {
   const key = stage.always ? null : stageKey(stage);
   const cacheName = play && stage.cpl ? `play-${name}` : name;
   const last = recorded(cacheName);
-  if (useCache && key && last?.key === key && last.outputs === hashFiles(stage.outputs)) {
+  const outputsIntact = useCache && last && last.outputs === hashFiles(stage.outputs);
+  if (outputsIntact && key && last.key === key) {
     console.log(`prebuild: ${name} cached`);
     return;
   }
@@ -54,11 +78,22 @@ async function run(stage) {
     previewBuild ??= buildPreviewCli();
     process.env.CPL = await previewBuild;
   }
+  // A loader edit only changes the JS beside the compiled module. Require
+  // the previous output hash as well as the same Rust and build inputs.
+  const binaryKey = play && name === 'wasm'
+    ? stageKey({ ...stage, inputs: [...stage.inputs, '!crates/cpl-wasm/js'] })
+    : undefined;
+  if (binaryKey && outputsIntact && last.binaryKey === binaryKey) refreshLoader(stage, key);
   return new Promise((resolve, reject) => {
     const start = Date.now();
     const traceFile = join(tmpdir(), `prebuild-trace-${process.pid}-${name}`);
     rmSync(traceFile, { force: true });
     const env = { ...process.env, PREBUILD_TRACE: traceFile, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import=${tracer}`.trim() };
+    if (play && name === 'gate') {
+      env.PLAY_CHECKER_KEY = stageKey({ ...stage, inputs: stage.inputs.filter((path) => path !== 'web/content/landing') });
+      if (outputsIntact) env.PLAY_REUSE = '1';
+      else delete env.PLAY_REUSE;
+    }
     const p = spawn(process.execPath, [`scripts/${name}.mjs`, ...(stage.args ?? [])], { stdio: 'inherit', detached: true, env, cwd: web });
     const timer = setTimeout(() => {
       console.error(`prebuild: ${name} ran over ${limit} s; killing it`);
@@ -76,7 +111,7 @@ async function run(stage) {
         return reject(new Error(`prebuild: ${name} read ${bad.join(', ')}, which scripts/prebuild/stages.mjs does not list among its inputs`));
       if (key) {
         if (key !== stageKey(stage)) return reject(new Error(`${name} inputs changed during prebuild, rerun it`));
-        record(cacheName, { key, outputs: hashFiles(stage.outputs) });
+        record(cacheName, { key, binaryKey, outputs: hashFiles(stage.outputs) });
       }
       resolve();
     });
