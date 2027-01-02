@@ -335,33 +335,8 @@ impl Query for RolesOf {
     }
 }
 
-/// `marks(scope)`: the searches its fns' marks serve, folded from its items' signatures: std's
-/// fns in row order, then the scope's own in load order.
-pub(crate) struct MarksOf;
-impl Query for MarksOf {
-    type Key = Scope;
-    type Value = Shared<cpl_items::decls::MarkIndex>;
-    const NAME: &'static str = "marks";
-    const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Computing<Self>, scope: &Scope) -> Result<Self::Value, DbError> {
-        let lib = db.get::<StdLibAnswers>(&())?.0;
-        let (mut marks, items) = match scope {
-            Scope::Std => (Default::default(), lib.items.clone()),
-            Scope::Program(_) => {
-                let std = db.get::<MarksOf>(&Scope::Std)?.0;
-                (
-                    Arc::unwrap_or_clone(std),
-                    db.get::<ProgramSignatureItems>(scope)?,
-                )
-            }
-        };
-        let sigs = signatures(db, scope, items)?;
-        for (f, fd, x) in fns_in_rows(&sigs, scope, &lib.facts.order.fns) {
-            marks.add(*f, fd, x);
-        }
-        Ok(Shared(Arc::new(marks)))
-    }
-}
+mod marks;
+pub(crate) use marks::{Lookup, MarksOf};
 
 /// The signatures of a scope's own `items`, in the order given.
 fn signatures<Q: Query>(

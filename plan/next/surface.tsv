@@ -674,7 +674,7 @@ crates/cpl-items/src/decls.rs	use impls::{
 crates/cpl-items/src/decls.rs	use imports::{UseNames, UseWord}
 crates/cpl-items/src/decls.rs	use layer::{Keyed, Layer}
 crates/cpl-items/src/decls.rs	use lib_facts::{LibFacts, OrderKey, RowOrder, SourceOrder, NO_PROGRAM}
-crates/cpl-items/src/decls.rs	use marks::MarkIndex
+crates/cpl-items/src/decls.rs	use marks::{Candidate, Mark, MarkBuckets, MarkKey, MarkMatches}
 crates/cpl-items/src/decls.rs	use members::{method_for, self_fits, shaped_member, with_defaults}
 crates/cpl-items/src/decls.rs	use method_index::MethodIndex
 crates/cpl-items/src/decls.rs	use module_answer::ModuleAnswer
@@ -763,7 +763,11 @@ crates/cpl-items/src/decls/lib_facts.rs	struct LibFacts
 crates/cpl-items/src/decls/lib_facts.rs	struct OrderKey
 crates/cpl-items/src/decls/lib_facts.rs	struct RowOrder
 crates/cpl-items/src/decls/lib_facts.rs	struct SourceOrder
-crates/cpl-items/src/decls/marks.rs	struct MarkIndex
+crates/cpl-items/src/decls/marks.rs	enum MarkKey
+crates/cpl-items/src/decls/marks.rs	struct Candidate
+crates/cpl-items/src/decls/marks.rs	struct Mark
+crates/cpl-items/src/decls/marks.rs	struct MarkBuckets
+crates/cpl-items/src/decls/marks.rs	struct MarkMatches
 crates/cpl-items/src/decls/members.rs	fn method_for
 crates/cpl-items/src/decls/members.rs	fn self_fits
 crates/cpl-items/src/decls/members.rs	fn shaped_member

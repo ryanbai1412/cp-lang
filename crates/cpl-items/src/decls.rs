@@ -13,7 +13,7 @@ pub use cpl_ty::roles::Role;
 pub use decorated::{DecoratorNames, DecoratorWord};
 pub use impl_index::{ImplHome, ImplIndex};
 pub use imports::{UseNames, UseWord};
-pub use marks::MarkIndex;
+pub use marks::{Candidate, Mark, MarkBuckets, MarkKey, MarkMatches};
 pub use method_index::MethodIndex;
 use shapes::spelled;
 pub use shapes::Shape;
@@ -816,7 +816,7 @@ pub struct Decls {
     /// The `@index` fns, in declaration order.
     pub index_fns: Vec<FnId>,
     /// The searches the marks serve, each keyed by more than the mark (decisions.md 686).
-    pub marks_by: MarkIndex,
+    pub marks_by: MarkBuckets,
     /// Each top-level domain's name, by the domain: the least, where several name one.
     pub top_dom_names: HashMap<cpl_ty::ty::DomId, Sym>,
     /// Each `@free_form` trait method, with its trait and name: `f(x, ..)` is `x.f(..)` in a

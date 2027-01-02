@@ -16,6 +16,14 @@ pub enum Scope {
 }
 
 impl Scope {
+    /// The prepared declarations extended by this scope's own items.
+    pub(crate) fn base(&self) -> Option<Self> {
+        match self {
+            Self::Std => None,
+            Self::Program(_) => Some(Self::Std),
+        }
+    }
+
     /// Module positions are local to a load. Translate them before asking
     /// for a module answer, including when validating an older memo.
     pub(crate) fn module_map(&self, db: &Db) -> Result<cpl_items::modules::ModuleMap, DbError> {

@@ -10,7 +10,7 @@ use cpl_syntax::grammar::RoleMember;
 
 use super::layer::Keyed;
 use super::{
-    Decls, FnId, ItemErrors, LibFacts, MarkIndex, ModuleAnswer, Signature, Syntax, NO_PROGRAM,
+    Decls, FnId, ItemErrors, LibFacts, MarkBuckets, ModuleAnswer, Signature, Syntax, NO_PROGRAM,
 };
 use crate::sym::Syms;
 use crate::ty::Ty;
@@ -72,7 +72,7 @@ impl Decls {
             d.drop_unseen_impls();
         }
         d.rank_impls();
-        d.marks_by = MarkIndex::of(&d);
+        d.marks_by = MarkBuckets::of(&d);
         Ok(d)
     }
 

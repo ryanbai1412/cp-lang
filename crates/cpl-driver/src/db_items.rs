@@ -2,7 +2,9 @@
 //! views depends on no `decls` answer (items.md 7a, I3). Each view reads today's `decls(root)`
 //! until its per-item query replaces it.
 
+use crate::front::answers::Lookup;
 use crate::front::queries::{Declared, StdDeclared};
+use cpl_items::decls::{MarkKey, MarkMatches};
 mod impl_read;
 mod module_read;
 pub(crate) mod read;
@@ -59,7 +61,6 @@ pub(crate) struct DbItems<'a> {
     /// [`Read`], for the reads a check makes most (std's: `f` 12M, `t` 6M).
     decls_read: Mutex<(BTreeSet<FnId>, BTreeSet<StructId>, BTreeSet<TraitId>)>,
     basics: OnceLock<Arc<BasicsOf>>,
-    marks: OnceLock<Arc<cpl_items::decls::MarkIndex>>,
     methods: OnceLock<Arc<cpl_items::decls::MethodIndex>>,
     impl_index: OnceLock<Arc<cpl_items::decls::ImplIndex>>,
     top_values: OnceLock<Arc<TopValuesOf>>,
@@ -108,7 +109,6 @@ impl<'a> DbItems<'a> {
             impl_asks: Mutex::default(),
             decls_read: Mutex::default(),
             basics: OnceLock::new(),
-            marks: OnceLock::new(),
             methods: OnceLock::new(),
             impl_index: OnceLock::new(),
             top_values: OnceLock::new(),
@@ -256,12 +256,9 @@ impl<'a> DbItems<'a> {
         let got = self.db.get::<RowRead>(&(self.scope.clone(), ask));
         crate::answered::answered(self.db, got)
     }
-    /// The searches the scope's fns' marks serve.
-    fn marks(&self) -> &cpl_items::decls::MarkIndex {
-        self.marks.get_or_init(|| {
-            let got = (self.db).get::<crate::front::answers::MarksOf>(&self.scope);
-            crate::answered::answered_or(self.db, got.map(|m| m.0), Arc::default())
-        })
+    fn lookup(&self, key: MarkKey) -> MarkMatches {
+        let got = self.db.get::<Lookup>(&(self.scope.clone(), key));
+        crate::answered::answered(self.db, got)
     }
     /// What a member name finds across the scope's fns and traits.
     fn method_index(&self) -> &cpl_items::decls::MethodIndex {
@@ -318,7 +315,7 @@ impl cpl_items::paths::Paths for DbItems<'_> {
 
 impl views::Items for DbItems<'_> {
     fn index_view(&self, s: StructId) -> bool {
-        self.marks().index_views.contains(&s)
+        !self.lookup(MarkKey::IndexView(s)).fns.is_empty()
     }
     fn ranges_after(&self, item: &cpl_base::ids::ItemId) -> Vec<&cpl_items::decls::TopRange> {
         self.read(Read::ItemsRangesAfter(item.clone()));
@@ -515,7 +512,7 @@ impl views::RoleRows for DbItems<'_> {
         self.roles().role_fn(r)
     }
     fn marked(&self, f: FnId, d: Decorator) -> bool {
-        self.marks().marked(f, d)
+        matches!(self.row_part(RowAsk::Marked(f, d)), RowPart::Flag(true))
     }
     fn binary_operator(&self, op: Sym) -> Option<FnId> {
         let roles = self.roles();
@@ -562,26 +559,11 @@ impl views::RoleRows for DbItems<'_> {
 }
 
 impl views::MarkSearches for DbItems<'_> {
-    fn index_fns(&self, on: &Ty) -> &[FnId] {
-        self.marks().index_fns(on)
-    }
-    fn index_key(&self, params: usize) -> Option<StructId> {
-        self.marks().index_keys.get(&params).copied()
-    }
-    fn coercion(&self, from: StructId, to: Option<StructId>, lent: bool) -> Option<FnId> {
-        self.marks().coercion(from, to, lent)
-    }
-    fn view(&self, from: StructId) -> Option<FnId> {
-        self.marks().views.get(&from).copied()
-    }
-    fn marked_from_op(&self, s: StructId) -> &[FnId] {
-        self.marks().from_op.get(&s).map_or(&[][..], Vec::as_slice)
+    fn lookup_mark(&self, key: MarkKey) -> MarkMatches {
+        self.lookup(key)
     }
     fn traces(&self, f: FnId) -> bool {
-        self.roles().roles.trace.contains(&f)
-    }
-    fn pattern_of(&self, s: StructId) -> Option<FnId> {
-        self.marks().pattern_of.get(&s).copied()
+        matches!(self.row_part(RowAsk::Traces(f)), RowPart::Flag(true))
     }
 }
 

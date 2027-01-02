@@ -11,6 +11,7 @@ use cpl_db::db::{Computing, DbError, Query};
 use cpl_items::decls::{AliasDecl, AliasId, ConstId, LibConst, ModId, Named};
 use cpl_items::sym::Sym;
 use cpl_items::views;
+use cpl_syntax::grammar::Decorator;
 use cpl_ty::ty::{FnId, TraitId};
 use std::sync::Arc;
 
@@ -93,6 +94,8 @@ impl Query for ModuleRead {
 pub(crate) enum RowAsk {
     /// The trait and method a plain call of the fn is.
     FreeForm(FnId),
+    Marked(FnId, Decorator),
+    Traces(FnId),
     Alias(AliasId),
     Const(ConstId),
     /// The path of the item that declares the row numbered so.
@@ -105,6 +108,7 @@ pub(crate) enum RowPart {
     #[default]
     Gone,
     FreeForm(Option<(TraitId, Sym)>),
+    Flag(bool),
     Alias(Arc<AliasDecl>),
     Const(Arc<LibConst>),
     Path(String),
@@ -116,6 +120,8 @@ impl Show for RowAsk {
     fn show(&self, names: &dyn Names, out: &mut Shown) {
         let (ask, no) = match *self {
             RowAsk::FreeForm(f) => ("free_form", f.0),
+            RowAsk::Marked(f, decorator) => (decorator.name(), f.0),
+            RowAsk::Traces(f) => ("traces", f.0),
             RowAsk::Alias(a) => ("alias", a.0),
             RowAsk::Const(c) => ("const", c.0),
             RowAsk::Path(no) => ("path", no),
@@ -141,7 +147,7 @@ impl Query for RowRead {
     fn compute(db: &Computing<Self>, (scope, ask): &Self::Key) -> Result<RowPart, DbError> {
         let owners = db.get::<RowOwnersOf>(scope)?.0;
         let owner = match *ask {
-            RowAsk::FreeForm(f) => owners.of_fn(f),
+            RowAsk::FreeForm(f) | RowAsk::Marked(f, _) | RowAsk::Traces(f) => owners.of_fn(f),
             RowAsk::Alias(a) => owners.of_alias(a),
             RowAsk::Const(c) => owners.of_const(c),
             RowAsk::Path(no) => owners.of_row(no),
@@ -153,10 +159,13 @@ impl Query for RowRead {
             return Ok(RowPart::Path(cpl_base::show::path_of(item)));
         }
         let sig = db.get::<SignatureOf>(&(scope.clone(), item.clone()))?.0;
+        let facts = |f| sig.fns.iter().find(|r| r.0 == f).map(|r| &r.2);
         let found = match *ask {
-            RowAsk::FreeForm(f) => (sig.fns.iter())
-                .find(|r| r.0 == f)
-                .map(|r| RowPart::FreeForm(r.2.free_form)),
+            RowAsk::FreeForm(f) => facts(f).map(|x| RowPart::FreeForm(x.free_form)),
+            RowAsk::Marked(f, d) => facts(f).map(|x| RowPart::Flag(x.marked(d))),
+            RowAsk::Traces(f) => {
+                facts(f).map(|x| RowPart::Flag(x.roles.contains(&super::Role::Trace)))
+            }
             RowAsk::Alias(a) => (sig.aliases.iter())
                 .find(|r| r.0 == a)
                 .map(|r| RowPart::Alias(Arc::new(r.1.clone()))),

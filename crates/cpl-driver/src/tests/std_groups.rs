@@ -342,6 +342,8 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
         );
         same(db.get::<RolesOf>(&std) == lib.get::<RolesOf>(&std), "roles");
         same(db.get::<MarksOf>(&std) == lib.get::<MarksOf>(&std), "marks");
+        let wrong = super::marks::check(&db, &std, &made.0.d);
+        assert!(wrong.is_empty(), "{wrong:?}");
         same(
             db.get::<MethodsOf>(&std) == lib.get::<MethodsOf>(&std),
             "methods",

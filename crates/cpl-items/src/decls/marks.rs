@@ -1,57 +1,194 @@
 //! The searches the marks on fns serve, indexed fn by fn as a layer declares them.
 
-use super::{Decls, FnDecl, FnFacts, Owner};
+use super::{Decls, FnDecl, FnFacts, ModId, Owner};
 use crate::ty::*;
+use cpl_base::show::{Names, Show, Shown};
 use cpl_syntax::grammar::Decorator;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
+use std::sync::Arc;
 
-/// The searches the `@index`, `@coerce` and `@from_op` marks serve, each keyed by the type or
-/// struct it is for, not by the mark alone (decisions.md 686): each fn added in row order.
-#[derive(Default, Clone, PartialEq, Debug)]
-pub struct MarkIndex {
-    /// Per struct, the `@index` fns whose `self` is that struct or no struct, in declaration order.
-    pub index_on: BTreeMap<StructId, Vec<FnId>>,
-    /// The `@index` fns whose `self` is no struct, in declaration order.
-    pub index_any: Vec<FnId>,
-    /// By parameter count, the struct the first `@index` fn on any `self` takes first.
-    pub index_keys: BTreeMap<usize, StructId>,
-    /// The structs an `@index` fn cuts from a source of another type.
-    pub index_views: BTreeSet<StructId>,
-    /// The first `@coerce` fn from each struct to another, and (`true`) the first lending one:
-    /// what a read-only slot takes; to `None`, a scalar or a type parameter, what the struct
-    /// reads as at a member or an operator it lacks (decision 750).
-    pub coercions: BTreeMap<(StructId, Option<StructId>, bool), FnId>,
-    /// The first `@view` fn from each struct: what a lent value of it reads as (R07.4.17).
-    pub views: BTreeMap<StructId, FnId>,
-    /// Per struct, its `@from_op` fns in declaration order.
-    pub from_op: BTreeMap<StructId, Vec<FnId>>,
-    /// The first `@pattern` fn whose result is each struct.
-    pub pattern_of: BTreeMap<StructId, FnId>,
-    /// Each fn with its marks, by their place in [`MARKS`].
-    pub marked: BTreeSet<(usize, FnId)>,
+/// Only these attributes contribute to searches across functions.
+#[derive(Clone, Copy)]
+enum Kind {
+    Index,
+    Coerce,
+    View,
+    FromOp,
+    Pattern,
 }
 
-/// The marks a fn's searches serve, `@input` last.
-const MARKS: [Decorator; 6] = [
-    Decorator::Index,
-    Decorator::Coerce,
-    Decorator::View,
-    Decorator::FromOp,
-    Decorator::Pattern,
-    Decorator::Input,
+const MARKS: [(Decorator, Kind); 5] = [
+    (Decorator::Index, Kind::Index),
+    (Decorator::Coerce, Kind::Coerce),
+    (Decorator::View, Kind::View),
+    (Decorator::FromOp, Kind::FromOp),
+    (Decorator::Pattern, Kind::Pattern),
 ];
 
-cpl_persist::persist!(MarkIndex {
-    index_on,
-    index_any,
-    index_keys,
-    index_views,
-    coercions,
-    views,
-    from_op,
-    pattern_of,
-    marked,
-});
+impl FnFacts {
+    /// Membership is a fact about one function, even for attributes
+    /// like `@input` that have no cross-function searches.
+    pub fn marked(&self, decorator: Decorator) -> bool {
+        [
+            (Decorator::Input, self.input),
+            (Decorator::Index, self.index),
+            (Decorator::Coerce, self.coercion),
+            (Decorator::View, self.view),
+            (Decorator::FromOp, self.from_op),
+            (Decorator::Pattern, self.pattern),
+        ]
+        .into_iter()
+        .any(|(d, present)| present && d == decorator)
+    }
+}
+
+/// One search an attribute contributes to. A generic index function
+/// contributes to every receiver bucket, in declaration order.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+pub enum MarkKey {
+    Index(Option<StructId>),
+    IndexKey(usize),
+    IndexView(StructId),
+    Coercion(StructId, Option<StructId>, bool),
+    View(StructId),
+    FromOp(StructId),
+    Pattern(StructId),
+}
+
+cpl_persist::persist!(
+    enum MarkKey {
+        Index(on),
+        IndexKey(n),
+        IndexView(s),
+        Coercion(from, to, lent),
+        View(s),
+        FromOp(s),
+        Pattern(s),
+    }
+);
+
+impl Show for MarkKey {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        use cpl_base::log::Val;
+        let kind = match self {
+            Self::Index(on) => {
+                on.show(names, out);
+                "index"
+            }
+            Self::IndexKey(n) => {
+                out.count("params", *n);
+                "index_key"
+            }
+            Self::IndexView(s) => {
+                s.show(names, out);
+                "index_view"
+            }
+            Self::Coercion(from, to, lent) => {
+                (from, to, lent).show(names, out);
+                "coercion"
+            }
+            Self::View(s) => {
+                s.show(names, out);
+                "view"
+            }
+            Self::FromOp(s) => {
+                s.show(names, out);
+                "from_op"
+            }
+            Self::Pattern(s) => {
+                s.show(names, out);
+                "pattern"
+            }
+        };
+        out.field("mark_kind", Val::Text(kind.into()));
+    }
+}
+
+/// A function can supply several searches. Only the index-key search
+/// returns a struct instead of the function itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Mark {
+    pub home: ModId,
+    pub f: FnId,
+    pub key: MarkKey,
+    pub index_key: Option<StructId>,
+}
+
+impl Show for Mark {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        self.key.show(names, out);
+        self.f.show(names, out);
+    }
+}
+
+impl Mark {
+    pub fn publish(f: FnId, fd: &FnDecl, x: &FnFacts, out: &mut Vec<Self>) {
+        for (decorator, kind) in MARKS {
+            if x.marked(decorator) {
+                Self::emit(f, fd, kind, |m| out.push(m));
+            }
+        }
+    }
+
+    fn emit(f: FnId, fd: &FnDecl, kind: Kind, mut emit: impl FnMut(Self)) {
+        let mark = |key| Self {
+            home: fd.module,
+            f,
+            key,
+            index_key: None,
+        };
+        let first = head(fd.params.first().map(|p| &p.ty));
+        let ret = head(Some(&fd.ret));
+        let key = match kind {
+            Kind::Index => {
+                let own = head(fd.self_ty.as_ref());
+                if let Some(s) = ret.filter(|_| ret != own) {
+                    emit(mark(MarkKey::IndexView(s)));
+                }
+                if matches!(fd.self_ty, Some(Ty::Param(_))) && first.is_some() {
+                    emit(Self {
+                        index_key: first,
+                        ..mark(MarkKey::IndexKey(fd.params.len()))
+                    });
+                }
+                MarkKey::Index(own)
+            }
+            Kind::Coerce => {
+                let Some(from) = first else { return };
+                if let Some(to) = ret {
+                    if from == to {
+                        return;
+                    }
+                    let lent = fd.lends.is_some() && !fd.params[0].owned;
+                    MarkKey::Coercion(from, Some(to), lent)
+                } else if matches!(
+                    fd.ret,
+                    Ty::Param(_) | Ty::Int | Ty::Bool | Ty::Char | Ty::U64 | Ty::I128 | Ty::F64
+                ) || fd.ret.is_int_range()
+                {
+                    MarkKey::Coercion(from, None, false)
+                } else {
+                    return;
+                }
+            }
+            Kind::View => {
+                let Some(s) = first else { return };
+                MarkKey::View(s)
+            }
+            Kind::FromOp => {
+                let Some(Owner::Struct(s)) = fd.owner else {
+                    return;
+                };
+                MarkKey::FromOp(s)
+            }
+            Kind::Pattern => {
+                let Some(s) = ret else { return };
+                MarkKey::Pattern(s)
+            }
+        };
+        emit(mark(key));
+    }
+}
 
 fn head(t: Option<&Ty>) -> Option<StructId> {
     if let Some(Ty::Struct(s, ..)) = t {
@@ -61,139 +198,110 @@ fn head(t: Option<&Ty>) -> Option<StructId> {
     }
 }
 
-impl MarkIndex {
-    /// `d`'s fns' marks, each mark's fns in the order `d` lists them.
-    pub(crate) fn of(d: &Decls) -> MarkIndex {
-        let mut m = MarkIndex::default();
-        let lists = [
-            &d.index_fns,
-            &d.coercions,
-            &d.view_fns,
-            &d.from_op,
-            &d.pattern_fns,
-            &d.input_fns,
-        ];
-        for (i, fns) in lists.into_iter().enumerate() {
-            for &f in fns {
-                m.mark(f, &d.fns[f], i);
-            }
-        }
-        m
-    }
+/// One layer's candidates, in row order within each search. Dense
+/// module positions belong to this layer's manifest.
+#[derive(Clone, Default, PartialEq, Eq, Debug)]
+pub struct MarkBuckets {
+    by_key: BTreeMap<MarkKey, Vec<Candidate>>,
+}
 
-    /// Fn `f`'s marks, after every fn of a row before it. A fn already added adds nothing: a
-    /// scope adds its own fns to std's, and the core is both.
-    pub fn add(&mut self, f: FnId, fd: &FnDecl, x: &FnFacts) {
-        if (0..MARKS.len()).any(|i| self.marked.contains(&(i, f))) {
-            return;
-        }
-        let on = [x.index, x.coercion, x.view, x.from_op, x.pattern, x.input];
-        for (i, on) in on.into_iter().enumerate() {
-            if on {
-                self.mark(f, fd, i);
-            }
-        }
-    }
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Candidate {
+    pub home: ModId,
+    pub f: FnId,
+    pub index_key: Option<StructId>,
+}
 
-    /// Whether fn `f` carries mark `d`.
-    pub fn marked(&self, f: FnId, d: Decorator) -> bool {
-        (MARKS.iter().position(|m| *m == d)).is_some_and(|i| self.marked.contains(&(i, f)))
-    }
+cpl_persist::persist!(MarkBuckets { by_key });
+cpl_persist::persist!(Candidate { home, f, index_key });
 
-    /// The `@coerce` fn from `from` to `to`, or the lending one; a pair with only a lending fn
-    /// converts by it everywhere.
-    pub fn coercion(&self, from: StructId, to: Option<StructId>, lent: bool) -> Option<FnId> {
-        let got = |lent| self.coercions.get(&(from, to, lent)).copied();
-        got(lent).or_else(|| got(true))
-    }
-
-    /// The `@index` fns a value of type `on` indexes through.
-    pub fn index_fns(&self, on: &Ty) -> &[FnId] {
-        let own = if let Ty::Struct(s, ..) = on {
-            self.index_on.get(s)
-        } else {
-            None
-        };
-        own.map_or(self.index_any.as_slice(), Vec::as_slice)
-    }
-
-    /// Fn `f`'s mark `MARKS[i]` into its search.
-    fn mark(&mut self, f: FnId, fd: &FnDecl, i: usize) {
-        self.marked.insert((i, f));
-        let search: [fn(&mut Self, FnId, &FnDecl); MARKS.len()] = [
-            Self::index,
-            Self::coerce,
-            Self::view,
-            Self::add_from_op,
-            Self::pattern,
-            |_, _, _| {},
-        ];
-        search[i](self, f, fd);
-    }
-
-    fn view(&mut self, f: FnId, fd: &FnDecl) {
-        if let Some(h) = head(fd.params.first().map(|p| &p.ty)) {
-            self.views.entry(h).or_insert(f);
-        }
-    }
-
-    fn add_from_op(&mut self, f: FnId, fd: &FnDecl) {
-        if let Some(Owner::Struct(s)) = fd.owner {
-            self.from_op.entry(s).or_default().push(f);
-        }
-    }
-
-    fn pattern(&mut self, f: FnId, fd: &FnDecl) {
-        if let Some(s) = head(Some(&fd.ret)) {
-            self.pattern_of.entry(s).or_insert(f);
-        }
-    }
-
-    fn index(&mut self, f: FnId, fd: &FnDecl) {
-        let own = head(fd.self_ty.as_ref());
-        let ret = head(Some(&fd.ret));
-        if ret.is_some() && ret != own {
-            self.index_views.extend(ret);
-        }
-        match own {
-            Some(s) => {
-                let any = &self.index_any;
-                (self.index_on.entry(s).or_insert_with(|| any.clone())).push(f);
-            }
-            None => {
-                self.index_on.values_mut().for_each(|on| on.push(f));
-                self.index_any.push(f);
-                if let (Some(Ty::Param(_)), Some(k)) =
-                    (&fd.self_ty, head(fd.params.first().map(|p| &p.ty)))
-                {
-                    self.index_keys.entry(fd.params.len()).or_insert(k);
-                }
-            }
-        }
-    }
-
-    fn coerce(&mut self, f: FnId, fd: &FnDecl) {
-        let first = head(fd.params.first().map(|p| &p.ty));
-        if let (Some(h), Some(w)) = (first, head(Some(&fd.ret))) {
-            let lends = fd.lends.is_some() && !fd.params[0].owned;
-            if h != w {
-                self.coercions.entry((h, Some(w), lends)).or_insert(f);
-            }
-        } else if let (Some(h), true) = (
-            first,
-            matches!(
-                fd.ret,
-                Ty::Param(_) | Ty::Int | Ty::Bool | Ty::Char | Ty::U64 | Ty::I128 | Ty::F64
-            ) || fd.ret.is_int_range(),
-        ) {
-            self.coercions.entry((h, None, false)).or_insert(f);
-        }
+impl Show for MarkBuckets {
+    fn show(&self, _: &dyn Names, out: &mut Shown) {
+        out.count("keys", self.by_key.len());
     }
 }
 
-impl cpl_base::show::Show for MarkIndex {
-    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
-        out.count("marked", self.marked.len());
-        out.count("coercions", self.coercions.len());
+impl Show for Candidate {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        self.f.show(names, out);
+        self.index_key.show(names, out);
+    }
+}
+
+impl MarkBuckets {
+    /// The remaining unkeyed checks read the collector's lists directly.
+    pub(crate) fn of(d: &Decls) -> Self {
+        let mut buckets = Self::default();
+        for (decorator, kind) in MARKS {
+            for &f in crate::views::Marks::marked_fns(d, decorator) {
+                Mark::emit(f, &d.fns[f], kind, |m| buckets.add(m));
+            }
+        }
+        buckets
+    }
+
+    pub fn add(&mut self, mark: Mark) {
+        let row = Candidate {
+            home: mark.home,
+            f: mark.f,
+            index_key: mark.index_key,
+        };
+        // A generic index applies before, between and after specific
+        // overloads. Start each new receiver with the preceding generics.
+        if let MarkKey::Index(receiver) = mark.key {
+            if receiver.is_none() {
+                for (key, bucket) in &mut self.by_key {
+                    if matches!(key, MarkKey::Index(Some(_))) {
+                        bucket.push(row);
+                    }
+                }
+            } else if !self.by_key.contains_key(&mark.key) {
+                let any = self.get(MarkKey::Index(None)).to_vec();
+                self.by_key.insert(mark.key, any);
+            }
+        }
+        self.by_key.entry(mark.key).or_default().push(row);
+    }
+
+    pub fn keys(&self) -> impl Iterator<Item = MarkKey> + '_ {
+        self.by_key.keys().copied()
+    }
+
+    pub fn get(&self, key: MarkKey) -> &[Candidate] {
+        if let Some(rows) = self.by_key.get(&key) {
+            return rows;
+        }
+        if let MarkKey::Index(Some(_)) = key {
+            return self.get(MarkKey::Index(None));
+        }
+        &[]
+    }
+}
+
+/// Only the observable part of a lookup reaches a checker. Module
+/// positions and the ranks used to combine them never invalidate a body.
+#[derive(Clone, Default, PartialEq, Eq, Debug)]
+pub struct MarkMatches {
+    pub fns: Arc<[FnId]>,
+    pub index_key: Option<StructId>,
+}
+
+impl MarkMatches {
+    pub fn extend(&mut self, rows: &[Candidate]) {
+        let Some(first) = rows.first() else { return };
+        self.index_key = self.index_key.or(first.index_key);
+        self.fns = self
+            .fns
+            .iter()
+            .copied()
+            .chain(rows.iter().map(|h| h.f))
+            .collect();
+    }
+}
+
+impl Show for MarkMatches {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        self.fns.show(names, out);
+        self.index_key.show(names, out);
     }
 }

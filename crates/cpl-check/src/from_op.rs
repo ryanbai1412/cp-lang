@@ -147,7 +147,7 @@ impl Infer<'_> {
         for tr in &missing {
             for im in self.impls().impls_of(*tr) {
                 if let Ty::Struct(s, ..) = &im.for_ {
-                    by.extend_from_slice(self.marks.marked_from_op(*s));
+                    by.extend_from_slice(&self.marks.marked_from_op(*s));
                 }
             }
         }

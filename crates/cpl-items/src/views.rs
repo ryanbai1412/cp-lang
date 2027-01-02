@@ -4,8 +4,8 @@
 //! test can with a map. A layer fn whose step is done takes these, never `&Decls` or a map of
 //! every fn.
 use crate::decls::{
-    AliasDecl, AliasId, ConstId, Decls, FnDecl, ImplDecl, LibConst, ModId, Named, Role, Roles,
-    StructDecl, Sugar, TraitDecl,
+    AliasDecl, AliasId, ConstId, Decls, FnDecl, ImplDecl, LibConst, MarkKey, MarkMatches, ModId,
+    Named, Role, Roles, StructDecl, Sugar, TraitDecl,
 };
 use crate::sym::Sym;
 pub use bare::{bare_variant, bare_variants};
@@ -91,22 +91,46 @@ pub trait Marks {
 /// The searches the `@index`, `@coerce` and `@from_op` marks serve, each keyed by the type or
 /// struct it is for, not by the mark alone (decisions.md 686).
 pub trait MarkSearches {
+    fn lookup_mark(&self, key: MarkKey) -> MarkMatches;
     /// The `@index` fns a value of type `on` indexes through: those whose `self` is `on`'s struct,
     /// and those whose `self` is no struct, in declaration order.
-    fn index_fns(&self, on: &Ty) -> &[FnId];
+    fn index_fns(&self, on: &Ty) -> Arc<[FnId]> {
+        let receiver = if let Ty::Struct(s, ..) = on {
+            Some(*s)
+        } else {
+            None
+        };
+        self.lookup_mark(MarkKey::Index(receiver)).fns
+    }
     /// The struct the first `@index` fn of `params` parameters on any `self` takes first:
     /// `Range` for one (R07.4.17).
-    fn index_key(&self, params: usize) -> Option<StructId>;
+    fn index_key(&self, params: usize) -> Option<StructId> {
+        self.lookup_mark(MarkKey::IndexKey(params)).index_key
+    }
     /// The `@coerce` fn from `from` to `to` (`None`: a scalar, R06.4.12), or the lending one.
-    fn coercion(&self, from: StructId, to: Option<StructId>, lent: bool) -> Option<FnId>;
+    fn coercion(&self, from: StructId, to: Option<StructId>, lent: bool) -> Option<FnId> {
+        let get = |lent| {
+            self.lookup_mark(MarkKey::Coercion(from, to, lent))
+                .fns
+                .first()
+                .copied()
+        };
+        get(lent).or_else(|| if lent { None } else { get(true) })
+    }
     /// The `@view` fn reading a lent `from` as the lent value it views (R07.4.17).
-    fn view(&self, from: StructId) -> Option<FnId>;
+    fn view(&self, from: StructId) -> Option<FnId> {
+        self.lookup_mark(MarkKey::View(from)).fns.first().copied()
+    }
     /// `s`'s `@from_op` fns, in declaration order (R08.1.9).
-    fn marked_from_op(&self, s: StructId) -> &[FnId];
+    fn marked_from_op(&self, s: StructId) -> Arc<[FnId]> {
+        self.lookup_mark(MarkKey::FromOp(s)).fns
+    }
     /// Whether `f` fills the trace role: events reach it after checking (contract 8).
     fn traces(&self, f: FnId) -> bool;
     /// The `@pattern` fn whose result is `s`: the one a pattern over an `s` matches through.
-    fn pattern_of(&self, s: StructId) -> Option<FnId>;
+    fn pattern_of(&self, s: StructId) -> Option<FnId> {
+        self.lookup_mark(MarkKey::Pattern(s)).fns.first().copied()
+    }
 }
 
 /// The structs filling the language roles, which a written type converts through: `?T` the
@@ -404,7 +428,7 @@ pub trait Bodies {
 
 impl Items for Decls {
     fn index_view(&self, s: StructId) -> bool {
-        self.marks_by.index_views.contains(&s)
+        !self.marks_by.get(MarkKey::IndexView(s)).is_empty()
     }
     fn ranges_after(&self, item: &cpl_base::ids::ItemId) -> Vec<&crate::decls::TopRange> {
         let after = self.ranges_after.get(item).map_or(&[][..], Vec::as_slice);
@@ -598,26 +622,13 @@ impl RoleRows for Decls {
 }
 
 impl MarkSearches for Decls {
-    fn index_fns(&self, on: &Ty) -> &[FnId] {
-        self.marks_by.index_fns(on)
-    }
-    fn index_key(&self, params: usize) -> Option<StructId> {
-        self.marks_by.index_keys.get(&params).copied()
-    }
-    fn coercion(&self, from: StructId, to: Option<StructId>, lent: bool) -> Option<FnId> {
-        self.marks_by.coercion(from, to, lent)
-    }
-    fn view(&self, from: StructId) -> Option<FnId> {
-        self.marks_by.views.get(&from).copied()
-    }
-    fn marked_from_op(&self, s: StructId) -> &[FnId] {
-        self.marks_by.from_op.get(&s).map_or(&[][..], Vec::as_slice)
+    fn lookup_mark(&self, key: MarkKey) -> MarkMatches {
+        let mut found = MarkMatches::default();
+        found.extend(self.marks_by.get(key));
+        found
     }
     fn traces(&self, f: FnId) -> bool {
         self.roles.trace.contains(&f)
-    }
-    fn pattern_of(&self, s: StructId) -> Option<FnId> {
-        self.marks_by.pattern_of.get(&s).copied()
     }
 }
 

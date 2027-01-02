@@ -156,7 +156,7 @@ impl Decls {
         (d.impls_unheaded, d.impls_by_trait_head) = Default::default();
         d.index_impls();
         d.rank_impls();
-        d.marks_by = MarkIndex::of(&d);
+        d.marks_by = MarkBuckets::of(&d);
         d
     }
 }
@@ -929,7 +929,7 @@ fn layer(
         d.errors.extend(errors);
     }
     d.rank_impls();
-    d.marks_by = super::MarkIndex::of(&d);
+    d.marks_by = super::MarkBuckets::of(&d);
     d.name_top_doms();
     let layer = Prepared {
         rules: rules::rules_of(&forms_of),

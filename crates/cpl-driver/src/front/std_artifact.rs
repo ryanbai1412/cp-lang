@@ -396,7 +396,7 @@ struct StdScoped {
     owners: Arc<cpl_items::decls::RowOwners>,
     claims: Arc<cpl_items::sig::StructClaims>,
     roles: Arc<cpl_items::sig::RoleTable>,
-    marks: Arc<cpl_items::decls::MarkIndex>,
+    marks: Arc<cpl_items::decls::MarkBuckets>,
     methods: Arc<cpl_items::decls::MethodIndex>,
     impls: Arc<cpl_items::decls::ImplIndex>,
     tables: Arc<cpl_items::decls::DeclTables>,

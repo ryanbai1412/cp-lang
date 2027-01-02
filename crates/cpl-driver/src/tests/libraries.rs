@@ -255,6 +255,41 @@ fn slow_a_std_module_copied_into_a_library_behaves_as_std() {
     assert_eq!(made.get("std_decls"), Some(&1), "{made:?}");
 }
 
+/// The base operator trait is resolved for a named library just as
+/// for the entry file. Editing the library changes the impl in place.
+#[test]
+fn a_library_operator_follows_its_written_head() {
+    use crate::front::{items::Libraries, queries::Declared, StdDecls};
+    let db = warm();
+    let root = FileId::new("main.cp");
+    let roots = Roots::std().with([("kit".to_string(), "kit".into())]);
+    db.set::<Libraries>(root.clone(), roots.libraries())
+        .unwrap();
+    db.set::<Source>(root.clone(), "use kit.m.{N}\n".into())
+        .unwrap();
+    let std = db.get::<StdDecls>(&()).unwrap();
+    let mut previous = None;
+    for op in ["+", "-", "+"] {
+        let src = format!("pub struct N(x: Int)\nfn (a: N) {op} (b: N) -> N = N(a.x {op} b.x)\n");
+        db.set::<Source>(FileId::new("kit/m.cp"), src.into())
+            .unwrap();
+        let d = db.get::<Declared>(&root).unwrap().0;
+        let load = crate::front::load(&db, &root);
+        let fresh = cpl_items::decls::collect(&std.0, &load.modules, &load.seen, &load.prelude);
+        let differ = super::std_groups::decls_differ(&d, &fresh);
+        assert!(differ.is_empty(), "{differ:?}");
+        let impls: Vec<_> = d
+            .impls
+            .iter()
+            .filter(|i| !i.derived && d.module_names[i.module.0] == "kit.m")
+            .map(|i| i.trait_.clone())
+            .collect();
+        assert!(!impls.is_empty());
+        assert!(Some(&impls) != previous.as_ref());
+        previous = Some(impls);
+    }
+}
+
 /// Loading another module first changes the table position, but the
 /// original module and its inline children still have the same keys.
 #[test]
