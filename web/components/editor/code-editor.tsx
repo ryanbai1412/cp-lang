@@ -93,6 +93,11 @@ const theme = EditorView.theme({
   '.cm-content .cm-searchMatch-selected': { backgroundColor: 'var(--cp-selection)', outline: '1px solid var(--cp-cursor)' },
   '.cm-vim-panel': { fontFamily: 'var(--font-mono)' },
   '.cm-content': { fontFamily: 'var(--font-mono)', padding: '12px 0', caretColor: 'var(--cp-cursor)' },
+  '.cm-content.cm-width-guide': {
+    '--line-inset': '6px',
+    background: 'linear-gradient(var(--border), var(--border)) calc(var(--line-inset) + var(--format-width)) 0 / 1px 100% no-repeat',
+    '& .cm-line': { paddingLeft: 'var(--line-inset)' },
+  },
   // drawSelection draws its own cursor, black unless told: invisible on the dark theme.
   '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--cp-cursor)' },
   '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6' },

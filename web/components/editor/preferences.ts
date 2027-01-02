@@ -19,6 +19,10 @@ export function display(settings: Settings): Extension {
     settings.numbers ? lineNumbers() : [],
     inlayHints.of(settings.inlayHints),
     lineWidth.of(settings.lineWidth),
+    settings.widthGuide ? EditorView.contentAttributes.of({
+      style: `--format-width: ${settings.lineWidth}ch`,
+      class: 'cm-width-guide',
+    }) : [],
     parameterHints.of(settings.parameterHints),
     methodParentheses.of(settings.methodParentheses),
     settings.formatOnSave ? Prec.highest(keymap.of([{

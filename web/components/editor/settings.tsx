@@ -6,6 +6,7 @@ import { useTheme } from 'next-themes';
 import { useEffect, useRef, useState } from 'react';
 import { Hint } from '@/components/hint';
 import { Button } from '@/components/ui/button';
+import { ChoiceSelect } from '@/components/ui/choice-select';
 import { choices, decodeSettings, defaults, encodeSettings, type Settings, updateSettings, useEditorSettings } from '@/lib/editor-settings';
 
 const labels = {
@@ -14,6 +15,7 @@ const labels = {
   parameterHints: 'Automatic parameter hints',
   methodParentheses: 'Insert method parentheses', formatOnSave: 'Format on Ctrl/⌘ + S',
   lineWidth: 'Format line width',
+  widthGuide: 'Show format width guide',
 } satisfies Record<keyof Settings, string>;
 
 const shortcuts: Partial<Record<keyof Settings, string>> = {
@@ -148,11 +150,10 @@ export function EditorSettings() {
                         ? <input type="checkbox" checked={Boolean(values[k])} className="size-4"
                             aria-label={labels[k]} aria-describedby={shortcuts[k] && `shortcut-${k}`}
                             onChange={(e) => change({ [k]: e.target.checked })} />
-                        : <select className={select} value={String(values[k])}
+                        : <ChoiceSelect value={String(values[k])}
                             aria-label={labels[k]} aria-describedby={shortcuts[k] && `shortcut-${k}`}
-                            onChange={(e) => change({ [k]: choices[k][e.target.selectedIndex] })}>
-                            {choices[k].map((v) => <option key={String(v)} value={String(v)}>{v === 'Emacs' ? 'Emacs-style' : String(v)}</option>)}
-                          </select>}
+                            options={choices[k].map(v => ({ value: String(v), label: v === 'Emacs' ? 'Emacs-style' : String(v) }))}
+                            onChange={v => change({ [k]: typeof defaults[k] === 'number' ? Number(v) : v })} />}
                     </label>
                     <Button size="sm" variant="ghost" disabled={defaults[k] === values[k]} title={`Reset to ${defaults[k]}`}
                       aria-label={`Reset ${labels[k]}`} onClick={() => change({ [k]: defaults[k] })}><RotateCcw /></Button>
@@ -160,9 +161,8 @@ export function EditorSettings() {
                 ))}
                 {appearance && <label className="flex min-h-14 items-center justify-between gap-2 text-sm">
                   Site theme
-                  <select className={select} value={theme ?? 'system'} onChange={(e) => setTheme(e.target.value)}>
-                    <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
-                  </select>
+                  <ChoiceSelect aria-label="Site theme" value={theme ?? 'system'} onChange={setTheme}
+                    options={['System', 'Light', 'Dark'].map(label => ({ label, value: label.toLowerCase() }))} />
                 </label>}
                 {!appearance && !keys.length && <p className="text-sm">No matching settings.</p>}
               </div>

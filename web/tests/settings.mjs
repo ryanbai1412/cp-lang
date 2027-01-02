@@ -8,7 +8,7 @@ const settings = page.getByRole('dialog', { name: 'Editor settings' });
 const gear = page.getByRole('button', { name: 'Editor settings' }).first();
 const editor = page.locator('.cm-content').first();
 const field = (name) => settings.getByRole(
-  name === 'Find a setting' ? 'searchbox' : ['Font size', 'Keymap', 'Tab width'].includes(name) ? 'combobox' : 'checkbox',
+  name === 'Find a setting' ? 'searchbox' : ['Font size', 'Keymap', 'Tab width', 'Format line width'].includes(name) ? 'combobox' : 'checkbox',
   { name, exact: true },
 );
 const button = (name) => settings.getByRole('button', { name, exact: true });
@@ -46,6 +46,12 @@ await field('Inlay type hints').check();
 await button('Close settings').click();
 await hints.nth(1).waitFor();
 assert.deepEqual(await hints.allTextContents(), [': List<Int>', ': Int']);
+const firstHint = await hints.first().elementHandle();
+await editor.focus();
+await page.keyboard.press('ControlOrMeta+End');
+await page.keyboard.type(' ');
+assert.ok(await firstHint.evaluate(node => node.isConnected), 'typing below a declaration removed its type hint');
+await page.keyboard.press('Backspace');
 await checkHintContrast();
 if (process.env.SETTINGS_SHOTS) await page.screenshot({ path: `${process.env.SETTINGS_SHOTS}/hints.png` });
 await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -88,8 +94,20 @@ await page.keyboard.press('ControlOrMeta+,');
 await field('Find a setting').fill('font');
 assert.equal(await field('Keymap').count(), 0);
 await field('Find a setting').clear();
-await field('Font size').selectOption('18');
-await field('Tab width').selectOption('2');
+async function choose(name, option) {
+  await field(name).click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+}
+await choose('Font size', '18');
+await choose('Tab width', '2');
+await field('Format line width').press('Enter');
+await expect(page.getByRole('option', { name: '100', exact: true })).toBeFocused();
+await page.keyboard.press('Home');
+await expect(page.getByRole('option', { name: '60', exact: true })).toBeFocused();
+await page.keyboard.press('Enter');
+await field('Show format width guide').check();
+await expect(editor).toHaveCSS('--format-width', '60ch');
+await expect(editor).toHaveCSS('background-size', '1px 100%');
 await field('Word wrap').check();
 await field('Line numbers').uncheck();
 await field('Format on Ctrl/⌘ + S').check();
@@ -105,7 +123,7 @@ await page.keyboard.insertText('\nif true:');
 await page.keyboard.press('Enter');
 assert.match(await text(), /\n  $/);
 await gear.click();
-await field('Keymap').selectOption('Vim');
+await choose('Keymap', 'Vim');
 await check(page);
 if (process.env.SETTINGS_SHOTS) await page.screenshot({ path: `${process.env.SETTINGS_SHOTS}/settings.png` });
 const { violations } = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa']).analyze();

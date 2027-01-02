@@ -173,7 +173,9 @@ Each row shows its default; a changed row gets a dot and a reset arrow.
 
 The gear or Ctrl/Cmd+, opens shared settings: VS Code, Vim and Emacs-style keys,
 font size, tab width, wrapping, line numbers, inlay type hints, automatic parameter hints, formatting on save, the format line width and
-the site theme. The line width (60 to 200 columns, default 100) is sent to the language server with
+the site theme. **Show format width guide** draws a vertical line at the selected column without
+wrapping text or adding horizontal scroll. It is off by default.
+The line width (60 to 200 columns, default 100) is sent to the language server with
 every Format and applies only to a file in no project: a `cp.toml [fmt]` wins, so `cpl fmt` and
 the editor never disagree inside a project. **Insert method parentheses** is on by default: accepting a method
 completes the call, placing the cursor inside if arguments are required. Turn it off

@@ -203,7 +203,18 @@ function typeHints(lsp: Lsp): Extension {
   const field = StateField.define<DecorationSet>({
     create: () => Decoration.none,
     update: (current, tr) => {
-      if (tr.docChanged || !enabled(tr.state)) return Decoration.none;
+      if (!enabled(tr.state)) return Decoration.none;
+      if (tr.docChanged) {
+        // Retain the last inference while checking, unless its name was edited.
+        tr.changes.iterChangedRanges((from, to) => {
+          const end = tr.startState.wordAt(to)?.to ?? to;
+          current = current.update({
+            filterFrom: from, filterTo: end,
+            filter: pos => pos < from || pos > end,
+          });
+        });
+        return current.map(tr.changes);
+      }
       return tr.effects.find((e) => e.is(set))?.value ?? current;
     },
     provide: (f) => EditorView.decorations.from(f),
