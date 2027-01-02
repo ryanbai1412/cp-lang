@@ -3,6 +3,8 @@
 use super::*;
 use cpl_api::{Completions, Highlight, Hover, SignatureHelp};
 
+#[path = "insertions.rs"]
+mod insertions;
 #[path = "paths.rs"]
 mod paths;
 

@@ -225,6 +225,24 @@ def feedback_rows():
     return entries
 
 
+def measured_evidence(directory, groups):
+    evidence = set()
+    paths = {p.name.removesuffix(".seen.tsv"): p for p in directory.glob("*.seen.tsv")}
+    if set(paths) != set(groups):
+        raise ValueError(f"unexpected or missing quality groups: {sorted(set(paths) ^ set(groups))}")
+    for group, path in paths.items():
+        with path.open() as stream:
+            rows = list(csv.reader(stream, delimiter="\t"))
+        if not rows:
+            raise ValueError(f"empty measurements: {group}")
+        for rule, case in rows:
+            key = f"{group}:{rule}:{case}"
+            if not rule or not case or key in evidence:
+                raise ValueError(f"invalid or duplicate measurement: {key}")
+            evidence.add(key)
+    return evidence
+
+
 def feedback_evidence(index):
     cases = reader_batch.catalogue()
     ledger = reader_batch.validate(cases, reader_batch.rows(reader_batch.ROOT / "reviews.tsv"))
@@ -237,11 +255,8 @@ def feedback_evidence(index):
     for feature in ("complete", "hover", "signature", "type"):
         for path in (ROOT / "tests/editor" / feature).glob("*.cp"):
             evidence.add(f"cursor:{feature}/{path.stem}")
-    for path in OUT.glob("*.seen.tsv"):
-        group = path.name.removesuffix(".seen.tsv")
-        with path.open() as stream:
-            for rule, case in csv.reader(stream, delimiter="\t"):
-                evidence.add(f"{group}:{rule}:{case}")
+    groups = tomllib.loads((ROOT / "tests/metrics.toml").read_text())["diag-quality"]
+    evidence.update(measured_evidence(OUT, groups))
     return evidence
 
 

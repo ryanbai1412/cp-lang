@@ -2142,7 +2142,7 @@ tier = "blocking"
 oracle = "A repaired or restored buffer agrees with a fresh open across diagnostics, hover, signature, completion and highlights. Track prefix noise, retention of a known mistake and interference from unrelated broken bodies by session and position."
 built = true
 run = "python3 scripts/test_map.py --ci main"
-tests = "typing_contest_solutions, editing_elsewhere_never_hides_a_real_error, local_answers_survive_up_to_three_broken_bodies, undo_hostile_edits_restores_every_surface, edit_inside_tokens_then_undo_around_a_real_error, distinct_corpus_paths, corpus_edit_sessions"
+tests = "typing_contest_solutions, editing_elsewhere_never_hides_a_real_error, local_answers_survive_up_to_three_broken_bodies, completion_edits_reconstruct_the_intended_program, undo_hostile_edits_restores_every_surface, edit_inside_tokens_then_undo_around_a_real_error, distinct_corpus_paths, corpus_edit_sessions"
 
 [[check]]
 id = "diag.session-sweep"

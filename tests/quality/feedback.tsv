@@ -1,21 +1,21 @@
 id	surface	requirement	evidence
-member/runs	completion	Offer members after runs(...).	gap
-member/optional	completion	Offer members after a?.	gap
-member/expression	completion	Offer members after (a - n)?.	gap
-member/maximum	completion	Offer MAX after Int.	gap
-member/cuts	completion	Find I.cuts on an index domain.	gap
-member/subset	completion	Offer subset membership on the subset receiver.	gap
+member/runs	completion	Offer members after runs(...).	insertions:offered:runs/prefix/0
+member/optional	completion	Offer members after a?.	insertions:offered:argument/prefix/0
+member/expression	completion	Offer members after (a - n)?.	insertions:offered:left/prefix/0
+member/maximum	completion	Offer MAX after Int.	insertions:offered:maximum/prefix/0
+member/cuts	completion	Find I.cuts on an index domain.	insertions:offered:cuts/prefix/0
+member/subset	completion	Offer subset membership on the subset receiver.	insertions:offered:subset/prefix/0
 chain/middle	completion	Offer the next member between dots, not just at EOF.	damage:top-five:chain/0
 chain/damaged	completion	Keep the target between dots with three independent errors.	damage:top-five:chain/3
 chain/prefix	completion	Accept a partial method name without duplicating the prefix or dropping the suffix.	damage:accept:prefix/0
-chain/inverse	completion	Offer an insertion before .adjacent.map in the original inverse() chain (cSQUr8XWhQ).	gap
-declarations/multitest	completion	Complete @!multitest.	gap
-declarations/struct	completion	Expand str to struct in declaration position.	gap
-declarations/trait	completion	Complete impl Fold to Folds.	gap
-declarations/methods	completion	Offer the remaining required methods inside an impl.	gap
+chain/inverse	completion	Offer an insertion before .adjacent.map in the original inverse() chain (cSQUr8XWhQ).	insertions:offered:inverse/prefix/0
+declarations/multitest	completion	Complete @!multitest.	insertions:offered:multitest/prefix/0
+declarations/struct	completion	Expand str to struct in declaration position.	insertions:offered:struct/prefix/3
+declarations/trait	completion	Complete impl Fold to Folds.	insertions:exact-edit:trait/prefix/4
+declarations/methods	completion	Offer the remaining required methods inside an impl.	insertions:offered:required/prefix/0
 imports/path	completion	Complete modules and symbols along a use path.	cursor:complete/use-path
-imports/unimported	completion	Offer odd_cycle with Add import before it is in scope.	gap
-imports/single	completion	Import one item as std.rand.Rng without braces.	gap
+imports/unimported	completion	Offer odd_cycle with Add import before it is in scope.	insertions:exact-edit:unimported/prefix/3
+imports/single	completion	Import one item as std.rand.Rng without braces.	insertions:exact-edit:single/prefix/2
 accept/arguments	keys	Insert method parentheses and leave the caret at the first argument.	gap
 accept/skip	keys	Typing the paired closer moves past it instead of duplicating it.	key:call/nested/skip
 accept/enter	keys	Enter after swaps: Bool starts a new line rather than accepting Bool again.	gap

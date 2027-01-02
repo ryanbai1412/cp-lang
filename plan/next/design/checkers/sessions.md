@@ -50,6 +50,19 @@ the scenario and edit/damage index. The positions are UTF-8 boundaries, not LSP 
   change completion. Query even when there's code to the right of the cursor.
   Splice the offered edit, compare the resulting state with an independently
   written token, and undo. A missing candidate cannot count as an acceptance.
+- Named completion reports (`quality::sessions::insertions`): start from a
+  checked program, with its intended name and any import marked independently
+  of the completion engine. At each partial prefix leave the rest of the
+  program in place. Also try EOF at the trigger (two letters for declaration
+  keywords and auto-imports, otherwise zero). The inverse report uses `rev`
+  as one legal insertion, not a claim that the extra dot meant `rev`.
+  Score availability, then rank among offers, then the exact text from all
+  edits. With the full token still present (`inside`), silence is fine;
+  an offered edit must not duplicate the suffix. This last check measures
+  whether the raw edits suffice, **not** whether a particular client repairs
+  prefix-only edits. Compare the accepted buffer to a fresh open and undo,
+  even if the resulting text was wrong. IDs end with the byte length of the
+  prefix. Never count an unavailable item as an edit that worked.
 - Hostile edits: move the cursor without resubmitting text. Query a fresh file in
   reverse cursor order, comparing diagnostics, completion, hover, highlights and
   signature help while damaged. Check UTF-8 ranges and the hover revision before

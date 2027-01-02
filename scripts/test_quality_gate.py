@@ -1,5 +1,7 @@
 from pathlib import Path
 import sys
+import tempfile
+import tomllib
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -29,6 +31,7 @@ class Milestone(unittest.TestCase):
 
     def test_feedback_denominator_and_snapshot_links(self):
         rows = gate.feedback_rows()
+        groups = tomllib.loads((gate.ROOT / "tests/metrics.toml").read_text())["diag-quality"]
         cases = gate.reader_batch.catalogue()
         self.assertEqual(len(set(row[0] for row in rows)), len(rows))
         for _, _, _, case in rows:
@@ -38,8 +41,23 @@ class Milestone(unittest.TestCase):
             elif group == "cursor":
                 self.assertTrue((gate.ROOT / f"tests/editor/{name}.cp").is_file())
             else:
-                self.assertIn(group, {"gap", "key", "typed", "damage", "outputs", "editing",
-                                      "typing", "pairs", "warnings"})
+                self.assertIn(group, {"gap", "key", *groups})
+
+    def test_measurements_must_cover_the_ratcheted_groups_exactly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            groups = {"insertions"}
+            path = root / "insertions.seen.tsv"
+            row = "offered\tinverse/prefix/0\n"
+            for bad in ("", row * 2, "offered\t\n", "offered\n"):
+                path.write_text(bad)
+                with self.assertRaises(ValueError):
+                    gate.measured_evidence(root, groups)
+            path.write_text(row)
+            self.assertEqual(gate.measured_evidence(root, groups), {"insertions:offered:inverse/prefix/0"})
+            for wrong in (set(), groups | {"damage"}):
+                with self.assertRaises(ValueError):
+                    gate.measured_evidence(root, wrong)
 
     def test_all_clocks_with_the_real_budget_file(self):
         budgets = gate.limits()
