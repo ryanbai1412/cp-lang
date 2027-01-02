@@ -28,15 +28,16 @@ METHOD = re.compile(r"\s+(?:@get\s+)?fn (\w+)\(")
 IMPL = re.compile(r"impl(?:<(?:[^<>]|<[^<>]*>)*>)? (\w+)(?:<(?:[^<>]|<[^<>]*>)*>)? for ([\w<>, \[\]:+]+)(?: where .+)?:$")
 
 
-def signature_end(lines, i):
-    """The last line of the fn signature starting at lines[i], comments dropped."""
-    depth, j = 0, i
-    while True:
-        s = lines[j].split("//")[0].rstrip()
-        depth += s.count("(") - s.count(")")
-        if depth <= 0 or j + 1 == len(lines):
-            return s
-        j += 1
+def signature_lines(lines, i):
+    """The lines of a fn or impl signature, through any wrapped tuple or parameter list."""
+    depth = 0
+    while i < len(lines):
+        part = lines[i].partition("//")[0].rstrip()
+        yield part
+        depth += part.count("(") - part.count(")")
+        if depth <= 0:
+            return
+        i += 1
 
 
 def has_body(sig):
@@ -65,7 +66,7 @@ def std_traits(std="std"):
                 mm = METHOD.match(line)
                 if mm and mm.group(1) not in traits[name]:
                     traits[name].append(mm.group(1))
-                    if has_body(signature_end(lines, i)):
+                    if has_body(list(signature_lines(lines, i))[-1]):
                         defaults[name].add(mm.group(1))
     return traits, defaults
 
@@ -73,6 +74,21 @@ def std_traits(std="std"):
 OWN_METHOD = re.compile(r" {4}(?:@get\s+)?fn (\w+)\(")
 PUB_TYPE = re.compile(r"pub (?:struct|enum|type) (\w+)")
 PRIVATE_TRAIT = re.compile(r"(?m)^trait (\w+)")
+
+
+def impl_lines(text):
+    """Join wrapped impl headers, leaving method indentation intact."""
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith(("impl ", "impl<")):
+            parts = list(signature_lines(lines, i))
+            yield " ".join(part.strip() for part in parts)
+            i += len(parts)
+        else:
+            yield line
+            i += 1
 
 
 def std_claims(std="std", types=frozenset()):
@@ -83,7 +99,7 @@ def std_claims(std="std", types=frozenset()):
     private = {m.group(1) for t in texts for m in PRIVATE_TRAIT.finditer(t)}
     claims, overrides, at = set(), set(), None
     for t in texts:
-        for line in t.split("\n"):
+        for line in impl_lines(t):
             m = IMPL.match(line)
             if m:
                 ty = re.sub(r"<.*", "", m.group(2)).strip()
