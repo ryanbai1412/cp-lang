@@ -42,7 +42,7 @@ tier = "H"
 budget_s = 60
 reqs = []
 cmd = ".githooks/pre-commit"
-files = [".githooks/pre-commit", "scripts/guard.py"]
+files = [".githooks/pre-commit", ".githooks/commit-msg", ".githooks/index.sh", "scripts/guard.py"]
 
 [[suite]]
 id = "xtask.check"

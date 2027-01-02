@@ -1,5 +1,7 @@
 """status.py --staged: the commit hook rewrites and stages a stale plan/STATUS.md."""
 import importlib.util
+import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -67,6 +69,32 @@ class Staged(unittest.TestCase):
 
     def test_the_commit_hook_runs_it(self):
         self.assertIn("python3 scripts/status.py --staged", (ROOT / ".githooks/pre-commit").read_text())
+
+    def test_hook_rereads_the_active_index_after_a_lock(self):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        # Release a real lock at the first wait, without a timing race.
+        script = """
+            set -eu
+            source "$1"
+            git init -q
+            export GIT_INDEX_FILE="$PWD/alternate"
+            echo before > file
+            git add file
+            before=$(write_tree)
+            sleep() { mv "$GIT_INDEX_FILE.lock" "$GIT_INDEX_FILE"; }
+            cp "$GIT_INDEX_FILE" "$GIT_INDEX_FILE.lock"
+            [[ $(write_tree) == "$before" ]]
+            echo after > file
+            GIT_INDEX_FILE="$GIT_INDEX_FILE.lock" git add file
+            after=$(write_tree)
+            [[ "$after" != "$before" && "$after" == "$(git write-tree)" ]]
+            sleep() { :; }
+            touch "$GIT_INDEX_FILE.lock"
+            if write_tree 2>/dev/null; then exit 1; fi
+            [[ -e "$GIT_INDEX_FILE.lock" ]]
+        """
+        subprocess.run(["bash", "-c", script, "test", ROOT / ".githooks/index.sh"],
+                       check=True, cwd=self.dir.name, env=env, timeout=10)
 
 
 if __name__ == "__main__":

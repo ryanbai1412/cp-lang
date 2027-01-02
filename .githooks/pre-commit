@@ -2,11 +2,12 @@
 # Run the index's own tooling, even with an unstaged edit to xtask or Cargo.toml.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+source .githooks/index.sh
 parent=$(git rev-parse HEAD)
 if [[ ${1:-} == --warm ]]; then
     snapshot=$(git rev-parse "$parent^{tree}")
 else
-    snapshot=$(git write-tree)
+    snapshot=$(write_tree)
 fi
 tree="$PWD/target/commit"
 mkdir -p target
@@ -36,11 +37,11 @@ python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)'
     fi
     python3 scripts/status.py --staged
     cargo xtask check --candidate
-    git write-tree > ../checked-index
+    write_tree > ../checked-index
 )
 if [[ ${1:-} == --warm ]]; then exit 0; fi
 # Only the generated status may have changed. Preserve any edits beside it.
-[[ "$(git write-tree)" == "$snapshot" && "$(git rev-parse HEAD)" == "$parent" ]]
+[[ "$(write_tree)" == "$snapshot" && "$(git rev-parse HEAD)" == "$parent" ]]
 checked=$(cat target/checked-index)
 if [[ "$checked" != "$snapshot" ]]; then
     [[ "$(git diff --name-only "$snapshot" "$checked")" == plan/STATUS.md ]]

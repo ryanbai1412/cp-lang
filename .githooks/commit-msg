@@ -6,7 +6,8 @@ if [[ "$message" != /* ]]; then message="$PWD/$message"; fi
 if [[ -d target/commit ]]; then
     exec 9>target/commit.lock
     python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)'
-    snapshot=$(git write-tree)
+    source .githooks/index.sh
+    snapshot=$(write_tree)
     if [[ "$snapshot" != "$(cat target/checked-index 2>/dev/null)" ]]; then
         exec cargo xtask commit-msg "$message"
     fi
