@@ -203,12 +203,25 @@ await input.fill('99');
 await button('Run case 2').click();
 await button('Case 2: Done').waitFor();
 const background = button('Case 1: Idle');
+const centered = el => {
+  const text = document.createRange();
+  text.selectNodeContents(el);
+  const label = text.getBoundingClientRect();
+  const tab = el.parentElement.getBoundingClientRect();
+  return Math.abs(label.left + label.right - tab.left - tab.right) <= 2;
+};
+if (!await background.evaluate(centered)) fail('case label is not centered');
+await page.emulateMedia({ reducedMotion: 'reduce' });
 await background.hover();
+if (!await button('Remove case 1').evaluate(el => getComputedStyle(el).transitionDuration === '0s'))
+  fail('close control ignored reduced motion');
+await page.emulateMedia({ reducedMotion: 'no-preference' });
 await expectStableLayout(page, ['[aria-label="Case 1: Idle"]', '[aria-label="Case 2: Done"]'], async () => {
   await background.click();
   await button('Case 2: Done').click();
   await background.hover();
 });
+if (!await background.evaluate(centered)) fail('hover shifted the case label');
 await button('Remove case 1').click();
 await page.getByRole('dialog', { name: 'Remove case 1?' }).waitFor();
 await button('Confirm removal').click();

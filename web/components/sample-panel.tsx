@@ -9,6 +9,7 @@ import { Dialog } from 'radix-ui';
 import { CompilerPhase } from './compiler-status';
 import { Hint } from '@/components/hint';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
+import { tabsListVariants } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import type { Samples } from '@/components/use-samples';
 import { MAX_CASES } from '@/lib/cases';
@@ -111,12 +112,13 @@ function CaseStrip({ samples, building, focusInput }: { samples: Samples; buildi
   // Keep the add button and overflow controls outside the tab window.
   const control = 28;
   const minTab = 48;
-  const overflow = multiple && cases.length * minTab + control > width;
-  const available = width - control * (overflow ? 4 : 1);
+  const space = width - control - 4; // Add button and the tab list's inset.
+  const overflow = multiple && cases.length * minTab > space;
+  const available = space - (overflow ? 3 * control : 0);
   const capacity = Math.max(1, Math.min(cases.length, Math.floor(available / minTab)));
-  const tabWidth = Math.max(minTab, Math.min(132, Math.floor(available / capacity)));
+  const tabWidth = Math.max(minTab, Math.min(108, Math.floor(available / capacity)));
   const compact = tabWidth < 80;
-  const wide = tabWidth >= 104;
+  const wide = tabWidth >= 96;
   const [start, setStart] = useState(0);
   const first = Math.max(active - capacity + 1, Math.min(start, active, cases.length - capacity));
   useLayoutEffect(() => setStart(first), [first]);
@@ -125,44 +127,46 @@ function CaseStrip({ samples, building, focusInput }: { samples: Samples; buildi
     if (cases[i].input || cases[i].expected !== undefined) setConfirm(i);
     else samples.remove(i);
   }
-  return <div className="@container flex shrink-0 items-center gap-1 bg-muted px-2 dark:bg-background/70">
+  return <div className="@container flex shrink-0 items-center gap-1 border-b px-2">
     <div ref={strip} role="group" aria-label="Select case" className="flex h-10 min-w-0 flex-1 items-center">
       {overflow && <Button variant="ghost" size="icon-xs" className="size-7" aria-label="Previous case"
         disabled={!active} onClick={() => samples.select(active - 1)}><ChevronLeft /></Button>}
-      {results.slice(first, first + capacity).map(({ status }, index) => {
-        const i = first + index;
-        const selected = active === i;
-        const canClose = multiple && running === null;
-        const icon = busy && running === i ? <Loader2 className="animate-spin" /> :
-          status === 'Pass' ? <Check className="text-green-700 dark:text-green-400" /> :
-          status === 'Fail' || status === 'Error' ? <CircleAlert className="text-destructive" /> :
-          status === 'Stale' ? <span className="size-1.5 rounded-full bg-muted-foreground" /> : null;
-        const showClose = wide || (selected && !icon);
-        return <div key={i} style={{ width: tabWidth }}
-          className={cn('group/case relative mt-1.5 flex h-[34px] shrink-0 items-center rounded-t-lg',
-            selected ? 'case-current z-[1] self-end bg-card' : 'text-muted-foreground hover:bg-foreground/5')}>
-          {!selected && index > 0 && i - 1 !== active && <span className="absolute left-0 h-4 w-px bg-foreground/20" />}
-          <Button size="xs" variant="ghost" aria-pressed={selected} aria-label={label(i)}
-            className={cn('h-full min-w-0 flex-1 gap-1.5 px-0 tabular-nums hover:bg-transparent focus-visible:ring-inset dark:hover:bg-transparent',
-              wide && 'justify-start pl-3', canClose && !showClose && 'pointer-coarse:after:absolute pointer-coarse:after:inset-0')}
-            onClick={() => samples.select(i)}>
-            {wide && icon && <span className="grid size-3.5 place-items-center">{icon}</span>}
-            {!compact && 'Case '}{i + 1}
-          </Button>
-          <div className={cn('relative grid size-6 place-items-center', !compact && 'mr-1')}>
-            {!wide && icon && <span className={cn('grid [&_svg]:size-3.5',
-              canClose && 'group-hover/case:invisible group-focus-within/case:invisible',
-              canClose && selected && 'pointer-coarse:invisible')}>{icon}</span>}
-            {canClose && <Hint label={`Remove case ${i + 1}`}>
-              <Button variant="ghost" size="icon-xs" aria-label={`Remove case ${i + 1}`}
-                className={cn('absolute rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-inset dark:hover:bg-foreground/10',
-                  !showClose && 'pointer-events-none opacity-0 group-hover/case:pointer-events-auto group-hover/case:opacity-100 group-focus-within/case:pointer-events-auto group-focus-within/case:opacity-100',
-                  selected && 'pointer-coarse:pointer-events-auto pointer-coarse:opacity-100')}
-                onClick={() => remove(i)}><X /></Button>
-            </Hint>}
-          </div>
-        </div>;
-      })}
+      <div className={cn(tabsListVariants(), 'h-8 shrink-0 p-0.5')}>
+        {results.slice(first, first + capacity).map(({ status }, index) => {
+          const i = first + index;
+          const selected = active === i;
+          const canClose = multiple && running === null;
+          const icon = busy && running === i ? <Loader2 className="animate-spin" /> :
+            status === 'Pass' ? <Check className="text-green-700 dark:text-green-400" /> :
+            status === 'Fail' || status === 'Error' ? <CircleAlert className="text-destructive" /> :
+            status === 'Stale' ? <span className="size-1.5 rounded-full bg-muted-foreground" /> : null;
+          const showClose = selected && (wide || !icon);
+          return <div key={i} style={{ width: tabWidth }}
+            className={cn('group/case relative flex h-7 shrink-0 items-center rounded-md motion-safe:transition-colors motion-safe:duration-150',
+              selected ? 'bg-background text-foreground shadow-sm dark:bg-input/30 dark:inset-ring dark:inset-ring-input'
+                : 'hover:bg-foreground/5 hover:text-foreground')}>
+            <Button size="xs" variant="ghost" aria-pressed={selected} aria-label={label(i)}
+              className={cn('h-full min-w-0 flex-1 px-0 tabular-nums transition-none hover:bg-transparent focus-visible:ring-inset dark:hover:bg-transparent',
+                wide && 'pl-6', canClose && !showClose && 'pointer-coarse:after:absolute pointer-coarse:after:inset-0')}
+              onClick={() => samples.select(i)}>
+              {!compact && 'Case '}{i + 1}
+            </Button>
+            {icon && <span className={cn('pointer-events-none absolute grid size-6 place-items-center [&_svg]:size-3.5',
+              wide ? 'left-0' : 'right-0',
+              !wide && canClose && 'group-hover/case:opacity-0 group-focus-within/case:opacity-0',
+              !wide && canClose && selected && 'pointer-coarse:opacity-0')}>{icon}</span>}
+            <div className="relative grid size-6 place-items-center">
+              {canClose && <Hint label={`Remove case ${i + 1}`}>
+                <Button variant="ghost" size="icon-xs" aria-label={`Remove case ${i + 1}`}
+                  className={cn('text-muted-foreground transition-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-inset motion-safe:transition-[color,background-color,opacity] motion-safe:duration-150 dark:hover:bg-foreground/10',
+                    !showClose && 'pointer-events-none opacity-0 group-hover/case:pointer-events-auto group-hover/case:opacity-100 group-focus-within/case:pointer-events-auto group-focus-within/case:opacity-100',
+                    selected && 'pointer-coarse:pointer-events-auto pointer-coarse:opacity-100')}
+                  onClick={() => remove(i)}><X /></Button>
+              </Hint>}
+            </div>
+          </div>;
+        })}
+      </div>
       {overflow && <>
         <Button variant="ghost" size="icon-xs" className="size-7" aria-label="Next case"
           disabled={active === cases.length - 1} onClick={() => samples.select(active + 1)}><ChevronRight /></Button>
@@ -178,7 +182,7 @@ function CaseStrip({ samples, building, focusInput }: { samples: Samples; buildi
         </DropdownMenu>
       </>}
       <Hint label={full ? 'Case limit reached' : 'Add case'}>
-        <Button variant="ghost" size="icon-sm" className="mt-1 size-7 rounded-full text-muted-foreground hover:bg-foreground/10 dark:hover:bg-foreground/10" aria-label="Add case" disabled={running !== null || full}
+        <Button variant="ghost" size="icon-sm" className="size-7 text-muted-foreground" aria-label="Add case" disabled={running !== null || full}
           onClick={() => { samples.add(); focusInput(); }}><Plus /></Button>
       </Hint>
     </div>
