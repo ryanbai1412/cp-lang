@@ -397,6 +397,14 @@ pub fn has_cache(text: &str) -> bool {
         .any(|d| d.name().and_then(|n| Decorator::of(n.text())) == Some(Decorator::Cache))
 }
 
+/// Whether `text` marks a `@grader` fn or mod, whose fns cross to the judge's grader (R10.1.3).
+pub fn has_grader(text: &str) -> bool {
+    use cpl_syntax::{ast, ast::AstNode, grammar::Decorator};
+    (cpl_syntax::parse(text).root.descendants())
+        .filter_map(ast::Decorator::cast)
+        .any(|d| d.name().and_then(|n| Decorator::of(n.text())) == Some(Decorator::Grader))
+}
+
 /// Each inner `@alt(f)` fn of `text` with the fn it stands in for, `(alt, f)` (Rstress.1).
 pub fn inner_alts(text: &str) -> Vec<(String, String)> {
     use cpl_syntax::{ast, ast::AstNode, grammar::Decorator};

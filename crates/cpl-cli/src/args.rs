@@ -78,6 +78,8 @@ pub struct Args {
     /// Whether `stress` samples the laws of the values a run builds: `--laws=off` skips them.
     pub laws: bool,
     pub candidate: Box<[u8]>,
+    /// `run --grader FILE`: the judge's grader a program with `@grader` fns links (R10.1.3).
+    pub grader: Option<String>,
 }
 
 impl Args {
@@ -102,6 +104,7 @@ impl Args {
             saved: Vec::new(),
             laws: true,
             candidate: Box::default(),
+            grader: None,
         }
     }
 
@@ -212,6 +215,18 @@ impl Args {
                         "--seed" => args.seed = n,
                         _ => args.cases = n,
                     }
+                }
+                (Run, "--grader") => {
+                    if args.grader.is_some() {
+                        return Err(usage("pass `--grader` once", Some(name)));
+                    }
+                    let grader = it
+                        .next()
+                        .filter(|p| !p.starts_with('-') && !p.is_empty())
+                        .ok_or_else(|| {
+                            usage("`--grader` needs the grader's C++ file", Some(name))
+                        })?;
+                    args.grader = Some(grader.clone());
                 }
                 (Run, "--steps") => match it.next().map(|n| n.parse::<u64>()) {
                     Some(Ok(n)) => args.steps = Some(n),

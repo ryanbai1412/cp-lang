@@ -68,6 +68,9 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
     let Some(file) = snapshot.file(&FileId::new(path)) else {
         unreachable!("`read` applies every file it reads");
     };
+    if file.crosses_to_grader() {
+        return graded(args, path);
+    }
     let program = match crate::now(snapshot.program(&FileId::new(path))) {
         Ok(p) => p,
         Err(diags) => {
@@ -130,6 +133,22 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
         exit,
         error,
     )
+}
+
+/// A run of a program whose fns cross to the judge's grader links that grader: `--grader`, or a
+/// `grader.cpp` beside the program (R10.1.3). With none, the run is an error naming `--grader`.
+fn graded(args: &Args, path: &str) -> Report {
+    let beside = std::path::Path::new(path).with_file_name("grader.cpp");
+    let found = beside.is_file().then(|| beside.display().to_string());
+    let Some(grader) = args.grader.clone().or(found) else {
+        let panel = format!(
+            "error: {path} has `@grader` fns, which the judge's grader calls: pass \
+             `--grader grader.cpp`, or put a `grader.cpp` beside it\n"
+        );
+        return stopped(panel, Value::Null, Vec::new(), Exit::Usage);
+    };
+    let panel = format!("unbuilt: `cpl run` does not link the grader {grader} yet\n");
+    stopped(panel, Value::Null, Vec::new(), Exit::Unbuilt)
 }
 
 fn finished(

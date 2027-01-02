@@ -545,6 +545,12 @@ impl<'a> FileApi<'a> {
         })))
     }
 
+    /// Whether the file marks a `@grader` fn or mod, so a local run links the judge's grader
+    /// (R10.1.3).
+    pub fn crosses_to_grader(&self) -> bool {
+        host::has_grader(self.text())
+    }
+
     pub fn text(&self) -> &Arc<str> {
         self.text
     }

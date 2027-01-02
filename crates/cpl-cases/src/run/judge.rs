@@ -279,6 +279,12 @@ pub(super) fn request(text: &str) -> Result<(Expect, Ask<'_>, Option<&str>), Sai
                 "CLI checks require ok or exit 0 through 2".into(),
             ));
         }
+    } else if let (true, Some(args)) =
+        (matches!((&expect, &ask), (Expect::Exit(2), Ask::Run)), tool)
+    {
+        // `cpl run` refusing its command line, as a program with `@grader` fns and no
+        // `--grader` (R10.1.3), is the command line's status, so the CLI judges it.
+        return Ok((expect, Ask::Cli(args), tool));
     } else if let Expect::Exit(n @ (2 | 4..)) = expect {
         return Err(check(
             "refused",

@@ -59,6 +59,8 @@ fn usage_errors_name_the_command_rcli_1() {
     assert!(parse(&["run", "a", "b", "c"]).is_err());
     assert!(parse(&["check"]).is_err());
     assert!(parse(&["run", "--steps", "x", "a.cp"]).is_err());
+    assert!(parse(&["run", "--grader"]).is_err());
+    assert!(parse(&["run", "--grader", "a.cpp", "--grader", "b.cpp", "a.cp"]).is_err());
     assert!(matches!(parse(&["lsp", "--stdio"]), Ok(Invocation::Lsp)));
     assert!(args(&["check", "--format", "json", "a.cp"]).json);
     assert_eq!(args(&["run", "--help"]).command, Command::Help);
@@ -164,6 +166,26 @@ fn judge_checks_each_case_against_its_own_output() {
         assert_eq!(rejected.exit(), Exit::ProgramFailed, "{rejected:?}");
         assert!(!rejected.json().get("diagnostic").unwrap().is_null());
     }
+}
+
+#[test]
+fn run_of_a_grader_program_needs_the_grader() {
+    let d = dir("grader");
+    let prog = file(
+        &d,
+        "solve.cp",
+        b"extern fn compare(a: Int, b: Int) -> Int\n@grader\nfn solve(n: Int) -> Int = compare(1, n)\n",
+    );
+    let r = cpl(&["run", &prog], "");
+    assert_eq!(r.exit(), Exit::Usage, "{r:?}");
+    let stderr = String::from_utf8_lossy(r.stderr()).into_owned();
+    assert!(stderr.contains("--grader grader.cpp"), "{stderr}");
+    let named = cpl(&["run", "--grader", "judge.cpp", &prog], "");
+    assert_ne!(named.exit(), Exit::Usage, "{named:?}");
+    file(&d, "grader.cpp", b"int main() {}\n");
+    assert_ne!(cpl(&["run", &prog], "").exit(), Exit::Usage);
+    let plain = file(&d, "plain.cp", b"print(1)\n");
+    assert_eq!(cpl(&["run", &plain], "").exit(), Exit::Ok);
 }
 
 #[test]

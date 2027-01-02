@@ -10042,7 +10042,7 @@ core-10/grader-entry.cp	run	canonical	pass
 core-10/grader-entry.cp	run	engine	pass
 core-10/grader-entry.cp	run	interp	pass
 core-10/grader-open-range-is-an-error.cp	check	next	pass	E0501: parameter `a` crosses to the judge's grader in a range with an open end, which no C++ integer holds = help: give the range both ends, as `0..=1e9`
-core-10/grader-run-without-grader.cp	check	next	unbuilt	exit 2: the command line's own status
+core-10/grader-run-without-grader.cp	check	next	pass
 core-10/graph-from-edge-records.cp	check	next	pass	
 core-10/graph-from-edge-records.cp	run	canonical	pass	
 core-10/graph-from-edge-records.cp	run	cpp	pass	

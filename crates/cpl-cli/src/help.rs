@@ -45,12 +45,13 @@ pub(crate) const COMMANDS: &[Info] = &[
     },
     Info {
         name: "run",
-        usage: "cpl run [--json] [--steps N | --release [--checks none|traps|all]] FILE [INPUT]",
+        usage: "cpl run [--json] [--grader FILE] [--steps N | --release [--checks none|traps|all]] FILE [INPUT]",
         summary: "build a file and run it on INPUT, or on stdin",
         json: Some("--json"),
         help: "Runs the program on the engine. Exits 1 if it does not build, 3 if it traps, exits \
                nonzero or reaches the `--steps` limit, and 4 if it uses a form the compiler does \
-               not build yet.",
+               not build yet. A program with @grader fns links --grader FILE or a grader.cpp \
+               beside it, and exits 2 with neither.",
     },
     Info {
         name: "stress",
