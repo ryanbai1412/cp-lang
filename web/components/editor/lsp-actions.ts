@@ -27,11 +27,8 @@ import {
   WidgetType,
 } from "@codemirror/view";
 import { capabilities, type Placed, type QuickFix } from "@/lib/lsp";
+import type { Location, Lsp, Position, Range, TextEdit } from "./lsp-types";
 
-type Position = { line: number; character: number };
-type Range = { start: Position; end: Position };
-type Location = { uri: string; range: Range };
-type TextEdit = { range: Range; newText: string };
 type WorkspaceEdit = {
   changes?: Record<string, TextEdit[]>;
   documentChanges?: { textDocument?: { uri: string }; edits?: TextEdit[] }[];
@@ -43,18 +40,6 @@ type Symbol = {
   selectionRange?: Range;
   location?: Location;
   children?: Symbol[];
-};
-
-
-
-export type Lsp = {
-  editable: boolean;
-  uri: (view: EditorView) => string;
-  request: <T>(view: EditorView, method: string, params?: object) => Promise<T | null>;
-  toLsp: (view: EditorView, pos: number) => Position;
-  fromLsp: (view: EditorView, p: Position) => number | null;
-  wanted: (view: EditorView) => boolean;
-  go: (view: EditorView, loc: Location) => void | Promise<void>;
 };
 
 const FORMAT = { tabSize: 4, insertSpaces: true };
