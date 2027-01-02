@@ -153,3 +153,56 @@ Finding:
     `whole()`. The exact list for (a) is the first task of S5's
     page: the tail of `from_signature`, `fn_read`, `struct_read`
     and `from_module_answer` (lines 300 to 465, not yet read).
+
+## `db_items/read.rs` (lines 300 to 465 read; the file is now read in full)
+
+`SigRows::of_fn(f)` finds `f`'s owner item in `RowOwnersOf(scope)`
+and reads `SignatureOf((scope, item))`. Inside a query this is
+safe: `decl_read` cuts off by value. A test
+(`a_row_read_from_its_signature_is_the_row_decls_has`) holds each
+moved read equal to the projection over all of std.
+
+**`Read` variants that still project the whole `Decls`** (S5's task
+list for this file):
+
+| Read | What it needs |
+|---|---|
+| `ItemsRangesAfter(item)` | top-level ranges after an item: a program-module answer |
+| `ItemsStructIds` | every struct: find its consumers; a keyed index or a visible-set fold |
+| `ItemsContextKey`, `ItemsContext` | context rows: owned by their item's signature like the other rows |
+| `ItemsDomRows(dom)` | a domain's generated impl rows: the domain's home item (S4b) |
+| `ItemsFnPlace`, `ItemsStructPlace`, `ItemsTraitPlace`, `ItemsContextPlace` | row positions: `OrderKey` from S1 |
+
+Everything else in `Read` is answered per item already.
+
+12. `RowOwnersOf(scope)` maps every row id to its owner item: a
+    whole-scope answer every moved read goes through. It exists
+    because a row id does not say which item owns it. PLAN 2.1 keeps
+    row ids as hashes of (item, ordinal), so the owner is not
+    recoverable from the id; either the id carries its item
+    (`ItemRef` plus ordinal) or this index stays as a keyed query
+    `OwnerOf(row)`. Decide in S3a.
+
+## `db_items.rs` (lines 330 to 739 read by method, bodies skimmed)
+
+The views whose data still comes from `whole()` are the ones that
+return a borrow: `f`, `s`, `t`, `context_key`, `context`,
+`fns_of`, `ranges_after`; the four error lists; and `FnFacts`'
+`overloads`, `domain_params`, `value_params`, `ordered_params`.
+Each records its `Read` first. The other traits (`RoleRows`,
+`MarkSearches`, `Shapes`, `Methods`, `TypeTables`, `Signatures`,
+`TopLevel`, the impl lookups) answer from `RolesOf`, `MarksOf`,
+`MethodsOf`, `ImplsOf`, `StructClaimsOf`, `StructHeadOf`, the
+table asks and the module parts, with no whole.
+
+13. So `whole()` has about 15 readers in this file, all of one
+    shape: record a read, then borrow from the table. Replacing them
+    is one mechanism: a per-check arena of the `Arc<Signature>`s the
+    recorded read already fetched, from which the borrow is handed
+    out. That is S5's core change, and it is small. The rest of S5
+    is the table in the `read.rs` section and the per-scope answers
+    (`RolesOf`, `MarksOf`, `MethodsOf`, `ImplsOf`), which S4a turns
+    from whole-scope folds into keyed indexes.
+
+Still to read in full for S5's page: the bodies in this range, and
+`db_items/{module_read, tables, tops, impl_read, doms, seed}.rs`.
