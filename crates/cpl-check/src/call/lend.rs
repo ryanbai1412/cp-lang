@@ -57,7 +57,7 @@ impl Infer<'_> {
         let at = self.at(expr);
         let mut setup = Vec::new();
         let (root, keys) = self.hoist_place(expr, &mut setup)?;
-        let (root, receiver) = self.prepare_lend(root, &mut setup)?;
+        let (root, receiver) = self.prepare_lend(root, &mut setup, true)?;
         // A direct lender already determines its cell. Resolve generic
         // bounds before the call is built around it.
         if keys.is_empty() && unwraps == 0 {
@@ -83,6 +83,7 @@ impl Infer<'_> {
         &mut self,
         root: TExpr,
         setup: &mut Vec<TStmt>,
+        argument: bool,
     ) -> Result<(TExpr, Option<Box<Lend>>), Cause> {
         if !self.is_lender(&root) {
             return Ok((root, None));
@@ -90,6 +91,22 @@ impl Infer<'_> {
         let mut pre = Vec::new();
         let mut call = self.args_first(root, &mut pre);
         let receiver = self.receiver_lend(&call, &mut pre)?;
+        // Leave simple lender keys in the call until stage_arguments knows
+        // whether a later operand can change them. R10 needs their names.
+        let defer = argument
+            && setup.is_empty()
+            && matches!(&call.kind, TK::Call { args, .. } if args.iter().all(|arg| match arg {
+                TArg::Mut(_) => true,
+                TArg::Value(_, v) => super::super::expr::pure(v),
+            }));
+        if !defer {
+            self.save_lender_args(&mut call, &mut pre);
+        }
+        setup.splice(0..0, pre);
+        Ok((call, receiver.map(Box::new)))
+    }
+
+    pub(super) fn save_lender_args(&mut self, call: &mut TExpr, pre: &mut Vec<TStmt>) {
         if let TK::Call { args, .. } = &mut call.kind {
             for arg in args {
                 if let TArg::Value(_, value) = arg {
@@ -99,8 +116,6 @@ impl Infer<'_> {
                 }
             }
         }
-        setup.splice(0..0, pre);
-        Ok((call, receiver.map(Box::new)))
     }
 
     /// Evaluate receiver keys before any argument setup. The loan itself
@@ -135,7 +150,7 @@ impl Infer<'_> {
         } else {
             return Ok(None);
         };
-        let (root, receiver) = self.prepare_lend(root, setup)?;
+        let (root, receiver) = self.prepare_lend(root, setup, false)?;
         Ok(Some(Lend {
             target: LendTarget::Receiver,
             receiver,

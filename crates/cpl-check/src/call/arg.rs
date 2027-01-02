@@ -218,6 +218,9 @@ impl Infer<'_> {
             if let Some((keys, loan)) = &mut lent[k] {
                 pre.append(keys);
                 if last_effect.is_some_and(|last| k < last) {
+                    if self.is_lender(&loan.root) {
+                        self.save_lender_args(&mut loan.root, pre);
+                    }
                     self.save_keys(&mut loan.keys, pre);
                 }
                 continue;

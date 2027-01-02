@@ -28,7 +28,7 @@ var v: [Drop, Col]Wombats = read()
 domain Block = 0..ceil_div(r, B)
 type Matrix = [Col, Col]?Cost
 
-let identity: Matrix = [Col, Col] (i, j) => if i == j: Some(0) else: None
+fn identity() -> Matrix = [Col, Col] (i, j) => if i == j: Some(0) else: None
 
 fn mul(x: Matrix, y: Matrix) -> Matrix:
     var out: Matrix = None
@@ -47,7 +47,7 @@ fn mul(x: Matrix, y: Matrix) -> Matrix:
 
 fn solve_block(blk: Block) -> Matrix:
     let rows = List(Row.filter(row => row.ord / B == blk.ord))
-    var out = identity.clone()
+    var out = identity()
     for i in Col:
         for row in rows:
             for g in Gap: out[i, Col(g.ord + 1)] min= out[i, Col(g.ord)] + h[row, g]
@@ -56,7 +56,7 @@ fn solve_block(blk: Block) -> Matrix:
                 for k in Col: out[i, k] = out[i, k] + v[d, k]
     out
 
-var seg = SegTree<Block, Matrix>(Monoid(identity, mul), [Block] b => solve_block(b))
+var seg = SegTree<Block, Matrix>(Monoid(identity(), mul), [Block] b => solve_block(b))
 var root = seg.all
 fn refresh(row: Int):
     let blk = Block(row / B)

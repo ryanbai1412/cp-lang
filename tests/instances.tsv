@@ -997,7 +997,7 @@ core-05/indexed-assignment-evaluates-value-before-keys.cp	76	3	76
 core-05/indexed-method-argument-order.cp	40	2	40
 core-05/indexed-method-reads-arguments-in-order.cp	36	2	36
 core-05/indexed-method-saves-the-key.cp	38	3	38
-core-05/indexed-mut-argument-saves-the-key.cp	36	2	36
+core-05/indexed-mut-argument-saves-the-key.cp	37	2	37
 core-05/indexed-optional-read.cp	66	3	66
 core-05/indexed-receiver-lends-the-selected-place.cp	60	4	60
 core-05/indexed-record-read.cp	60	3	60

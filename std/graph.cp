@@ -1683,7 +1683,8 @@ pub fn bellman_ford<V, W: Summand, G: WeightedNext<V, W>>(
                     let nd = du + a.w.widen()
                     if dist[a.to] == None or nd < dist[a.to]!:
                         dist[a.to] = Some(nd)
-                        back[a.to] = Some((from: u, via: a))
+                        let to = a.to
+                        back[to] = Some((from: u, via: a))
                         changed = true
         if not changed: break
         if round == V.count - 1: return None
@@ -2486,7 +2487,8 @@ pub fn dial<V, G: WeightedNext<V, Int>>(
             if dist[a.to] == None or nd < dist[a.to]!:
                 dist[a.to] = Some(nd)
                 buckets[nd % nb].push(a.to)
-                back[a.to] = Some((from: u, via: a))
+                let to = a.to
+                back[to] = Some((from: u, via: a))
                 in_q += 1
     Paths(dist, back, order)
 
@@ -2612,7 +2614,8 @@ pub fn negative_cycle<V, W: Summand, G: WeightedNext<V, W>>(g: G) -> ?List<G.Arc
                     dist[a.to] = nd
                     par[a.to] = Some(u)
                     if last == None: last = Some(a.to)
-                    par_arc[a.to] = Some(a)
+                    let to = a.to
+                    par_arc[to] = Some(a)
         if last == None: return None
     var cur = last!
     for _ in 0..V.count: cur = par[cur]!
