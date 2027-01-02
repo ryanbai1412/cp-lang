@@ -136,7 +136,7 @@ export default async function Home() {
   const entries = corpus();
   const inGallery = new Set(entries.map((e) => e.problem));
   for (const s of library) if (!inGallery.has(s.id)) s.href = undefined;
-  const modules = readdirSync(
+  const modules = process.env.NEXT_PUBLIC_PLAY_PREVIEW ? undefined : readdirSync(
     join(process.cwd(), "content/docs/ref/std"),
   ).filter((f) => /\.mdx?$/.test(f) && !f.startsWith("index.")).length;
   const { ports } = bench();
@@ -207,7 +207,7 @@ export default async function Home() {
               prefetch={false}
               className="text-foreground hover:underline"
             >
-              Browse the library ({modules} modules){" "}
+              Browse the library{modules !== undefined && ` (${modules} modules)`}{" "}
               <ArrowRight className="inline size-3.5" />
             </Link>
           </p>

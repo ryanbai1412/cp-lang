@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Status } from '@/components/status-badge';
+import { corpusSpecs } from './corpus-specs';
 
 const repo = join(process.cwd(), '..');
 
@@ -34,7 +35,7 @@ export interface Entry {
   notes: string;
   statement: string;
   spec: string;
-  status: Status;
+  status?: Status;
   cpp: string;
   cppFile: string;
   cppTime: number;
@@ -48,9 +49,14 @@ let cache: Entry[] | null = null;
 export function corpus(): Entry[] {
   if (cache) return cache;
   const dir = join(repo, 'corpus/problems');
-  const status = JSON.parse(readFileSync(join(process.cwd(), '.gate/corpus.json'), 'utf8')) as Record<string, Status>;
-  // The ids the site gate checked, which it listed with scripts/corpus.py.
-  cache = Object.keys(status)
+  // Playground builds only check landing examples. Even a previous full
+  // build's verdicts may describe a different compiler.
+  const preview = process.env.NODE_ENV === 'development' && process.env.CPL_PLAY_PREVIEW === '1';
+  const status: Record<string, Status | undefined> = preview
+    ? Object.fromEntries(corpusSpecs(repo).map(({ problem }) => [problem, undefined]))
+    : JSON.parse(readFileSync(join(process.cwd(), '.gate/corpus.json'), 'utf8'));
+  const ids = Object.keys(status);
+  cache = ids
     .filter((p) => existsSync(join(dir, p, 'meta.json')))
     .map((p) => JSON.parse(readFileSync(join(dir, p, 'meta.json'), 'utf8')) as Meta)
     .filter((m) => m.spec && m.spec !== 'none' && m.artifacts.spec?.length)
@@ -68,7 +74,7 @@ export function corpus(): Entry[] {
           notes: m.notes ?? '',
           statement: `https://dmoj.ca/problem/${m.problem}`,
           spec: read(spec),
-          status: status[m.problem] ?? 'spec',
+          status: status[m.problem],
           cpp: read(ac.file),
           cppFile: ac.file,
           cppTime: ac.time,

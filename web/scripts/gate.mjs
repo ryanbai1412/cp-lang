@@ -28,6 +28,7 @@ import { Worker } from 'node:worker_threads';
 import { browserBuild } from './browser-build.mjs';
 import { cplBin } from './cpl-bin.mjs';
 import { lspPool } from './cpl-lsp.mjs';
+import { corpusSpecs } from '../lib/corpus-specs.ts';
 
 const web = dirname(dirname(fileURLToPath(import.meta.url)));
 const repo = dirname(web);
@@ -434,12 +435,11 @@ writeFileSync(
 );
 const corpus = {};
 const corpusFrom = Date.now();
-const specs = execFileSync('uv', ['run', '--quiet', 'python', 'scripts/corpus.py', 'ls', '--file', 'spec.cp'], { cwd: repo, encoding: 'utf8' });
 // A spec reads its input, so it runs a few steps: building at all is what `checks` means.
 await Promise.all(
-  specs.split('\n').filter(Boolean).map(async (spec) => {
-    const r = await pool.run(readFileSync(join(repo, spec), 'utf8'), '', 20000, { steps: 1000 });
-    corpus[spec.split('/').at(-2)] = r.kind === 'ran' ? 'checks' : 'spec';
+  corpusSpecs(repo).map(async ({ file, problem }) => {
+    const r = await pool.run(readFileSync(join(repo, file), 'utf8'), '', 20000, { steps: 1000 });
+    corpus[problem] = r.kind === 'ran' ? 'checks' : 'spec';
   }),
 );
 pool.close();
