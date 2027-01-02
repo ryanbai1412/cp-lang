@@ -9,8 +9,7 @@
 "crates/cpl-driver/src/check_cx.rs" = 2
 "crates/cpl-driver/src/check_only.rs" = 2
 "crates/cpl-driver/src/consts.rs" = 4
-"crates/cpl-driver/src/db_items.rs" = 32
-"crates/cpl-driver/src/db_items/read.rs" = 38
+"crates/cpl-driver/src/db_items/read.rs" = 29
 "crates/cpl-driver/src/dump.rs" = 3
 "crates/cpl-driver/src/front/queries.rs" = 6
 "crates/cpl-driver/src/index.rs" = 6
@@ -20,9 +19,6 @@
 "crates/cpl-driver/src/index/shows.rs" = 2
 "crates/cpl-driver/src/index/types.rs" = 3
 "crates/cpl-driver/src/lib.rs" = 1
-
-[decls-whole]
-"calls" = 16
 
 [driver-surface]
 "crates/cpl-driver/src/lib.rs" = 12
@@ -117,7 +113,7 @@
 "crates/cpl-syntax/src/token.rs::describe" = 100
 
 [get-covered]
-"calls" = 5
+"calls" = 1
 
 [hash-order]
 "crates/cpl-check/src/answers.rs" = 1
@@ -186,8 +182,8 @@
 "submission code lines" = 2860
 
 [scope-match]
-"Program" = 28
-"Std" = 47
+"Program" = 27
+"Std" = 46
 
 [shims]
 "xtask/src/arch.rs" = 2

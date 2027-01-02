@@ -133,12 +133,6 @@ impl ImplIndex {
     pub fn row(&self, k: ImplId) -> usize {
         self.rows[&k]
     }
-    /// Trait `tr`'s impls of one head, each with its row and whether a lookup finds it.
-    pub fn group(&self, tr: TraitId, head: Option<StructId>) -> Vec<(ImplId, ImplDecl, bool)> {
-        (self.by_trait_head(tr, head).iter())
-            .map(|&k| (k, self.imp(k).clone(), self.live(k)))
-            .collect()
-    }
     /// The live impls that write a fn named `name` and may fit a receiver of head `head`.
     pub fn named_for(&self, name: Sym, head: RecvHead) -> Vec<ImplDecl> {
         (self.named(name).iter())

@@ -94,7 +94,6 @@ impl ItemViews for decls::Decls {
             methods: self,
             doms: self,
             tables: self,
-            top: self,
             syms: &self.syms,
             program: self.program,
         }

@@ -6,6 +6,7 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+elsa.workspace = true
 cpl-ty.workspace = true
 cpl-base.workspace = true
 cpl-syntax.workspace = true

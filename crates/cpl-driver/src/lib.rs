@@ -652,7 +652,12 @@ pub(crate) struct Seed<'s> {
 /// A check over `d`: the declared domains, and with `seed` the program's items and bodies.
 pub(crate) fn checker<'a>(cx: CheckCx<'a>, build: Build, seed: Option<Seed>) -> check::Checker<'a> {
     let d = cx.d;
-    let mut c = check::Checker::new(&cx, build);
+    let globals = if cx.keyed.by_key() {
+        &[][..]
+    } else {
+        &d.top_values[..]
+    };
+    let mut c = check::Checker::new(&cx, build, globals);
     for k in &d.dom_keys {
         c.declared_dom(k.clone());
     }

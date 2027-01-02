@@ -1,9 +1,7 @@
-//! The declarations a check reads, read lazily: a check that reads none of the whole-program
-//! views depends on no `decls` answer (items.md 7a, I3). Each view reads today's `decls(root)`
-//! until its per-item query replaces it.
+//! Views over keyed declaration answers. Each check keeps its own append-only
+//! cache so that later reads can borrow an answer without another db lookup.
 
 use crate::front::answers::Lookup;
-use crate::front::queries::{Declared, StdDeclared};
 use cpl_items::decls::{MarkKey, MarkMatches};
 mod impl_read;
 mod module_read;
@@ -11,13 +9,11 @@ pub(crate) mod read;
 mod seed;
 pub(crate) use seed::{seeded, DeclSeed};
 mod doms;
-pub(crate) use doms::alone_checker;
-use doms::{DomKeys, DomKeysOf};
+pub(crate) use doms::top_checker;
 mod tables;
 pub(crate) use tables::DeclTablesOf;
 use tables::TableAsk;
 mod tops;
-use tops::{TopValues, TopValuesOf};
 
 use crate::linked::Scope;
 use cpl_base::ids::ItemNo;
@@ -26,53 +22,31 @@ use cpl_base::msg::Msg;
 use cpl_base::show::{Names, Show, Shown};
 use cpl_db::db::{Computing, Db, DbError, Query, Shared};
 use cpl_items::decls::{
-    AliasDecl, AliasId, ConstId, Decls, FnDecl, ImplDecl, LibConst, ModId, Role, StructDecl,
-    TraitDecl,
+    AliasDecl, AliasId, ConstId, FnDecl, ImplDecl, LibConst, ModId, Role, StructDecl, TraitDecl,
 };
 use cpl_items::sym::Sym;
 use cpl_items::views;
 use cpl_syntax::grammar::{Decorator, RoleMember};
 use cpl_ty::ty::{FnId, StructId, TraitId, Ty};
-use impl_read::{ImplAsk, ImplRead};
+use impl_read::ImplAsk;
 use module_read::{ModuleAsk, ModulePart, ModuleRead, RowAsk, RowPart, RowRead};
 use read::{DeclRead, Got, Read};
-use std::collections::{BTreeMap, BTreeSet};
-use std::hash::{Hash, Hasher};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 
-/// `scope`'s declarations, read from the db the first time a view needs them.
-/// Each `Read` a check made, by its hash, with its answer.
-type Recorded = BTreeMap<u64, Vec<(Read, Option<Got>)>>;
-/// One set of [`DbItems::decls_read`].
-type DeclsRead<K> =
-    fn(&mut (BTreeSet<FnId>, BTreeSet<StructId>, BTreeSet<TraitId>)) -> &mut BTreeSet<K>;
+type Answers<K> = elsa::sync::FrozenMap<K, Box<Option<Got>>>;
 
 pub(crate) struct DbItems<'a> {
     db: &'a Db,
     scope: Scope,
-    whole: OnceLock<Arc<Decls>>,
-    /// Each `Read` recorded, by its hash.
-    read: Mutex<Recorded>,
-    /// The impls whose group (`impl_group`) is recorded.
-    impls: Mutex<BTreeSet<cpl_items::decls::ImplId>>,
-    /// The impl lookups recorded, by their hash.
-    impl_asks: Mutex<BTreeMap<u64, Vec<ImplAsk>>>,
-    /// The fns, structs and traits whose decl is recorded: ordered lookups, no hash of a
-    /// [`Read`], for the reads a check makes most (std's: `f` 12M, `t` 6M).
-    decls_read: Mutex<(BTreeSet<FnId>, BTreeSet<StructId>, BTreeSet<TraitId>)>,
+    /// Each answer lives for the view's lifetime. Insertions never invalidate
+    /// earlier borrows. Fetch outside the map lock because queries can recurse.
+    reads: Answers<Read>,
+    impl_asks: Answers<ImplAsk>,
     basics: OnceLock<Arc<BasicsOf>>,
-    methods: OnceLock<Arc<cpl_items::decls::MethodIndex>>,
-    impl_index: OnceLock<Arc<cpl_items::decls::ImplIndex>>,
-    top_values: OnceLock<Arc<TopValuesOf>>,
-    /// The scope's tables, each lookup first recorded in `tables_read`.
-    tables: OnceLock<Arc<cpl_items::decls::DeclTables>>,
-    /// The [`TableAsk`]s recorded, by their hash.
-    tables_read: Mutex<BTreeMap<u64, Vec<TableAsk>>>,
+    tables: Answers<TableAsk>,
 }
 
-/// What every check reads before its body: the program's module and its domains, equal across
-/// an edit that adds no domain. Names are read one by one (`TableAsk::Name`) and top-level
-/// values on their own ([`TopValues`]), so a new name or `let` reruns no check by these.
+/// Every check needs the program module. Names and domains have separate queries.
 #[derive(Clone, Default, PartialEq)]
 pub(crate) struct BasicsOf {
     program: ModId,
@@ -103,122 +77,59 @@ impl<'a> DbItems<'a> {
         DbItems {
             db,
             scope: scope.clone(),
-            whole: OnceLock::new(),
-            read: Mutex::default(),
-            impls: Mutex::default(),
-            impl_asks: Mutex::default(),
-            decls_read: Mutex::default(),
+            reads: Default::default(),
+            impl_asks: Default::default(),
             basics: OnceLock::new(),
-            methods: OnceLock::new(),
-            impl_index: OnceLock::new(),
-            top_values: OnceLock::new(),
-            tables: OnceLock::new(),
-            tables_read: Mutex::default(),
+            tables: Default::default(),
         }
     }
-    /// Today's `decls(root)`, which `decls` answers without fail: it reads no query that may
-    /// read it back. Read uncounted: every view that reads it first records its [`Read`].
-    fn whole(&self) -> &Decls {
-        self.whole.get_or_init(|| {
-            let got = match &self.scope {
-                Scope::Program(root) => self.db.get_covered::<Declared>(root).map(|s| s.0),
-                Scope::Std => self.db.get_covered::<StdDeclared>(&()).map(|s| s.0),
-            };
-            crate::answered::answered_or(self.db, got, Arc::default())
-        })
+    fn cached<'view, Q, K>(&self, answers: &'view Answers<K>, key: K) -> Option<&'view Got>
+    where
+        Q: Query<Key = (Scope, K), Value = Got>,
+        K: Clone + Eq + std::hash::Hash,
+    {
+        if let Some(answer) = answers.get(&key) {
+            return answer.as_ref();
+        }
+        let got = self.db.get::<Q>(&(self.scope.clone(), key.clone()));
+        let answer = crate::answered::answered(self.db, got.map(Some));
+        answers.insert(key, Box::new(answer)).as_ref()
     }
-    /// Records that the check read `r`, once per check, and gives its answer.
-    fn read(&self, r: Read) -> Option<Got> {
-        let mut h = std::hash::DefaultHasher::new();
-        r.hash(&mut h);
-        let key = h.finish();
-        let seen = |r: &Read| -> Option<Option<Got>> {
-            let read = self.read.lock().ok()?;
-            let same = read.get(&key)?;
-            same.iter().find(|(s, _)| s == r).map(|(_, g)| g.clone())
-        };
-        if let Some(got) = seen(&r) {
-            return got;
-        }
-        let got = self.db.get::<DeclRead>(&(self.scope.clone(), r.clone()));
-        let got = crate::answered::answered_or(self.db, got.map(Some), None);
-        if let Ok(mut read) = self.read.lock() {
-            read.entry(key).or_default().push((r, got.clone()));
-        }
-        got
+
+    fn read(&self, r: Read) -> Option<&Got> {
+        self.cached::<DeclRead, _>(&self.reads, r)
     }
-    /// `r`'s answer, recorded, or `whole`'s when `decl_read` gave none.
-    /// Records the group of impl `i`, its trait's impls: a check scanning a trait's impls
-    /// reads one group, not each impl (std's check made 13M impl reads, 4.6M of them db reads).
-    /// Its key comes from `i`'s own decl, which that group holds: an edit that moves or
-    /// drops `i` changes the group recorded.
-    /// Records that the check read impl `i`: its trait's impls of its head, rows and liveness.
-    fn impl_group(&self, i: cpl_items::decls::ImplId) {
-        if self.impls.lock().is_ok_and(|s| s.contains(&i)) {
-            return;
-        }
-        let im = self.impl_index().imp(i);
-        let head = if let Ty::Struct(s, ..) = im.for_ {
-            Some(s)
-        } else {
-            None
-        };
-        self.ask_impls(ImplAsk::Group(im.trait_.tr, head));
-        if let Ok(mut s) = self.impls.lock() {
-            s.insert(i);
-        }
+
+    /// A row reference requires a live id. Callers with an id retained
+    /// across edits first check `declares`.
+    fn row<T: 'static>(&self, r: Read) -> &T {
+        let name = r.name();
+        self.read(r)
+            .and_then(Got::live::<T>)
+            .unwrap_or_else(|| panic!("missing declaration for {name}"))
     }
-    /// Records that the check made impl lookup `ask`, once.
-    fn ask_impls(&self, ask: ImplAsk) {
-        let mut h = std::hash::DefaultHasher::new();
-        ask.hash(&mut h);
-        let key = h.finish();
-        if (self.impl_asks.lock()).is_ok_and(|s| s.get(&key).is_some_and(|v| v.contains(&ask))) {
-            return;
-        }
-        let got = self.db.get::<ImplRead>(&(self.scope.clone(), ask.clone()));
-        crate::answered::answered(self.db, got);
-        if let Ok(mut s) = self.impl_asks.lock() {
-            s.entry(key).or_default().push(ask);
-        }
+
+    fn slice<T: 'static>(&self, r: Read) -> &[T] {
+        self.read(r)
+            .and_then(Got::live::<Vec<T>>)
+            .map_or(&[], Vec::as_slice)
     }
-    /// Records `read(r(k))` once, in `pick`'s set of [`DbItems::decls_read`].
-    fn read_once<K: Ord + Copy>(&self, pick: DeclsRead<K>, k: K, r: fn(K) -> Read) {
-        if (self.decls_read.lock()).is_ok_and(|mut s| pick(&mut s).contains(&k)) {
-            return;
-        }
-        self.read(r(k));
-        if let Ok(mut s) = self.decls_read.lock() {
-            pick(&mut s).insert(k);
-        }
+
+    fn answer<T: Clone + Default + 'static>(&self, r: Read) -> T {
+        self.read(r)
+            .and_then(Got::live::<T>)
+            .cloned()
+            .unwrap_or_default()
     }
-    fn answer<T: Clone + 'static>(&self, r: Read, whole: impl FnOnce(&Decls) -> T) -> T {
-        match self.read(r).as_ref().and_then(Got::get::<T>) {
-            Some(t) => t.clone(),
-            None => whole(self.whole()),
-        }
-    }
-    /// Struct `s`'s head, read alone.
-    /// The fns and traits the scope's roles, operators and literals name.
-    fn roles(&self) -> Arc<cpl_items::sig::RoleTable> {
-        let got = (self.db).get::<crate::front::answers::RolesOf>(&self.scope);
-        crate::answered::answered_or(self.db, got.map(|r| r.0), Arc::default())
-    }
-    /// The structs the scope's roles, tuples and `@member` names claim.
-    fn claims(&self) -> Arc<cpl_items::sig::StructClaims> {
-        let got = (self.db).get::<crate::front::answers::StructClaimsOf>(&self.scope);
-        crate::answered::answered_or(self.db, got.map(|r| r.0), Arc::default())
+    fn operator(&self, op: Sym, binary: bool) -> Option<FnId> {
+        let fns = self.table::<Vec<(Sym, FnId)>>(TableAsk::OperatorFns(op))?;
+        let traits = self.table::<Vec<TraitId>>(TableAsk::OperatorTraits(op))?;
+        views::operator_fn_in(self, fns, traits.iter().copied(), op, binary)
     }
     /// The core's struct a record with fields `names` is, keyed by them (items.md 2c).
     fn record_id(&self, names: &[&str]) -> Option<StructId> {
-        let got = self.db.get::<crate::front::StdLibAnswers>(&());
-        let lib = crate::answered::answered(self.db, got.map(|l| Some(l.0)))?;
-        let f = &lib.facts;
-        Some(cpl_items::records::record_id(
-            f.record_home.as_ref()?,
-            f.salt,
-            names,
-        ))
+        let (home, salt) = self.table::<(cpl_base::ids::ItemId, u64)>(TableAsk::RecordHome)?;
+        Some(cpl_items::records::record_id(home, *salt, names))
     }
     fn head(&self, s: StructId) -> Option<Arc<cpl_items::sig::StructHead>> {
         let got = self
@@ -226,15 +137,6 @@ impl<'a> DbItems<'a> {
             .get::<crate::front::answers::StructHeadOf>(&(self.scope.clone(), s));
         let got = got.map(|h| Option::clone(&h.0).map(Arc::new));
         crate::answered::answered(self.db, got)
-    }
-    /// The domains decls declares, and the `domain C`s fns' results bind, with their names.
-    pub fn domains(&self) -> Arc<DomKeysOf> {
-        let got = self.db.get::<DomKeys>(&self.scope).map(|s| s.0);
-        crate::answered::answered(self.db, got)
-    }
-    /// The program's module, as `decl_basics` answers it.
-    pub(crate) fn program(&self) -> ModId {
-        self.basics().program
     }
     /// The part of a module's answer `ask` reads.
     fn module_part(&self, ask: ModuleAsk) -> ModulePart {
@@ -260,20 +162,6 @@ impl<'a> DbItems<'a> {
         let got = self.db.get::<Lookup>(&(self.scope.clone(), key));
         crate::answered::answered(self.db, got)
     }
-    /// What a member name finds across the scope's fns and traits.
-    fn method_index(&self) -> &cpl_items::decls::MethodIndex {
-        self.methods.get_or_init(|| {
-            let got = (self.db).get::<crate::front::answers::MethodsOf>(&self.scope);
-            crate::answered::answered_or(self.db, got.map(|m| m.0), Arc::default())
-        })
-    }
-    /// The scope's impl lookups, recording none: each lookup records its own `impl_read`.
-    fn impl_index(&self) -> &cpl_items::decls::ImplIndex {
-        self.impl_index.get_or_init(|| {
-            let got = (self.db).get_covered::<crate::front::answers::ImplsOf>(&self.scope);
-            crate::answered::answered_or(self.db, got.map(|m| m.0), Arc::default())
-        })
-    }
     fn basics(&self) -> &BasicsOf {
         self.basics.get_or_init(|| {
             let got = self.db.get::<Basics>(&self.scope).map(|s| s.0);
@@ -297,7 +185,6 @@ impl crate::check_cx::ItemViews for DbItems<'_> {
             methods: self,
             doms: self,
             tables: self,
-            top: self,
             syms: self,
             program: b.program,
         }
@@ -318,223 +205,172 @@ impl views::Items for DbItems<'_> {
         !self.lookup(MarkKey::IndexView(s)).fns.is_empty()
     }
     fn ranges_after(&self, item: &cpl_base::ids::ItemId) -> Vec<&cpl_items::decls::TopRange> {
-        self.read(Read::ItemsRangesAfter(item.clone()));
-        <Decls as views::Items>::ranges_after(self.whole(), item)
+        self.slice(Read::ItemsRangesAfter(item.clone()))
+            .iter()
+            .collect()
     }
     fn f(&self, id: FnId) -> &FnDecl {
-        self.read_once(|s| &mut s.0, id, Read::ItemsF);
-        <Decls as views::Items>::f(self.whole(), id)
+        self.row(Read::ItemsF(id))
     }
     fn s(&self, id: StructId) -> &StructDecl {
-        self.read_once(|s| &mut s.1, id, Read::ItemsS);
-        <Decls as views::Items>::s(self.whole(), id)
+        self.row(Read::ItemsS(id))
     }
     fn t(&self, id: TraitId) -> &TraitDecl {
-        self.read_once(|s| &mut s.2, id, Read::ItemsT);
-        <Decls as views::Items>::t(self.whole(), id)
+        self.row(Read::ItemsT(id))
     }
     fn struct_ids(&self) -> Vec<StructId> {
-        self.answer(Read::ItemsStructIds(), |w| {
-            <Decls as views::Items>::struct_ids(w)
-        })
+        self.answer(Read::ItemsStructIds())
     }
     fn imp(&self, i: cpl_items::decls::ImplId) -> &ImplDecl {
-        self.impl_group(i);
-        self.impl_index().imp(i)
+        &self.impl_decl(i).0
     }
     fn impl_row(&self, i: cpl_items::decls::ImplId) -> usize {
-        self.ask_impls(ImplAsk::Row(i));
-        self.impl_index().row(i)
+        self.ask_impls::<usize>(ImplAsk::Row(i))
+            .copied()
+            .expect("missing impl row")
     }
     fn context_key(&self, id: cpl_items::decls::ContextId) -> &cpl_base::ids::ItemKey {
-        self.read(Read::ItemsContextKey(id));
-        <Decls as views::Items>::context_key(self.whole(), id)
+        self.row(Read::ItemsContextKey(id))
     }
     fn context(&self, id: cpl_items::decls::ContextId) -> &cpl_items::decls::ContextDecl {
-        self.read(Read::ItemsContext(id));
-        <Decls as views::Items>::context(self.whole(), id)
+        self.row(Read::ItemsContext(id))
     }
     fn top_name(&self, g: cpl_ty::ty::TopValueId) -> Option<Sym> {
-        self.answer(Read::ItemsTopName(g), |w| {
-            <Decls as views::Items>::top_name(w, g)
-        })
+        self.answer(Read::ItemsTopName(g))
     }
     fn impls_by_trait(&self, tr: TraitId) -> &[cpl_items::decls::ImplId] {
-        self.ask_impls(ImplAsk::ByTrait(tr));
-        self.impl_index().by_trait(tr)
+        self.impl_ids(ImplAsk::ByTrait(tr))
     }
     fn impls_by_trait_head(
         &self,
         tr: TraitId,
         head: Option<StructId>,
     ) -> &[cpl_items::decls::ImplId] {
-        self.ask_impls(ImplAsk::ByTraitHead(tr, head));
-        self.impl_index().by_trait_head(tr, head)
+        self.impl_ids(ImplAsk::ByTraitHead(tr, head))
     }
     fn dom_rows(&self, k: &cpl_ty::ty::DomId) -> Vec<ImplDecl> {
-        self.answer(Read::ItemsDomRows(k.clone()), |w| {
-            <Decls as views::Items>::dom_rows(w, k)
-        })
+        self.answer(Read::ItemsDomRows(k.clone()))
     }
     fn ranked(&self, tr: TraitId) -> Option<&[cpl_items::decls::ImplId]> {
-        self.ask_impls(ImplAsk::Ranked(tr));
-        Some(self.impl_index().ranked(tr))
+        Some(self.impl_ids(ImplAsk::Ranked(tr)))
     }
     fn impls_named(&self, name: Sym) -> &[cpl_items::decls::ImplId] {
-        self.ask_impls(ImplAsk::Named(name));
-        self.impl_index().named(name)
+        self.impl_ids(ImplAsk::Named(name))
     }
     fn impls_named_for(&self, name: Sym, head: views::RecvHead) -> Vec<ImplDecl> {
-        self.ask_impls(ImplAsk::NamedFor(name, head));
-        self.impl_index().named_for(name, head)
+        self.ask_impls::<Vec<ImplDecl>>(ImplAsk::NamedFor(name, head))
+            .cloned()
+            .unwrap_or_default()
     }
     fn live(&self, i: cpl_items::decls::ImplId) -> bool {
-        self.impl_group(i);
-        self.impl_index().live(i)
+        self.impl_decl(i).1
     }
     fn fns_of(&self, item: &cpl_base::ids::ItemId) -> &[FnId] {
-        self.read(Read::ItemsFnsOf(item.clone()));
-        <Decls as views::Items>::fns_of(self.whole(), item)
+        self.slice(Read::ItemsFnsOf(item.clone()))
     }
     fn impl_traits(&self, t: &Ty) -> Vec<TraitId> {
-        self.ask_impls(ImplAsk::Traits(t.clone()));
-        let mut out = self.impl_index().traits_at(t);
+        let mut out = self
+            .ask_impls::<Vec<TraitId>>(ImplAsk::Traits(t.clone()))
+            .cloned()
+            .unwrap_or_default();
         out.sort_by_key(|&tr| views::Items::trait_place(self, tr));
         out.dedup();
         out
     }
     fn fn_place(&self, f: FnId) -> usize {
-        self.answer(Read::ItemsFnPlace(f), |w| {
-            <Decls as views::Items>::fn_place(w, f)
-        })
+        self.answer(Read::ItemsFnPlace(f))
     }
     fn struct_place(&self, s: StructId) -> usize {
-        self.answer(Read::ItemsStructPlace(s), |w| {
-            <Decls as views::Items>::struct_place(w, s)
-        })
+        self.answer(Read::ItemsStructPlace(s))
     }
     fn trait_place(&self, t: TraitId) -> usize {
-        self.answer(Read::ItemsTraitPlace(t), |w| {
-            <Decls as views::Items>::trait_place(w, t)
-        })
+        self.answer(Read::ItemsTraitPlace(t))
     }
     fn context_place(&self, c: cpl_items::decls::ContextId) -> usize {
-        self.answer(Read::ItemsContextPlace(c), |w| {
-            <Decls as views::Items>::context_place(w, c)
-        })
+        self.answer(Read::ItemsContextPlace(c))
     }
 }
 
 impl views::ItemErrors for DbItems<'_> {
     fn fn_errors(&self, f: FnId) -> &[Msg] {
-        self.read(Read::ItemErrorsFnErrors(f));
-        <Decls as views::ItemErrors>::fn_errors(self.whole(), f)
+        self.slice(Read::ItemErrorsFnErrors(f))
     }
     fn struct_errors(&self, s: StructId) -> &[Msg] {
-        self.read(Read::ItemErrorsStructErrors(s));
-        <Decls as views::ItemErrors>::struct_errors(self.whole(), s)
+        self.slice(Read::ItemErrorsStructErrors(s))
     }
     fn trait_errors(&self, t: TraitId) -> &[Msg] {
-        self.read(Read::ItemErrorsTraitErrors(t));
-        <Decls as views::ItemErrors>::trait_errors(self.whole(), t)
+        self.slice(Read::ItemErrorsTraitErrors(t))
     }
     fn module_errors(&self, m: ModId) -> &[Msg] {
-        self.read(Read::ItemErrorsModuleErrors(m));
-        <Decls as views::ItemErrors>::module_errors(self.whole(), m)
+        self.slice(Read::ItemErrorsModuleErrors(m))
     }
 }
 
 impl views::FnFacts for DbItems<'_> {
     fn writes_cache(&self, f: FnId) -> bool {
-        self.answer(Read::FnFactsWritesCache(f), |w| {
-            <Decls as views::FnFacts>::writes_cache(w, f)
-        })
+        self.answer(Read::FnFactsWritesCache(f))
     }
     fn overloads(&self, first: FnId) -> &[FnId] {
-        self.read(Read::FnFactsOverloads(first));
-        <Decls as views::FnFacts>::overloads(self.whole(), first)
+        self.slice(Read::FnFactsOverloads(first))
     }
     fn domain_params(&self, f: FnId) -> &[usize] {
-        self.read(Read::FnFactsDomainParams(f));
-        <Decls as views::FnFacts>::domain_params(self.whole(), f)
+        self.slice(Read::FnFactsDomainParams(f))
     }
     fn value_params(&self, f: FnId) -> &[usize] {
-        self.read(Read::FnFactsValueParams(f));
-        <Decls as views::FnFacts>::value_params(self.whole(), f)
+        self.slice(Read::FnFactsValueParams(f))
     }
     fn memo_clear(&self, f: FnId) -> Option<FnId> {
-        self.answer(Read::FnFactsMemoClear(f), |w| {
-            <Decls as views::FnFacts>::memo_clear(w, f)
-        })
+        self.answer(Read::FnFactsMemoClear(f))
     }
     fn ret_hole(&self, f: FnId) -> bool {
-        self.answer(Read::FnFactsRetHole(f), |w| {
-            <Decls as views::FnFacts>::ret_hole(w, f)
-        })
+        self.answer(Read::FnFactsRetHole(f))
     }
     fn refused(&self, f: FnId) -> bool {
-        self.answer(Read::FnFactsRefused(f), |w| {
-            <Decls as views::FnFacts>::refused(w, f)
-        })
+        self.answer(Read::FnFactsRefused(f))
     }
     fn body_rejected(&self, f: FnId) -> bool {
-        self.answer(Read::FnFactsBodyRejected(f), |w| {
-            <Decls as views::FnFacts>::body_rejected(w, f)
-        })
+        self.answer(Read::FnFactsBodyRejected(f))
     }
     fn arg_may_be_domain(&self, tr: TraitId, j: usize) -> bool {
-        self.answer(Read::FnFactsArgMayBeDomain(tr, j), |w| {
-            <Decls as views::FnFacts>::arg_may_be_domain(w, tr, j)
-        })
+        self.answer(Read::FnFactsArgMayBeDomain(tr, j))
     }
     fn place_pair(&self, f: FnId) -> Option<FnId> {
-        self.answer(Read::FnFactsPlacePair(f), |w| {
-            <Decls as views::FnFacts>::place_pair(w, f)
-        })
+        self.answer(Read::FnFactsPlacePair(f))
     }
 }
 
 impl views::RoleStructs for DbItems<'_> {
     fn role_struct(&self, r: Role) -> Option<StructId> {
-        self.claims().role(r)
+        self.table(TableAsk::RoleStruct(r)).copied()
     }
 }
 
 impl views::RoleRows for DbItems<'_> {
     fn role_trait(&self, r: Role) -> Option<TraitId> {
-        self.roles().roles.trait_of(r)
+        self.table(TableAsk::RoleTrait(r)).copied()
     }
     fn role_fn(&self, r: Role) -> Option<FnId> {
-        self.roles().role_fn(r)
+        self.table(TableAsk::RoleFn(r)).copied()
     }
     fn marked(&self, f: FnId, d: Decorator) -> bool {
         matches!(self.row_part(RowAsk::Marked(f, d)), RowPart::Flag(true))
     }
     fn binary_operator(&self, op: Sym) -> Option<FnId> {
-        let roles = self.roles();
-        let traits = (roles.operators.iter())
-            .filter(|(o, _)| *o == op)
-            .map(|(_, t)| *t);
-        views::operator_fn_in(self, &roles.op_fns, traits, op, true)
+        self.operator(op, true)
     }
     fn unary_operator(&self, op: Sym) -> Option<FnId> {
-        let roles = self.roles();
-        let traits = (roles.operators.iter())
-            .filter(|(o, _)| *o == op)
-            .map(|(_, t)| *t);
-        views::operator_fn_in(self, &roles.op_fns, traits, op, false)
+        self.operator(op, false)
     }
     fn operator_traits(&self, op: Sym) -> Vec<TraitId> {
-        let roles = self.roles();
-        let of = roles.operators.iter().filter(|(o, _)| *o == op);
-        of.map(|(_, t)| *t).collect()
+        self.table(TableAsk::OperatorTraits(op))
+            .cloned()
+            .unwrap_or_default()
     }
     fn operator_method(&self, tr: TraitId) -> Option<(Sym, FnId)> {
         views::operator_method_in(self, tr)
     }
     fn literal_trait(&self, op: Sym) -> Option<TraitId> {
-        let roles = self.roles();
-        (roles.literals.iter()).find_map(|(o, t)| (*o == op).then_some(*t))
+        self.table(TableAsk::LiteralTrait(op)).copied()
     }
     fn walk(&self, tr: TraitId) -> Option<(Sym, FnId)> {
         views::walk_in(self, tr, false)
@@ -546,11 +382,10 @@ impl views::RoleRows for DbItems<'_> {
         views::role_member_in(self, m)
     }
     fn is_operator_trait(&self, tr: TraitId) -> bool {
-        self.roles().operators.iter().any(|(_, t)| *t == tr)
+        self.operator_of(tr).is_some()
     }
     fn operator_of(&self, tr: TraitId) -> Option<Sym> {
-        let roles = self.roles();
-        (roles.operators.iter()).find_map(|(o, t)| (*t == tr).then_some(*o))
+        self.table(TableAsk::OperatorOf(tr)).copied()
     }
 }
 
@@ -599,7 +434,7 @@ impl views::Shapes for DbItems<'_> {
         arity.iter().find(|(_, k)| *k == n).map_or(s, |(o, _)| *o)
     }
     fn tuple(&self, n: usize) -> Option<StructId> {
-        self.claims().tuples.get(&n).copied()
+        self.table(TableAsk::Tuple(n)).copied()
     }
     fn record(&self, fields: &[Sym]) -> Option<StructId> {
         let names: Vec<&str> = (fields.iter())
@@ -616,7 +451,7 @@ impl views::Shapes for DbItems<'_> {
         self.head(s).map_or_else(Vec::new, |h| h.fields.clone())
     }
     fn member(&self, m: Sym) -> Option<StructId> {
-        self.claims().member(m)
+        self.table(TableAsk::Member(m)).copied()
     }
     fn variant(&self, e: StructId, name: Sym) -> Option<usize> {
         self.head(e)?.variants.iter().position(|(v, _)| *v == name)
@@ -629,22 +464,20 @@ impl views::Shapes for DbItems<'_> {
 
 impl views::Methods for DbItems<'_> {
     fn methods_named(&self, name: Sym) -> &[FnId] {
-        self.method_index().methods_named(name)
+        self.slice(Read::MethodsNamed(name))
     }
     fn method_names(&self) -> Vec<Sym> {
-        let mut names: Vec<Sym> = self.method_index().methods.keys().copied().collect();
-        names.sort_by(|a, b| views::Texts::text(self, *a).cmp(views::Texts::text(self, *b)));
-        names
+        self.answer(Read::MethodNames())
     }
     fn shaped(&self, s: StructId, name: Sym) -> &[FnId] {
         let row = views::Items::s(self, s);
         row.shaped.get(&name).map_or(&[], Vec::as_slice)
     }
     fn traits_declaring(&self, name: Sym) -> Vec<TraitId> {
-        self.method_index().traits_with(name)
+        self.answer(Read::TraitsDeclaring(name))
     }
     fn renamed_from(&self, name: &str) -> Vec<FnId> {
-        self.method_index().renamed_from(name)
+        self.answer(Read::RenamedFrom(name.to_owned()))
     }
     fn trait_fns(&self, tr: TraitId) -> Vec<(Sym, FnId)> {
         let row = views::Items::t(self, tr);
@@ -687,10 +520,10 @@ impl views::TypeTables for DbItems<'_> {
         views::RoleRows::binary_operator(self, op)
     }
     fn getter(&self, m: cpl_items::sym::Sym) -> Option<FnId> {
-        views::count_getter(self, self.roles().roles.domain, m)
+        views::count_getter(self, self.table(TableAsk::DomainTrait).copied(), m)
     }
     fn top_type(&self, name: cpl_items::sym::Sym) -> Option<(cpl_base::ids::ItemId, Ty)> {
-        self.table(TableAsk::TopType(name)).top_type(name)
+        self.table(TableAsk::TopType(name)).cloned()
     }
 }
 
@@ -699,19 +532,6 @@ impl views::Signatures for DbItems<'_> {
         cpl_items::sym::SymLookup::get(self, text)
     }
     fn traits_with(&self, name: cpl_items::sym::Sym) -> Vec<TraitId> {
-        self.method_index().traits_with(name)
-    }
-}
-
-impl views::TopLevel for DbItems<'_> {
-    fn top_values(&self, m: ModId) -> &[cpl_items::decls::TopValue] {
-        if m != self.basics().program {
-            return &[];
-        }
-        let tv = self.top_values.get_or_init(|| {
-            let got = self.db.get::<TopValues>(&self.scope).map(|s| s.0);
-            crate::answered::answered(self.db, got)
-        });
-        &tv.0
+        self.answer(Read::TraitsDeclaring(name))
     }
 }

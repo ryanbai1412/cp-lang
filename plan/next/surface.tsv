@@ -962,7 +962,6 @@ crates/cpl-items/src/views.rs	trait RoleStructs
 crates/cpl-items/src/views.rs	trait Shapes
 crates/cpl-items/src/views.rs	trait Signatures
 crates/cpl-items/src/views.rs	trait Texts
-crates/cpl-items/src/views.rs	trait TopLevel
 crates/cpl-items/src/views.rs	trait TypeTables
 crates/cpl-items/src/views.rs	use bare::{bare_variant, bare_variants}
 crates/cpl-items/src/views.rs	use methods::{member_names, Methods}

@@ -2,8 +2,9 @@
 //! own attributes write and its own diagnostics. Its rows name syntax by node, so two
 //! databases' signatures of one item are equal, and an edit inside another item leaves it equal.
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
-use cpl_base::ids::{ItemId, ItemNo, Numbered, SourceId};
+use cpl_base::ids::{ItemId, ItemKey, ItemNo, Numbered, SourceId};
 use cpl_base::show::{Names, Show, Shown};
 
 use super::layer::Keyed;
@@ -123,6 +124,7 @@ pub struct TraitFacts {
 #[derive(Clone, PartialEq, Eq, Default)]
 pub struct ItemRows {
     by_item: BTreeMap<ItemId, Rows>,
+    owners: Arc<RowOwners>,
     fns: Vec<FnId>,
     traits: Vec<TraitId>,
     impls: Vec<ImplId>,
@@ -146,10 +148,14 @@ fn rows_of<I: Numbered, T>(
     k: &Keyed<I, T>,
     rows: &mut BTreeMap<ItemId, Rows>,
     pick: fn(&mut Rows) -> &mut Vec<I>,
-) {
-    for i in k.ids() {
-        pick(rows.entry(k.key(i).item.clone()).or_default()).push(i);
+) -> Locations {
+    let mut locations = Locations::new();
+    for (place, id) in k.ids().enumerate() {
+        let key = k.key(id);
+        pick(rows.entry(key.item.clone()).or_default()).push(id);
+        locations.insert(id.no().0, (key.clone(), place));
     }
+    locations
 }
 
 fn picked<I: Numbered, T: Clone>(k: &Keyed<I, T>, ids: &[I]) -> Vec<(I, T)> {
@@ -159,13 +165,16 @@ fn picked<I: Numbered, T: Clone>(k: &Keyed<I, T>, ids: &[I]) -> Vec<(I, T)> {
 impl ItemRows {
     pub fn of(d: &Decls) -> ItemRows {
         let mut rows = BTreeMap::new();
-        rows_of(&d.fns, &mut rows, |r| &mut r.fns);
-        rows_of(&d.structs, &mut rows, |r| &mut r.structs);
-        rows_of(&d.traits, &mut rows, |r| &mut r.traits);
-        rows_of(&d.impls, &mut rows, |r| &mut r.impls);
-        rows_of(&d.consts, &mut rows, |r| &mut r.consts);
-        rows_of(&d.contexts, &mut rows, |r| &mut r.contexts);
-        rows_of(&d.aliases, &mut rows, |r| &mut r.aliases);
+        let owners = RowOwners {
+            fns: rows_of(&d.fns, &mut rows, |r| &mut r.fns),
+            structs: rows_of(&d.structs, &mut rows, |r| &mut r.structs),
+            traits: rows_of(&d.traits, &mut rows, |r| &mut r.traits),
+            impls: rows_of(&d.impls, &mut rows, |r| &mut r.impls),
+            consts: rows_of(&d.consts, &mut rows, |r| &mut r.consts),
+            contexts: rows_of(&d.contexts, &mut rows, |r| &mut r.contexts),
+            aliases: rows_of(&d.aliases, &mut rows, |r| &mut r.aliases),
+            struct_ids: d.structs.ids().collect(),
+        };
         for (i, (_, item, _)) in d.item_type_names.iter().enumerate() {
             rows.entry(item.clone()).or_default().type_names.push(i);
         }
@@ -180,6 +189,7 @@ impl ItemRows {
         }
         ItemRows {
             by_item: rows,
+            owners: Arc::new(owners),
             fns: d.fns.ids().collect(),
             traits: d.traits.ids().collect(),
             impls: d.impls.ids().collect(),
@@ -199,6 +209,11 @@ impl ItemRows {
             && r.consts == ids(&sig.consts)
             && r.contexts == ids(&sig.contexts)
             && r.aliases == ids(&sig.aliases)
+    }
+
+    /// The reverse index built alongside the item inventory, before converting signatures.
+    pub fn owners(&self) -> Arc<RowOwners> {
+        self.owners.clone()
     }
 
     /// Every item that declares a row, in item order.
@@ -342,16 +357,20 @@ impl Decls {
     }
 }
 
-/// The item that declares each row, so a read of one row asks only its item's signature.
+/// Row number to its stable key and its current position in one declaration table.
+/// A row number alone does not distinguish tables.
+type Locations = BTreeMap<u64, (ItemKey, usize)>;
+
 #[derive(Clone, PartialEq, Eq, Default)]
 pub struct RowOwners {
-    fns: BTreeMap<u64, ItemId>,
-    structs: BTreeMap<u64, ItemId>,
-    traits: BTreeMap<u64, ItemId>,
-    impls: BTreeMap<u64, ItemId>,
-    consts: BTreeMap<u64, ItemId>,
-    contexts: BTreeMap<u64, ItemId>,
-    aliases: BTreeMap<u64, ItemId>,
+    fns: Locations,
+    structs: Locations,
+    traits: Locations,
+    impls: Locations,
+    consts: Locations,
+    contexts: Locations,
+    aliases: Locations,
+    pub struct_ids: Vec<StructId>,
 }
 
 cpl_persist::persist!(RowOwners {
@@ -362,28 +381,10 @@ cpl_persist::persist!(RowOwners {
     consts,
     contexts,
     aliases,
+    struct_ids,
 });
 
 impl RowOwners {
-    /// Invert the row inventory before any signature is converted. Resolving
-    /// a name in a signature may itself need the owner of another row.
-    pub fn of(rows: &ItemRows) -> Self {
-        fn index<I: Numbered>(owners: &mut BTreeMap<u64, ItemId>, item: &ItemId, ids: &[I]) {
-            owners.extend(ids.iter().map(|id| (id.no().0, item.clone())));
-        }
-
-        let mut owners = Self::default();
-        for (item, rows) in &rows.by_item {
-            index(&mut owners.fns, item, &rows.fns);
-            index(&mut owners.structs, item, &rows.structs);
-            index(&mut owners.traits, item, &rows.traits);
-            index(&mut owners.impls, item, &rows.impls);
-            index(&mut owners.consts, item, &rows.consts);
-            index(&mut owners.contexts, item, &rows.contexts);
-            index(&mut owners.aliases, item, &rows.aliases);
-        }
-        owners
-    }
     /// The item that declares the fn, struct, trait, impl, const or context numbered `no`.
     pub fn of_row(&self, no: ItemNo) -> Option<&ItemId> {
         [
@@ -396,21 +397,34 @@ impl RowOwners {
         ]
         .into_iter()
         .find_map(|rows| rows.get(&no.0))
+        .map(|(key, _)| &key.item)
     }
-    pub fn of_const(&self, c: ConstId) -> Option<&ItemId> {
-        self.consts.get(&c.0 .0)
+    pub fn context_row(&self, id: ContextId) -> Option<&(ItemKey, usize)> {
+        self.contexts.get(&id.no().0)
     }
-    pub fn of_alias(&self, a: AliasId) -> Option<&ItemId> {
-        self.aliases.get(&a.0 .0)
+    pub fn of_const(&self, id: ConstId) -> Option<&ItemId> {
+        self.consts.get(&id.no().0).map(|(key, _)| &key.item)
     }
-    pub fn of_fn(&self, f: FnId) -> Option<&ItemId> {
-        self.fns.get(&f.no().0)
+    pub fn of_alias(&self, id: AliasId) -> Option<&ItemId> {
+        self.aliases.get(&id.no().0).map(|(key, _)| &key.item)
     }
-    pub fn of_struct(&self, s: StructId) -> Option<&ItemId> {
-        self.structs.get(&s.no().0)
+    pub fn of_fn(&self, id: FnId) -> Option<&ItemId> {
+        self.fns.get(&id.no().0).map(|(key, _)| &key.item)
     }
-    pub fn of_trait(&self, t: TraitId) -> Option<&ItemId> {
-        self.traits.get(&t.no().0)
+    pub fn of_struct(&self, id: StructId) -> Option<&ItemId> {
+        self.structs.get(&id.no().0).map(|(key, _)| &key.item)
+    }
+    pub fn of_trait(&self, id: TraitId) -> Option<&ItemId> {
+        self.traits.get(&id.no().0).map(|(key, _)| &key.item)
+    }
+    pub fn fn_place(&self, id: FnId) -> Option<usize> {
+        self.fns.get(&id.no().0).map(|(_, place)| *place)
+    }
+    pub fn struct_place(&self, id: StructId) -> Option<usize> {
+        self.structs.get(&id.no().0).map(|(_, place)| *place)
+    }
+    pub fn trait_place(&self, id: TraitId) -> Option<usize> {
+        self.traits.get(&id.no().0).map(|(_, place)| *place)
     }
 }
 

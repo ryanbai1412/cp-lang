@@ -58,6 +58,14 @@ fn declaration_edits_recheck_exact_keys() {
         ],
     );
     check(&added_impl(), TRAITS, &[]);
+    // A new trait method changes the index but leaves p.tag() alone.
+    let extra = format!("trait Extra:\n    fn other(self) -> Int\n\n{TRAITS}");
+    check(
+        TRAITS,
+        &extra,
+        &["body program.Extra", "lowered program.Extra"],
+    );
+    check(&extra, TRAITS, &[]);
     check(BASE, &added_fn(), &["body program.k", "lowered program.k"]);
     check(MEMO, &added_struct(), &[]);
     check(
@@ -72,4 +80,21 @@ fn declaration_edits_recheck_exact_keys() {
             "lowered program.thirds with top",
         ],
     );
+}
+
+/// I6: a constant's value reads items one at a time, so a new fn redoes no constant.
+#[test]
+fn adding_a_fn_redoes_no_constant() {
+    let edited = CONSTS.replace("fn g(", "fn k(w: Int) -> Int = w\n\nfn g(");
+    let n = reran(CONSTS, &edited);
+    assert_eq!(n.get("const_value"), None, "{n:?}");
+}
+
+#[test]
+fn adding_a_global_keeps_constant_checks_and_lowering_cached() {
+    let edited = format!("{CONSTS}let extra = 7\nprint(extra)\n");
+    let n = reran(CONSTS, &edited);
+    for query in ["const_value", "lowered_const"] {
+        assert_eq!(n.get(query), None, "{n:?}");
+    }
 }

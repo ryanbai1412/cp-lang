@@ -798,7 +798,6 @@ pub struct Views<'a> {
     pub methods: &'a dyn views::Methods,
     pub doms: &'a dyn views::DomFacts,
     pub tables: &'a dyn TypeTables,
-    pub top: &'a dyn views::TopLevel,
     pub syms: &'a dyn SymLookup,
     /// The program's module.
     pub program: ModId,
@@ -806,7 +805,7 @@ pub struct Views<'a> {
 
 impl<'a> Checker<'a> {
     /// A check over what `cx` reads.
-    pub fn new(cx: &impl Cx<'a>, build: Build) -> Self {
+    pub fn new(cx: &impl Cx<'a>, build: Build, top_values: &[cpl_items::decls::TopValue]) -> Self {
         let (v, bodies, consts, keyed) = (cx.views(), cx.bodies(), cx.consts(), cx.keyed());
         let Build { entry, .. } = build;
         let Views {
@@ -821,15 +820,9 @@ impl<'a> Checker<'a> {
             methods,
             doms,
             tables,
-            top,
             syms,
             program,
         } = v;
-        let top_values = if keyed.by_key() {
-            &[]
-        } else {
-            top.top_values(program)
-        };
         let mut cx = Infer {
             log: keyed.log(),
             values: consts,

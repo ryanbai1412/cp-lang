@@ -21,9 +21,9 @@ impl Query for Lowered {
         let a = a.0;
         let key = cpl_ir::ir::FuncKey::Decl(*f);
         let lambdas = a.lambdas.iter().cloned().collect();
-        let low = lower_in(db, scope, true, Default::default(), &lambdas, |v| {
+        let low = lower_in(db, scope, Default::default(), &lambdas, |v| {
             crate::lower::lower_copy(v, key, *f, &a.typed)
-        })?;
+        });
         Ok(Some(Shared(Arc::new(low))))
     }
 }
@@ -83,57 +83,34 @@ impl Query for LoweredConst {
         };
         let a = a.0;
         // A library const is checked alone, reading no top-level value (`const_value`).
-        let low = lower_in(db, scope, false, Default::default(), &a.lambdas, |v| {
+        let low = lower_in(db, scope, Default::default(), &a.lambdas, |v| {
             crate::lower::lower_const(v, *c, &a.row, &a.typed)
-        })?;
+        });
         Ok(Some(Shared(Arc::new(low))))
     }
 }
 
-/// The globals a check of `scope` reads, by global: each top-level value as `global` answers
-/// it where the check reads the top level (`tops`), else as written, its type not known.
-pub(super) fn read_globals(
+/// Individual bodies refer to top-level values by name. Only the top-level
+/// lowering needs the program's table of global slots.
+fn lower_in(
     db: &Db,
     scope: &Scope,
-    by_key: bool,
-) -> Result<Vec<crate::check::Local>, DbError> {
-    // A body checked by key names each top-level value as `Named::Top`, never by its global
-    // (items.md I4c), so lowering it reads none and an added `let` lowers no body again.
-    if by_key {
-        return Ok(Vec::new());
-    }
-    let d = crate::db_items::DbItems::new(db, scope);
-    let program = cpl_items::views::TopLevel::top_values(&d, d.program());
-    Ok(program
-        .iter()
-        .map(|t| crate::check::top_global(&d, t))
-        .collect())
-}
-
-/// What `lower` makes of one answer of `scope`: lowered against the globals as that answer read
-/// them (`tops`) and the lambdas it checked, which `ItemIn` only looks up.
-pub(super) fn lower_in(
-    db: &Db,
-    scope: &Scope,
-    by_key: bool,
     keeps: cpl_base::build::Keeps,
     lambdas: &std::collections::BTreeMap<cpl_ty::ty::LambdaId, crate::check::LambdaInfo>,
     lower: impl FnOnce(&crate::lower::ItemIn) -> crate::lower::Lowered,
-) -> Result<crate::lower::Lowered, DbError> {
-    let globals = &read_globals(db, scope, by_key)?[..];
+) -> crate::lower::Lowered {
     let d = crate::db_items::DbItems::new(db, scope);
-    let tys: Vec<cpl_ty::ty::Ty> = globals.iter().map(|g| g.ty.clone()).collect();
     let checked = |g| crate::check::has_body(&d, g);
     let v = crate::lower::ItemIn {
         items: &d,
         facts: &d,
-        globals: &tys,
-        rows: globals,
+        globals: &[],
+        rows: &[],
         checked: &checked,
         lambdas,
         keeps,
     };
-    Ok(lower(&v))
+    lower(&v)
 }
 
 /// `lowered_top(root, build)`: the program's top level lowered, unmarked.
@@ -288,14 +265,9 @@ impl Query for LoweredCopy {
         let (g, c) = ask.copy();
         let lambdas = a.lambdas.iter().cloned().collect();
         let k = cpl_ir::ir::FuncKey::Ctx(g, c);
-        let low = lower_in(
-            db,
-            scope,
-            true,
-            ask.checks().unwrap_or_default(),
-            &lambdas,
-            |v| crate::lower::lower_copy(v, k, g, &a.typed),
-        )?;
+        let low = lower_in(db, scope, ask.checks().unwrap_or_default(), &lambdas, |v| {
+            crate::lower::lower_copy(v, k, g, &a.typed)
+        });
         Ok(Shared(Arc::new(low)))
     }
 }

@@ -91,7 +91,7 @@ impl Query for RowOwnersOf {
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, scope: &Scope) -> Result<Self::Value, DbError> {
         let rows = db.get::<ItemRowsOf>(scope)?.0;
-        Ok(Shared(Arc::new(RowOwners::of(&rows))))
+        Ok(Shared(rows.owners()))
     }
 }
 

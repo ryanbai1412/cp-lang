@@ -5,11 +5,11 @@ use super::DbItems;
 use crate::linked::Scope;
 use cpl_base::log::Topic;
 use cpl_base::show::{Names, Show, Shown};
-use cpl_db::db::{Computing, DbError, Query, Shared};
+use cpl_db::db::{Computing, Db, DbError, Query, Shared};
 use std::sync::Arc;
 
 /// The domains decls declares, and the `domain C`s fns' results bind with their names: what a
-/// check that does not read by key declares before it starts (`alone_checker`).
+/// check that does not read by key declares before it starts (`top_checker`).
 #[derive(Clone, Default, PartialEq)]
 pub(crate) struct DomKeysOf {
     pub(super) dom_keys: Vec<cpl_ty::ty::DomId>,
@@ -40,23 +40,22 @@ impl Query for DomKeys {
     }
 }
 
-/// A check of one item over the declarations it reads (items.md 7a, I3): the declared domains,
-/// with no program seed.
-pub(crate) fn alone_checker<'a>(
+/// Only the program's top-level check allocates slots for every global and domain.
+/// Individual bodies load the globals and domains they actually use.
+pub(crate) fn top_checker<'a>(
+    db: &Db,
+    scope: &Scope,
     cx: crate::CheckCx<'a, DbItems<'_>>,
     build: crate::Build,
-) -> cpl_check::Checker<'a> {
-    let by_key = cx.keyed.by_key();
-    let mut c = cpl_check::Checker::new(&cx, build);
-    // A body that reads by key declares each domain as it reads it (`Infer::load_fresh`).
-    if !by_key {
-        let doms = cx.d.domains();
-        for k in &doms.dom_keys {
-            c.declared_dom(k.clone());
-        }
-        for (i, name) in &doms.fresh_doms {
-            c.fresh_dom(i.clone(), name);
-        }
+) -> Result<cpl_check::Checker<'a>, DbError> {
+    let values = db.get::<super::tops::TopValues>(scope)?.0;
+    let doms = db.get::<DomKeys>(scope)?.0;
+    let mut c = cpl_check::Checker::new(&cx, build, &values.0);
+    for k in &doms.dom_keys {
+        c.declared_dom(k.clone());
     }
-    c
+    for (i, name) in &doms.fresh_doms {
+        c.fresh_dom(i.clone(), name);
+    }
+    Ok(c)
 }

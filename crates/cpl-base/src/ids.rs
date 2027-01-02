@@ -107,6 +107,8 @@ pub struct ItemKey {
     pub at: u32,
 }
 
+cpl_persist::persist!(ItemKey { item, at });
+
 /// An item's identity across revisions: its module, its name, and a fn's parameter count,
 /// which tells overloads apart. A method is named by its owner, then itself (`P.len`); a
 /// top-level statement by its first statement's name or text hash, and `nth` tells apart the

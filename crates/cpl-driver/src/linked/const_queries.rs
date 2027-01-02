@@ -1,6 +1,6 @@
 //! The queries that work out the program's constants (structure.md change 1b): one library
 //! const checked alone, and the runs that evaluate constant expressions (`crate::consts`).
-use super::{DbKeyed, Scope, Shared};
+use super::{Scope, Shared};
 use cpl_base::build::Build;
 use cpl_base::log::Topic;
 use cpl_db::db::{Computing, DbError, Query};
@@ -18,21 +18,9 @@ impl Query for ConstValue {
         db: &Computing<Self>,
         (scope, build, c): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let d = crate::db_items::DbItems::new(db, scope);
-        let bodies = crate::check_cx::DbBodies::new(db, scope);
-        let build = build.clone();
-        let keyed = DbKeyed::alone(db, scope.clone(), &build);
-        let values = keyed.values();
-        let checker = crate::db_items::alone_checker(
-            crate::CheckCx {
-                d: &d,
-                bodies: &bodies,
-                consts: &values,
-                keyed: &keyed,
-            },
-            build,
-        );
-        Ok(checker.finish_const(*c).map(|a| Shared(Arc::new(a))))
+        super::fresh_inside(db, scope, build, false, |checker| {
+            checker.finish_const(*c).map(|a| Shared(Arc::new(a)))
+        })
     }
 }
 

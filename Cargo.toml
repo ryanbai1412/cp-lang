@@ -9,6 +9,7 @@ publish = false
 license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
+elsa = "1.11.2"
 cpl-config = { path = "crates/cpl-config" }
 cpl-api = { path = "crates/cpl-api" }
 cpl-cli = { path = "crates/cpl-cli" }

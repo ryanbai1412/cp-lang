@@ -362,21 +362,6 @@ pub trait DomFacts {
     fn seen(&self, m: ModId) -> bool;
 }
 
-/// `top(ModId)`: what a module's top level binds under one name, in order; the program's
-/// alone binds any.
-pub trait TopLevel {
-    fn top_values(&self, m: ModId) -> &[crate::decls::TopValue];
-}
-
-impl TopLevel for Decls {
-    fn top_values(&self, m: ModId) -> &[crate::decls::TopValue] {
-        match m == self.program {
-            true => &self.top_values,
-            false => &[],
-        }
-    }
-}
-
 /// The impl one trait's call takes at one type: its index and the type arguments its head binds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Chosen {

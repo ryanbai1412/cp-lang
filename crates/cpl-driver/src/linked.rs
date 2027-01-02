@@ -111,9 +111,11 @@ impl Query for Top {
         let keyed = DbKeyed::alone(db, scope.clone(), build);
         let values = keyed.values();
         let seed = db
-            .get::<crate::db_items::DeclSeed>(&(scope, build.clone()))?
+            .get::<crate::db_items::DeclSeed>(&(scope.clone(), build.clone()))?
             .0;
-        let c = crate::db_items::alone_checker(
+        let c = crate::db_items::top_checker(
+            db,
+            &scope,
             crate::CheckCx {
                 d: &d,
                 bodies: &bodies,
@@ -121,7 +123,7 @@ impl Query for Top {
                 keyed: &keyed,
             },
             build.clone(),
-        );
+        )?;
         Ok(Shared(Arc::new(
             crate::db_items::seeded(c, &seed, &seed.statements).finish(),
         )))
@@ -200,21 +202,7 @@ impl Query for Ret {
         db: &Computing<Self>,
         (scope, build, f): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let d = crate::db_items::DbItems::new(db, scope);
-        let bodies = crate::check_cx::DbBodies::new(db, scope);
-        let build = build.clone();
-        let keyed = DbKeyed::alone(db, scope.clone(), &build);
-        let values = keyed.values();
-        let checker = crate::db_items::alone_checker(
-            crate::CheckCx {
-                d: &d,
-                bodies: &bodies,
-                consts: &values,
-                keyed: &keyed,
-            },
-            build,
-        );
-        Ok(checker.finish_ret(*f))
+        fresh_inside(db, scope, build, false, |checker| checker.finish_ret(*f))
     }
 }
 
@@ -433,16 +421,16 @@ fn fresh_inside<T>(
         Scope::Std => DbKeyed::std(db, build),
     };
     keyed.tops &= tops;
-    keyed.by_key = true;
     let values = keyed.values();
-    let checker = crate::db_items::alone_checker(
-        crate::CheckCx {
+    let checker = crate::check::Checker::new(
+        &crate::CheckCx {
             d: &d,
             bodies: &bodies,
             consts: &values,
             keyed: &keyed,
         },
         build.clone(),
+        &[],
     );
     Ok(answer(checker))
 }

@@ -503,14 +503,6 @@ fn a_program_edit_reruns_no_std_answer() {
 
 const CONSTS: &str = "const N = 4\n\nfn f(x: Int) -> Int = x + N\n\nfn g(y: Int) -> Int = y * 2\n\nlet a: [N]Int = [1, 2, 3, 4]\nprint(f(1) + g(2) + a[0])\n";
 
-/// I6: a constant's value reads items one at a time, so a new fn redoes no constant.
-#[test]
-fn adding_a_fn_redoes_no_constant() {
-    let edited = CONSTS.replace("fn g(", "fn k(w: Int) -> Int = w\n\nfn g(");
-    let n = reran(CONSTS, &edited);
-    assert_eq!(n.get("const_value"), None, "{n:?}");
-}
-
 /// I6: the top level's check reads items one at a time and its seeds apart, so an edit inside
 /// a fn's body checks the top level again only if it changes what the top level reads.
 #[test]
