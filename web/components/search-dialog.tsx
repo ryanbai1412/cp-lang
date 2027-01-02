@@ -10,6 +10,7 @@ import {
   SearchDialogList,
   SearchDialogListItem,
   SearchDialogOverlay,
+  useSearch,
   type SearchItemType,
 } from 'fumadocs-ui/components/dialog/search';
 import type { SharedProps } from 'fumadocs-ui/contexts/search';
@@ -104,6 +105,14 @@ const client = {
   },
 };
 
+function Results() {
+  const { data } = useSearch();
+  // A new result set starts at the top, independent of pending wheel scroll.
+  return (
+    <SearchDialogList key={data?.query} Item={Item} className="flex h-auto min-h-0 flex-col [&_[role=listbox]]:overscroll-contain" />
+  );
+}
+
 export default function Search(props: SharedProps) {
   useEffect(() => {
     if (!props.open) return;
@@ -117,13 +126,13 @@ export default function Search(props: SharedProps) {
   return (
     <SearchDialog {...search} {...props}>
       <SearchDialogOverlay />
-      <SearchDialogContent>
+      <SearchDialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col md:top-[max(1rem,calc(50dvh-250px))]">
         <SearchDialogHeader>
           <SearchDialogIcon />
           <SearchDialogInput />
           <SearchDialogClose />
         </SearchDialogHeader>
-        <SearchDialogList Item={Item} />
+        <Results />
       </SearchDialogContent>
     </SearchDialog>
   );

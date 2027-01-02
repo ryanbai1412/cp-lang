@@ -138,6 +138,11 @@ article.resolve();
 await page.waitForURL(/\/std\/graph\/?#dijkstra$/);
 await page.locator('#dijkstra + .reference-entry > p').filter({ hasText: 'dijkstra(g, from)' }).waitFor();
 await placeholder.waitFor({ state: 'detached' });
+await page.waitForFunction(() => {
+  const heading = document.getElementById('dijkstra');
+  const rect = heading.getBoundingClientRect();
+  return heading.contains(document.elementFromPoint(rect.left + 2, rect.top + rect.height / 2));
+});
 const graphType = page.locator('#dijkstra + .reference-entry tr')
   .filter({ has: page.locator('td:first-child', { hasText: /^g$/ }) }).locator('td').nth(1);
 assert.equal(await graphType.textContent(), 'G: WeightedNext<V, W>');

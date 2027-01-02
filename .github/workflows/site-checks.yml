@@ -201,6 +201,6 @@ jobs:
           path: web/out
       # The runner deals suites round-robin. Keep phone and learn-smoke
       # on separate runners and pair learn-smoke with shorter suites.
-      - run: node web/tests/run.mjs settings intelligence editor-parity search-tasks completion-parity smoke learn-smoke resilience phone page-weight responsiveness completion-surfaces drafts
+      - run: node web/tests/run.mjs settings intelligence editor-parity search-tasks completion-parity smoke learn-smoke resilience phone page-weight responsiveness completion-surfaces drafts search-navigation
         env:
           BROWSER_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
