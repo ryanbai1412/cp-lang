@@ -51,13 +51,29 @@ impl Infer<'_> {
             Some(why) => self.coerce(else_, &ty, why),
             None => else_,
         };
+        let mut result = if from.is_some() && !else_leaves && tail.ty.is_error() {
+            &tail.ty
+        } else {
+            &ty
+        }
+        .clone();
         for (c, b, leaves) in arms.into_iter().flatten().rev() {
             // A branch that leaves gives no value to convert.
+            let joining = from.is_some() && !leaves && !b.ty.is_error();
             let b = match why.filter(|_| !leaves) {
                 Some(why) => self.coerce(b, &ty, why),
                 None => b,
             };
-            tail = mk(TK::If(Box::new(c), Box::new(b), Box::new(tail)), ty.clone());
+            // A failed join has no inferred result. Don't try the enclosing
+            // operator or bound on just the `else` type. A type imposed by
+            // the context, in contrast, is known independently of the arms.
+            if joining && b.ty.is_error() {
+                result = b.ty.clone();
+            }
+            tail = mk(
+                TK::If(Box::new(c), Box::new(b), Box::new(tail)),
+                result.clone(),
+            );
         }
         tail
     }

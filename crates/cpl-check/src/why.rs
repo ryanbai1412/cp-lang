@@ -84,6 +84,46 @@ pub(super) enum Why {
 }
 
 impl Infer<'_> {
+    /// Inference often visits `else` first. Show a plain disagreement in
+    /// source order, at the point the two arms cease to agree.
+    pub(super) fn branch_mismatch(
+        &self,
+        why: Why,
+        span: Span,
+        have: &Ty,
+        want: &Ty,
+        mut msg: Msg,
+        plain: bool,
+    ) -> (Span, Msg) {
+        use cpl_diag::msgs::check as m;
+        let Why::Branch(other) = why else {
+            return (span, msg);
+        };
+        if !plain
+            || msg.code != cpl_diag::codes::TYPE_MISMATCH
+            || msg.help.is_some()
+            || !msg.fixes.is_empty()
+            || msg.labels.len() != 1
+            || self.optional_of(have).is_some()
+        {
+            return (span, msg);
+        }
+        let (mut a, mut b) = (self.show(have), self.show(want));
+        if a == b {
+            return (span, msg);
+        }
+        let at = if span.end <= other.start {
+            msg.labels[0] = (self.b.item.at(span), format!("this branch gives `{a}`"));
+            other
+        } else {
+            std::mem::swap(&mut a, &mut b);
+            span
+        };
+        msg.text = m::BRANCH_TYPES.say(&[&a, &b]);
+        msg.help = Some(m::COMMON_BRANCH_TYPE.say(&[]));
+        (at, msg)
+    }
+
     /// `msg`, a mismatch at `span` against `want`, with what wanted `want`.
     pub(super) fn why_said(&self, why: Why, span: Span, want: &Ty, mut msg: Msg) -> Msg {
         let shown = |n: &str| !n.is_empty() && !n.starts_with('$');

@@ -10,21 +10,15 @@ let xs = [1, 2, 3]
 let maybe: ?Int = None
 print(xs[(if true: x else: false)])
 --- shown ---
-error[E0302]: expected `Int`, found `Bool`
-  --> case.cp:8:11
+error[E0302]: the branches give different types: `Int` and `Bool`
+  --> case.cp:8:28
   |
 8 | print(xs[(if true: x else: false)])
-  |           ^^^^^^^^^^^^^^^^^^^^^^
-  = note: `at`'s parameter `i` is `Int`
+  |                    - this branch gives `Int`
+  |                            ^^^^^
+  = help: change one branch so both give the same type
 
-error[E0302]: expected `Bool`, found `Int`
-  --> case.cp:8:20
-  |
-8 | print(xs[(if true: x else: false)])
-  |                    ^
-  |                            ----- this branch gives `Bool`
-
-case.cp: 2 errors
+case.cp: 1 error
 --- intended ---
 fn choose(n: Int, flag: Bool) -> Int:
     if flag: n else: 0
@@ -39,4 +33,4 @@ none
 --- gates ---
 reported: true
 first-on-change: true
-only-error: false
+only-error: true

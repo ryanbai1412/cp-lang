@@ -193,6 +193,8 @@ super::msgs! {
     SWAPPED_ARGUMENTS = TYPE_MISMATCH, "these arguments are in the opposite order: expected `{}`, then `{}`";
     SWAPPED_SECOND = TYPE_MISMATCH, "this `{}` fits the previous parameter";
     SWAP_VALUES = TYPE_MISMATCH, "swap `{}` and `{}`";
+    BRANCH_TYPES = TYPE_MISMATCH, "the branches give different types: `{}` and `{}`";
+    COMMON_BRANCH_TYPE = TYPE_MISMATCH, "change one branch so both give the same type";
     LENT_ESCAPES_WOULD_RETURN_LENT_PARAMETER = LENT_ESCAPES, "{} would return lent parameter `{}` without a `lends` clause";
     LENT_ESCAPES_RETURNS_A_CLOSURE_THAT = LENT_ESCAPES, "{} returns a closure that captures local `{}`, which does not outlive this fn";
     DEBUG_CHANGES_DEBUG_IS_LEFT_OUT = DEBUG_CHANGES, "`debug(..)` is left out of the C++ that `cpl build` writes, and this {}: \

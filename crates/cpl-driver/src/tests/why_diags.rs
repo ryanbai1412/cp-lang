@@ -147,10 +147,58 @@ fn a_with_update_names_its_field() {
 }
 
 #[test]
-fn an_if_branch_points_at_the_branch_that_gave_its_type() {
+fn a_failed_branch_join_cannot_choose_the_type_of_its_consumer() {
+    for body in [
+        "abs((if true: 1 else: false))",
+        "abs((if true: false else: 1))",
+        "1 + (if true: 1 else: false)",
+        "[1, 2][if true: 1 else: false]",
+    ] {
+        let src = format!("print({body})\n");
+        let ds = diags(&src);
+        assert_eq!(ds.len(), 1, "{src}: {ds:?}");
+        assert_eq!(ds[0].code(), Some(cpl_diag::codes::TYPE_MISMATCH.0));
+        assert_eq!(ds[0].labels.len(), 1, "{src}: {ds:?}");
+        assert!(ds[0].message.contains("branches"), "{src}: {ds:?}");
+    }
+}
+
+#[test]
+fn an_unknown_arm_does_not_hide_an_invalid_use_of_the_known_arm() {
+    let ds = diags("print(abs((if true: missing else: false)))\n");
+    assert_eq!(ds.len(), 2, "{ds:?}");
+    assert!(
+        ds.iter()
+            .any(|d| d.code() == Some(cpl_diag::codes::MISSING_IMPL.0)),
+        "{ds:?}"
+    );
+    assert!(ds
+        .iter()
+        .any(|d| d.code() == Some(cpl_diag::codes::UNRESOLVED_NAME.0)));
+}
+
+#[test]
+fn a_bad_branch_does_not_silence_a_bad_condition() {
+    let ds = diags("print(abs((if missing: 1 else: false)))\n");
+    assert_eq!(ds.len(), 2, "{ds:?}");
+    assert!(ds
+        .iter()
+        .any(|d| d.code() == Some(cpl_diag::codes::UNRESOLVED_NAME.0)));
+    assert!(ds
+        .iter()
+        .any(|d| d.code() == Some(cpl_diag::codes::TYPE_MISMATCH.0)));
+}
+
+#[test]
+fn a_branch_disagreement_names_both_arms_in_source_order() {
     let src = "fn f(a: Int):\n    let x = if a > 0: 1 else: \"s\"\n    print(x)\nf(1)\n";
-    let (_, labels) = mismatch(src, "1 else");
-    assert_eq!(labels, ["\"s\""]);
+    let (_, labels) = mismatch(src, "\"s\"");
+    assert_eq!(labels, ["1"]);
+    let ds = diags(src);
+    assert_eq!(
+        ds[0].message,
+        "the branches give different types: `Int` and `Str`"
+    );
 }
 
 #[test]

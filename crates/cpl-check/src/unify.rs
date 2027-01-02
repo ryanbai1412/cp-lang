@@ -757,7 +757,8 @@ impl<'a> Infer<'a> {
         };
         let text = self.expected_found(want_s, have);
         let msg = self.none_for(&e, want_s, why, Msg::verdict(code, text));
-        let c = self.fail_help(span, msg, help);
+        let (at, msg) = self.branch_mismatch(why, span, have, want_s, msg, help.is_none());
+        let c = self.fail_help(at, msg, help);
         self.char_literal_habit(want_s, span);
         Self::error_said(span, c)
     }

@@ -11,20 +11,15 @@ let maybe: ?Int = None
 if x > 0:
     print(abs((if true: x else: false)))
 --- shown ---
-error[E0606]: `Bool` does not implement `Signed`
-  --> case.cp:9:11
+error[E0302]: the branches give different types: `Int` and `Bool`
+  --> case.cp:9:33
   |
 9 |     print(abs((if true: x else: false)))
-  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |                         - this branch gives `Int`
+  |                                 ^^^^^
+  = help: change one branch so both give the same type
 
-error[E0302]: expected `Bool`, found `Int`
-  --> case.cp:9:25
-  |
-9 |     print(abs((if true: x else: false)))
-  |                         ^
-  |                                 ----- this branch gives `Bool`
-
-case.cp: 2 errors
+case.cp: 1 error
 --- intended ---
 fn choose(n: Int, flag: Bool) -> Int:
     if flag: n else: 0
@@ -40,4 +35,4 @@ none
 --- gates ---
 reported: true
 first-on-change: true
-only-error: false
+only-error: true
