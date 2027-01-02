@@ -72,7 +72,7 @@ export function TestPairs({ samples, batch, building }: { samples: Samples; batc
           <Dialog.Trigger asChild><Button variant="ghost" size="xs"><Expand />View full test</Button></Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-            <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[min(94vw,52rem)] overflow-auto -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-xl border bg-popover p-4 text-popover-foreground shadow-lg">
+            <Dialog.Content tabIndex={0} className="fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[min(94vw,52rem)] overflow-auto -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-xl border bg-popover p-4 text-popover-foreground shadow-lg">
               <div className="flex items-center justify-between">
                 <Dialog.Title className="font-semibold">Test {index + 1} of {iterations.length}</Dialog.Title>
                 <Dialog.Close asChild><Button size="icon-sm" variant="ghost" aria-label="Close test"><X /></Button></Dialog.Close>
@@ -98,7 +98,7 @@ export function TestPairs({ samples, batch, building }: { samples: Samples; batc
         <div className="grid grid-cols-[5ch_1fr_1fr] bg-card p-2 text-muted-foreground">
           <span>#</span><span>Input</span><span>Output</span>
         </div>
-        <div className="relative max-h-56 overflow-auto [scrollbar-color:var(--muted-foreground)_transparent]">
+        <div tabIndex={0} className="relative max-h-56 overflow-auto [scrollbar-color:var(--muted-foreground)_transparent]">
           {iterations.slice(start, end).map((part, row) => {
             const i = row + start;
             return (
