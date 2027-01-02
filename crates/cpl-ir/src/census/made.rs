@@ -34,11 +34,14 @@ pub enum Root {
 }
 
 /// One copy the compiler made: `whole` when it copies the root itself, not a part under it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Made {
     pub by: Use,
     pub root: Root,
     pub whole: bool,
+    /// The role of the temporary the copy fills or reads (`$recv`, `$enum`), which names the
+    /// compiler rule that asked for it; empty when only bindings the program names take part.
+    pub temp: String,
 }
 
 /// Every copy `f` makes of a value holding storage where its source wrote no `.clone()`.
@@ -62,7 +65,14 @@ fn stmts(b: &[Stmt<CTy>], k: &Count, out: &mut Vec<Made>) {
         match s {
             Stmt::Let(l, e) | Stmt::Assign(Place::Local(l), e) => {
                 if !(k.f.is_lent(*l) && matches!(e.kind, EK::Copy(_))) {
+                    let from = out.len();
                     expr(e, Use::Bind, k, out);
+                    // The temporary a copy fills says more than the one it reads.
+                    if let Some(role) = role(*l, k.f) {
+                        (out[from..].iter_mut())
+                            .filter(|m| m.by == Use::Bind)
+                            .for_each(|m| m.temp.clone_from(&role));
+                    }
                 }
             }
             Stmt::Assign(_, e) => expr(e, Use::Store, k, out),
@@ -106,6 +116,7 @@ fn expr(e: &Expr<CTy>, by: Use, k: &Count, out: &mut Vec<Made>) {
             by,
             root: root(q, k.f),
             whole: matches!(q, Place::Local(_) | Place::Global(_)),
+            temp: (q.local().and_then(|l| role(l, k.f))).unwrap_or_default(),
         }),
         EK::MakeStruct(es) | EK::MakeClosure(es) => {
             es.iter().for_each(|e| expr(e, Use::Build, k, out));
@@ -147,4 +158,14 @@ fn root(q: &Place, f: &Func<CTy>) -> Root {
         Some(_) => Root::Param,
         None => Root::Local,
     }
+}
+
+/// The role of local `l` when it is a temporary the compiler made: its name without the
+/// number that tells two of one role apart, so `$tuple214` and `$tuple90` are both `$tuple`.
+fn role(l: usize, f: &Func<CTy>) -> Option<String> {
+    let name = f.names.get(l)?;
+    (f.temps.get(l) == Some(&true) && !name.is_empty()).then(|| {
+        name.trim_end_matches(|c: char| c.is_ascii_digit())
+            .to_owned()
+    })
 }

@@ -4,7 +4,8 @@
 //! (and how many of them are `.clone()` calls), moves, drops, bounds and other checks,
 //! allocations and calls left in. The most copies first, then allocations, then calls.
 //! `--made` lists instead the copies the compiler made where the source wrote none, as
-//! `COUNT USE ROOT whole|part ITEM` lines: what takes each copy and what it copies.
+//! `COUNT USE ROOT whole|part TEMP ITEM` lines: what takes each copy, what it copies and the role
+//! of the compiler temporary it fills or reads (`-` when the program names both ends).
 use crate::cli::{self, code, file};
 use crate::log::{exit, glob, quote};
 use crate::out::{limit, Out};
@@ -77,7 +78,8 @@ pub fn main(args: &[String]) {
     out.end(&[("fns", rows.len().to_string())], &next);
 }
 
-/// `--made`: each fn's compiler-made copies, counted by what takes the copy and what it copies.
+/// `--made`: each fn's compiler-made copies, counted by what takes the copy, what it copies and
+/// the compiler temporary involved (`-` for none).
 fn made(built: &cpl_api::dev::Built, args: &[String], item: &str) {
     let owned = args.iter().any(|a| a == "--owned");
     let mut counts = std::collections::BTreeMap::new();
@@ -88,6 +90,7 @@ fn made(built: &cpl_api::dev::Built, args: &[String], item: &str) {
     }
     for ((label, m), n) in counts {
         let part = if m.whole { "whole" } else { "part" };
-        println!("{n} {:?} {:?} {part} {label}", m.by, m.root);
+        let temp = if m.temp.is_empty() { "-" } else { &m.temp };
+        println!("{n} {:?} {:?} {part} {temp} {label}", m.by, m.root);
     }
 }

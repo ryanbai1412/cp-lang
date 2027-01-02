@@ -121,6 +121,22 @@ fn a_written_clone_is_not_a_copy_the_compiler_made() {
     }
 }
 
+/// A made copy names the temporary the compiler put it in, and so the rule that asked for it: a
+/// comparison holds its left operand in `$lhs`. A copy between two bindings the program names
+/// has no such role.
+#[test]
+fn a_made_copy_names_the_compiler_temporary_it_fills() {
+    let src = "fn best(names: List<Str>) -> Int:\n    var b = 0\n    for i in 1..names.len:\n        if names[i] > names[b]:\n            b = i\n    b\nprint(best([\"b\", \"c\", \"a\"]))\n";
+    let made = (Opened::new(src).built().made(true)).unwrap_or_else(|ds| panic!("{ds:?}"));
+    let temps = |label: &str| -> Vec<&str> {
+        (made.iter().filter(|(l, _)| l == label))
+            .map(|(_, m)| m.temp.as_str())
+            .collect()
+    };
+    assert_eq!(temps("best"), ["$lhs"], "{made:?}");
+    assert_eq!(temps("main"), [""; 0], "{made:?}");
+}
+
 /// `cpl-dev code`'s counts name what each fn's optimized code costs. An explicit `.clone()`
 /// adds a heap copy to the fn that calls it; the same program without it has one fewer. An
 /// index is a bounds check in the fn that reads the cell, and a list's storage is made where
