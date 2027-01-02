@@ -16,6 +16,8 @@ const config = {
     NEXT_PUBLIC_SITE_COMMIT: existsSync(stamp) ? JSON.parse(readFileSync(stamp, 'utf8')).commit : 'local',
   },
   ...(preview ? {
+    // The preview probes and browser suites use the IPv4 loopback address.
+    allowedDevOrigins: ['127.0.0.1'],
     async rewrites() {
       return { beforeFiles: [
         { source: '/api/library/:path*/', destination: `${process.env.CPL_PLAY_ORIGIN}/api/library/:path*/` },
