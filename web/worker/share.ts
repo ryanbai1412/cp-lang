@@ -1,4 +1,4 @@
-import { parseCases, type Sample } from '../lib/cases';
+import { hashPattern, parseSnapshot, type Snapshot } from '../lib/share';
 
 export interface Bucket {
   get(key: string): Promise<{ text(): Promise<string> } | null>;
@@ -6,17 +6,8 @@ export interface Bucket {
   put(key: string, value: string, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
 }
 
-export interface Snapshot {
-  v: 1;
-  src: string;
-  in: string;
-  cases?: Sample[];
-  version: string;
-}
-
 export const MAX_BYTES = 64 * 1024;
 const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-export const hashPattern = /^[0-9A-Za-z]{10}$/;
 
 export async function shareId(body: string): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)));
@@ -28,15 +19,6 @@ export async function shareId(body: string): Promise<string> {
     n /= 62n;
   }
   return id;
-}
-
-export function parseSnapshot(raw: unknown): Snapshot | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const r = raw as Record<string, unknown>;
-  if (typeof r.src !== 'string' || typeof (r.in ?? '') !== 'string' || typeof r.version !== 'string') return null;
-  const cases = r.cases === undefined ? undefined : parseCases(r.cases);
-  if (cases === null) return null;
-  return { v: 1, src: r.src, in: cases?.[0].input ?? (r.in as string | undefined) ?? '', cases, version: r.version };
 }
 
 const json = (data: unknown, status = 200) =>

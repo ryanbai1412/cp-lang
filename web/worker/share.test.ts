@@ -1,3 +1,4 @@
+import { decodeShare, encodeShare, parseSnapshot } from '../lib/share';
 import { describe, expect, it } from 'vitest';
 import worker from './index';
 import { type Bucket, create, MAX_BYTES, read } from './share';
@@ -94,5 +95,22 @@ describe('share links', () => {
     expect((await create(post('{"src":1}'), bucket)).status).toBe(400);
     expect(await read('../etc', bucket)).toBeNull();
     expect(await read('AAAAAAAAAA', bucket)).toBeNull();
+  });
+});
+
+describe('playground share formats', () => {
+  it('reads legacy fragments and round-trips Unicode and multiple cases', () => {
+    expect(decodeShare('#c=eyJzcmMiOiJ4In0')).toEqual({ src: 'x', in: '' });
+    const cases = [{ input: 'λ', expected: 'π' }, { input: '2' }];
+    const program = { src: 'print("λ")', in: 'legacy', cases };
+    expect(decodeShare('#' + encodeShare(program.src, program.in, cases))).toEqual(program);
+    expect(parseSnapshot({ ...program, version: 'dev' })).toEqual({ ...program, v: 1, version: 'dev', in: 'λ' });
+  });
+
+  it('rejects malformed cases in both formats and requires a version for stored snapshots', () => {
+    const invalid = { src: 'x', cases: [{ input: 1 }], version: 'dev' };
+    expect(decodeShare('#c=' + btoa(JSON.stringify(invalid)))).toBeNull();
+    expect(parseSnapshot(invalid)).toBeNull();
+    expect(parseSnapshot({ src: 'x' })).toBeNull();
   });
 });

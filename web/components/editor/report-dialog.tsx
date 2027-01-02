@@ -6,7 +6,7 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Hint } from '@/components/hint';
-import { hashPattern } from '@/worker/share';
+import { hashPattern } from '@/lib/share';
 
 export function ReportButton({ command }: { command: RefObject<(() => void) | null> }) {
   return (

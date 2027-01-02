@@ -8,7 +8,7 @@ import { recordSolved, useProgress } from "@/lib/progress";
 import { CodeEditor } from "@/components/editor/code-editor";
 import { SettingsButton } from "@/components/editor/settings";
 import { Shortcut } from "@/components/ui/shortcut";
-import { formatDiagnostics } from "@/components/runner";
+import { formatDiagnostics } from "@/lib/cpl";
 import { DiagnosticText } from "@/components/diagnostic-text";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,6 @@ import { useCaseRunner } from "@/components/use-case-runner";
 import { verdict } from "@/lib/cases";
 import { useDraft } from "@/lib/draft";
 import type { Test } from "@/lib/practice";
-import { cn } from "@/lib/utils";
 
 type Verdict = {
   test: number;

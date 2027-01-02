@@ -6,7 +6,7 @@ import { useLibrary } from './use-library';
 import { ChevronDown, PanelLeft } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { preload, preloadModule } from 'react-dom';
-import { decodeShare, Runner } from '@/components/runner';
+import { Runner } from '@/components/runner';
 import { PlaygroundPlaceholder } from '@/components/sample-panel';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,7 +18,7 @@ import {
 import { compilerVersion, activateCompiler } from '@/lib/cpl';
 import { onBroken, reconnect } from '@/lib/lsp';
 import type { Seed } from '@/lib/migrate-draft';
-import { parseSnapshot } from '@/worker/share';
+import { decodeShare, parseSnapshot } from '@/lib/share';
 
 export interface Example {
   id: string;

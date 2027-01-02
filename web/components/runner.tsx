@@ -1,23 +1,21 @@
 'use client';
 
-import { AlignLeft, Bug, Code, Copy, Ellipsis, Loader2, Maximize2, Minimize2, Play, RotateCcw, Share2, Square } from 'lucide-react';
+import { AlignLeft, Bug, Code, Copy, Ellipsis, Loader2, Maximize2, Minimize2, Play, RotateCcw, Square } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { Dialog } from 'radix-ui';
-import { toast } from 'sonner';
+import { Cpp, useCopyCpp } from './copy-cpp';
+import { Output, reportOutput } from './run-output';
+import { ShareMenu } from './share-menu';
+import { encodeShare } from '@/lib/share';
 import type { Recording } from './debug-panel';
-import { DiagnosticText } from './diagnostic-text';
 import { usePlayTools } from './use-play-tools';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
 import { SettingsButton } from '@/components/editor/settings';
-import { CaseSummary, PlaygroundSplit, SamplePanel, sampleText } from '@/components/sample-panel';
-import { useSamples, type Samples } from '@/components/use-samples';
-import { bandStyle } from './test-bands';
-import { outputBands, wholeLines } from '@/lib/multitest';
+import { CaseSummary, PlaygroundSplit, SamplePanel } from '@/components/sample-panel';
+import { useSamples } from '@/components/use-samples';
 import { type Status, StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/hint';
-import { CompilerPhase, CompilerStatus } from './compiler-status';
 import { Shortcut } from '@/components/ui/shortcut';
 import { useDraft } from '@/lib/draft';
 import { defaults } from '@/lib/editor-settings';
@@ -30,8 +28,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
-import { MAX_CASES, parseCases, type CaseResult, type Difference, type Sample } from '@/lib/cases';
-import { compilerVersion, RUN_MS, run as runProgram, build as buildCpp, severity, type BuildResult, type JobPhase, type Ran, type LspDiagnostic } from '@/lib/cpl';
+import { MAX_CASES, type Sample } from '@/lib/cases';
+import { compilerVersion, RUN_MS, run as runProgram, formatDiagnostics } from '@/lib/cpl';
 import { cn } from '@/lib/utils';
 
 const DebugPanel = dynamic(() => import('./debug-panel'));
@@ -57,21 +55,6 @@ export interface RunnerProps {
   run?: boolean;
   /** Offer Copy C++: builds the program to the C++ its judge takes and copies it. */
   build?: boolean;
-}
-
-type Result = { kind: 'idle' } | { kind: 'running'; phase?: JobPhase } | CaseResult;
-
-type Built =
-  | { kind: 'idle' }
-  | { kind: 'building'; phase?: JobPhase }
-  | (Extract<BuildResult, { kind: 'built' }> & { source: string; copied: boolean })
-  | { kind: 'diagnostics'; diagnostics: LspDiagnostic[]; source: string }
-  | { kind: 'error'; message: string; source: string };
-
-export function formatDiagnostics(diagnostics: LspDiagnostic[]): string {
-  return diagnostics
-    .map((d) => `${severity(d)}[${d.code}]: ${d.message.replace(/\n/g, '\n  ')}\n  --> line ${d.range.start.line + 1}`)
-    .join('\n\n');
 }
 
 export function Runner(props: RunnerProps) {
@@ -118,42 +101,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
   const stdin = samples.cases[0].input;
   const setStdin = (input: string) => samples.edit({ input });
 
-  const [built, setBuilt] = useState<Built>({ kind: 'idle' });
-  const [viewCpp, setViewCpp] = useState(false);
-  const copyButton = useRef<HTMLButtonElement>(null);
-  const copyToast = useRef<string | number>(undefined);
-  useEffect(() => () => {
-    if (copyToast.current !== undefined) toast.dismiss(copyToast.current);
-  }, []);
-  const copyCpp = useCallback(async () => {
-    if (copyToast.current !== undefined) toast.dismiss(copyToast.current);
-    setViewCpp(false);
-    setBuilt({ kind: 'building' });
-    try {
-      const r = await buildCpp(program, phase => setBuilt({ kind: 'building', phase }));
-      if (r.kind !== 'built') return setBuilt({ ...r, source: program });
-      let copied = false;
-      try {
-        await navigator.clipboard.writeText(r.cpp);
-        copied = true;
-      } catch {
-        // Clipboard access can be missing entirely or denied by the browser.
-      }
-      setBuilt({ ...r, source: program, copied });
-      if (!copyButton.current) return;
-      if (!copied) setViewCpp(true);
-      else {
-        const notify = r.fit === 'fits' ? toast.success : toast.warning;
-        copyToast.current = notify('C++ copied', {
-          description: sizeVerdict(r),
-          action: { label: 'View code', onClick: () => setViewCpp(true) },
-        });
-      }
-    } catch (e) {
-      setBuilt({ kind: 'error', message: (e as Error).message, source: program });
-    }
-  }, [program]);
-
+  const { built, viewCpp, setViewCpp, copyButton, copyCpp } = useCopyCpp(program);
   const panel = usePlayTools(cases && !compilerPending ? program : undefined);
   const [recording, setRecording] = useState<Recording>();
   const [stressInput, setStressInput] = useState<string>();
@@ -379,223 +327,5 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
       )}
       {caption && <p className="border-t px-3 py-2 text-sm text-muted-foreground">{caption}</p>}
     </div>
-  );
-}
-
-export function reportOutput(result: Result) {
-  if (result.kind === 'error') return result.message;
-  if (result.kind !== 'output') return;
-  if (result.diagnostics.length) return formatDiagnostics(result.diagnostics);
-  return [result.stdout, result.stderr].filter(Boolean).join('\n');
-}
-
-const debugColor = 'text-blue-800 dark:text-blue-300';
-
-type PairSelection = Pick<Samples, 'multi' | 'test' | 'selectTest'>;
-
-function Answer({ result, diff, pairs }: { result: Ran; diff?: Difference | null; pairs?: PairSelection }) {
-  const { text, logs } = result.transcript ?? { text: result.stdout, logs: [] };
-  const bands = outputBands(pairs?.multi, logs);
-  const render = (from: number, to: number) => {
-    if (!bands.length) return text.slice(from, to);
-    const parts = [];
-    let pos = from;
-    for (const { start, end, test, debug } of bands) {
-      if (start >= to) break;
-      if (end <= from) continue;
-      if (pos < start) parts.push(text.slice(pos, start));
-      const a = Math.max(start, from), b = Math.min(end, to);
-      const index = pairs && test;
-      parts.push(<span key={start} data-test-index={index} data-selected={pairs && index === pairs.test}
-        className={cn(debug && debugColor, pairs && index !== undefined && bandStyle(index, pairs.test, wholeLines(text, a, b)))}>
-        {text.slice(a, b)}
-      </span>);
-      pos = end;
-    }
-    if (pos < to) parts.push(text.slice(pos, to));
-    return parts;
-  };
-  if (!diff) return render(0, text.length);
-  // The judge's offset excludes logs. Shift the marker, never the comparison.
-  let at = diff.offset;
-  for (const log of logs) {
-    if (log.start > at) break;
-    at += log.end - log.start;
-  }
-  const mismatch = bands.find(band => band.start <= at && at < band.end)?.test;
-  const start = at ? text.lastIndexOf('\n', at - 1) + 1 : 0;
-  const newline = text.indexOf('\n', at);
-  const end = newline < 0 ? text.length : newline + 1;
-  const after = Math.min(end, at + (diff.actual?.length ?? 0));
-  return <>{render(0, start)}<span data-test-index={pairs && mismatch} className="-mx-3 block bg-destructive/15 px-3 inset-shadow-[3px_0_var(--destructive)] data-hovered:bg-destructive/25">
-    {render(start, at)}<mark className="rounded-sm bg-red-700 font-bold text-white dark:bg-red-300 dark:text-red-950">{diff.actual ? text.slice(at, after) : '∅'}</mark>{render(after, end)}
-  </span>{render(end, text.length)}</>;
-}
-
-export function Output({ result, diff, empty, sample, pairs }: { result: Result; pairs?: PairSelection; diff?: Difference | null; empty?: string; sample?: boolean }) {
-  const box = cn('min-h-16 max-h-64 overflow-auto rounded-md bg-muted p-3 whitespace-pre-wrap break-all',
-    sample ? sampleText : 'font-mono text-xs');
-  if (result.kind === 'idle') return <pre className={cn(box, 'text-muted-foreground')}>Press Run (<Shortcut combo="Mod+Enter" />).</pre>;
-  if (result.kind === 'running') return <pre className={cn(box, 'text-muted-foreground')} role="status" aria-busy="true">{!sample && <CompilerPhase phase={result.phase} />}</pre>;
-  if (result.kind === 'error') return <pre className={cn(box, 'text-destructive')} role="status">{result.message}</pre>;
-  const errors = result.diagnostics.length ? formatDiagnostics(result.diagnostics) : result.transcript?.remainder ?? result.stderr;
-  const text = result.transcript?.text ?? result.stdout;
-  return (
-    <pre tabIndex={0} className={box} role="status" onClick={event => {
-      const index = (event.target as HTMLElement).closest<HTMLElement>('[data-test-index]')?.dataset.testIndex;
-      if (index !== undefined && window.getSelection()?.isCollapsed) pairs?.selectTest(Number(index));
-    }}>
-      {diff || text ? <Answer result={result} diff={diff} pairs={pairs} /> : !errors && (empty ?? (sample && <em className="text-muted-foreground">No output</em>))}
-      {errors && <span className={result.ok ? debugColor : 'text-destructive'}>
-        {text && !text.endsWith('\n') && '\n'}{result.ok ? errors : <DiagnosticText text={errors} />}
-      </span>}
-    </pre>
-  );
-}
-
-const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
-
-function sizeVerdict({ fit, bytes, limit, judge }: Extract<BuildResult, { kind: 'built' }>) {
-  const on = judge.name === 'generic' ? '' : ` on ${judge.title}`;
-  return fit === 'over'
-    ? `${kb(bytes)}, over the ${kb(limit)} source limit${on}; the judge may refuse it.`
-    : `${kb(bytes)} of the ${kb(limit)} source limit${on}.`;
-}
-
-function Cpp({ built, source, open, onOpenChange, restoreFocus }: {
-  built: Built; source: string; open: boolean; onOpenChange: (value: boolean) => void; restoreFocus: () => void;
-}) {
-  const line = 'border-b px-3 py-2 text-xs';
-  if (built.kind === 'idle') return null;
-  if (built.kind === 'building') return <span className="sr-only" role="status"><CompilerStatus phase={built.phase} /></span>;
-  const stale = built.source !== source;
-  if (stale && built.kind !== 'built') return null;
-  if (built.kind === 'error') return <p className={cn(line, 'text-destructive')} role="status">{built.message}</p>;
-  if (built.kind === 'diagnostics')
-    return <pre tabIndex={0} className={cn(line, 'max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-destructive')} role="status">
-      {'Not built:\n'}<DiagnosticText text={formatDiagnostics(built.diagnostics)} />
-    </pre>;
-  return (
-    <>
-      {built.fit !== 'fits' && !stale && <p role="status" className={cn(line,
-        built.fit === 'over' ? 'text-destructive' : 'text-amber-800 dark:text-amber-400')}>{sizeVerdict(built)}</p>}
-      <Dialog.Root open={open} onOpenChange={onOpenChange}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex h-[80dvh] w-[min(56rem,94vw)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-xl border bg-popover p-4 text-popover-foreground shadow-lg"
-            onCloseAutoFocus={e => { e.preventDefault(); restoreFocus(); }}>
-            <Dialog.Title className="font-semibold">Generated C++</Dialog.Title>
-            <Dialog.Description className="text-sm text-muted-foreground">
-              {!built.copied && 'Clipboard unavailable. Copy the selected code. '}
-              {sizeVerdict(built)}
-              {stale && ' Your source has changed since this build.'}
-            </Dialog.Description>
-            <textarea readOnly aria-label="Generated C++" wrap="off" value={built.cpp}
-              className="min-h-0 flex-1 resize-none rounded bg-muted p-3 font-mono text-base sm:text-xs"
-              onFocus={e => { if (!built.copied) e.currentTarget.select(); }} />
-            <Dialog.Close asChild><Button size="sm" className="self-end">Done</Button></Dialog.Close>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
-    </>
-  );
-}
-
-export function encodeShare(source: string, stdin: string, cases?: Sample[]): string {
-  const bytes = new TextEncoder().encode(JSON.stringify({ v: 1, src: source, in: stdin, cases }));
-  let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return `c=${btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
-}
-
-export function decodeShare(hash: string): { src: string; in: string; cases?: Sample[] } | null {
-  const m = /(?:^#?|&)c=([^&]+)/.exec(hash);
-  if (!m) return null;
-  try {
-    const bin = atob(m[1].replace(/-/g, '+').replace(/_/g, '/'));
-    const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
-    const cases = data.cases === undefined ? undefined : parseCases(data.cases);
-    if (cases === null || typeof data.src !== 'string' || typeof (data.in ?? '') !== 'string') return null;
-    return { src: data.src, in: data.in ?? '', cases };
-  } catch {
-    return null;
-  }
-}
-
-function ShareMenu({ source, stdin, cases }: { source: string; stdin: string; cases?: Sample[] }) {
-  const [busy, setBusy] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const [manual, setManual] = useState('');
-  const fullLink = () => `${location.origin}/play#${encodeShare(source, stdin, cases)}`;
-  const copy = async (url: string, kind: 'full' | 'short' | 'fallback', id?: string | number) => {
-    try {
-      await navigator.clipboard.writeText(url);
-      if (kind === 'fallback') {
-        toast.warning('Short link unavailable', { id, description: 'Copied the full link instead.' });
-      } else {
-        toast.success(kind === 'short' ? 'Short link copied' : 'Link copied', { id });
-      }
-    } catch {
-      if (id !== undefined) toast.dismiss(id);
-      setManual(url);
-    }
-  };
-  const short = async () => {
-    setBusy(true);
-    const id = toast.loading('Creating short link…');
-    try {
-      const r = await fetch('/api/share', {
-        method: 'POST',
-        signal: AbortSignal.timeout(10000),
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ src: source, in: stdin, cases, version: compilerVersion.replace(/^cpl /, '') }),
-      });
-      if (!r.ok) throw new Error(r.statusText);
-      const { url } = await r.json();
-      const link = new URL(url, location.origin);
-      if (link.origin !== location.origin || !link.pathname.startsWith('/p/')) throw new Error('Invalid link');
-      await copy(link.href, 'short', id);
-    } catch {
-      // The full link needs no service (site/R17).
-      await copy(fullLink(), 'fallback', id);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <>
-      <Dialog.Root open={!!manual} onOpenChange={(open) => { if (!open) setManual(''); }}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 grid w-[min(24rem,92vw)] -translate-x-1/2 -translate-y-1/2 gap-3 rounded-xl border bg-popover p-4 text-popover-foreground shadow-lg"
-            onCloseAutoFocus={(e) => { e.preventDefault(); trigger.current?.focus(); }}>
-            <Dialog.Title className="font-semibold">Copy link manually</Dialog.Title>
-            <Dialog.Description className="text-sm text-muted-foreground">
-              Clipboard unavailable. Copy the selected {manual.includes('/play#') ? 'full' : 'short'} link.
-            </Dialog.Description>
-            <input aria-label="Share link" className="min-w-0 rounded border p-2 text-base sm:text-sm"
-              readOnly value={manual} onFocus={(e) => e.currentTarget.select()} />
-            <Dialog.Close asChild><Button className="justify-self-end" size="sm">Done</Button></Dialog.Close>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button ref={trigger} size="sm" variant="outline" className="max-sm:w-8" title="Share">
-            <Share2 /><span className="max-sm:sr-only">Share</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem disabled={busy} className="flex-col items-start gap-0.5" onSelect={() => copy(fullLink(), 'full')}>
-            Copy link
-            <span className="text-xs text-muted-foreground">Code and tests stay in the URL.</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={busy} className="flex-col items-start gap-0.5" onSelect={short}>
-            Copy short link
-            <span className="text-xs text-muted-foreground">Uploads code and tests to cp-lang.org.</span>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </>
   );
 }

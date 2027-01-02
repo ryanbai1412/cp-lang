@@ -195,3 +195,9 @@ export function ran(r: RunResult): Ran {
   const stderr = [r.stderr.replace(/\n$/, ''), ...notes].filter(Boolean).join('\n');
   return { stdout: r.stdout, stderr, transcript: transcript(r, stderr), ok: r.status === 'exit' && !r.exitCode && !r.truncated && !r.stdoutLossy, diagnostics: [] };
 }
+
+export function formatDiagnostics(diagnostics: LspDiagnostic[]): string {
+  return diagnostics
+    .map((d) => `${severity(d)}[${d.code}]: ${d.message.replace(/\n/g, '\n  ')}\n  --> line ${d.range.start.line + 1}`)
+    .join('\n\n');
+}
