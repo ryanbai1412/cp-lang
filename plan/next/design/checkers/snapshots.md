@@ -15,11 +15,9 @@ scored it. Ryan's direction, which this document follows: use agents to **genera
 cases systematically, store each as a **text snapshot** that is quick for a person to
 judge, and keep models out of judging and out of CI.
 
-This is also what mature compilers do. Rust keeps about twenty thousand small programs
-each with a recorded error text, reviewed as diffs. TypeScript does the same. Elm kept a
-catalogue of bad programs purely to look at the messages. What none of them do is generate
-the cases from a grid, so their coverage is whichever bugs happened to be reported. That
-part is new here.
+The relevant precedent is Rust's UI testing:
+keep the input beside its rendered output and review changes as diffs. Here we also
+track which combinations of mistake and context produced those inputs.
 
 ## 2. The case and its snapshot
 
@@ -178,9 +176,8 @@ Read [README.md](README.md) "Rules for whoever builds these" first.
 ### 9.2 Work items, in order
 
 **N1. The renderer.** Decide the one text form a snapshot's `shown` uses. It must be what
-the user sees, with the source line and caret, so find the function the command line uses
-for full output (start from `crates/cpl-diag/src/` and the `check` command in
-`crates/cpl-cli`) and call it. If the editor card shows different text from the command
+the user sees, with the source line and caret: use `cpl_api::render_diagnostics` from
+`crates/cpl-api/src/render.rs`, as `crates/cpl-cli/src/check.rs` does. If the editor card shows different text from the command
 line, snapshot both under separate headings; that difference is a finding for the output
 checker's family F.
 *Done when:* a unit test renders one registry trigger and the text matches what the
@@ -190,7 +187,7 @@ command line prints for it.
 regenerates `shown`, `fix offered` and `gates` for every snapshot and fails on any
 difference; a bless switch, as `cargo xtask cases --bless` has for the conformance cases,
 rewrites them and resets changed ones to `unreviewed`.
-*Done when:* the four seeded cells on main exist as snapshots, and changing a message in
+*Done when:* the six seeded cells (four match, two chain) exist as snapshots, and changing a message in
 the compiler makes the test fail with a readable diff.
 
 **N3. Gates over all snapshots,** each a count in `tests/metrics.toml`.

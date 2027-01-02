@@ -12,8 +12,8 @@
 
 The other four checkers are only as good as their definition of "right". Where that
 definition is a matter of judgement, it lives here. Without it, a cell of the grid is
-**undesigned**: nothing can fail, and the gap is found by using the editor. Ryan's remark
-that hover is useless on domains is such a cell.
+**undesigned**: nothing can fail, and the gap is found by using the editor. Reuse the
+existing worked examples (including domain hover, example 7) as drafts, not verdicts.
 
 ## 2. What already exists, and what is missing
 
@@ -61,10 +61,9 @@ applies to: any expression of type ?T used where T is needed
 - Print the type with an unknown part.                             [countable: shows-error-type]
 
 ## Approved
-<snapshot id>   "..."                       Ryan 2027-01-05: "yes, tells me which thing"
+<snapshot id>   <reviewer, date, exact reason; do not populate before review>
 ## Rejected
-<snapshot id>   "expected K, found K"       Ryan (feedback page 2): "a cast was suggested
-                                            when key vs zs[key] was the issue"
+<snapshot id>   <reviewer, date, exact reason and link to the specific case>
 ## Open
 - Should the message name the function's doc ("first_ge returns None when ...")?
 ```

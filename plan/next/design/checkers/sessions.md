@@ -40,13 +40,13 @@ Run does, and how long each took.
 
 The central idea:
 
-> Because the session carries its intent, every surface has a knowable right answer in
-> every state.
+> Compare against known intent where possible. Elsewhere check invariants, not a guessed
+> intention: the same prefix may lead to several valid programs.
 
 We know what the writer types next, so we know what completion must offer and where the
-cursor must land. We know whether anything is actually wrong, so we know what errors may
-show. We know what every finished name means, so we know what hover must say. No rule in
-this design is a heuristic about output; each is a comparison against intent.
+cursor should land for a scripted edit. Completion rank is a population metric, not proof
+that the writer's next token was the only legal one. Classify suspicious errors away from
+the cursor separately from proven false positives.
 
 ## 3. What "right" means, per surface
 
@@ -397,13 +397,12 @@ Only regressions and reports are saved. One format for both:
 from: report r/cSQUr8XWhQ
 final: crates/cpl-cases-bin/tests/seeded/chain-range.cp
 start: final                      # or: empty
-mistake: none                     # or a catalogue id, with its place
+mistake: chain-range/second-dot
 path:
-  move 14:22                      # line:column, 1-based, in the buffer at that moment
+  move 9:20                       # before the dot in inverse().adjacent, 1-based
   type "."
   expect errors <= 1              # an oracle line: checked in the state just reached
-  type "adjacent"
-  type "."
+  key Backspace                   # the suffix was never deleted
   expect errors == 0
 ```
 
@@ -450,10 +449,9 @@ programs) or the difference is explained in the commit.
 
 **S4. The wrong/absent tag.** Add the tag to `CodeInfo` in
 `crates/cpl-diag/src/registry.rs` for every code. Start every code at "wrong"; mark
-"absent" only codes whose message says something is not there yet. The pilot's four
-candidates: the codes behind "this loop can end", "expected `Int`, found `()`" on a body
-with no return, "`match` misses", and a missing expression. Check each by reading its
-trigger. Then the api holds back an absent error while the cursor is inside the block its
+"absent" only codes that exclusively report missing syntax. Check all emission sites,
+not just the registry trigger: a general mismatch code can also flag a genuine mistake.
+Never delay the latter. Then the editor holds back an absent error while inside the block its
 span is in. This changes the tool: coordinate with the editor lane before touching
 `crates/cpl-api`, and rerun cursor cases and protocol tests.
 *Done when:* rule (a) of S3 drops, and a new rule "a wrong-tagged error present in the full
@@ -524,11 +522,9 @@ marker). Bring the state, what is shown today, and two options.
 ## Appendix: evidence and existing pieces
 
 **Pilot** (*measured*, throwaway code): 12 solutions typed linearly token by token, 3318
-on-track states. 183 showed an error away from the cursor (four codes, all the checker
-judging an unfinished body: "this loop can end...", "expected `Int`, found `()`", "`match`
-misses _", "used after it was moved"). 424 showed several errors on the cursor line. 57 of
-259 finished lines still showed errors. No panic. So the first rule of 3.1 fails today in
-about 5.5% of states, before any mistake is made.
+on-track states. 183 showed an error away from the cursor (E0409, E0302, E0314, E0608).
+424 showed several errors on the cursor line. 57 of 259 finished lines still showed errors.
+No panic. These are candidate failures, not proof that each error is wrong.
 
 **Existing pieces and their fate under this design.** A completion and signature replay
 (12 solutions, 80 cut points): becomes rules 3.2 and 3.3 on shared sessions. A prefix

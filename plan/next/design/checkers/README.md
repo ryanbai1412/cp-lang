@@ -100,8 +100,10 @@ exactly one state:
 | Failing | inputs hit it and the answer is wrong | the tool: a bug count |
 | Passing | | |
 
-"Hover on a domain is useless" was an undesigned cell. The grid exists so that such a gap
-is a listed row, not something found by using the editor.
+For domain hover, start from [worked example 7](../../../../handbook/design/ux/editor-hover.md#7-a-domain).
+The UX target already exists; its presence is not proof of implementation or approval.
+Test declaration and use separately: check the range, how to construct a value and which
+tables use the domain. A nonempty title alone does not satisfy the card.
 
 ## Decisions
 

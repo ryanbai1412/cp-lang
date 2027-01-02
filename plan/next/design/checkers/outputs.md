@@ -84,9 +84,9 @@ kind**. Each cell is in one of four states:
 | Failing | outputs hit it and break a rule | the tool: a bug count |
 | Passing | | |
 
-"Hover is useless on domains" is an undesigned cell today: nothing says what a domain's
-hover should show, so nothing can fail. The grid makes that a listed gap instead of
-something found by using it.
+Domain hover has a draft target (editor-hover.md, example 7). Distinguish a draft
+awaiting approval from a missing design, and measure current behaviour against both
+declaration and use cases rather than counting a nonempty title as success.
 
 ## 4. Producing every output
 
