@@ -54,6 +54,17 @@ async function headerBounds(path) {
   for (const width of [390, 1440, 1920]) {
     await page.setViewportSize({ width, height: 800 });
     await page.evaluate(() => document.fonts.ready);
+    // A spanning header can enlarge the outer grid tracks at the article's expense.
+    if (path !== '/') {
+      const { columns, rowWidth } = await page.locator('#nd-notebook-layout').evaluate(grid => {
+        const tracks = getComputedStyle(grid).gridTemplateColumns.split(' ').map(parseFloat);
+        return {
+          columns: Math.round(tracks[1] + tracks[2] + tracks[3]),
+          rowWidth: grid.querySelector('#nd-subnav').firstElementChild.offsetWidth,
+        };
+      });
+      assert.equal(columns, rowWidth, `${path} content width at ${width}px`);
+    }
     bounds.push(await page.locator('#nd-nav, #nd-subnav').evaluate(header => {
       const row = header.firstElementChild;
       return [header.offsetWidth, header.offsetHeight, row.firstElementChild.getBoundingClientRect().left,
@@ -64,6 +75,7 @@ async function headerBounds(path) {
 }
 
 const home = await headerBounds('/');
+assert.deepEqual(await headerBounds('/learn/'), home);
 assert.deepEqual(await headerBounds('/docs/guides/tour/'), home);
 await navigate(1280, 800, 'Meta+k');
 await navigate(390, 460, 'Control+k');

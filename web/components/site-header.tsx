@@ -82,8 +82,8 @@ export function DocsHeader(props: ComponentProps<'header'>) {
       {...props}
       className={cn(
         headerClass,
-        // Span the notebook's outer gutters too, so the border reaches both edges.
-        'top-(--fd-docs-row-1) z-10 col-span-full row-start-1 layout:[--fd-header-height:--spacing(14)]',
+        // Let the border span the gutters without the links setting their minimum width.
+        'top-(--fd-docs-row-1) z-10 col-span-full row-start-1 [contain:inline-size] layout:[--fd-header-height:--spacing(14)]',
         props.className,
       )}
     >
