@@ -105,9 +105,21 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   await button('Create').click();
   await page.keyboard.press('ControlOrMeta+p');
   await page.getByLabel('Find file').waitFor();
+  const rows = page.locator('[data-result]');
+  await rows.nth(1).hover();
+  if (!await rows.evaluateAll(nodes => nodes.filter(n => n.getAttribute('aria-current') === 'true').length === 1 &&
+    nodes[1].getAttribute('aria-current') === 'true' && nodes[0].getBoundingClientRect().bottom === nodes[1].getBoundingClientRect().top))
+    fail('quick open hover gap or multiple highlighted rows');
   await page.keyboard.type('C2');
   await page.keyboard.press('Enter');
   await page.getByRole('link', { name: 'Open problem' }).and(page.locator('[href$="/problem/C2"]')).waitFor();
+  const tabs = await page.getByLabel('Open files').boundingBox();
+  const problemLink = await page.getByRole('link', { name: 'Open problem' }).boundingBox();
+  if (problemLink.y >= tabs.y + tabs.height) fail('problem controls take an extra desktop row');
+  await button('Copy C++').hover();
+  const hint = page.getByRole('tooltip').filter({ hasText: 'judge' });
+  if (await hint.isVisible()) fail('toolbar tooltip opened immediately');
+  await hint.waitFor();
   await editor().click();
   await page.keyboard.insertText('print(42)');
   await page.getByLabel('Input', { exact: true }).fill('case two');
@@ -127,6 +139,18 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   await page.getByRole('dialog').getByRole('button', { name: 'Workspace', exact: true }).click();
   const fast = workspace.getByRole('button', { name: 'fast.cp', exact: true });
   const contestFolder = button('CF 2065');
+  await button('Actions for CF 2065').click();
+  if (await page.getByRole('menuitem').evaluateAll(rows => rows.some(row => !row.querySelector('svg'))))
+    fail('folder action missing icon');
+  await menu('Folder details').click();
+  await page.getByLabel('Folder URL').fill('https://codeforces.com/contest/2065');
+  await page.getByLabel('Tags', { exact: true }).fill('weekend');
+  await page.getByLabel('Notes', { exact: true }).fill('retry B');
+  await button('Save').click();
+  await button('Actions for CF 2065').click();
+  await menu('New subfolder').click();
+  await folderInput.fill('Practice notes');
+  await button('Create').click();
   async function dragFile(target) {
     // Wait for the explorer to enter drag mode before releasing the pointer.
     await fast.hover();
@@ -134,7 +158,21 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
     const start = await fast.boundingBox();
     await page.mouse.move(start.x + 10, start.y + 5, { steps: 4 });
     await page.getByText('Move to workspace root').waitFor();
+    if (target === contestFolder) {
+      const nested = button('Practice notes');
+      await nested.hover({ position: { x: 8, y: 8 } });
+      await nested.hover();
+      await workspace.locator('[data-drop-folder]').getByText('Practice notes').waitFor();
+      if (await workspace.locator('[data-drop-folder]').getByText('B.cp').count()) fail('nested outline includes siblings');
+    }
+    // Chromium sends dragover on the second move over a drop target.
+    await target.hover({ position: { x: 8, y: 8 } });
     await target.hover();
+    if (target === contestFolder) {
+      const outline = workspace.locator('[data-drop-folder]');
+      await outline.getByRole('button', { name: 'B.cp', exact: true }).waitFor();
+      if (await outline.evaluate(el => getComputedStyle(el).outlineStyle === 'none')) fail('folder outline missing');
+    }
     await page.mouse.up();
   }
   await dragFile(contestFolder);
@@ -184,6 +222,12 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   await button('CF 2065C2').click();
   await page.reload();
   await page.getByText('print(42)', { exact: true }).waitFor();
+  await button('Actions for CF 2065').click();
+  await menu('Open folder link').waitFor();
+  await menu('Folder details').click();
+  if (await page.getByLabel('Tags', { exact: true }).inputValue() !== 'weekend' ||
+      await page.getByRole('textbox', { name: 'Notes' }).inputValue() !== 'retry B') fail('folder metadata lost');
+  await button('Cancel').click();
   if (await page.getByLabel('Input', { exact: true }).inputValue() !== 'case two') fail('move lost sample');
   await button('Stress').click();
   if (!(await text()).includes(roles.trim())) fail('move lost stress roles');
@@ -193,15 +237,20 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   if (await page.getByLabel('Generated input').textContent() !== '271\n') fail('wrong generator after move');
   await page.getByRole('region', { name: 'Stress' }).getByText('314', { exact: true }).waitFor();
   await button('Tried').click();
-  await menu('Solved · save this revision').click();
-  await button('Revisit').click();
-  await button('History').click();
-  const version = page.getByRole('combobox', { name: 'Version' });
+  await page.getByRole('menuitemradio', { name: 'Solved' }).click();
+  await button('View in History').click();
+  const version = page.getByLabel('Saved versions').getByRole('button', { pressed: true });
   await version.filter({ hasText: 'Marked solved · fast.cp' }).waitFor();
+  await page.getByText('Matches your current file').waitFor();
+  if (await button('Restore version').count()) fail('identical revision offers restore');
   await button('Save checkpoint').click();
   if (!(await version.innerText()).includes('Checkpoint'))
     fail('History did not select the new checkpoint');
   await page.keyboard.press('Escape');
+  await button('Revisit').click();
+  await button('Solved').click();
+  await page.getByRole('menuitemradio', { name: 'Solved', checked: true }).click();
+  if (await button('Revisit').getAttribute('aria-pressed') !== 'true') fail('reselecting Solved changed the bookmark');
   await button('Actions for fast.cp').click();
   await menu('Move to Trash').click();
   await button('Workspace actions').click();

@@ -1,7 +1,7 @@
 import { EditorInput } from '@/components/ui/editor-input';
 import { useRef, useState, type DragEvent } from 'react';
 import { Dialog } from 'radix-ui';
-import { Bookmark, Check, Circle, Download, FolderInput, Upload, Trophy, X, ChevronDown, ChevronRight, FileCode2, FilePlus2, FolderClosed, FolderOpen, FolderPlus, MoreHorizontal, Pin, Plus, Search, Trash2 } from 'lucide-react';
+import { Bookmark, Check, Circle, Copy, ExternalLink, Info, Pencil, PinOff, Download, FolderInput, Upload, Trophy, X, ChevronDown, ChevronRight, FileCode2, FilePlus2, FolderClosed, FolderOpen, FolderPlus, MoreHorizontal, Pin, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Hint } from '@/components/hint';
 import { Button } from '@/components/ui/button';
@@ -88,16 +88,29 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
     });
   }
 
+  const source = items[dragging];
   function dropTarget(parent: string) {
+    function hover(event: DragEvent) {
+      event.stopPropagation();
+      if (!source || !('parent' in source) || source.parent === parent ||
+          ancestors(items, parent).some(dir => dir.id === dragging)) {
+        setDestination(undefined);
+        return;
+      }
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      setDestination(parent);
+    }
     return {
-      'data-target': destination === parent,
-      onDragOver(event: DragEvent) {
-        if (!dragging) return;
-        event.preventDefault();
+      onDragEnter: hover,
+      onDragOver: hover,
+      onDragLeave(event: DragEvent) {
         event.stopPropagation();
-        event.dataTransfer.dropEffect = 'move';
-        setDestination(parent);
+        const next = event.relatedTarget;
+        if (next instanceof Element && next.closest('[data-drop-parent]')?.getAttribute('data-drop-parent') === parent) return;
+        setDestination(current => current === parent ? undefined : current);
       },
+      'data-drop-parent': parent,
       onDrop(event: DragEvent) {
         event.preventDefault();
         event.stopPropagation();
@@ -158,8 +171,9 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
         const item = items[id];
         return item?.kind === 'problem' && item.progress === 'Solved';
       }).length;
-      return <div key={n.id}>
-        <div className={'flex items-center rounded-md ' + (folder ? 'data-[target=true]:bg-blue-500/15 data-[target=true]:ring-1 data-[target=true]:ring-inset data-[target=true]:ring-blue-500 ' : '') + (file?.id === n.id ? 'bg-blue-500/10 font-medium text-blue-700 dark:text-blue-300' : 'hover:bg-muted focus-within:bg-muted')}
+      return <div key={n.id} data-drop-folder={folder && destination === n.id || undefined}
+        className="rounded-md data-drop-folder:outline-2 data-drop-folder:-outline-offset-2 data-drop-folder:outline-blue-500">
+        <div className={'flex items-center rounded-md ' + (file?.id === n.id ? 'bg-blue-500/10 font-medium text-blue-700 dark:text-blue-300' : 'hover:bg-muted focus-within:bg-muted')}
           style={{ paddingLeft: Math.min(depth, 6) * 12 }} draggable
           onDragStart={e => {
             e.dataTransfer.effectAllowed = 'move';
@@ -187,21 +201,26 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:bg-transparent" aria-label={'Actions for ' + n.name}><MoreHorizontal /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              {folder && <DropdownMenuItem onSelect={() => add(n.id)}>New file here</DropdownMenuItem>}
-              {folder && <DropdownMenuItem onSelect={() => show({ title: 'New folder', parent: n.id })}>New subfolder</DropdownMenuItem>}
-              {!folder && <DropdownMenuItem onSelect={() => show({ title: 'File details', node: n })}>File details</DropdownMenuItem>}
-              <DropdownMenuItem onSelect={() => show({ title: 'Rename', node: n })}>Rename</DropdownMenuItem>
+              {folder && <DropdownMenuItem onSelect={() => add(n.id)}><FilePlus2 />New file here</DropdownMenuItem>}
+              {folder && <DropdownMenuItem onSelect={() => show({ title: 'New folder', parent: n.id })}><FolderPlus />New subfolder</DropdownMenuItem>}
+              {folder && <DropdownMenuItem onSelect={() => show({ title: 'Folder details', node: n })}><Info />Folder details</DropdownMenuItem>}
+              {folder && n.url && <DropdownMenuItem asChild>
+                <a href={n.url} target="_blank" rel="noopener noreferrer"><ExternalLink />Open folder link</a>
+              </DropdownMenuItem>}
+              {!folder && <DropdownMenuItem onSelect={() => show({ title: 'File details', node: n })}><Info />File details</DropdownMenuItem>}
+              <DropdownMenuItem onSelect={() => show({ title: 'Rename', node: n })}><Pencil />Rename</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => show({ title: 'Move to', node: n, reveal })}><FolderInput />Move to…</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => save({ ...n, pinned: !n.pinned })}>{n.pinned ? 'Unpin' : 'Pin'}</DropdownMenuItem>
-              {!folder && <DropdownMenuItem onSelect={() => show({ title: 'Duplicate', node: n })}>Duplicate</DropdownMenuItem>}
-              {!folder && <DropdownMenuItem onSelect={() => download(n.name, n.source)}>Download .cp</DropdownMenuItem>}
+              <DropdownMenuItem onSelect={() => save({ ...n, pinned: !n.pinned })}>{n.pinned ? <><PinOff />Unpin</> : <><Pin />Pin</>}</DropdownMenuItem>
+              {!folder && <DropdownMenuItem onSelect={() => show({ title: 'Duplicate', node: n })}><Copy />Duplicate</DropdownMenuItem>}
+              {!folder && <DropdownMenuItem onSelect={() => download(n.name, n.source)}><Download />Download .cp</DropdownMenuItem>}
               {folder && <DropdownMenuItem onSelect={() => {
                 const ids = new Set(descendants(n).flatMap(e => e.kind === 'file' ? [e.problem] : []));
                 const todo = problems.filter(e => ids.has(e.id) && e.progress !== 'Solved');
                 save(...todo.map(p => ({ ...p, queued: true })));
                 toast.success(todo.length + ' problems queued for upsolve');
-              }}>Queue unsolved problems</DropdownMenuItem>}
-              <DropdownMenuItem variant="destructive" onSelect={() => trash(n)}>Move to Trash</DropdownMenuItem>
+              }}><Bookmark />Queue unsolved problems</DropdownMenuItem>}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={() => trash(n)}><Trash2 />Move to Trash</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -239,7 +258,7 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
         <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => add()}><FilePlus2 />New file</Button>
         <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => show({ title: 'New contest' })}><Trophy />Contest</Button>
         <Hint label="New folder"><Button size="icon-sm" variant="ghost" aria-label="New folder" onClick={() => show({ title: 'New folder' })}><FolderPlus /></Button></Hint>
-        {dragging && <div {...dropTarget('')} className="absolute inset-0 bottom-2 grid place-items-center rounded-md border border-dashed bg-sidebar text-center text-xs data-[target=true]:border-blue-500 data-[target=true]:text-blue-600">Move to workspace root</div>}
+        {dragging && <div data-target={destination === ''} {...dropTarget('')} className="absolute inset-0 bottom-2 grid place-items-center rounded-md border border-dashed bg-sidebar text-center text-xs data-[target=true]:border-blue-500 data-[target=true]:text-blue-600">Move to workspace root</div>}
       </div>
       <div tabIndex={0} className="min-h-24 flex-1 overflow-auto" {...dropTarget('')}>
         {tree('')}

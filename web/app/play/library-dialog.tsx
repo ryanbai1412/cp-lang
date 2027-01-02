@@ -1,11 +1,11 @@
 import { EditorInput, EditorTextarea } from '@/components/ui/editor-input';
 import { Dialog } from 'radix-ui';
-import { FolderClosed, X } from 'lucide-react';
+import { CheckCircle2, FileCode2, FolderClosed, History, Plus, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ChoiceSelect } from '@/components/ui/choice-select';
 import { Button } from '@/components/ui/button';
 import {
-  ancestors, capture, checkpoint, contest, folder, linkedContest, linkProblem, mark, place, savedView, solution,
+  ancestors, capture, checkpoint, contest, folder, linkedContest, linkProblem, mark, place, savedView, solution, webUrl,
   type Entry, type Folder, type Problem, type Snapshot, type Solution,
 } from '@/lib/workspace';
 import type { Workspace } from './use-library';
@@ -16,6 +16,7 @@ export type Action =
   | { title: 'New contest' | 'Save problem' | 'Quick open' }
   | { title: 'Save search'; query: string }
   | { title: 'Edit problem'; problem: Problem }
+  | { title: 'Folder details'; node: Folder }
   | { title: 'File details' | 'History' | 'Duplicate'; node: Solution }
   | { title: 'Move to'; node: Solution | Folder; reveal: (parent: string) => void }
   | { title: 'Rename'; node: Solution | Folder };
@@ -38,22 +39,31 @@ function historyParts(snapshot: Snapshot) {
 function CompareVersions({ current, saved }: { current: Snapshot; saved: Snapshot }) {
   const before = historyParts(saved);
   const now = historyParts(current);
-  const parts = (Object.keys(now) as (keyof typeof now)[]).filter(key =>
-    key === 'Code' || key === 'Tests' || now[key] || before[key]);
-  const [part, setPart] = useState(parts.find(key => now[key] !== before[key]) ?? 'Code');
+  const changes = (Object.keys(now) as (keyof typeof now)[]).filter(key =>
+    key === 'Tests' ? JSON.stringify(saved.cases) !== JSON.stringify(current.cases) : now[key] !== before[key]);
+  const [part, setPart] = useState(changes[0]);
+  if (!changes.length) return <div role="status" className="grid min-h-40 place-content-center justify-items-center gap-2 text-center">
+    <CheckCircle2 className="size-5 text-emerald-500" />
+    <p className="font-medium">Matches your current file</p>
+    <p className="text-xs text-muted-foreground">Choose another version to see changes.</p>
+  </div>;
+  const active = changes.includes(part) ? part : changes[0];
   return <>
-    <div className="flex rounded-lg bg-muted p-1">
-      {parts.map(key => <Button key={key} type="button" variant="segment" size="xs"
-        className="flex-1 px-1" aria-pressed={key === part} onClick={() => setPart(key)}>
-        {key}{now[key] !== before[key] && <span aria-label="changed" className="size-1.5 rounded-full bg-blue-500" />}
-      </Button>)}
+    <div className="flex flex-wrap items-center gap-1">
+      <span className="mr-1 text-xs text-muted-foreground">Changed</span>
+      {changes.map(key => <Button key={key} type="button" variant="segment" size="xs"
+        aria-pressed={key === active} onClick={() => setPart(key)}>{key}</Button>)}
     </div>
-    <div className="grid min-w-0 gap-2 sm:grid-cols-2">
-      {[now, before].map((v, i) => <div key={i} className="min-w-0">{i ? 'Saved' : 'Current'}
-        <pre tabIndex={0} className="mt-2 max-h-72 overflow-auto rounded-md bg-muted p-3 text-xs">{v[part] || '(empty)'}</pre>
+    <div className="grid min-w-0 gap-2 md:grid-cols-2">
+      {[now, before].map((v, i) => <div key={i} className="min-w-0 rounded-lg border">
+        <p className="border-b bg-muted/50 px-3 py-2 text-xs font-medium">{i ? 'Saved version' : 'Current file'}</p>
+        <pre tabIndex={0} className="max-h-72 overflow-auto p-3 text-xs">{v[active] || '(empty)'}</pre>
       </div>)}
     </div>
-    <p className="text-xs text-muted-foreground">Restore replaces code, tests and any previous stress drafts. Your current version is saved first.</p>
+    <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
+      <p className="mr-auto text-xs text-muted-foreground">Your current version will be saved before restoring.</p>
+      <Button type="submit" size="sm">Restore version</Button>
+    </div>
   </>;
 }
 
@@ -76,6 +86,8 @@ export function LibraryDialog({ action, ws, dismiss }: { action: Action; ws: Wor
   const matches = entries.filter((e): e is Solution => e.kind === 'file' && e.problem === existing?.id);
   const title = action.title;
   const details = title === 'File details';
+  const directory = title === 'Folder details' && node?.kind === 'folder' ? node : undefined;
+  const metadata = directory ?? (details ? attempt : problem);
   const editProblem = title === 'Edit problem';
   const newFile = title === 'New file';
   const withName = newFile || title === 'New folder' || title === 'Rename' || title === 'Duplicate';
@@ -92,14 +104,14 @@ export function LibraryDialog({ action, ws, dismiss }: { action: Action; ws: Wor
   const suggested = node ? label(node) : problem?.title.replace(/^CF /, '').replace(/[\/]/g, '-') ?? '';
   const initialName = title === 'Duplicate' ? suggested.replace(/(\.cp)?$/, ' copy.cp') : suggested;
   const options = entries.filter((e): e is Solution => e.kind === 'file' && e.template);
-  const [version, setVersion] = useState(0);
+  const [version, setVersion] = useState<number>();
   const history = attempt ? [...(problem?.accepted ? [problem.accepted] : []), ...attempt.history] : [];
-  const selected = history[version];
+  const selected = history.find(v => v.time === version) ?? history[0];
   const quick = title !== 'Quick open' ? [] : entries.filter((e): e is Solution => e.kind === 'file')
     .sort((a,b) => b.updated - a.updated)
     .filter(e => {
       const linked = items[e.problem];
-      const fields = [e.name, e.notes, e.tags, e.problem, ...ancestors(items, e.parent).map(f => f.name)];
+      const fields = [e.name, e.notes, e.tags, e.problem, ...ancestors(items, e.parent).flatMap(f => [f.name, f.tags, f.notes, f.url])];
       if (linked?.kind === 'problem') fields.push(linked.title, linked.tags, linked.notes);
       return fields.join(' ').toLowerCase().includes(query.trim().toLowerCase());
     });
@@ -149,6 +161,13 @@ export function LibraryDialog({ action, ws, dismiss }: { action: Action; ws: Wor
         const progress = get('progress') as Problem['progress'];
         const updated = progress === current.progress ? current : mark(current, progress, ws.file);
         save({ ...updated, tags, notes, title: get('title') || current.title, rating: get('rating') ? Number(get('rating')) : undefined });
+        break;
+      }
+      case 'Folder details': {
+        if (!directory) throw Error('This folder is no longer available.');
+        const link = get('folderUrl');
+        if (link && !webUrl.safeParse(link).success) throw Error('Enter an HTTP or HTTPS URL.');
+        save({ ...directory, tags, notes, url: link || undefined });
         break;
       }
       case 'Save problem':
@@ -248,9 +267,12 @@ export function LibraryDialog({ action, ws, dismiss }: { action: Action; ws: Wor
                 options={['To do', 'Tried', 'Solved'].map(value => ({ value, label: value }))} />
             </label>
           </>}
-          {(details || editProblem) && <>
-            <label>Tags<EditorInput name="tags" className={field} placeholder="dp, greedy" defaultValue={(details ? attempt : problem)?.tags} /></label>
-            <label>Notes<EditorTextarea name="notes" className={field} rows={3} defaultValue={(details ? attempt : problem)?.notes} /></label>
+          {directory && <label>Folder URL
+            <EditorInput name="folderUrl" type="url" className={field} defaultValue={directory.url} placeholder="https://atcoder.jp/contests/abc400" />
+          </label>}
+          {(details || directory || editProblem) && <>
+            <label>Tags<EditorInput name="tags" className={field} placeholder="dp, greedy" defaultValue={metadata?.tags} /></label>
+            <label>Notes<EditorTextarea name="notes" className={field} rows={3} defaultValue={metadata?.notes} /></label>
           </>}
           {details && <label><input type="checkbox" name="isTemplate" defaultChecked={attempt?.template} /> Use as a template</label>}
           {action.title === 'Move to' && <>
@@ -287,30 +309,46 @@ export function LibraryDialog({ action, ws, dismiss }: { action: Action; ws: Wor
               }} />
             <p className="hidden text-xs text-muted-foreground sm:block">↑ ↓ to select · Enter to open · Esc to close</p>
             {quick.length === 0 && <p>No files found</p>}
-            {quick.map((f, index) => <button data-result="" aria-current={index === cursor}
-              className="truncate rounded px-2 py-1 text-left hover:bg-muted aria-current:bg-muted"  type="button" key={f.id}
-              onClick={() => { open(f.id); dismiss(true); }}>{[...ancestors(items, f.parent), f].map(a => a.name).join(' / ')}</button>)}
+            <div tabIndex={0} className="grid max-h-[50dvh] min-w-0 grid-cols-1 overflow-y-auto">
+              {quick.map((f, index) => <button data-result="" aria-current={index === cursor}
+                className="flex items-center gap-2 rounded px-2 py-2 text-left aria-current:bg-muted" type="button" key={f.id}
+                onMouseMove={() => setCursor(index)} onFocus={() => setCursor(index)}
+                onClick={() => { open(f.id); dismiss(true); }}>
+                <FileCode2 className="size-4 shrink-0 text-muted-foreground" />
+                <span className="truncate">{f.name}</span>
+                <span className="ml-auto truncate text-xs text-muted-foreground">{ancestors(items, f.parent).map(a => a.name).join(' / ')}</span>
+              </button>)}
+            </div>
           </>}
-          {title === 'History' && attempt && <>
-            <Button type="button" variant="outline" onClick={() => {
-              save(checkpoint(attempt, 'Checkpoint'));
-              setVersion(problem?.accepted ? 1 : 0);
-            }}>Save checkpoint</Button>
-            {selected ? <>
-              <ChoiceSelect className="w-full" aria-label="Version" value={String(version)} onChange={value => setVersion(Number(value))}
-                options={history.map((v, i) => ({
-                  value: String(i),
-                  label: (v === problem?.accepted ? 'Marked solved · ' : '') + v.label + ' · ' + new Date(v.time).toLocaleString(),
-                }))} />
-              <CompareVersions key={selected.time} current={attempt} saved={selected} />
-            </> : <p>No snapshots yet. Save a checkpoint to return to this version later.</p>}
-          </>}
+          {title === 'History' && attempt && <div className="grid min-w-0 gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
+            <div className="flex min-w-0 flex-col gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={() => {
+                const next = checkpoint(attempt, 'Checkpoint');
+                save(next);
+                setVersion(next.history[0].time);
+              }}><Plus />Save checkpoint</Button>
+              {selected && <div tabIndex={0} aria-label="Saved versions" className="max-h-36 overflow-y-auto sm:max-h-[52dvh]">
+                {history.map(v => <button type="button" key={v.time} aria-pressed={v === selected}
+                  className="grid w-full grid-cols-1 gap-1 rounded-md px-3 py-2 text-left text-xs hover:bg-muted/60 aria-pressed:bg-muted"
+                  onClick={() => setVersion(v.time)}>
+                  <span className="truncate font-medium">{v === problem?.accepted ? 'Marked solved · ' + v.label : v.label}</span>
+                  <time className="text-muted-foreground">{new Date(v.time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time>
+                </button>)}
+              </div>}
+            </div>
+            <div className="flex min-w-0 flex-col gap-3">
+              {selected ? <CompareVersions key={selected.time} current={attempt} saved={selected} /> :
+                <div className="grid min-h-40 place-content-center justify-items-center gap-2 text-center">
+                  <History className="size-5 text-muted-foreground" />
+                  <p>No saved versions yet</p>
+                  <p className="text-xs text-muted-foreground">Save a checkpoint to return to this version later.</p>
+                </div>}
+            </div>
+          </div>}
           {error && <p role="alert" className="text-destructive">{error}</p>}
-          {title !== 'Quick open' && title !== 'Move to' && <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
+          {title !== 'History' && title !== 'Quick open' && title !== 'Move to' && <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
             <Dialog.Close asChild><Button type="button" variant="ghost">Cancel</Button></Dialog.Close>
-            <Button disabled={title === 'History' && !selected}>
-              {title === 'History' ? 'Restore version' : title.startsWith('New') ? 'Create' : 'Save'}
-            </Button>
+            <Button>{title.startsWith('New') ? 'Create' : 'Save'}</Button>
           </div>}
         </form>
       </Dialog.Content>

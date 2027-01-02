@@ -8,8 +8,9 @@ const version = snapshot.extend({ time: z.number(), label: z.string() });
 const base = z.object({ id: z.string().min(1), rev: z.string(), updated: z.number(), pinned: z.boolean(), trashed: z.boolean() });
 const metadata = { tags: z.string(), notes: z.string() };
 const path = { name, parent: z.string() };
+export const webUrl = z.url({ protocol: /^https?$/ });
 const problem = base.extend({
-  kind: z.literal('problem'), ...metadata, title: z.string(), url: z.url({ protocol: /^https?$/ }),
+  kind: z.literal('problem'), ...metadata, title: z.string(), url: webUrl,
   rating: z.number().optional(), progress: z.enum(['To do', 'Tried', 'Solved']), queued: z.boolean(),
   accepted: version.extend({ file: z.string() }).optional(),
 });
@@ -19,7 +20,8 @@ const file = base.extend({
   starter: snapshot.optional(), origin: z.string().optional(),
 });
 const entry = z.discriminatedUnion('kind', [
-  file, problem, base.extend({ kind: z.literal('folder'), ...path }),
+  file, problem, base.extend({ kind: z.literal('folder'), ...path,
+    tags: metadata.tags.optional(), notes: metadata.notes.optional(), url: webUrl.optional() }),
   base.extend({ kind: z.literal('view'), name, query: z.string() }),
 ]);
 export type Entry = z.infer<typeof entry>;

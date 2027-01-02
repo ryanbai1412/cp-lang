@@ -29,6 +29,15 @@ describe('contest workspace', () => {
     ]);
     expect(() => linkedContest({}, 'Round', url + '\n' + url)).toThrow();
   });
+  it('retains folder details through moves and backups and rejects unsafe links', () => {
+    const parent = folder('Archive');
+    const dir = { ...folder('Round'), tags: 'dp', notes: 'retry B', url: 'https://cses.fi/problemset/' };
+    const moved = place({ [parent.id]: parent }, dir, parent.id, dir.name);
+    const items = { [parent.id]: parent, [dir.id]: moved };
+    expect(readBackup(backup(items))).toEqual(items);
+    expect(() => readBackup(backup({ ...items, [dir.id]: { ...moved, url: 'file:///tmp' } }))).toThrow();
+  });
+
   it('rejects collisions, cycles and invalid backups', () => {
     const a = folder('A');
     const b = folder('B', a.id);
