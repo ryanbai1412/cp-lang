@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { BookOpen, Bookmark, ChevronDown, ExternalLink, FileCode2, History, Info, Pencil, Link2, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Hint } from '@/components/hint';
@@ -7,7 +7,7 @@ import { ContextActions, DropdownMenuItem, DropdownMenu, DropdownMenuContent, Dr
 import { DraftContext } from '@/lib/draft';
 import { ancestors, mark } from '@/lib/workspace';
 import { Explorer } from './explorer';
-import { LibraryDialog, type Action } from './library-dialog';
+import { LibraryDialog, type Action, type Command } from './library-dialog';
 import type { Workspace } from './use-library';
 
 export function Workbench({ ws, wide, sidebar, toggle, children }: {
@@ -28,19 +28,66 @@ export function Workbench({ ws, wide, sidebar, toggle, children }: {
   const linked = file && items[file.problem];
   const problem = linked?.kind === 'problem' ? linked : undefined;
   const hide = () => { if (!wide) toggle(false); };
+  const temporary = file && ws.examples[file.id];
+  const visible = ws.tabs.filter(id => ws.examples[id] || items[id]?.kind === 'file' && !items[id].trashed);
+  const commands: Command[] = [];
+  function command(name: string, run: () => void, shortcut?: string) {
+    commands.push({ name, shortcut, run: () => { show(undefined); run(); } });
+  }
+  command('Keyboard shortcuts', () => show({ title: 'Keyboard shortcuts' }));
+  command('Quick open', () => show({ title: 'Quick open' }), 'Mod+P');
+  command('New file', () => show({ title: 'New file', parent: file?.parent }), 'Mod+Alt+N');
+  command('New folder', () => show({ title: 'New folder', parent: file?.parent }), 'Mod+Alt+Shift+N');
+  command('New contest', () => show({ title: 'New contest' }));
+  command('Save problem', () => show({ title: 'Save problem' }));
+  command('Toggle workspace', () => toggle(!sidebar), 'Mod+B');
+  if (file) {
+    command('Close tab', () => ws.close(file.id), 'Mod+Alt+W');
+    if (visible.length > 1) {
+      const index = visible.indexOf(file.id);
+      command('Next tab', () => ws.open(visible[(index + 1) % visible.length]), 'Mod+Alt+]');
+      command('Previous tab', () => ws.open(visible[(index + visible.length - 1) % visible.length]), 'Mod+Alt+[');
+    }
+    if (temporary) command('Save to workspace', ws.keepExample, 'Mod+S');
+    else {
+      command('Save file', () => void ws.flush(), 'Mod+S');
+      command('File details', () => show({ title: 'File details', node: file }));
+      command('History', () => show({ title: 'History', node: file }));
+      command('Rename file', () => show({ title: 'Rename', node: file }));
+      command('Duplicate file', () => show({ title: 'Duplicate', node: file }));
+      command('Move file', () => show({ title: 'Move to', node: file }));
+      if (problem) {
+        command('Edit problem', () => show({ title: 'Edit problem', problem }));
+        command(problem.queued ? 'Unqueue' : problem.progress === 'Solved' ? 'Revisit' : 'Upsolve',
+          () => save({ ...problem, queued: !problem.queued }));
+      }
+    }
+  }
+
+  const onShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.isComposing || event.getModifierState('AltGraph')) return;
+    if (document.querySelector('[role="dialog"]:not([data-workspace-drawer]), [role="menu"], [role="listbox"]')) return;
+    if (event.target instanceof HTMLInputElement && !event.ctrlKey && !event.metaKey) return;
+    const combo = [
+      (event.metaKey || event.ctrlKey) && 'Mod', event.altKey && 'Alt', event.shiftKey && 'Shift',
+      event.code === 'BracketLeft' ? '[' : event.code === 'BracketRight' ? ']' : event.code.replace(/^Key/, ''),
+    ].filter(Boolean).join('+');
+    if (combo === 'F1' || combo === 'Mod+Shift+P') {
+      event.preventDefault();
+      show({ title: 'Command palette' });
+      return;
+    }
+    const selected = commands.find(c => c.shortcut === combo);
+    if (!selected) return;
+    event.preventDefault();
+    if (!event.repeat) selected.run();
+  });
   useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (document.querySelector('[role="dialog"]:not([data-workspace-drawer])')) return;
-      if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'p') return;
-      e.preventDefault();
-      show({ title: 'Quick open' });
-    };
+    const key = (event: KeyboardEvent) => onShortcut(event);
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, []);
 
-  const temporary = file && ws.examples[file.id];
-  const visible = ws.tabs.filter(id => ws.examples[id] || items[id]?.kind === 'file' && !items[id].trashed);
   const names = new Set<string>();
   const repeated = new Set<string>();
   for (const id of visible) {
@@ -82,7 +129,7 @@ export function Workbench({ ws, wide, sidebar, toggle, children }: {
                 </div></ContextActions>;
               })}
             </div>
-            <Hint label="New file"><Button variant="ghost" size="icon-sm" aria-label="Create file"
+            <Hint label="New file" shortcut="Mod+Alt+N"><Button variant="ghost" size="icon-sm" aria-label="Create file"
               onClick={() => show({ title: 'New file', parent: file?.parent })}><Plus /></Button></Hint>
           </div>
           {temporary && <Button size="sm" variant="outline" className="ml-auto text-xs" onClick={ws.keepExample}>Save to workspace</Button>}
@@ -131,6 +178,6 @@ export function Workbench({ ws, wide, sidebar, toggle, children }: {
           <Button variant="outline" onClick={() => show({ title: 'Quick open' })}>Open a file</Button>
         </div>}
     </div>
-    {action && <LibraryDialog ws={ws} action={action} dismiss={opened => { show(undefined); if (opened) hide(); }} />}
+    {action && <LibraryDialog key={action.title} commands={commands} ws={ws} action={action} dismiss={opened => { show(undefined); if (opened) hide(); }} />}
   </div>;
 }

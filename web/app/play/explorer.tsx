@@ -2,11 +2,11 @@ import { rowLayout, useSelection } from './selection';
 import { EditorInput } from '@/components/ui/editor-input';
 import { useRef, useState, type DragEvent } from 'react';
 import { Dialog } from 'radix-ui';
-import { Bookmark, BookmarkMinus, ListChecks, Square, SquareCheck, Check, Circle, Copy, ExternalLink, Info, Pencil, PinOff, Download, FolderInput, Upload, Trophy, X, ChevronDown, ChevronRight, FileCode2, FilePlus2, FolderClosed, FolderOpen, FolderPlus, MoreHorizontal, Pin, Plus, Search, Trash2 } from 'lucide-react';
+import { Bookmark, BookmarkMinus, Keyboard, ListChecks, Square, SquareCheck, Check, Circle, Copy, ExternalLink, Info, Pencil, PinOff, Download, FolderInput, Upload, Trophy, X, ChevronDown, ChevronRight, FileCode2, FilePlus2, FolderClosed, FolderOpen, FolderPlus, MoreHorizontal, Pin, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Hint } from '@/components/hint';
 import { Button } from '@/components/ui/button';
-import { ContextActions, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { ContextActions, DropdownMenuShortcut, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ancestors, backup, blank, merge, place, readBackup, solution, type Entry, type Folder, type Problem, type Solution } from '@/lib/workspace';
 import type { Workspace } from './use-library';
 import type { Action } from './library-dialog';
@@ -219,7 +219,7 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
           <a href={n.url} target="_blank" rel="noopener noreferrer"><ExternalLink />Open folder link</a>
         </DropdownMenuItem>}
         {!folder && <DropdownMenuItem onSelect={() => show({ title: 'File details', node: n })}><Info />File details</DropdownMenuItem>}
-        <DropdownMenuItem onSelect={() => show({ title: 'Rename', node: n })}><Pencil />Rename</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => show({ title: 'Rename', node: n })}><Pencil />Rename<DropdownMenuShortcut aria-hidden>F2</DropdownMenuShortcut></DropdownMenuItem>
         <DropdownMenuItem onSelect={() => show({ title: 'Move to', node: n, reveal })}><FolderInput />Move to…</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => save({ ...n, pinned: !n.pinned })}>{n.pinned ? <><PinOff />Unpin</> : <><Pin />Pin</>}</DropdownMenuItem>
         {!folder && <DropdownMenuItem onSelect={() => show({ title: 'Duplicate', node: n })}><Copy />Duplicate</DropdownMenuItem>}
@@ -245,7 +245,7 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
             }}
             onDragEnd={() => { setDragging(''); setDestination(undefined); }}
             {...dropTarget(folder ? n.id : parent)}>
-            <button data-entry={n.id} aria-pressed={selected?.has(n.id)} className={rowLayout} aria-current={file?.id === n.id} title={p ? n.name + ' · ' + p.title + ' · ' + p.progress : n.name} aria-expanded={folder ? expanded : undefined} onClick={event => {
+            <button data-entry={n.id} data-parent={parent} aria-pressed={selected?.has(n.id)} className={rowLayout} aria-current={file?.id === n.id} title={p ? n.name + ' · ' + p.title + ' · ' + p.progress : n.name} aria-expanded={folder ? expanded : undefined} onClick={event => {
               if (selection.choose(event, n.id)) return;
               if (!folder) return open(n.id);
               const next = new Set(closed);
@@ -276,7 +276,22 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
   }
 
   const explorer = <aside onKeyDown={event => {
-    if (event.target instanceof HTMLInputElement || event.defaultPrevented) return;
+    if (event.target instanceof HTMLInputElement || event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (!event.currentTarget.contains(event.target as HTMLElement)) return;
+    if (event.target instanceof HTMLButtonElement && event.target.dataset.entry && !event.altKey) {
+      const entry = items[event.target.dataset.entry];
+      if (!event.ctrlKey && !event.metaKey && event.key === 'F2') {
+        event.preventDefault();
+        if (entry.kind === 'problem') show({ title: 'Edit problem', problem: entry });
+        else if ('parent' in entry) show({ title: 'Rename', node: entry });
+      } else if (!event.ctrlKey && !event.metaKey && !event.shiftKey &&
+        (event.key === 'Delete' || event.key === 'Backspace') && 'parent' in entry) {
+        event.preventDefault();
+        if (!event.repeat && (!selected || selected.has(entry.id))) {
+          trash(selected ? group : [entry, ...descendants(entry)]);
+        }
+      } else selection.navigate(event, event.target);
+    }
     if (selected && event.key === 'Escape') {
       event.preventDefault();
       selection.clear();
@@ -301,6 +316,7 @@ export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
           <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label="Workspace actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
         </Hint>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => show({ title: 'Command palette' })}><Keyboard />Command palette<DropdownMenuShortcut aria-hidden>F1</DropdownMenuShortcut></DropdownMenuItem>
           {mode !== 'Trash' && <DropdownMenuItem onSelect={selection.start}><ListChecks />Select items</DropdownMenuItem>}
           <DropdownMenuItem onSelect={() => input.current?.click()}><Upload />Import .cp or backup</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => download('cp-workspace.json', backup(items))}><Download />Export workspace</DropdownMenuItem>

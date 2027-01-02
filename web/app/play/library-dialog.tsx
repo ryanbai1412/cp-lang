@@ -1,3 +1,4 @@
+import { Shortcut } from '@/components/ui/shortcut';
 import { rowLayout } from './selection';
 import { EditorInput, EditorTextarea } from '@/components/ui/editor-input';
 import { Dialog } from 'radix-ui';
@@ -14,12 +15,13 @@ import type { Workspace } from './use-library';
 export type Action =
   | { title: 'New file'; parent?: string; problem?: Problem }
   | { title: 'New folder'; parent?: string }
+  | { title: 'Command palette' | 'Keyboard shortcuts' }
   | { title: 'New contest' | 'Save problem' | 'Quick open' }
   | { title: 'Save search'; query: string }
   | { title: 'Edit problem'; problem: Problem }
   | { title: 'Folder details'; node: Folder }
   | { title: 'File details' | 'History' | 'Duplicate'; node: Solution }
-  | { title: 'Move to'; node: Solution | Folder; reveal: (parent: string) => void }
+  | { title: 'Move to'; node: Solution | Folder; reveal?: (parent: string) => void }
   | { title: 'Rename'; node: Solution | Folder };
 
 const field = 'mt-1 block w-full rounded-md border bg-background px-3 py-2 text-base font-normal sm:text-sm';
@@ -68,7 +70,33 @@ function CompareVersions({ current, saved }: { current: Snapshot; saved: Snapsho
   </>;
 }
 
-export function LibraryDialog({ action, ws, dismiss }: { action: Action; ws: Workspace; dismiss: (opened?: boolean) => void }) {
+export type Command = { name: string; shortcut?: string; run: () => void };
+
+function KeyboardShortcuts({ commands }: { commands: Command[] }) {
+  const sections = {
+    Workspace: [['Command palette', 'Mod+Shift+P'], ...commands.flatMap(c => c.shortcut ? [[c.name, c.shortcut]] : [])],
+    Explorer: [
+      ['Navigate rows', '↑ ↓ Home End'], ['Expand or collapse', '→ ←'], ['Open', 'Enter'],
+      ['Toggle selection', 'Space'], ['Extend selection', 'Shift+↑ ↓'], ['Select all', 'Mod+A'],
+      ['Clear selection', 'Esc'], ['Rename or edit problem', 'F2'], ['Move files to Trash', 'Delete'],
+      ['Context menu', 'Shift+F10'],
+    ],
+    Editor: [
+      ['Run', 'Mod+Enter'], ['Run active case', 'Mod+Shift+Enter'], ['Select test', 'Alt+1–9'],
+      ['Format', 'Shift+Alt+F'], ['Find', 'Mod+F'], ['Toggle comment', 'Mod+/'],
+      ['Rename symbol', 'F2'], ['Code actions', 'Mod+.'], ['Outline', 'Mod+Shift+O'],
+      ['Find references', 'Shift+F12'], ['Documentation', 'Shift+F1'],
+    ],
+  };
+  return <>{Object.entries(sections).map(([section, rows]) => <section key={section}>
+    <h3 className="mb-1 font-medium">{section}</h3>
+    {rows.map(([label, combo]) => <div key={label} className="flex justify-between gap-2 py-1 text-xs">
+      <span className="text-muted-foreground">{label}</span><Shortcut combo={combo} />
+    </div>)}
+  </section>)}</>;
+}
+
+export function LibraryDialog({ action, ws, commands, dismiss }: { commands: Command[]; action: Action; ws: Workspace; dismiss: (opened?: boolean) => void }) {
   const { items, save, open } = ws;
   const form = useRef<HTMLFormElement>(null);
   const entries = Object.values(items).filter(e => !e.trashed);
@@ -108,6 +136,7 @@ export function LibraryDialog({ action, ws, dismiss }: { action: Action; ws: Wor
   const [version, setVersion] = useState<number>();
   const history = attempt ? [...(problem?.accepted ? [problem.accepted] : []), ...attempt.history] : [];
   const selected = history.find(v => v.time === version) ?? history[0];
+  const palette = title === 'Command palette';
   const quick = title !== 'Quick open' ? [] : entries.filter((e): e is Solution => e.kind === 'file')
     .sort((a,b) => b.updated - a.updated)
     .filter(e => {
@@ -116,6 +145,12 @@ export function LibraryDialog({ action, ws, dismiss }: { action: Action; ws: Wor
       if (linked?.kind === 'problem') fields.push(linked.title, linked.tags, linked.notes);
       return fields.join(' ').toLowerCase().includes(query.trim().toLowerCase());
     });
+
+  const choices = palette ? commands.filter(c => c.name.toLowerCase().includes(query.toLowerCase().trim())) :
+    quick.map(f => ({
+      name: f.name, path: ancestors(items, f.parent).map(a => a.name).join(' / '),
+      run: () => { open(f.id); dismiss(true); },
+    }));
 
   function submit(data: FormData) {
     const get = (key: string) => String(data.get(key) ?? '').trim();
@@ -144,7 +179,7 @@ export function LibraryDialog({ action, ws, dismiss }: { action: Action; ws: Wor
       case 'Move to':
         if (!data.has('destination')) return;
         ws.move(action.node.id, get('destination'));
-        action.reveal(get('destination'));
+        action.reveal?.(get('destination'));
         break;
       case 'Rename':
         if (node && 'parent' in node) save(place(items, node, node.parent, name));
@@ -193,10 +228,10 @@ export function LibraryDialog({ action, ws, dismiss }: { action: Action; ws: Wor
         }
         break;
       }
+      case 'Command palette':
       case 'Quick open':
-        if (!quick.length) return;
-        open((quick[cursor] ?? quick[0]).id);
-        break;
+        choices[cursor]?.run();
+        return;
       case 'History':
         if (selected && attempt) save({ ...checkpoint(attempt, 'Before restore'), ...capture(selected) });
         break;
@@ -297,27 +332,30 @@ export function LibraryDialog({ action, ws, dismiss }: { action: Action; ws: Wor
               {!folders.length && <p className="p-2 text-muted-foreground">Create a folder in Files to move this item.</p>}
             </div>
           </>}
-          {title === 'Quick open' && <>
-            <EditorInput aria-label="Find file" className={field} placeholder="File, folder, problem or tag" value={query}
+          {title === 'Keyboard shortcuts' && <KeyboardShortcuts commands={commands} />}
+          {(palette || title === 'Quick open') && <>
+            <EditorInput aria-label={palette ? 'Find command' : 'Find file'} className={field} placeholder={palette ? 'Search commands' : 'File, folder, problem or tag'} value={query}
               onChange={e => { setQuery(e.target.value); setCursor(0); }}
               onKeyDown={event => {
-                if (!quick.length || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+                if (!choices.length || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
                 event.preventDefault();
                 const delta = event.key === 'ArrowDown' ? 1 : -1;
-                const index = (cursor + delta + quick.length) % quick.length;
+                const index = (cursor + delta + choices.length) % choices.length;
                 setCursor(index);
                 form.current?.querySelectorAll('[data-result]')[index]?.scrollIntoView({ block: 'nearest' });
               }} />
             <p className="hidden text-xs text-muted-foreground sm:block">↑ ↓ to select · Enter to open · Esc to close</p>
-            {quick.length === 0 && <p>No files found</p>}
+            {choices.length === 0 && <p>{palette ? 'No commands found' : 'No files found'}</p>}
             <div tabIndex={0} className="grid max-h-[50dvh] min-w-0 grid-cols-1 overflow-y-auto">
-              {quick.map((f, index) => <button data-result="" aria-current={index === cursor}
-                className={rowLayout + ' aria-current:bg-muted'} type="button" key={f.id}
+              {choices.map((choice, index) => <button data-result="" aria-current={index === cursor}
+                className={rowLayout + ' aria-current:bg-muted'} type="button" key={index}
                 onMouseMove={() => setCursor(index)} onFocus={() => setCursor(index)}
-                onClick={() => { open(f.id); dismiss(true); }}>
-                <FileCode2 className="size-4 shrink-0 text-muted-foreground" />
-                <span className="truncate">{f.name}</span>
-                <span className="ml-auto truncate text-xs text-muted-foreground">{ancestors(items, f.parent).map(a => a.name).join(' / ')}</span>
+                onClick={choice.run}>
+                {'path' in choice && <FileCode2 className="size-4 shrink-0 text-muted-foreground" />}
+                <span className="truncate">{choice.name}</span>
+                <span className="ml-auto truncate text-xs text-muted-foreground">
+                  {'path' in choice ? choice.path : choice.shortcut && <Shortcut combo={choice.shortcut} />}
+                </span>
               </button>)}
             </div>
           </>}
@@ -347,7 +385,7 @@ export function LibraryDialog({ action, ws, dismiss }: { action: Action; ws: Wor
             </div>
           </div>}
           {error && <p role="alert" className="text-destructive">{error}</p>}
-          {title !== 'History' && title !== 'Quick open' && title !== 'Move to' && <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
+          {!palette && title !== 'Keyboard shortcuts' && title !== 'History' && title !== 'Quick open' && title !== 'Move to' && <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
             <Dialog.Close asChild><Button type="button" variant="ghost">Cancel</Button></Dialog.Close>
             <Button>{title.startsWith('New') ? 'Create' : 'Save'}</Button>
           </div>}
