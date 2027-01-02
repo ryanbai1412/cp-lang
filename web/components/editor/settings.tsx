@@ -138,8 +138,8 @@ export function EditorSettings() {
                 e.currentTarget.closest('[role=dialog]')?.scrollTo(0, 0);
               }} />}
           </div>
-          <Dialog.Description className="text-xs text-muted-foreground">
-            {issue ? 'Changes apply in this tab only. ' : 'Saved in this browser across the playground, docs and Learn.'}
+          <Dialog.Description className={issue ? "text-xs text-muted-foreground" : "sr-only"}>
+            {issue ? 'Changes apply in this tab only. ' : 'Editor preferences for this browser.'}
             {issue === 'invalid' && 'Your saved settings could not be read and were left untouched.'}
             {issue === 'storage' && 'Browser storage is unavailable.'}
           </Dialog.Description>

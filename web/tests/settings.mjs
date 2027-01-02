@@ -46,6 +46,8 @@ await expect(page.getByText(`Press Run (${mod}Enter).`)).toBeVisible();
 await page.setViewportSize({ width: 1600, height: 800 });
 await page.getByRole('button', { name: 'Expand playground' }).click();
 await gear.click();
+await expect(settings).toHaveAccessibleDescription('Editor preferences for this browser.');
+assert.equal(await settings.getByText('Editor preferences for this browser.').evaluate(el => getComputedStyle(el).position), 'absolute');
 await field('Show format width guide').check();
 await button('Close settings').click();
 await page.waitForFunction(() => {
