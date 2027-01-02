@@ -30,6 +30,7 @@ import { lspPool } from './cpl-lsp.mjs';
 
 const web = dirname(dirname(fileURLToPath(import.meta.url)));
 const repo = dirname(web);
+const landingOnly = process.argv.includes('--landing');
 const cpl = cplBin();
 if (!existsSync(cpl)) execFileSync('cargo', ['build', '--release', '-q', '-p', 'cpl-cli'], { cwd: repo, stdio: 'inherit' });
 // A cpl older than the compiler sources (or still being rebuilt) can report
@@ -63,7 +64,7 @@ function walk(dir, f) {
   }
 }
 
-walk(join(web, 'content'), (p) => {
+walk(join(web, landingOnly ? 'content/landing' : 'content'), (p) => {
   if (p.endsWith('.cp')) {
     const base = p.replace(/(\.spec)?\.cp$/, '');
     const spec = p.endsWith('.spec.cp');
@@ -158,7 +159,7 @@ async function checkLibrary() {
       throw new Error(`stdlib walkthrough: cpl ${command} failed: ${result.stderr || result.stdout}`);
   }
 }
-await checkLibrary();
+if (!landingOnly) await checkLibrary();
 const pool = lspPool(availableParallelism());
 const ranFirst = new Map();
 const checked = new Map();
@@ -199,23 +200,25 @@ async function checkBatches(ks) {
 }
 const results = {};
 let failed = 0;
-// A practice problem is a folder (starter.cp, ref.cp, tests.json with a sample),
-// a Learn page that judges it and an entry in the practice meta.json.
-const learn = join(web, 'content/learn/practice');
-const listed = JSON.parse(readFileSync(join(learn, 'meta.json'), 'utf8')).pages;
-for (const id of readdirSync(join(web, 'content/practice'))) {
-  const file = (name) => join(web, 'content/practice', id, name);
-  const page = join(learn, `${id}.mdx`);
-  const lacks = ['starter.cp', 'ref.cp', 'tests.json'].filter((f) => !existsSync(file(f)));
-  if (existsSync(file('tests.json')) && !JSON.parse(readFileSync(file('tests.json'), 'utf8')).some((t) => t.sample)) lacks.push('a test with "sample": true');
-  if (!existsSync(page) || !readFileSync(page, 'utf8').includes(`<Judge id="${id}"`)) lacks.push(`content/learn/practice/${id}.mdx with <Judge id="${id}">`);
-  if (!listed.includes(id)) lacks.push('an entry in content/learn/practice/meta.json');
-  const hints = existsSync(page) ? /<Judge[^>]*>([\s\S]*?)<\/Judge>/.exec(readFileSync(page, 'utf8'))?.[1] ?? '' : '';
-  // handbook/guidelines/site-checklist.md site/R19.
-  if (!/\]\(\/[^)]+\)/.test(hints)) lacks.push('a hint that links to the docs or a chapter');
-  if (lacks.length) {
-    failed++;
-    console.error(`gate: practice problem ${id} lacks ${lacks.join(', ')}`);
+if (!landingOnly) {
+  // A practice problem is a folder (starter.cp, ref.cp, tests.json with a sample),
+  // a Learn page that judges it and an entry in the practice meta.json.
+  const learn = join(web, 'content/learn/practice');
+  const listed = JSON.parse(readFileSync(join(learn, 'meta.json'), 'utf8')).pages;
+  for (const id of readdirSync(join(web, 'content/practice'))) {
+    const file = (name) => join(web, 'content/practice', id, name);
+    const page = join(learn, `${id}.mdx`);
+    const lacks = ['starter.cp', 'ref.cp', 'tests.json'].filter((f) => !existsSync(file(f)));
+    if (existsSync(file('tests.json')) && !JSON.parse(readFileSync(file('tests.json'), 'utf8')).some((t) => t.sample)) lacks.push('a test with "sample": true');
+    if (!existsSync(page) || !readFileSync(page, 'utf8').includes(`<Judge id="${id}"`)) lacks.push(`content/learn/practice/${id}.mdx with <Judge id="${id}">`);
+    if (!listed.includes(id)) lacks.push('an entry in content/learn/practice/meta.json');
+    const hints = existsSync(page) ? /<Judge[^>]*>([\s\S]*?)<\/Judge>/.exec(readFileSync(page, 'utf8'))?.[1] ?? '' : '';
+    // handbook/guidelines/site-checklist.md site/R19.
+    if (!/\]\(\/[^)]+\)/.test(hints)) lacks.push('a hint that links to the docs or a chapter');
+    if (lacks.length) {
+      failed++;
+      console.error(`gate: practice problem ${id} lacks ${lacks.join(', ')}`);
+    }
   }
 }
 // Each worker gets its own folder, so parallel runs never share a main.cp.
@@ -289,6 +292,17 @@ await Promise.all(
   }),
 );
 console.log(`gate: ${snippets.length} programs checked and run in ${((Date.now() - fencesFrom) / 1000).toFixed(1)}s`);
+if (landingOnly) {
+  pool.close();
+  const errors = [...errorsOf.flat(), ...short.values()];
+  if (!snippets.length) errors.push('gate: no landing programs found');
+  for (const error of errors) console.error(error);
+  if (errors.length) process.exit(1);
+  mkdirSync(join(web, 'generated'), { recursive: true });
+  const statuses = Object.fromEntries(snippets.map((s, k) => [s.id, slots[k]]));
+  writeFileSync(join(web, 'generated/play-status.json'), JSON.stringify(statuses, null, 2) + '\n');
+  process.exit(0);
+}
 // A program below its declared status because the compiler is wrong (the page is right
 // per spec) is listed in fences-failing.tsv with what cpl said, while an unexpired
 // tests/debt.toml row names the file. The gate fails on a short program the list lacks

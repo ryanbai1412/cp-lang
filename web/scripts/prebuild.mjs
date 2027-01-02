@@ -7,13 +7,14 @@
 // declaration would serve stale output after that file changes.
 // Then the timed stages run alone (stages.mjs `alone`). PREBUILD_CACHE=0
 // runs every stage.
-import { execFileSync, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { dependencies, hashFiles, record, recorded, saveMemo, stageKey, undeclared, web } from './prebuild/cache.mjs';
-import { alone, stages } from './prebuild/stages.mjs';
+import { alone, playStages, stages as siteStages } from './prebuild/stages.mjs';
 import { dist, verifyCopy, whyRebuild } from './browser-build.mjs';
 
 // A stage that hangs fails by name instead of running into CI's job timeout
@@ -21,22 +22,44 @@ import { dist, verifyCopy, whyRebuild } from './browser-build.mjs';
 const limit = Number(process.env.PREBUILD_STAGE_SECONDS ?? 420);
 const useCache = process.env.PREBUILD_CACHE !== '0';
 const tracer = pathToFileURL(join(web, 'scripts/prebuild/trace-reads.mjs')).href;
-const only = process.argv.slice(2);
+const play = process.argv[2] === '--play';
+const stages = play ? playStages : siteStages;
+const only = play ? [] : process.argv.slice(2);
 
-const run = (stage) =>
-  new Promise((resolve, reject) => {
-    const { name } = stage;
-    const key = stage.always ? null : stageKey(stage);
-    const last = recorded(name);
-    if (useCache && key && last?.key === key && last.outputs === hashFiles(stage.outputs)) {
-      console.log(`prebuild: ${name} cached`);
-      return resolve();
-    }
+if (play && !existsSync(join(web, 'node_modules/.bin/next')))
+  throw new Error('dev:play needs web dependencies. Run pnpm install from the repository root.');
+
+// Both native preview stages share one debug build on the first cache miss.
+// Leave the event loop free to supervise the WASM build in parallel.
+let previewBuild;
+async function buildPreviewCli() {
+  const cargo = promisify(execFile);
+  const cwd = join(web, '..');
+  console.log('dev:play: building cpl-cli');
+  await cargo('cargo', ['build', '-q', '-p', 'cpl-cli'], { cwd });
+  const { stdout } = await cargo('cargo', ['metadata', '--format-version', '1', '--no-deps'], { cwd });
+  return join(JSON.parse(stdout).target_directory, 'debug', 'cpl');
+}
+
+async function run(stage) {
+  const { name } = stage;
+  const key = stage.always ? null : stageKey(stage);
+  const cacheName = play && stage.cpl ? `play-${name}` : name;
+  const last = recorded(cacheName);
+  if (useCache && key && last?.key === key && last.outputs === hashFiles(stage.outputs)) {
+    console.log(`prebuild: ${name} cached`);
+    return;
+  }
+  if (play && stage.cpl) {
+    previewBuild ??= buildPreviewCli();
+    process.env.CPL = await previewBuild;
+  }
+  return new Promise((resolve, reject) => {
     const start = Date.now();
     const traceFile = join(tmpdir(), `prebuild-trace-${process.pid}-${name}`);
     rmSync(traceFile, { force: true });
     const env = { ...process.env, PREBUILD_TRACE: traceFile, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import=${tracer}`.trim() };
-    const p = spawn(process.execPath, [`scripts/${name}.mjs`], { stdio: 'inherit', detached: true, env, cwd: web });
+    const p = spawn(process.execPath, [`scripts/${name}.mjs`, ...(stage.args ?? [])], { stdio: 'inherit', detached: true, env, cwd: web });
     const timer = setTimeout(() => {
       console.error(`prebuild: ${name} ran over ${limit} s; killing it`);
       process.kill(-p.pid, 'SIGKILL');
@@ -53,17 +76,18 @@ const run = (stage) =>
         return reject(new Error(`prebuild: ${name} read ${bad.join(', ')}, which scripts/prebuild/stages.mjs does not list among its inputs`));
       if (key) {
         if (key !== stageKey(stage)) return reject(new Error(`${name} inputs changed during prebuild, rerun it`));
-        record(name, { key, outputs: hashFiles(stage.outputs) });
+        record(cacheName, { key, outputs: hashFiles(stage.outputs) });
       }
       resolve();
     });
   });
+}
 
 const deps = dependencies(stages);
 const selected = new Set(stages.filter((s) => !alone.includes(s.name) && (!only.length || only.includes(s.name))).map((s) => s.name));
 // The stages that run `cpl` share one release build, made here once: gen-ref and
 // the gate run thousands of programs, which a debug build can't do in `limit`.
-if (!process.env.CPL && stages.some((s) => s.cpl && (selected.has(s.name) || alone.includes(s.name)))) {
+if (!play && !process.env.CPL && stages.some((s) => s.cpl && (selected.has(s.name) || alone.includes(s.name)))) {
   const repo = join(web, '..');
   execFileSync('cargo', ['build', '-q', '--release', '-p', 'cpl-cli'], { cwd: repo, stdio: ['ignore', 'inherit', 'inherit'] });
   process.env.CPL = join(repo, 'target/release/cpl');
@@ -106,6 +130,11 @@ for (const step of alone)
 saveMemo();
 const failed = results.filter((r) => r.status === 'rejected');
 for (const f of failed) console.error(f.reason.message);
+if (!failed.length && play) {
+  for (const output of stages.flatMap((s) => s.outputs)) {
+    if (!existsSync(join(web, '..', output))) throw new Error(`dev:play missing ${output} after prebuild`);
+  }
+}
 if (!failed.length && selected.has('wasm')) {
   const stale = whyRebuild();
   if (stale) throw new Error(stale);

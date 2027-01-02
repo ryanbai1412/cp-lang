@@ -134,6 +134,18 @@ $ cargo xtask check            # the fast gate
 On macOS some fast-gate tests fail (the emitted C++ leans on libstdc++);
 Linux is the reference.
 
+## Local playground
+
+After setup, run `pnpm dev:play` from the root or `web/` and open
+[the playground](http://localhost:3000/play/). The first run needs GitHub
+release metadata and the Rust `wasm32-unknown-unknown` target. It builds the
+native CLI and browser compiler as needed, then serves examples checked by
+the snippet gate. Restart after compiler or example edits. CSS edits reload
+live and reuse both caches on restart.
+
+For the full site, `pnpm --dir web build` packages the extension and runs
+the publishing gate, including browser comparisons and the corpus.
+
 ## Quickstart
 
 The compiler is mid-migration (`handbook/design/next/migration.md`): the

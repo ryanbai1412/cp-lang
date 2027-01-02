@@ -4,7 +4,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { covers, dependencies, hashFiles, repo, scriptClosure, undeclared, web } from './cache.mjs';
-import { stages } from './stages.mjs';
+import { playStages, stages } from './stages.mjs';
 
 let dir, rel;
 beforeEach(() => {
@@ -79,6 +79,18 @@ describe('prebuild cache', () => {
     expect(reads('meta.json')).toBe(false);
     expect(reads('std/meta.json')).toBe(false);
     for (const file of ['sample.mdx', 'std/sample.cp', 'tests.json', 'example.in', 'example.out']) expect(reads(file)).toBe(true);
+  });
+
+  it('isolates playground results and invalidates them on example and compiler edits', () => {
+    const preview = playStages.find((s) => s.name === 'gate');
+    const publish = stages.find((s) => s.name === 'gate');
+    expect(preview.args).toEqual(['--landing']);
+    expect(publish.args).toBeUndefined();
+    for (const output of preview.outputs) expect(covers(publish.outputs, join(repo, output))).toBe(false);
+    for (const file of ['content/landing/hero/a.cp', 'content/landing/hero/a.in', 'content/landing/hero/a.out'])
+      expect(covers(preview.inputs, join(web, file))).toBe(true);
+    expect(covers(preview.inputs, join(repo, 'crates/cpl-check/src/lib.rs'))).toBe(true);
+    for (const stage of playStages) expect(covers(stage.inputs, join(web, 'app/global.css'))).toBe(false);
   });
 
   it('runs a stage after every stage whose outputs it reads', () => {

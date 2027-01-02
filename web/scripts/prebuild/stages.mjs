@@ -16,11 +16,24 @@ export const stages = [
   { name: 'practice', inputs: ['web/content/practice', 'web/content/learn/read', 'web/content/learn/practice', '!web/content/learn/practice/index.mdx', '!web/content/learn/practice/meta.json'], outputs: ['web/content/learn/practice/index.mdx', 'web/content/learn/practice/meta.json', 'web/lib/course.json'] },
   { name: 'downloads', always: true, inputs: [], outputs: ['web/generated/downloads.json'] },
   { name: 'gen-ref', cpl: true, inputs: [...compiler, 'spec', 'web/content/learn/language', 'web/content/docs/guides/recipes.mdx', 'web/doc-examples-failing.tsv', 'web/doc-layout-gaps.tsv'], outputs: ['web/content/docs/ref', 'web/public/std-docs', 'web/generated/search-entries.json'], env: ['GEN_REF_WRITE'] },
-  { name: 'gen-tools', cpl: true, inputs: compiler, outputs: ['web/content/generated/cli.json'] },
+  { name: 'gen-tools', cpl: true, inputs: compiler, env: ['CPL_CHANNEL', 'CPL_COMMIT'], outputs: ['web/content/generated/cli.json'] },
   { name: 'facts', inputs: ['Cargo.toml', 'CHANGELOG.md', 'spec', 'web/content', 'web/app', 'web/components', 'web/lib', '!web/lib/facts.json'], outputs: ['web/lib/facts.json'] },
   // gen-ref checks its own Markdown examples. The gate reads .mdx and .cp,
   // so its result can be reused after adding generated Markdown and indexes.
   { name: 'gate', cpl: true, inputs: [...compiler, 'web/content', '!web/content/docs/ref/**/*.md', '!web/content/docs/ref/**/*meta.json', 'examples', 'corpus/problems', 'scripts/corpus.py', 'scripts/build-wasm.sh', 'dist/wasm', 'web/public/wasm', 'tests/debt.toml', 'web/fences-failing.tsv'], outputs: ['web/.gate'], env: ['GATE_WRITE'] },
+];
+
+// The playground consumes the same CLI metadata and browser build as the site.
+// Keep its partial gate outside .gate so it can never satisfy a publishing build.
+export const playStages = [
+  ...stages.filter(({ name }) => ['downloads', 'gen-tools', 'stamp', 'wasm'].includes(name)),
+  {
+    name: 'gate',
+    args: ['--landing'],
+    cpl: true,
+    inputs: [...compiler, 'web/content/landing', 'tests/debt.toml'],
+    outputs: ['web/generated/play-status.json'],
+  },
 ];
 
 // Stages that run after every other stage, one at a time (a stage that times

@@ -3,6 +3,7 @@
   "private": true,
   "packageManager": "pnpm@12.21.0",
   "scripts": {
+    "dev:play": "pnpm --dir web dev:play",
     "web:dev": "pnpm --filter cp-lang-web dev",
     "web:build": "pnpm --filter cp-lang-web build",
     "web:test": "pnpm --filter cp-lang-web test",
