@@ -587,7 +587,7 @@ impl Infer<'_> {
         self.hold(v, what, out)
     }
 
-    fn hold_owned(&mut self, v: TExpr, what: &str, out: &mut Vec<TStmt>) -> TExpr {
+    pub(super) fn hold_owned(&mut self, v: TExpr, what: &str, out: &mut Vec<TStmt>) -> TExpr {
         let (ty, span) = (v.ty.clone(), v.span);
         let kind = TK::Owned(Box::new(v));
         self.hold(TExpr { kind, ty, span }, what, out)

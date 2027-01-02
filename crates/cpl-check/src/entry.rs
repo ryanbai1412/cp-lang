@@ -208,6 +208,10 @@ impl Infer<'_> {
         let Some(t) = sample else { return made };
         let (ty, span) = (made.ty.clone(), made.span);
         let f = self.rows.role_fn(Role::LawSample);
-        self.marked_call_with(f, vec![ty, t], "law_sample", vec![made], span)
+        let mut pre = Vec::new();
+        let held = self.hold_owned(made, "sampled", &mut pre);
+        let check = self.marked_call_with(f, vec![ty, t], "law_sample", vec![held.clone()], span);
+        pre.push(TStmt::Expr(check));
+        super::expr::block(pre, held)
     }
 }

@@ -130,10 +130,9 @@ fn law_holds<S>(
 /// (R08.3.3).
 ///
 /// cost: up to one check per combination of the samples for each law
-/// example: `let f = (a: Int, b: Int) => a + b; sample_laws(f)(1, 2) == 3`
+/// example: `let f = (a: Int, b: Int) => a + b; sample_laws(f); f(1, 2) == 3`
 @role(law_sample)
-pub fn sample_laws<X: Lawful<List<T>>, T: Sample>(x: X) -> X:
+pub fn sample_laws<X: Lawful<List<T>>, T: Sample>(x: X):
     let samples = T.samples()
     for l in x.laws:
         assert law_holds(l, samples), "law {l.name} does not hold"
-    x

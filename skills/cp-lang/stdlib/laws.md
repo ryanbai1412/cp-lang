@@ -18,4 +18,4 @@ What a type with `law`s has: each law by name, the pool size each of its paramet
 
 - `fn samples_of<T: Sample>() -> List<T>` — one call to `T.samples()`; `T.samples()` for a type written as an argument: what `cpl stress` walks `x: T` with.
 - `fn laws_hold<X: Lawful<S>, S>(x: X, samples: S) -> Bool` — up to one check per combination of samples for each law; Whether every law of `x` holds at every choice of its arguments from `samples` (R08.3.3).
-- `fn sample_laws<X: Lawful<List<T>>, T: Sample>(x: X) -> X` — up to one check per combination of the samples for each law; The check a stress run gives each value it makes of a type with laws: every law holds at each choice of its arguments from their type's `samples()`, else it fails naming the law (R08.3.3).
+- `fn sample_laws<X: Lawful<List<T>>, T: Sample>(x: X)` — up to one check per combination of the samples for each law; The check a stress run gives each value it makes of a type with laws: every law holds at each choice of its arguments from their type's `samples()`, else it fails naming the law (R08.3.3).

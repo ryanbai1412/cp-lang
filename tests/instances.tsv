@@ -4028,7 +4028,7 @@ std-segtree/of-explicit-args-decide-type.cp	96	3	96
 std-segtree/over-a-domains-cuts.cp	133	3	133
 std-segtree/over-makes-nodes-on-first-touch.cp	162	3	162
 std-segtree/refresh-after-two-writes.cp	101	3	101
-std-segtree/replaces-true-on-id-breaks-the-law.cp	83	5	83
+std-segtree/replaces-true-on-id-breaks-the-law.cp	85	5	85
 std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	141	4	141
 std-segtree/replacing-and-plain-actions-match-brute.cp	298	10	298
 std-segtree/right-left-while-match-brute.cp	97	3	97
