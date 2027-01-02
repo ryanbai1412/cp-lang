@@ -7,6 +7,7 @@
 //! doesn't check, unless a `tests/debt.toml` row owes it (`status: PATH check next`) or
 //! `CPL_BLESS=1` records it. `CPL_NEXT_SHARD=i/n` checks one shard, as CI's conform job does.
 //! Every passing port also emits its complete judge file under the strict 32 KiB cap.
+//! An exact list in `CPL_NEXT_CASES` checks those paths without updating the ledger.
 
 use cpl_api::{judge_of, Change, Depth, FileId, Severity, Workspace};
 use cpl_cases::shard::{read_costs, shard_spec, Shards};
@@ -116,20 +117,21 @@ fn check_all(root: &Path, paths: &[String]) -> Rows {
         for _ in 0..threads {
             let thread = std::thread::Builder::new().stack_size(cpl_api::ANALYSIS_STACK);
             let job = || {
-                let mut ws = Workspace::disk();
+                // Share std across workers. Each fork keeps its own files and answers.
+                let mut ws = Workspace::disk_warm();
                 let mut used = 0;
                 loop {
                     let i = next.fetch_add(1, Ordering::Relaxed);
                     let Some(path) = paths.get(i) else { break };
                     if used == PER_WORKSPACE {
-                        (ws, used) = (Workspace::disk(), 0);
+                        (ws, used) = (Workspace::disk_warm(), 0);
                     }
                     used += 1;
                     let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                         verdict(&mut ws, root, path, &sizes)
                     }));
                     let row = ran.unwrap_or_else(|p| {
-                        ws = Workspace::disk();
+                        ws = Workspace::disk_warm();
                         let why = (p.downcast_ref::<String>().cloned())
                             .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()));
                         Row::new("crash", &format!("panic: {}", why.unwrap_or_default()))
@@ -164,7 +166,15 @@ fn check_all(root: &Path, paths: &[String]) -> Rows {
 fn every_corpus_port_has_its_recorded_check() {
     let root = root();
     let on_disk = ports(&root);
+    let selected = cpl_cases::run::listed_cases();
     let shard = cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s));
+    if let Some(ids) = &selected {
+        assert!(shard.is_none(), "choose CPL_NEXT_CASES or CPL_NEXT_SHARD");
+        assert!(!ids.is_empty(), "empty port list in CPL_NEXT_CASES");
+        for id in ids {
+            assert!(on_disk.contains(id), "unknown port in CPL_NEXT_CASES: {id}");
+        }
+    }
     let dealt = shard.map(|(i, n)| {
         let costs = read_costs(&root).unwrap();
         (
@@ -172,7 +182,10 @@ fn every_corpus_port_has_its_recorded_check() {
             Shards::deal(on_disk.iter().map(String::as_str), &costs, n),
         )
     });
-    let mine = |p: &str| dealt.as_ref().is_none_or(|(i, s)| s.contains(p, *i));
+    let mine = |p: &str| {
+        selected.as_ref().is_none_or(|ids| ids.contains(p))
+            && dealt.as_ref().is_none_or(|(i, s)| s.contains(p, *i))
+    };
     assert!(on_disk.len() > 500, "{} corpus ports", on_disk.len());
     let paths: Vec<String> = on_disk.iter().filter(|p| mine(p)).cloned().collect();
     let got = check_all(&root, &paths);
@@ -181,10 +194,7 @@ fn every_corpus_port_has_its_recorded_check() {
     let listed = status::read(&ledger);
     let owed =
         status::owed(&std::fs::read_to_string(root.join("tests/debt.toml")).unwrap_or_default());
-    let gone = status::gone(&listed, &got, |k| {
-        mine(&k.case) && !on_disk.contains(&k.case)
-    });
-    let bless = cpl_env::BLESS.is_set();
+    let bless = selected.is_none() && cpl_env::BLESS.is_set();
     let mut worse = Vec::new();
     for (k, row) in &got {
         let was = listed.get(k).map_or("no row".to_string(), Row::outcome);
@@ -197,18 +207,23 @@ fn every_corpus_port_has_its_recorded_check() {
             Moved::Worse => worse.push(format!("{k}: {was} -> {}: {}", row.outcome(), row.note)),
         }
     }
-    gone.iter()
-        .for_each(|k| println!("gone: {k}: its row is dropped"));
-    let merged = status::merge(&listed, &got, &gone, bless, &owed);
-    if merged != listed {
-        std::fs::write(&ledger, status::render(&merged)).unwrap();
+    if selected.is_none() {
+        let gone = status::gone(&listed, &got, |k| {
+            mine(&k.case) && !on_disk.contains(&k.case)
+        });
+        gone.iter()
+            .for_each(|k| println!("gone: {k}: its row is dropped"));
+        let merged = status::merge(&listed, &got, &gone, bless, &owed);
+        if merged != listed {
+            std::fs::write(&ledger, status::render(&merged)).unwrap();
+        }
     }
     let passing = got.values().filter(|r| r.verdict == "pass").count();
     println!("corpus ports: {passing}/{} check", got.len());
     assert!(
         worse.is_empty(),
         "{} corpus ports check worse than {LEDGER} says, or are new and don't check \
-         (fix the port, owe the row in tests/debt.toml, or CPL_BLESS=1 records it):\n{}",
+         (fix the port, owe the row in tests/debt.toml, or review the full run with CPL_BLESS=1):\n{}",
         worse.len(),
         worse.join("\n")
     );

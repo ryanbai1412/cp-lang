@@ -100,6 +100,16 @@ files = ["crates/cpl-cases-bin/tests/programs.rs"]
 reach = ["crates/cpl-own/src/**", "crates/cpl-check/src/**"]
 
 [[suite]]
+id = "corpus.rejections"
+component = "cases"
+tier = "F"
+budget_s = 10
+reqs = []
+cmd = "cargo xtask tests --check-rejected-ports"
+files = ["crates/cpl-cases-bin/tests/corpus_ports.rs", "tests/corpus.tsv"]
+reach = ["crates/cpl-own/src/**", "crates/cpl-check/src/**"]
+
+[[suite]]
 id = "cases.trait-bounds"
 component = "cases"
 tier = "F"

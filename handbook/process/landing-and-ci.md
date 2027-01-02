@@ -38,7 +38,10 @@ A missing time means there is no local JUnit or case timing for that test.
    and judge build tests. Ownership edits check when indexed values
    keep a list borrowed, including in the segment tree model.
    Ownership and checker edits also verify that guarded borrow, escape
-   and sequence errors still reject. Declaration and trait obligation
+   and sequence errors still reject. Run `cargo xtask tests --check-rejected-ports`
+   to repeat the hook's check for new error codes or higher error counts in
+   rejected corpus programs. It reads the recorded results without updating them.
+   Declaration and trait obligation
    edits check associated types across bounds and supertrait implementations.
    Domain and formatting edits check that generic implementations have
    the bounds needed to print their fields.

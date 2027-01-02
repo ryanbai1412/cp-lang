@@ -198,6 +198,24 @@ def check_editor(changed):
         print("No edited cases to replay in the editor.")
         return 0
     print("Checking editor and session agreement for", *ids, flush=True)
+    return check_listed(ids, ["cargo", "test", "-p", "cpl-cases-bin", "--test", "diag_spans",
+                              "every_case_holds_in_the_editor"])
+
+
+def corpus_rows():
+    with open("tests/corpus.tsv") as f:
+        yield from csv.DictReader(f, delimiter="\t")
+
+
+def check_rejected_ports():
+    paths = [row["case"] for row in corpus_rows() if row["verdict"] == "reject"]
+    if not paths:
+        sys.exit("No rejected ports found in tests/corpus.tsv")
+    print(f"Checking diagnostics for {len(paths)} rejected corpus programs", flush=True)
+    return check_listed(paths, ["cargo", "nextest", "run", "-p", "cpl-cases-bin", "--test", "corpus_ports"])
+
+
+def check_listed(ids, command):
     env = os.environ.copy()
     env.pop("CPL_NEXT_ONLY", None)
     env.pop("CPL_NEXT_SHARD", None)
@@ -205,8 +223,7 @@ def check_editor(changed):
         listing = Path(tmp).resolve() / "cases.txt"
         listing.write_text("".join(ident + "\n" for ident in ids))
         env["CPL_NEXT_CASES"] = str(listing)
-        return subprocess.call(["cargo", "test", "-p", "cpl-cases-bin", "--test", "diag_spans",
-                                "every_case_holds_in_the_editor"], env=env)
+        return subprocess.call(command, env=env)
 
 
 def cases():
@@ -215,8 +232,7 @@ def cases():
     for ident, path in case_paths():
         yield Test(ident, str(path), "main,conformance", "cargo xtask cases --cxx " + shlex.quote(ident),
                    times.get(ident), suite="cases.conformance")
-    with open("tests/corpus.tsv") as f:
-        paths = {r["case"] for r in csv.DictReader(f, delimiter="\t")}
+    paths = {r["case"] for r in corpus_rows()}
     for path in sorted(paths):
         yield Test(path, path, "main", "cargo nextest run -p cpl-cases-bin --test corpus_ports",
                    suite="corpus.ports")
@@ -342,8 +358,7 @@ def audit(groups, parts, archives=None):
             if absent:
                 sys.exit(f"{check['id']} missing from main: {absent}")
     cases = dict(case_paths())
-    with open("tests/corpus.tsv") as f:
-        missing = [r["case"] for r in csv.DictReader(f, delimiter="\t") if not Path(r["case"]).is_file()]
+    missing = [r["case"] for r in corpus_rows() if not Path(r["case"]).is_file()]
     if missing:
         sys.exit(f"corpus rows with missing files: {missing[:10]}")
     with open("tests/status.tsv") as f:
@@ -433,6 +448,7 @@ def main():
     mode.add_argument("--suggest", action="store_true")
     mode.add_argument("--check-models", action="store_true")
     mode.add_argument("--check-editor", action="store_true")
+    mode.add_argument("--check-rejected-ports", action="store_true")
     mode.add_argument("--audit", action="store_true")
     mode.add_argument("--ci")
     mode.add_argument("--matrix", nargs="?", const="all", choices=["all", *ARCHIVES])
@@ -448,6 +464,8 @@ def main():
     args = parser.parse_args()
     if args.check_editor:
         sys.exit(check_editor(set(args.changed)))
+    if args.check_rejected_ports:
+        sys.exit(check_rejected_ports())
     if args.check_models:
         models = fast_models(set(args.changed))
         if models:

@@ -125,6 +125,7 @@ fn focused_checks(root: &Path, files: &BTreeSet<String>) -> impl Iterator<Item =
                     | "cases.cursor"
                     | "cases.storage-cost"
                     | "cases.rejections"
+                    | "corpus.rejections"
                     | "cases.trait-bounds"
                     | "cases.lending"
                     | "cases.rooted"
@@ -149,8 +150,8 @@ fn cases(
 ) -> bool {
     // The rejection workers use private workspaces. Run them alongside the
     // other checks, keeping users of the case runner's output files serial.
-    let (rejections, rest): (Vec<_>, Vec<_>) =
-        focused_checks(root, files).partition(|(id, _)| id == "cases.rejections");
+    let (rejections, rest): (Vec<_>, Vec<_>) = focused_checks(root, files)
+        .partition(|(id, _)| matches!(id.as_str(), "cases.rejections" | "corpus.rejections"));
     let run = |(id, cmd): (String, String)| {
         if docs_only && id != "site.doc-layout" {
             return true;
@@ -886,6 +887,7 @@ mod tests {
             checks("crates/cpl-check/src/call.rs"),
             [
                 "cases.rejections",
+                "corpus.rejections",
                 "cases.markers",
                 "cases.unbuilt",
                 "cases.registry-debt"
@@ -909,6 +911,7 @@ mod tests {
             [
                 "cases.storage-cost",
                 "cases.rejections",
+                "corpus.rejections",
                 "cases.lending",
                 "cases.registry-debt"
             ]
