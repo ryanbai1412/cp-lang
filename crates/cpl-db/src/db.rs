@@ -699,33 +699,35 @@ impl Db {
         let mut frame = Frame::on(self);
         let fresh = deps.iter().all(|d| d.changed(self) <= verified);
         frame.done = true;
+        let Some(mut st) = self.finish_verification(fresh) else {
+            return false;
+        };
+        // What it read may have stopped being durable with no change of value.
+        let durable = st.all_durable(deps);
+        if let Ok(Some(m)) = Self::table::<Q::Key, Answer<Q>>(&mut st, t).map(|t| t.get_mut(key)) {
+            m.verified = rev;
+            m.durable = durable;
+        }
+        true
+    }
+
+    /// Ends a walk of one key's reads or a settled cycle's external reads.
+    /// Either can close a new cycle. Its members must settle with their
+    /// readers even when a changed read already ruled out reuse.
+    fn finish_verification(&self, fresh: bool) -> Option<std::sync::MutexGuard<'_, State>> {
         let mut st = self.lock();
         let (_, active, depth) = st.pop();
-        // A cycle met while its reads were walked keeps its keys unsettled: they go to the
-        // query under it, or settle here, and the answer is computed again with them.
-        let looped = active.filter(|a| a.head <= depth || !a.members.is_empty());
-        let fresh = fresh && looped.is_none();
-        if let Some(a) = looped {
+        if let Some(a) = active.filter(|a| a.head <= depth || !a.members.is_empty()) {
             if a.head < depth {
                 st.hold(a.head, a.members);
             } else {
                 drop(st);
                 let wider = self.settle(a.members);
-                st = self.lock();
-                st.widen(wider);
+                self.lock().widen(wider);
             }
+            return None;
         }
-        if fresh {
-            // What it read may have stopped being durable with no change of value.
-            let durable = st.all_durable(deps);
-            if let Ok(Some(m)) =
-                Self::table::<Q::Key, Answer<Q>>(&mut st, t).map(|t| t.get_mut(key))
-            {
-                m.verified = rev;
-                m.durable = durable;
-            }
-        }
-        fresh
+        fresh.then_some(st)
     }
 
     /// Starts computing `key` on this thread, or the answer to read instead: another thread's,

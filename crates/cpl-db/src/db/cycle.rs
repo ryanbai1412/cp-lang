@@ -125,12 +125,12 @@ impl Db {
                 .all(|d| d.changed(self) <= *verified)
         });
         frame.done = true;
-        self.lock().pop();
-        if fresh {
-            cycle.0.iter().for_each(|m| m.verify(self, cycle, rev));
-            // What the keys read outside it may have stopped being durable with no change of value.
-            self.derive_durable(&cycle.0);
+        if self.finish_verification(fresh).is_none() {
+            return false;
         }
-        fresh
+        cycle.0.iter().for_each(|m| m.verify(self, cycle, rev));
+        // What the keys read outside it may have stopped being durable with no change of value.
+        self.derive_durable(&cycle.0);
+        true
     }
 }

@@ -2,6 +2,51 @@
 
 use super::*;
 
+/// 0 reads 1, which reads itself and 2. An edit makes 2 read 0 while the
+/// old cycle at 1 is being verified, so all three keys now settle together.
+struct Closing;
+impl Query for Closing {
+    type Key = u32;
+    type Value = Vec<u32>;
+    const NAME: &'static str = "closing";
+    const STAGE: Topic = Topic::Query;
+    fn compute(db: &Computing<Self>, k: &u32) -> Result<Vec<u32>, DbError> {
+        let mut out = vec![*k];
+        match k {
+            0 => out.extend(db.get::<Closing>(&1)?),
+            1 => {
+                out.extend(db.get::<Closing>(&1)?);
+                out.extend(db.get::<Closing>(&2)?);
+            }
+            _ if db.input::<Num>(&0)?.is_some() => out.extend(db.get::<Closing>(&0)?),
+            _ => {}
+        }
+        out.sort();
+        out.dedup();
+        Ok(out)
+    }
+    fn bottom(_: &u32) -> Option<Vec<u32>> {
+        Some(Vec::new())
+    }
+}
+
+#[test]
+fn a_cycle_growing_during_verification_settles_every_key() {
+    for first in 0..3 {
+        let db = Db::default();
+        assert_eq!(db.get::<Closing>(&0), Ok(vec![0, 1, 2]));
+        db.set::<Num>(0, 1).unwrap();
+        for k in [first, 0, 1, 2] {
+            assert_eq!(
+                db.get::<Closing>(&k),
+                Ok(vec![0, 1, 2]),
+                "first {first}, key {k}"
+            );
+        }
+        assert!(db.lock().waits.idle());
+    }
+}
+
 /// Key 0 reads 1, and 3 once its own answer holds 2; 1 reads 0 and holds 4 once 0 holds 3;
 /// 3 reads 0. Asking 0 or 1 first, 3 is first read while the cycle of 0 and 1 settles.
 struct Late;
