@@ -61,6 +61,9 @@ tree leaves that sample frozen.
    Operator conversion, fold diagnostics, algebra and segment tree edits
    check custom accumulators and distinguish a plain closure (E0706)
    from an operator missing an identity for the element type (E0606).
+   Changes to law derivation, the laws library, algebra or segment trees
+   replay law checks for functions, traits and structs, including the
+   instance counts for broken monoid, group and action laws.
    Function declaration, lexer, parser, IDE, API and editor fixture edits run the golden cursor
    cases. Lexer edits also check which incomplete programs the formatter
    can safely format. IDE, API, LSP and transcript edits replay the native

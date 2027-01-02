@@ -127,6 +127,7 @@ fn focused_checks(root: &Path, files: &BTreeSet<String>) -> impl Iterator<Item =
                     | "cases.rejections"
                     | "corpus.rejections"
                     | "cases.trait-bounds"
+                    | "cases.laws"
                     | "cases.lending"
                     | "cases.rooted"
                     | "cases.editor"
@@ -929,6 +930,15 @@ mod tests {
             "std/show.cp",
         ] {
             assert!(checks(path).iter().any(|id| id == "cases.trait-bounds"));
+        }
+        for path in [
+            "std/laws.cp",
+            "std/algebra.cp",
+            "std/segtree.cp",
+            "crates/cpl-items/src/laws.rs",
+            "crates/cpl-check/src/laws.rs",
+        ] {
+            assert!(checks(path).iter().any(|id| id == "cases.laws"), "{path}");
         }
         assert_eq!(checks("tests/debt.toml"), ["cases.registry-debt"]);
         for path in [

@@ -91,6 +91,16 @@ files = ["spec/conformance/std-tree/rooted-single-vertex-sizes.cp", "spec/confor
 reach = ["std/tree.cp"]
 
 [[suite]]
+id = "cases.laws"
+component = "cases"
+tier = "F"
+budget_s = 10
+reqs = []
+cmd = "cargo xtask cases --check core-08/laws-hold.cp core-08/trait-law-calls-impl-fn.cp core-08/a-law-falls-back-to-a-lambda-from-a-field.cp std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp std-algebra/a-group-with-a-one-sided-identity-breaks-its-laws.cp std-algebra/a-group-with-a-one-sided-inverse-breaks-its-laws.cp std-segtree/replaces-true-on-id-breaks-the-law.cp"
+files = ["spec/conformance/core-08/laws-hold.cp", "spec/conformance/core-08/trait-law-calls-impl-fn.cp", "spec/conformance/core-08/a-law-falls-back-to-a-lambda-from-a-field.cp", "spec/conformance/std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp", "spec/conformance/std-algebra/a-group-with-a-one-sided-identity-breaks-its-laws.cp", "spec/conformance/std-algebra/a-group-with-a-one-sided-inverse-breaks-its-laws.cp", "spec/conformance/std-segtree/replaces-true-on-id-breaks-the-law.cp"]
+reach = ["std/laws.cp", "std/algebra.cp", "std/segtree.cp", "crates/cpl-items/src/laws.rs", "crates/cpl-check/src/laws.rs"]
+
+[[suite]]
 id = "cases.rejections"
 component = "cases"
 tier = "F"
