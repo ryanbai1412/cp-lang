@@ -33,7 +33,7 @@ impl Show for Sizes {
 
 struct Rows;
 #[derive(PartialEq)]
-struct Globals(Vec<GlobalRow>);
+pub(super) struct Globals(pub(super) Vec<GlobalRow>);
 impl Show for Globals {
     fn show(&self, _: &dyn Names, out: &mut Shown) {
         out.count("globals", self.0.len());
@@ -52,7 +52,7 @@ impl Query for Rows {
     }
 }
 
-fn rows(db: &Db, ctx: &LinkCtx) -> Result<Arc<Globals>, DbError> {
+pub(super) fn rows(db: &Db, ctx: &LinkCtx) -> Result<Arc<Globals>, DbError> {
     // A shared home has no globals and reads no file. Memoizing its empty result by
     // program would leave it (and link_top) alive after the file is removed.
     static EMPTY: std::sync::LazyLock<Arc<Globals>> =
@@ -96,7 +96,7 @@ impl Query for Needs {
         }
         let rows = rows(db, ctx)?;
         let mut reads_job = false;
-        let values = cpl_link::needs_one(&m, &rows.0, |j| {
+        let values = cpl_link::needs_one(&m, &rows.0, ctx.trace(), |j| {
             let n = needs(db, ctx, j);
             if n.reads_job {
                 reads_job = true;
@@ -114,9 +114,15 @@ fn needs(db: &Db, ctx: &LinkCtx, k: &InstKey) -> Sizes {
     n.unwrap_or_default()
 }
 
+pub(super) fn sizes(db: &Db, ctx: &LinkCtx, k: &InstKey) -> BTreeSet<DomValue> {
+    needs(db, ctx, k).values
+}
+
 /// The shared home can thread a body only if its entire call graph resolves there.
 pub(super) fn home(db: &Db, ctx: &LinkCtx, k: &InstKey) -> LinkCtx {
-    if matches!(k.func, FuncKey::Main | FuncKey::Case | FuncKey::Const(_)) {
+    // A traced caller can depend on a show edge anywhere in its call graph.
+    if ctx.trace().is_some() || matches!(k.func, FuncKey::Main | FuncKey::Case | FuncKey::Const(_))
+    {
         return ctx.clone();
     }
     let shared = ctx.shared();
@@ -148,9 +154,7 @@ impl Query for Thread {
         let rows = rows(db, ctx)?;
         let f = db
             .get::<Needs>(at)?
-            .and_then(|n| {
-                cpl_link::thread_one(&m, &rows.0, &n.values, &|j| needs(db, ctx, j).values)
-            })
+            .and_then(|n| cpl_link::thread_one(&m, &rows.0, &n.values, &|j| sizes(db, ctx, j)))
             .unwrap_or(Err(m.no_domain()));
         Ok(Shared(Arc::new(Body(f.map(Arc::new).map_err(Box::new)))))
     }

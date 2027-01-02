@@ -42,7 +42,7 @@ first.
 | Step | State | Notes |
 |---|---|---|
 | L0 gates | done | Path equality, repeated std work, cold and edited builds and architecture counters in `steps/L0.md` |
-| L1 one pipeline | in progress | `steps/L1.md`, optimizer controls first, then trace edges and deletion |
+| L1 one pipeline | done | `steps/L1.md` records the comparisons and the remaining S1 dependency |
 | L2 job-free keys | blocked | declarations S4b and S5 |
 | L3 symbolic references | needs research | Q: every backend, verifier and tool entry that takes a `Program` and reads a function index or global slot |
 | L4 Typer and Maker | page after L1 | a pure move; list each `Making` field and where it goes |

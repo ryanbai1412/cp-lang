@@ -120,8 +120,10 @@ impl inst::Reachable for Reached<'_> {
     fn threaded(
         &self,
         key: &inst::InstKey,
+        trace: Option<&Arc<inst::Trace>>,
     ) -> Result<Arc<inst::Threaded>, Box<cpl_base::msg::Msg>> {
-        linked::per::threaded(self.keyed.db(), &self.ctx, key)
+        let ctx = trace.map(|trace| self.ctx.traced(trace.clone()));
+        linked::per::threaded(self.keyed.db(), ctx.as_ref().unwrap_or(&self.ctx), key)
     }
     /// Grown in the shared home where growing reads no top level, else in the job's context;
     /// a global's sets are what the job's bodies put there.

@@ -2846,10 +2846,10 @@ next/n_table_into_anon_range.cp	73	3	73
 next/n_targs_01_written.cp	47	5	47
 next/n_temp_values_are_kept_whole.cp	91	4	91
 next/n_todo_01_todo_traps_where_reached.cp	37	2	37
-next/n_trace_01_shows_a_bool.cp	31	1	31
-next/n_trace_02_shows_an_optional_int.cp	30	1	30
-next/n_trace_03_shows_an_optional_list.cp	36	2	36
-next/n_trace_04_a_list_of_bools_runs_traced.cp	46	2	46
+next/n_trace_01_shows_a_bool.cp	29	1	29
+next/n_trace_02_shows_an_optional_int.cp	26	1	26
+next/n_trace_03_shows_an_optional_list.cp	34	2	34
+next/n_trace_04_a_list_of_bools_runs_traced.cp	42	2	42
 next/n_trait_call_01.cp	39	3	39
 next/n_trait_static_fn.cp	41	4	41
 next/n_trait_typed_param.cp	39	2	39

@@ -77,33 +77,48 @@ impl Reached<'_> {
 /// constant's run.
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(crate) enum LinkCtx {
-    Program(FileId, Build),
+    Program(FileId, Build, Option<Arc<cpl_link::Trace>>),
     Run(crate::consts::RunKey),
     /// No job's top level: the home of every answer whose making reads none (core-plan P3),
     /// so a program, its constants' runs and its tests share it.
     Shared(Scope, Build),
 }
 impl LinkCtx {
-    /// The home of what making reads no top level here.
-    pub(crate) fn shared(&self) -> LinkCtx {
+    pub(crate) fn traced(&self, trace: Arc<cpl_link::Trace>) -> Self {
+        let Self::Program(root, build, _) = self else {
+            unreachable!("only a program reaches trace instances")
+        };
+        Self::Program(root.clone(), build.clone(), Some(trace))
+    }
+
+    pub(super) fn trace(&self) -> Option<&cpl_link::Trace> {
         match self {
-            LinkCtx::Program(root, build) => {
-                LinkCtx::Shared(Scope::Program(root.clone()), build.checking())
+            Self::Program(_, _, trace) => trace.as_deref(),
+            Self::Run(_) | Self::Shared(..) => None,
+        }
+    }
+
+    /// The home of what making reads no top level here.
+    pub(crate) fn shared(&self) -> Self {
+        match self {
+            Self::Program(root, build, _) => {
+                Self::Shared(Scope::Program(root.clone()), build.checking())
             }
-            LinkCtx::Run(run) => LinkCtx::Shared(run.scope.clone(), run.build.checking()),
-            LinkCtx::Shared(..) => self.clone(),
+            Self::Run(run) => Self::Shared(run.scope.clone(), run.build.checking()),
+            Self::Shared(..) => self.clone(),
         }
     }
 }
 impl cpl_base::show::Show for LinkCtx {
     fn show(&self, names: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
         match self {
-            LinkCtx::Program(root, build) => {
+            Self::Program(root, build, trace) => {
+                out.field("events", cpl_base::log::Val::Bool(trace.is_some()));
                 root.show(names, out);
                 build.show(names, out);
             }
-            LinkCtx::Run(run) => run.show(names, out),
-            LinkCtx::Shared(scope, build) => {
+            Self::Run(run) => run.show(names, out),
+            Self::Shared(scope, build) => {
                 scope.show(names, out);
                 build.show(names, out);
             }
@@ -138,7 +153,7 @@ pub(super) fn in_link<T>(
 ) -> Result<T, DbError> {
     use cpl_items::{decls::Role, views::Marks};
     match ctx {
-        LinkCtx::Program(root, build) => {
+        LinkCtx::Program(root, build, _) => {
             let d = db.get::<Declared>(root)?.0;
             let keyed = DbKeyed::program(db, root, build);
             let r = Reached::program(&keyed, build, &*d, root)?;
@@ -216,7 +231,7 @@ impl Query for LinkTopOf {
     fn compute(db: &Computing<Self>, ctx: &Self::Key) -> Result<Self::Value, DbError> {
         use crate::reached::LinkTop;
         let t = match ctx {
-            LinkCtx::Program(root, build) => {
+            LinkCtx::Program(root, build, _) => {
                 let d = db.get::<Declared>(root)?.0;
                 let keyed = DbKeyed::program(db, root, build);
                 let (top, low) = keyed.top_of(root)?;

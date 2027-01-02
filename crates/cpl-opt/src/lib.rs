@@ -329,8 +329,7 @@ pub fn with_inputs<R>(funcs: &[Func<CTy>], p: &Program, k: impl FnOnce(&Inputs) 
     })
 }
 
-/// Each instance of `p` after each pass, in pass order (`cpl-dev dump --after-all`); the last
-/// is what [`optimize`] gives.
+/// Each instance after each pass, in pass order, for the optimizer dump and bisection.
 pub fn optimize_passes(funcs: &[Func<CTy>], p: &Program) -> Vec<Vec<(&'static str, Func<CTy>)>> {
     with_inputs(funcs, p, |v| {
         (funcs.iter().enumerate())
@@ -341,43 +340,6 @@ pub fn optimize_passes(funcs: &[Func<CTy>], p: &Program) -> Vec<Vec<(&'static st
                 after
             })
             .collect()
-    })
-}
-
-/// Every instance of `p` optimized, each from its own canonical IR and the join of their
-/// `Shared` parts; `label` names instance `i` in the log. With `limit`, only the program's first
-/// `limit` transforms run ([`transform`]), so a bisect over it names the pass that breaks a run.
-/// The faults are what the verifier found after each instance's passes, labelled.
-pub fn optimize(
-    funcs: &[Func<CTy>],
-    p: &Program,
-    log: Log,
-    label: &dyn Fn(usize) -> String,
-    limit: Option<usize>,
-) -> (Vec<Func<CTy>>, Vec<Proved>, Vec<String>) {
-    with_inputs(funcs, p, |v| {
-        let mut proved = Vec::new();
-        let mut faults = Vec::new();
-        let out = (funcs.iter().enumerate())
-            .map(|(i, f)| {
-                let name = log.wants(Topic::Opt, Level::Debug).then(|| label(i));
-                let at = name.as_deref().map_or(log, |n| log.at(n));
-                let runs = |j: usize| limit.is_none_or(|n| i * PASSES.len() + j < n);
-                let mut o = optimize_one(
-                    i,
-                    f,
-                    v,
-                    at.on(Topic::Opt, Level::Debug),
-                    &runs,
-                    &mut |_, _| {},
-                );
-                o.report(at);
-                proved.append(&mut o.proved);
-                faults.extend(o.faults.into_iter().map(|e| format!("{}: {e}", label(i))));
-                o.func
-            })
-            .collect();
-        (out, proved, faults)
     })
 }
 

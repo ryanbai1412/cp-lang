@@ -1,6 +1,4 @@
-//! `own::lower`: makes each linked instance's pointer slots, views, moves and drops explicit
-//! (contract 4). Legality was decided before link (`own::check`), so this never rejects: it
-//! takes a linked, verified program and returns nothing but the program it rewrote.
+//! Make pointer slots, views, moves and drops explicit in one linked instance (contract 4).
 
 use super::*;
 
@@ -48,59 +46,6 @@ impl Callee {
 /// result; the answers only grow as the callees' do.
 pub fn lends(f: &Func<CTy>, t: &dyn Types, callee: &dyn Fn(usize) -> bool) -> bool {
     crate::pointers::returns_lent(f, t, callee)
-}
-
-/// Lowers every instance of `p`, which link made and the verifier passed, each through
-/// [`lower_one`] from what its callees' linked bodies say.
-pub fn lower(p: &mut Program) {
-    let mut insts = std::mem::take(&mut p.insts);
-    let t = Shapes {
-        structs: &p.structs,
-        sums: &p.sums,
-        caps: (p.index.iter())
-            .filter_map(|(k, &i)| Some((k.clone(), captures(insts.get(i)?))))
-            .collect(),
-    };
-    let mut lending = vec![false; insts.len()];
-    loop {
-        let next: Vec<bool> = (insts.iter().enumerate())
-            .map(|(i, f)| lending[i] || lends(f, &t, &|j| lending.get(j) == Some(&true)))
-            .collect();
-        if next == lending {
-            break;
-        }
-        lending = next;
-    }
-    let callees: Vec<Callee> = (insts.iter().zip(&lending))
-        .map(|(f, &l)| Callee::of(f, &t, l))
-        .collect();
-    let callee = |j: usize| callees.get(j).cloned().unwrap_or_default();
-    for (f, &l) in insts.iter_mut().zip(&lending) {
-        lower_one(f, &t, &|g| p.global_rows[g].fixed(), l, &callee);
-    }
-    p.insts = insts;
-}
-
-/// The types of what closure instance `f` captures.
-fn captures(f: &Func<CTy>) -> Vec<CTy> {
-    (f.params[..f.n_captures].iter())
-        .map(|(l, _)| f.locals[*l].clone())
-        .collect()
-}
-
-/// A linked program's types, its closures' captures read before lowering (which keeps them).
-struct Shapes<'a> {
-    structs: &'a BTreeMap<CTy, Vec<CTy>>,
-    sums: &'a BTreeMap<CTy, Vec<CTy>>,
-    caps: BTreeMap<InstKey, Vec<CTy>>,
-}
-impl Types for Shapes<'_> {
-    fn parts(&self, t: &CTy) -> Vec<CTy> {
-        cpl_ir::prog::parts(self.structs, self.sums, t)
-    }
-    fn captures(&self, k: &InstKey) -> Option<Vec<CTy>> {
-        self.caps.get(k).cloned()
-    }
 }
 
 /// Lowers one linked instance `f` (contract 4), reading global stability

@@ -1,13 +1,12 @@
 //! Ownership (spec chapter 5): `check` checks each item's bodies once where they are written,
 //! before link, reading its callees through their signatures (R7) and other bodies through
 //! their [`facts`]; `mark_group` marks which values a body lends rather than moves, since link
-//! keys an instance by those marks; after link `lower` makes moves, copies, drops and pointer
+//! keys an instance by those marks; after link `lower_one` makes moves, copies, drops and pointer
 //! slots explicit and rejects nothing.
 use cpl_ir::ir::{sets, Arg, Expr, Func, Hands, Mode, Place, Stmt, Target, EK};
 use cpl_ir::last::Last;
-use cpl_ir::prog::{CTy, InstKey, Program};
+use cpl_ir::prog::{CTy, InstKey};
 use cpl_ty::ty::*;
-use std::collections::BTreeMap;
 mod check;
 mod drops;
 mod escape;
@@ -18,7 +17,7 @@ pub use drops::{expand_calls, expand_calls_by, Member};
 mod cache;
 mod calls;
 mod lower;
-pub use lower::{lends, lower, lower_one, views, Callee, Types};
+pub use lower::{lends, lower_one, views, Callee, Types};
 mod lend;
 mod lent;
 mod pointers;

@@ -18,125 +18,122 @@ pub(crate) fn program_fns(
         .collect()
 }
 
-/// Contract 8: event points, placed on instance IR after the link step, only when asked for.
-/// They are not in generic IR and are not uses for ownership. Reported here: entering and
-/// leaving a fn of the user's file, and each write the user's file makes to one of its
-/// top-level bindings. A value an event shows is the text the `trace` role's fn that link
-/// picked for its type writes for it (`Program::shown`); a type with none shows nothing.
-pub fn add_events(p: &mut Program, d: &dyn crate::LinkInputs) {
-    let mine = program_fns(d, &p.insts);
-    let rows = p.global_rows.clone();
-    let shows = Shows {
-        rows: &rows,
-        mine: &mine,
-        index: &p.index,
-        shown: &p.shown,
+/// A body without an entry point can only report writes at user sites.
+/// Skip library bodies before copying them for the needs fixpoint.
+pub(crate) fn observes(trace: &crate::Trace, f: &Func<CTy>) -> bool {
+    trace.entry(f).is_some() || f.sites.iter().any(|at| &*at.item.module == PROGRAM)
+}
+
+/// Place event calls with the caller's numbering. During needs analysis
+/// only the keys matter. After ownership the caller also supplies sizes.
+pub(crate) fn place_one(
+    trace: &crate::Trace,
+    rows: &[GlobalRow],
+    f: &mut Func<CTy>,
+    call: &mut dyn FnMut(&InstKey, &mut Vec<Arg<CTy>>) -> usize,
+) {
+    let entry = trace.entry(f);
+    let mut shows = Shows {
+        rows,
+        shown: trace.shown(),
+        call,
     };
+    let site = entry.map_or(0, |(_, origin)| {
+        let at = f.sites.len() as Site;
+        f.sites.push(origin.clone());
+        f.origins.push(0);
+        at
+    });
+    let body = std::mem::take(&mut f.body);
+    let mut locals = std::mem::take(&mut f.locals);
+    f.body = place(&mut shows, entry.is_some(), f, body, &mut locals, site);
+    f.locals = locals;
+}
+
+/// The local event point has no program number until its caller is assembled.
+pub fn number_events(body: &mut [Stmt<CTy>], index: usize) {
+    for s in body {
+        match s {
+            Stmt::Event(e) => e.func = index as u32,
+            Stmt::If(_, a, b) | Stmt::Loop(a, b, _) => {
+                number_events(a, index);
+                number_events(b, index);
+            }
+            Stmt::Switch(_, arms) => arms.iter_mut().for_each(|a| number_events(a, index)),
+            Stmt::Region { body, .. } => number_events(body, index),
+            Stmt::Walk { gen, .. } => match *gen {},
+            Stmt::Let(..)
+            | Stmt::Assign(..)
+            | Stmt::Expr(..)
+            | Stmt::Break
+            | Stmt::Continue
+            | Stmt::Return(..)
+            | Stmt::Check { .. }
+            | Stmt::Yield(..)
+            | Stmt::LendOut(..)
+            | Stmt::Drop(..)
+            | Stmt::Fact(..) => {}
+        }
+    }
+}
+
+/// Number declaration origins in program order, once per declaration.
+pub fn entry_origins(p: &mut Program) {
+    let Some(trace) = &p.trace else { return };
     let mut declarations = BTreeMap::new();
-    for (i, f) in p.insts.iter_mut().enumerate() {
-        let body = std::mem::take(&mut f.body);
-        let mut locals = std::mem::take(&mut f.locals);
-        // Entry, parameter bindings and implicit returns belong to the
-        // declaration. Site zero stays reserved for code without a location.
-        let mut entry = 0;
-        if let Some(id) = shows.user_fn(f) {
-            entry = f.sites.len() as Site;
+    for f in &mut p.insts {
+        if let Some((id, at)) = trace.entry(f) {
             let origin = *declarations.entry(id).or_insert_with(|| {
-                p.origins.push(d.fn_span(id));
+                p.origins.push(at.clone());
                 p.origins.len() as u32
             });
-            f.sites.push(p.origins[origin as usize - 1].clone());
             f.origins.push(origin);
         }
-        f.body = place(&shows, i, f, body, &mut locals, entry);
-        f.locals = locals;
     }
-    crate::values::hand_events(p);
 }
 
-/// The instances each instance's events call, which `add_events` places after ownership: link
-/// hands them the domain sizes they need with the rest (`thread_values`).
-pub(crate) fn shown_by(p: &Program, mine: &BTreeSet<cpl_ty::ty::FnId>) -> Vec<BTreeSet<usize>> {
-    let shows = Shows {
-        rows: &p.global_rows,
-        mine,
-        index: &p.index,
-        shown: &p.shown,
-    };
-    fn called(b: &[Stmt<CTy>], out: &mut BTreeSet<usize>) {
-        for s in b {
-            match s {
-                Stmt::Event(ev) => out.extend(ev.vals.iter().filter_map(|v| match &v.kind {
-                    EK::Call(Target::Inst(j), _, _) => Some(*j),
-                    _ => None,
-                })),
-                Stmt::If(_, a, b2) | Stmt::Loop(a, b2, _) => {
-                    called(a, out);
-                    called(b2, out);
-                }
-                Stmt::Switch(_, arms) => arms.iter().for_each(|a| called(a, out)),
-                Stmt::Region { body, .. } => called(body, out),
-                _ => {}
-            }
-        }
-    }
-    (p.insts.iter().enumerate())
-        .map(|(i, f)| {
-            let mut out = BTreeSet::new();
-            called(
-                &place(&shows, i, f, f.body.clone(), &mut f.locals.clone(), 0),
-                &mut out,
-            );
-            out
-        })
-        .collect()
-}
-
-/// `body`, instance `i`'s, with its event points; `locals` is its locals, which a returned
-/// value's local is added to.
+/// Show user declarations and top-level writes. Place points after ownership so
+/// observing a value does not make it live in the source program.
 fn place(
-    shows: &Shows,
-    i: usize,
+    shows: &mut Shows,
+    user: bool,
     f: &Func<CTy>,
     body: Vec<Stmt<CTy>>,
     locals: &mut Vec<CTy>,
     entry: Site,
 ) -> Vec<Stmt<CTy>> {
-    let func = i as u32;
-    let user = shows.user_fn(f).is_some();
     let mut placer = Placer {
         shows,
         f,
         sites: &f.sites,
         locals,
         user,
-        func,
         entry,
     };
     let mut body = placer.block(body);
     if user {
         let args = (f.params[f.n_captures..].iter())
-            .filter_map(|(l, _)| shows.of(&placer.locals[*l], Place::Local(*l)))
+            .filter_map(|(l, _)| placer.shows.of(&placer.locals[*l], Place::Local(*l)))
             .collect();
         let named = (f.params[f.n_captures..].iter()).filter_map(|(l, _)| placer.bound(*l, entry));
         let bound: Vec<_> = named.collect();
         body.splice(
             0..0,
-            [point(EventKind::Enter, func, entry, args)]
+            [point(EventKind::Enter, entry, args)]
                 .into_iter()
                 .chain(bound),
         );
         if f.ret == CTy::Unit {
-            body.push(point(EventKind::Exit, func, entry, vec![]));
+            body.push(point(EventKind::Exit, entry, vec![]));
         }
     }
     body
 }
 
-fn point(kind: EventKind, func: u32, site: Site, vals: Vec<Expr<CTy>>) -> Stmt<CTy> {
+fn point(kind: EventKind, site: Site, vals: Vec<Expr<CTy>>) -> Stmt<CTy> {
     Stmt::Event(EventPoint {
         kind,
-        func,
+        func: 0,
         site,
         vals,
     })
@@ -145,27 +142,14 @@ fn point(kind: EventKind, func: u32, site: Site, vals: Vec<Expr<CTy>>) -> Stmt<C
 struct Shows<'a> {
     /// Each global's name and top-levelness (`Program::global_rows`).
     rows: &'a [GlobalRow],
-    /// The user's fns (`program_fns`).
-    mine: &'a BTreeSet<cpl_ty::ty::FnId>,
-    index: &'a BTreeMap<InstKey, usize>,
+    call: &'a mut dyn FnMut(&InstKey, &mut Vec<Arg<CTy>>) -> usize,
     shown: &'a BTreeMap<CTy, InstKey>,
 }
 
 impl Shows<'_> {
-    fn user_fn(&self, f: &Func<CTy>) -> Option<cpl_ty::ty::FnId> {
-        match &f.key {
-            FuncKey::Decl(id) | FuncKey::Ctx(id, _)
-                if self.mine.contains(id) && f.region.is_none() =>
-            {
-                Some(*id)
-            }
-            _ => None,
-        }
-    }
-
     /// The call that shows a copy of the value at `at`, of type `t`, when link made one for `t`.
-    fn of(&self, t: &CTy, at: Place) -> Option<Expr<CTy>> {
-        let i = *self.index.get(self.shown.get(t.unlent())?)?;
+    fn of(&mut self, t: &CTy, at: Place) -> Option<Expr<CTy>> {
+        let key = self.shown.get(t.unlent())?;
         // A result ownership keeps lent is a pointer: the event shows what it points at.
         let at = match t {
             CTy::Lent(_) => Place::Through(Box::new(at)),
@@ -176,27 +160,27 @@ impl Shows<'_> {
             kind: EK::Copy(at),
             ty: t.unlent().clone(),
         };
+        let mut args = vec![Arg::Value(x)];
+        let i = (self.call)(key, &mut args);
         Some(Expr {
             site: 0,
-            kind: EK::Call(Target::Inst(i), vec![Arg::Value(x)], 0),
+            kind: EK::Call(Target::Inst(i), args, 0),
             ty: CTy::Unit,
         })
     }
 }
 
-struct Placer<'a> {
-    shows: &'a Shows<'a>,
+struct Placer<'a, 's> {
+    shows: &'a mut Shows<'s>,
     f: &'a Func<CTy>,
     sites: &'a [SourceId],
     locals: &'a mut Vec<CTy>,
     user: bool,
-    func: u32,
     entry: Site,
 }
 
-impl Placer<'_> {
+impl Placer<'_, '_> {
     fn block(&mut self, b: Vec<Stmt<CTy>>) -> Vec<Stmt<CTy>> {
-        let func = self.func;
         let mut out = Vec::new();
         for s in b {
             match s {
@@ -208,18 +192,18 @@ impl Placer<'_> {
                         Some(v) => {
                             self.locals.push(ty.clone());
                             out.push(Stmt::Let(t, e));
-                            out.push(point(EventKind::Exit, func, site, vec![v]));
+                            out.push(point(EventKind::Exit, site, vec![v]));
                             let kind = EK::Copy(Place::Local(t));
                             out.push(Stmt::Return(Some(Expr { site: 0, kind, ty })));
                         }
                         None => {
-                            out.push(point(EventKind::Exit, func, site, vec![]));
+                            out.push(point(EventKind::Exit, site, vec![]));
                             out.push(Stmt::Return(Some(e)));
                         }
                     }
                 }
                 Stmt::Return(None) if self.user => {
-                    out.push(point(EventKind::Exit, func, self.entry, vec![]));
+                    out.push(point(EventKind::Exit, self.entry, vec![]));
                     out.push(Stmt::Return(None));
                 }
                 Stmt::Assign(Place::Global(g), e) => {
@@ -236,7 +220,7 @@ impl Placer<'_> {
                                 shown: x.name.as_str().into(),
                             };
                             let now = self.shows.of(&ty, Place::Global(g));
-                            out.push(point(kind, func, site, now.into_iter().collect()));
+                            out.push(point(kind, site, now.into_iter().collect()));
                         }
                         _ => {}
                     }
@@ -286,11 +270,16 @@ impl Placer<'_> {
     }
 }
 
-impl Placer<'_> {
+impl Placer<'_, '_> {
     /// `s`, which binds local `l`, then the event showing it. A binding declared before the
     /// lend that hands it out holds nothing yet, and the hand-off moves on a value its binding
     /// inside the lend already showed: neither shows.
-    fn with_bound(&self, l: usize, site: Site, s: Stmt<CTy>) -> impl Iterator<Item = Stmt<CTy>> {
+    fn with_bound(
+        &mut self,
+        l: usize,
+        site: Site,
+        s: Stmt<CTy>,
+    ) -> impl Iterator<Item = Stmt<CTy>> {
         let quiet = matches!(&s, Stmt::Let(_, e) if holds_nothing(e))
             || matches!(&s, Stmt::Assign(_, e) if self.handed(l, e));
         let shown = (!quiet).then(|| self.bound(l, site)).flatten();
@@ -305,7 +294,7 @@ impl Placer<'_> {
         *m != l && named(self.f, l) && named(self.f, *m) && self.f.names[l] == self.f.names[*m]
     }
     /// The event showing what named local `l` of a fn of the user's file holds once bound.
-    fn bound(&self, l: usize, site: Site) -> Option<Stmt<CTy>> {
+    fn bound(&mut self, l: usize, site: Site) -> Option<Stmt<CTy>> {
         if !self.user || !named(self.f, l) {
             return None;
         }
@@ -315,7 +304,7 @@ impl Placer<'_> {
             local: l as u32,
             shown,
         };
-        Some(point(kind, self.func, site, vec![v]))
+        Some(point(kind, site, vec![v]))
     }
 }
 

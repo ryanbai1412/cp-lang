@@ -225,10 +225,17 @@ impl<'a> Linker<'a> {
             self.top.globals.iter().map(|g| g.row.clone()).collect();
         global_rows.append(&mut self.globals.rows);
         let reached = std::mem::take(&mut self.cache.taken.reached);
+        let trace = events.then(|| {
+            let entries = crate::events::program_fns(self.v.decls, &insts)
+                .into_iter()
+                .map(|id| (id, self.v.decls.fn_span(id)))
+                .collect();
+            std::sync::Arc::new(crate::Trace::new(self.table.shown, entries))
+        });
         let mut p = Program {
             insts,
             index: self.table.index,
-            shown: self.table.shown,
+            trace,
             main,
             globals,
             consts: self.globals.by_const.clone(),
@@ -244,18 +251,12 @@ impl<'a> Linker<'a> {
         };
         let clean = |p: &Program| p.errors.is_empty() && p.growth.is_empty();
         if clean(&p) {
-            let mine = events.then(|| crate::events::program_fns(self.v.decls, &p.insts));
-            let shown = mine.map(|mine| crate::events::shown_by(&p, &mine));
-            if events {
-                values::thread_values(&mut p, shown);
-            } else {
-                values::by_key(
-                    &mut p,
-                    &self.table.keys,
-                    &self.globals.by_const,
-                    self.v.bodies,
-                );
-            }
+            values::by_key(
+                &mut p,
+                &self.table.keys,
+                &self.globals.by_const,
+                self.v.bodies,
+            );
         }
         if clean(&p) {
             finite::check_finite(&mut p);

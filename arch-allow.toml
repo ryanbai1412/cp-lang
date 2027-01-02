@@ -34,7 +34,7 @@
 "crates/cpl-check/src/range.rs" = 900
 "crates/cpl-check/src/stmt.rs" = 1700
 "crates/cpl-check/src/unify.rs" = 1125
-"crates/cpl-driver/src/lib.rs" = 900
+"crates/cpl-driver/src/lib.rs" = 875
 "crates/cpl-driver/src/tests.rs" = 1050
 "crates/cpl-engine/src/compile.rs" = 1400
 "crates/cpl-engine/src/exec.rs" = 925
@@ -152,11 +152,9 @@
 "crates/cpl-items/src/synth.rs" = 2
 
 [link-debt]
-"LinkCtx" = 61
+"LinkCtx" = 53
 "Making fields" = 18
-"cpl_opt::optimize" = 1
-"cpl_own::lower" = 1
-"errors.push" = 17
+"errors.push" = 13
 "fit_cty" = 10
 "home calls" = 8
 "strip_lent" = 14
@@ -261,7 +259,7 @@
 "crates/cpl-items/src/synth.rs" = 15
 "crates/cpl-items/src/views.rs" = 5
 "crates/cpl-link/src/canon.rs" = 4
-"crates/cpl-link/src/events.rs" = 6
+"crates/cpl-link/src/events.rs" = 3
 "crates/cpl-link/src/lib.rs" = 6
 "crates/cpl-link/src/sets.rs" = 1
 "crates/cpl-link/src/shapes.rs" = 1

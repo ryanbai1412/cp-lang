@@ -592,7 +592,7 @@ impl<'a> Run<'a> {
         if reach.iter().any(|r| reached.said(r) != Default::default()) {
             return Ok(None);
         }
-        crate::staged::own_lowered(self.db, &reached.ctx, &mut prog, false);
+        crate::staged::own_lowered(self.db, &reached.ctx, &mut prog);
         let Ok(canon) = linked::canon::assemble(self.db, &reached.ctx, &mut prog) else {
             return Ok(None);
         };

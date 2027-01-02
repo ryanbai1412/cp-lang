@@ -1,4 +1,4 @@
-//! Compare both link paths, then execute the canonical and optimized bodies.
+//! Compare execution of the canonical and optimized bodies.
 //! Use the cases already exercised by the canonical runner, including traps.
 use super::*;
 use crate::tests::{program, warm};
@@ -12,7 +12,13 @@ fn interpret(id: &str, c: &Compiled, fs: &[ir::Func<CTy>], input: &str) -> Outco
     let interp = cpl_interp::Interp::new(&c.prog, fs);
     let mut execution = interp.start(c.input(input));
     // A broken optimization may loop forever. Both runs must finish independently.
-    assert_eq!(execution.step(10_000_000), Ran::Ended, "{id}");
+    // A trace also executes the show functions, including for every write in a loop.
+    let steps = if c.prog.trace.is_some() {
+        100_000_000
+    } else {
+        10_000_000
+    };
+    assert_eq!(execution.step(steps), Ran::Ended, "{id}");
     execution.outcome()
 }
 
@@ -21,45 +27,17 @@ fn opt_preserves(id: &str, c: &Compiled, input: &str) {
     let after = interpret(id, c, &c.opt, input);
     assert_eq!(before.output, after.output, "{id}: output");
     assert_eq!(before.err, after.err, "{id}: debug output");
+    assert_eq!(before.events, after.events, "{id}: events");
     let trap = |t: Trap| (t.fault, t.origin, t.msg, t.calls);
     assert_eq!(before.trap.map(trap), after.trap.map(trap), "{id}: trap");
 }
 
-/// Feed the same linked instances to both paths. Enabling trace to force
-/// the whole-program path would add show calls and hidden arguments.
-fn paths_agree(id: &str, link: &Linkage, c: &Compiled) {
-    let mut p = link.prog.clone();
-    let compare = |stage: &str, whole: &[ir::Func<CTy>], keyed: &[ir::Func<CTy>]| {
-        assert_eq!(whole.len(), keyed.len(), "{id}: {stage} instance count");
-        for (i, (a, b)) in whole.iter().zip(keyed).enumerate() {
-            assert_eq!(a, b, "{id}: {stage} instance {i}");
-        }
-    };
-    cpl_own::lower(&mut p);
-    compare("owned", &p.insts, &c.prog.insts);
-    let items = &*link.found.d;
-    let canon = canonical(items, items, &mut p, false).unwrap_or_else(|e| panic!("{id}: {e:?}"));
-    compare("canonical", &canon, &c.canon);
-    assert_eq!(p.shares, c.prog.shares, "{id}: shared representations");
-    let (opt, proofs, faults) = cpl_opt::optimize(
-        &canon,
-        &p,
-        cpl_base::log::Log::OFF,
-        &|i| canon[i].shown.clone(),
-        None,
-    );
-    assert!(faults.is_empty(), "{id}: {faults:?}");
-    compare("optimized", &opt, &c.opt);
-    assert_eq!(proofs, c.proved, "{id}: proofs");
-}
-
 fn check_program(db: &Db, file: &FileId, id: &str, input: &str) -> Result<(), Vec<Diag>> {
     let build = Build::program(None, Checks::CHECKED);
-    let linked = link(db, file, false, &build)?;
-    let canon = canonicalized(db, &owned(db, Arc::new(linked)), false)?;
-    let c = optimized(db, &canon, &build, None)?;
-    paths_agree(id, &canon.link, &c);
-    opt_preserves(id, &c, input);
+    for events in [false, true] {
+        let c = compile(db, file, events, &build, None)?;
+        opt_preserves(id, &c, input);
+    }
     Ok(())
 }
 
@@ -97,21 +75,21 @@ fn check_cases(part: usize) {
 }
 
 #[test]
-fn slow_paths_agree_and_opt_preserves_execution_0() {
+fn slow_opt_preserves_execution_0() {
     check_cases(0);
 }
 
 #[test]
-fn slow_paths_agree_and_opt_preserves_execution_1() {
+fn slow_opt_preserves_execution_1() {
     check_cases(1);
 }
 
 #[test]
-fn slow_paths_agree_and_opt_preserves_execution_2() {
+fn slow_opt_preserves_execution_2() {
     check_cases(2);
 }
 
 #[test]
-fn slow_paths_agree_and_opt_preserves_execution_3() {
+fn slow_opt_preserves_execution_3() {
     check_cases(3);
 }

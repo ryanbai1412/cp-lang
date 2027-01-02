@@ -188,6 +188,9 @@ pub(crate) fn assemble(
             *f = o.func.clone();
             f.origins = origins;
             t.number(f, &c.0.calls, &p.index, &p.consts);
+            if c.0.traced.is_some() {
+                cpl_link::number_events(&mut f.body, i);
+            }
             proofs.extend(o.proved.iter().map(|pr| Proved {
                 func: i,
                 ..pr.clone()

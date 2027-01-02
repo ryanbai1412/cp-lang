@@ -1,56 +1,17 @@
 //! Contract 6: the canonical form link hands every backend.
 use super::*;
 
-/// Contract 6, required rewrites: a call through a function value becomes a
-/// branch over the closures it can be, and each call a direct call.
-/// The canonical form of every instance, or what the link step left inconsistent. It also
-/// decides which types share a representation (`Program::shares`).
-/// `expand` is ownership's expansion of each call through a fn value into its member calls; it
-/// returns how many it could not expand.
-pub fn canonicalize(
-    p: &mut Program,
-    expand: &dyn Fn(&Program, &mut Vec<Stmt<CTy>>) -> usize,
-) -> Result<Vec<Func<CTy>>, Vec<Msg>> {
-    let mut bad = Vec::new();
-    let funcs = (p.insts.iter())
-        .map(|f| canonical_one(f.clone(), &mut ByIndex(p), &mut |b| expand(p, b), &mut bad))
-        .collect::<Vec<_>>();
-    if bad.is_empty() {
-        p.shares = share::shares(p, &funcs);
-        Ok(funcs)
-    } else {
-        Err(bad.into_iter().map(Msg::internal).collect())
-    }
-}
-
-/// Instance `f` canonicalized, calls through a fn value expanded by `expand` (which says how
-/// many it could not), reading the instances it walks closures of through `cx`; what is wrong
-/// with it said in `bad`.
-pub fn canonical_one(
-    mut f: Func<CTy>,
-    cx: &mut dyn Members,
-    expand: &mut dyn FnMut(&mut Vec<Stmt<CTy>>) -> usize,
-    bad: &mut Vec<String>,
-) -> Func<CTy> {
-    f = canonical_body(f, cx, bad);
-    if expand(&mut f.body) > 0 {
-        bad.push("a call through a fn value of a member the program lacks".into());
-    }
-    f
-}
-
 /// The entry includes library initializers selected by reach, already in program numbers.
 pub fn canonical_main(
     p: &Program,
     expand: &dyn Fn(&Program, &mut Vec<Stmt<CTy>>) -> usize,
     bad: &mut Vec<String>,
 ) -> Func<CTy> {
-    canonical_one(
-        p.insts[p.main].clone(),
-        &mut ByIndex(p),
-        &mut |b| expand(p, b),
-        bad,
-    )
+    let mut f = canonical_body(p.insts[p.main].clone(), &mut ByIndex(p), bad);
+    if expand(p, &mut f.body) > 0 {
+        bad.push("a call through a fn value of a member the program lacks".into());
+    }
+    f
 }
 
 /// Canonicalize before expanding calls: a walk and a call can both add member keys to `cx`.
@@ -210,8 +171,7 @@ fn canon_block(
     }
     out
 }
-/// A call through a fn value read from a place, with its args canonical; ownership expands it
-/// (`canonicalize`'s `expand`).
+/// Canonicalize the arguments before ownership expands the call through a fn value.
 fn canon_call(bad: &mut Vec<String>, e: Expr<CTy>) -> Expr<CTy> {
     let EK::CallValue(callee, args, at) = e.kind else {
         return e;

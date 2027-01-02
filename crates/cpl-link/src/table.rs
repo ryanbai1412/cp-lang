@@ -5,7 +5,7 @@ use cpl_ir::prog::{CTy, InstKey};
 use std::collections::BTreeMap;
 
 /// Every instance by number and by key, and the trace role's instance for each type an event
-/// shows (`Program::shown`).
+/// shows (`Trace::shown`).
 #[derive(Default)]
 pub(crate) struct Instances {
     pub(crate) keys: Vec<InstKey>,

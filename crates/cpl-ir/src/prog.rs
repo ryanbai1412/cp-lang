@@ -172,12 +172,52 @@ pub struct InstKey {
     pub checks: cpl_base::build::Checks,
 }
 
+/// The event edges selected by reach. Traced instances share this immutable
+/// input. Hash it once for query keys, retaining structural equality.
+#[derive(PartialEq, Eq)]
+pub struct Trace {
+    shown: BTreeMap<CTy, InstKey>,
+    entries: BTreeMap<FnId, crate::ids::SourceId>,
+    hash: crate::ids::ItemNo,
+}
+
+impl Trace {
+    pub fn new(
+        shown: BTreeMap<CTy, InstKey>,
+        entries: BTreeMap<FnId, crate::ids::SourceId>,
+    ) -> Self {
+        let hash = crate::ids::ItemNo::of_key(0, &(&shown, &entries));
+        Self {
+            shown,
+            entries,
+            hash,
+        }
+    }
+
+    pub fn shown(&self) -> &BTreeMap<CTy, InstKey> {
+        &self.shown
+    }
+
+    /// Only ordinary user declarations have entry and exit points (Rtrace.2).
+    pub fn entry(&self, f: &Func<CTy>) -> Option<(FnId, &crate::ids::SourceId)> {
+        let (FuncKey::Decl(id) | FuncKey::Ctx(id, _)) = f.key else {
+            return None;
+        };
+        f.region.is_none().then_some((id, self.entries.get(&id)?))
+    }
+}
+
+impl std::hash::Hash for Trace {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.hash.hash(state);
+    }
+}
+
 #[derive(Clone)]
 pub struct Program {
     pub insts: Vec<Func<CTy>>,
     pub index: BTreeMap<InstKey, usize>,
-    /// The trace role's instance that shows a value of each type an event can show (contract 8).
-    pub shown: BTreeMap<CTy, InstKey>,
+    pub trace: Option<Arc<Trace>>,
     pub main: usize,
     /// Global slots assigned to library constants at reach.
     pub consts: BTreeMap<cpl_base::ids::ItemNo, usize>,

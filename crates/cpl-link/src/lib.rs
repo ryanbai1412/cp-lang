@@ -10,7 +10,7 @@ use dispatch::TraitCall;
 pub use inputs::{Chosen, Generics, ImplHead, LinkInputs, Summaries};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub use cpl_ir::prog::{parts, CSet, CTy, InstKey, Program};
+pub use cpl_ir::prog::{parts, CSet, CTy, InstKey, Program, Trace};
 use globals::Globals;
 use origins::number_origins;
 use shapes::Shapes;
@@ -45,10 +45,10 @@ mod table;
 mod taken;
 mod values;
 mod walks;
-pub use canon::{canonical_body, canonical_main, canonicalize, Members};
-pub use events::add_events;
+pub use canon::{canonical_body, canonical_main, Members};
+pub use events::{entry_origins, number_events};
 pub use share::shares;
-pub use values::{needs_one, thread_one, Threaded};
+pub use values::{main_events, needs_one, thread_one, Threaded};
 
 impl<'a> Linker<'a> {
     fn body(&mut self, k: &FuncKey) -> Option<Body<'a>> {

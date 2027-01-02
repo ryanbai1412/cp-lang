@@ -319,7 +319,9 @@ fn tables(p: &inst::Program, items: &dyn cpl_items::views::Items) -> String {
     }
     [
         by_key(&p.index, items),
-        by_key(&p.shown, items),
+        p.trace
+            .as_ref()
+            .map_or_else(|| "[]\n".into(), |t| by_key(t.shown(), items)),
         by_key(&p.structs, items),
         by_key(&p.sums, items),
         by_key(&p.shares, items),
@@ -423,7 +425,7 @@ impl<'a> Reached<'a> {
         d: &'a D,
         root: &FileId,
     ) -> Result<Self, DbError> {
-        let ctx = linked::LinkCtx::Program(root.clone(), build.checking());
+        let ctx = linked::LinkCtx::Program(root.clone(), build.checking(), None);
         let t = linked::link_top(keyed.db(), &ctx)?;
         Ok(Self::of(keyed, build, d, &t, ctx))
     }
@@ -696,32 +698,6 @@ pub(crate) fn read_missing(
             return Ok(read);
         }
     }
-}
-
-/// A linked program, its ownership decided, as canonical IR: the one way a program's and a
-/// constant's builds reach the engine and the C++. Link's messages stop it, then, with
-/// `events`, the semantic events are added, and what canonicalizing says stops it too.
-pub(crate) fn canonical(
-    names: &dyn cpl_items::views::Names,
-    items: &dyn cpl_items::views::Items,
-    prog: &mut inst::Program,
-    events: bool,
-) -> Result<Vec<ir::Func<cpl_ir::prog::CTy>>, Vec<diag::Msg>> {
-    if events && prog.errors.is_empty() {
-        // Adding events chooses no impl, so it needs no constant's value.
-        inst::add_events(
-            prog,
-            &inputs::LinkView::new(items, names, &Default::default(), None),
-        );
-    }
-    if !prog.errors.is_empty() {
-        return Err(prog.errors.clone());
-    }
-    let canon = inst::canonicalize(prog, &cpl_own::expand_calls)?;
-    if !prog.errors.is_empty() {
-        return Err(prog.errors.clone());
-    }
-    Ok(canon)
 }
 
 /// What `compile` checks and lowers, unit by unit, and every diagnostic: the editor's view of a

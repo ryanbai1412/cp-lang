@@ -1,10 +1,8 @@
 //! Run-time values that types carry (the size of a domain) are passed here. A function that
 //! needs the size of a domain it did not declare gets a hidden leading parameter for it; a
-//! closure captures it when it is made. Needs settle by key, except for event points,
-//! whose extra edges are selected by the trace job.
+//! closure captures it when it is made. Needs settle by key, including calls from event points.
 use crate::Made;
 use cpl_base::msg::Msg;
-use cpl_base::unbuilt::Unbuilt;
 use cpl_ir::ir::*;
 use cpl_ir::prog::{CTy, InstKey, Program};
 use cpl_ir::whole::{Dom, DomValue};
@@ -67,7 +65,7 @@ pub(crate) fn by_key(
 ) {
     p.hidden.resize_with(keys.len(), Vec::new);
     for (i, k) in keys.iter().enumerate() {
-        let t = match bodies.threaded(k) {
+        let t = match bodies.threaded(k, p.trace.as_ref()) {
             Ok(t) => t,
             Err(e) => {
                 p.errors.push(*e);
@@ -81,105 +79,11 @@ pub(crate) fn by_key(
             p.insts[i] = f;
         }
     }
-    if !p.hidden[p.main].is_empty() || rewrite(p, p.main, |rw, body| rw.block(body)) {
+    if !p.hidden[p.main].is_empty() || rewrite_main(p) {
         p.errors.push(Msg::internal(
             "a domain's size is needed where the domain is not in scope",
         ));
     }
-}
-
-/// Hands every instance the domain sizes it and what it calls need. `shown` adds, per
-/// instance, the instances its event points show (`events::shown_by`).
-pub(crate) fn thread_values(p: &mut Program, shown: Option<Vec<BTreeSet<usize>>>) {
-    let uses: Vec<Uses> = (p.insts.iter()).map(|f| Uses::of(&f.body)).collect();
-    let bad = uses.iter().position(|u| u.bad);
-    let (direct, mut calls): (Vec<_>, Vec<BTreeSet<usize>>) = (uses.into_iter())
-        .map(|u| {
-            (
-                u.doms,
-                u.calls
-                    .into_iter()
-                    .chain(u.clos.iter().map(|k| p.index[k]))
-                    .collect(),
-            )
-        })
-        .unzip();
-    if let Some(shown) = shown {
-        calls
-            .iter_mut()
-            .zip(shown)
-            .for_each(|(js, ev)| js.extend(ev));
-    }
-    if let Some(i) = bad {
-        let func = p.insts[i].shown.clone();
-        p.errors.push(Unbuilt::DomainTypeArg { func }.into());
-        return;
-    }
-    let needs = needs(p, &direct, &calls);
-    if !needs[p.main].is_empty() {
-        p.errors.push(Msg::internal(
-            "a domain's size is needed where the domain is not in scope",
-        ));
-        return;
-    }
-    p.hidden = hidden(p, &needs);
-    for i in 0..p.insts.len() {
-        if rewrite(p, i, |rw, body| rw.block(body)) {
-            p.errors.push(Msg::internal(
-                "a domain's size is used in a fn that neither declares it nor is handed it",
-            ));
-        }
-    }
-}
-
-/// Hands each event call `events::add_events` placed the domain sizes its instance takes, as
-/// `thread_values` hands every other call.
-pub(crate) fn hand_events(p: &mut Program) {
-    for i in 0..p.insts.len() {
-        if rewrite(p, i, |rw, body| rw.events(body)) {
-            p.errors.push(Msg::internal(
-                "a domain's size an event shows is used in a fn that neither declares it nor is handed it",
-            ));
-        }
-    }
-}
-
-/// What each instance must be handed: what it or anything it calls uses, less what it can
-/// read itself.
-fn needs(
-    p: &Program,
-    direct: &[BTreeSet<DomValue>],
-    calls: &[BTreeSet<usize>],
-) -> Vec<BTreeSet<DomValue>> {
-    let mut needs: Vec<BTreeSet<DomValue>> = vec![BTreeSet::new(); p.insts.len()];
-    loop {
-        let mut changed = false;
-        for i in 0..p.insts.len() {
-            let mut want: BTreeSet<DomValue> = direct[i].clone();
-            for j in &calls[i] {
-                want.extend(needs[*j].iter().cloned());
-            }
-            let key = &p.insts[i].key;
-            want.retain(|d| own_place(&p.domains, &p.global_rows, key, d.clone()).is_none());
-            if want != needs[i] {
-                needs[i] = want;
-                changed = true;
-            }
-        }
-        if !changed {
-            return needs;
-        }
-    }
-}
-
-/// Adds each instance's hidden parameters: they come first, and count as captures, since a
-/// closure holds them. Per instance, each value with the local it arrives in.
-fn hidden(p: &mut Program, needs: &[BTreeSet<DomValue>]) -> Vec<Vec<(DomValue, usize)>> {
-    let mut hidden = Vec::new();
-    for (f, need) in p.insts.iter_mut().zip(needs) {
-        hidden.push(hide(f, need));
-    }
-    hidden
 }
 
 /// Gives `f` a leading param for each value of `need`, counted as a capture since a closure
@@ -196,26 +100,28 @@ fn hide(f: &mut Func<CTy>, need: &BTreeSet<DomValue>) -> Vec<(DomValue, usize)> 
     hs
 }
 
-/// Runs `go` over instance `i`'s body; whether it asked a size it has no source for.
-fn rewrite(p: &mut Program, i: usize, go: impl FnOnce(&mut Rw, &mut [Stmt<CTy>])) -> bool {
+/// Hand sizes to the entry's calls in program numbering. Report a missing source.
+fn rewrite_main(p: &mut Program) -> bool {
+    let i = p.main;
     let mut body = std::mem::take(&mut p.insts[i].body);
     let sz = InProgram { p, me: i };
     let mut rw = Rw {
         sz: &sz,
         no_source: false,
     };
-    go(&mut rw, &mut body);
+    rw.block(&mut body);
     let no_source = rw.no_source;
     p.insts[i].body = body;
     no_source
 }
 
-/// One step of instance `m`'s needs, the per-key `thread_values`: what its body uses and
+/// One step of instance `m`'s needs: what its body uses and
 /// what the instances it calls or makes a closure of need, less what it reads itself. `None`
 /// where it asks the size of a type that is not a domain.
 pub fn needs_one(
     m: &Made,
     rows: &[GlobalRow],
+    trace: Option<&crate::Trace>,
     mut callee: impl FnMut(&InstKey) -> BTreeSet<DomValue>,
 ) -> Option<BTreeSet<DomValue>> {
     let Some(i) = &m.inst else {
@@ -226,6 +132,18 @@ pub fn needs_one(
         return None;
     }
     let mut want = u.doms;
+    if let Some(trace) = trace.filter(|t| crate::events::observes(t, &i.func)) {
+        // Discover edges with the same placement rules used after ownership.
+        // One callee can show several bindings or parameters in this body.
+        let mut shows = BTreeSet::new();
+        crate::events::place_one(trace, rows, &mut i.func.clone(), &mut |k, _| {
+            shows.insert(k.clone());
+            0
+        });
+        for k in &shows {
+            want.extend(callee(k));
+        }
+    }
     (u.calls.iter()).for_each(|j| want.extend(callee(&i.callees[*j])));
     u.clos.iter().for_each(|k| want.extend(callee(k)));
     want.retain(|d| own_place(&m.domains, rows, &i.func.key, d.clone()).is_none());
@@ -247,7 +165,7 @@ pub fn thread_one(
     let sz = ByKey {
         m,
         rows,
-        mine: hs,
+        mine: &hs,
         callees: &i.callees,
         needs,
     };
@@ -262,7 +180,7 @@ pub fn thread_one(
         )),
         false => Ok(Threaded {
             func: f,
-            hidden: sz.mine,
+            hidden: hs,
             callees: i.callees.clone(),
             consts: i.consts.clone(),
             top: i.top,
@@ -270,17 +188,78 @@ pub fn thread_one(
     })
 }
 
+impl Threaded {
+    /// Materialize the event edges after ownership. They take the size
+    /// parameters chosen by the same needs query as ordinary calls.
+    pub fn add_events(
+        &self,
+        trace: &crate::Trace,
+        m: &Made,
+        rows: &[GlobalRow],
+        needs: &dyn Fn(&InstKey) -> BTreeSet<DomValue>,
+        f: &mut Func<CTy>,
+        number: &mut dyn FnMut(&InstKey) -> usize,
+    ) -> Result<bool, String> {
+        if !crate::events::observes(trace, f) {
+            return Ok(false);
+        }
+        let sizes = ByKey {
+            m,
+            rows,
+            mine: &self.hidden,
+            callees: &self.callees,
+            needs,
+        };
+        place_events(trace, rows, f, &sizes, number)?;
+        Ok(true)
+    }
+}
+
+/// Main already uses program numbers because reach chose its initializers.
+pub fn main_events(p: &mut Program) -> Result<(), String> {
+    if let Some(trace) = &p.trace {
+        let mut f = p.insts[p.main].clone();
+        let sizes = InProgram { p, me: p.main };
+        place_events(trace, &p.global_rows, &mut f, &sizes, &mut |k| p.index[k])?;
+        crate::events::number_events(&mut f.body, p.main);
+        p.insts[p.main] = f;
+    }
+    Ok(())
+}
+
+fn place_events(
+    trace: &crate::Trace,
+    rows: &[GlobalRow],
+    f: &mut Func<CTy>,
+    sz: &dyn Sizes,
+    number: &mut dyn FnMut(&InstKey) -> usize,
+) -> Result<(), String> {
+    let mut rw = Rw {
+        sz,
+        no_source: false,
+    };
+    crate::events::place_one(trace, rows, f, &mut |k, args| {
+        let sizes = rw.sizes(sz.closure(k));
+        args.splice(..0, sizes.into_iter().map(Arg::Value));
+        number(k)
+    });
+    if rw.no_source {
+        return Err("a domain's size an event shows is used in a fn that neither declares it nor is handed it".into());
+    }
+    Ok(())
+}
+
 /// One instance made by its key: its callees by key and the needs each one has.
 struct ByKey<'a> {
     m: &'a Made,
     rows: &'a [GlobalRow],
-    mine: Vec<(DomValue, usize)>,
+    mine: &'a [(DomValue, usize)],
     callees: &'a [InstKey],
     needs: &'a dyn Fn(&InstKey) -> BTreeSet<DomValue>,
 }
 impl Sizes for ByKey<'_> {
     fn mine(&self) -> &[(DomValue, usize)] {
-        &self.mine
+        self.mine
     }
     fn own_place(&self, d: DomValue) -> Option<Place> {
         let key = &self.m.inst.as_ref()?.func.key;
@@ -570,33 +549,6 @@ impl Rw<'_> {
             | EK::DomHeld(..)
             | EK::DomCounted(..)
             | EK::HasBound(..) => {}
-        }
-    }
-
-    /// Only the calls in event points'.
-    fn events(&mut self, b: &mut [Stmt<CTy>]) {
-        for s in b {
-            match s {
-                Stmt::Walk { gen, .. } => match *gen {},
-                Stmt::Event(ev) => ev.vals.iter_mut().for_each(|x| self.ex(x)),
-                Stmt::If(_, a, b2) | Stmt::Loop(a, b2, _) => {
-                    self.events(a);
-                    self.events(b2);
-                }
-                Stmt::Switch(_, arms) => arms.iter_mut().for_each(|a| self.events(a)),
-                Stmt::Region { body, .. } => self.events(body),
-                Stmt::Let(..)
-                | Stmt::Assign(..)
-                | Stmt::Expr(..)
-                | Stmt::Break
-                | Stmt::Continue
-                | Stmt::Return(..)
-                | Stmt::Check { .. }
-                | Stmt::Yield(..)
-                | Stmt::LendOut(..)
-                | Stmt::Drop(..)
-                | Stmt::Fact(..) => {}
-            }
         }
     }
 

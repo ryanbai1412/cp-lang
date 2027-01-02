@@ -16,13 +16,10 @@ representations, works out which closures each fn value can hold,
 unrolls field walks and threads hidden domain sizes. That is a real
 stage and not a second checker. The debt is in how it is organised.
 
-1. **Two pipelines.** Ordinary builds run a per-instance query chain
+1. **One pipeline since L1.** Tracing, pass limits and optimizer debug
+   logging use the same per-instance chain as an ordinary build
    (instance, grown, needs, threaded, lends, views, owned, canonical,
-   optimized). Trace builds, `--opt-limit` and optimizer debug logging
-   run a separate whole-program path through ownership lowering,
-   canonical form and the optimizer. Turning on a log level changes
-   which implementation runs, and `--opt-limit` bisects the path
-   production does not use.
+   optimized). The remaining job dependencies are listed below.
 2. **Instances depend on the job.** Per-instance answers are keyed
    `(LinkCtx, InstKey)`; `LinkCtx` holds the root, build settings and
    run context. A std fn at std types is remade per program unless a
@@ -144,7 +141,7 @@ canonical form the backends read all stay.
 | Step | What | Estimate | State |
 |---|---|---|---|
 | L0 | Gates: ratchets, `paths_agree`, repeated std instances, baselines | 2 days | done, `steps/L0.md` |
-| L1 | One pipeline | 1 week | in progress, `steps/L1.md`. The entry-module test needs declarations S1 |
+| L1 | One pipeline | 1 week | done, `steps/L1.md`. The entry-module test needs declarations S1 |
 | L2 | Job-free keys: `InstId`, no `LinkCtx` or home, `DomFacts`, `global_set`, `ImplRef` | 2 weeks | blocked on declarations S4b and S5 |
 | L3 | Symbolic references, `Numbering`, `repr_key`, assemble clones no body | 2 weeks | needs research: every backend and verifier entry that takes a `Program` |
 | L4 | Typer and Maker | 2 weeks | ready to page after L1 |
@@ -154,8 +151,8 @@ The estimates are untested. L4 can run any time after L1. L2 and L3
 wait for the declarations plan. Nothing here waits for the ownership
 plan, and nothing here edits link's lent handling without telling it.
 
-Rollback: L1 leaves the whole-program functions unused for one landing
-before deleting them. L2 and L3 change keys and references behind the
+L1 removes the old path with its callers after comparing both paths
+in the same checkout. L2 and L3 change keys and references behind the
 same-ir gate. L4 is a pure move.
 
 ## 4. What the ownership plan owns

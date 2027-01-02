@@ -101,8 +101,9 @@ fn unlowered_key_is_reported_once() {
         fn threaded(
             &self,
             key: &inst::InstKey,
+            trace: Option<&Arc<inst::Trace>>,
         ) -> Result<Arc<inst::Threaded>, Box<cpl_base::msg::Msg>> {
-            self.0.threaded(key)
+            self.0.threaded(key, trace)
         }
         fn grown(&self, at: &inst::Pend) -> inst::Grown {
             self.0.grown(at)
@@ -440,7 +441,7 @@ fn an_instances_sizes_are_threaded_alone_from_its_callees_needs() {
         let build = Build::program(None, Checks::CHECKED);
         let found = crate::found::found(&db, &root, &build, Some(false)).unwrap();
         let p = (found.linked).unwrap_or_else(|| panic!("{case} links"));
-        let ctx = crate::linked::LinkCtx::Program(root.clone(), build.checking());
+        let ctx = crate::linked::LinkCtx::Program(root.clone(), build.checking(), None);
         let made: BTreeMap<_, _> = (p.index.keys())
             .map(|k| (k.clone(), crate::linked::instance(&db, &ctx, k)))
             .collect();
@@ -449,7 +450,7 @@ fn an_instances_sizes_are_threaded_alone_from_its_callees_needs() {
             let get = |k: &inst::InstKey| needs.get(k).cloned().unwrap_or_default();
             let next: BTreeMap<_, _> = (made.iter())
                 .map(|(k, m)| {
-                    let n = cpl_link::needs_one(m, &p.global_rows, &get).expect("domains");
+                    let n = cpl_link::needs_one(m, &p.global_rows, None, &get).expect("domains");
                     (k.clone(), n)
                 })
                 .collect();

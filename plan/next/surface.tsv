@@ -550,6 +550,7 @@ crates/cpl-ir/src/prog.rs	fn stores
 crates/cpl-ir/src/prog.rs	struct InstKey
 crates/cpl-ir/src/prog.rs	struct Program
 crates/cpl-ir/src/prog.rs	struct StructArgs
+crates/cpl-ir/src/prog.rs	struct Trace
 crates/cpl-ir/src/prog.rs	type CSet
 crates/cpl-ir/src/prog.rs	type ClosureMember
 crates/cpl-ir/src/prog.rs	use crate::ty::IntCell
@@ -966,10 +967,9 @@ crates/cpl-items/src/views/roles.rs	fn role_member_in
 crates/cpl-items/src/views/roles.rs	fn walk_in
 crates/cpl-link/src/canon.rs	fn canonical_body
 crates/cpl-link/src/canon.rs	fn canonical_main
-crates/cpl-link/src/canon.rs	fn canonical_one
-crates/cpl-link/src/canon.rs	fn canonicalize
 crates/cpl-link/src/canon.rs	trait Members
-crates/cpl-link/src/events.rs	fn add_events
+crates/cpl-link/src/events.rs	fn entry_origins
+crates/cpl-link/src/events.rs	fn number_events
 crates/cpl-link/src/inputs.rs	struct Chosen
 crates/cpl-link/src/inputs.rs	struct ImplHead
 crates/cpl-link/src/inputs.rs	trait Generics
@@ -980,16 +980,16 @@ crates/cpl-link/src/instance.rs	struct Made
 crates/cpl-link/src/lib.rs	fn link
 crates/cpl-link/src/lib.rs	struct Inputs
 crates/cpl-link/src/lib.rs	struct Roots
-crates/cpl-link/src/lib.rs	use canon::{canonical_body, canonical_main, canonicalize, Members}
-crates/cpl-link/src/lib.rs	use cpl_ir::prog::{parts, CSet, CTy, InstKey, Program}
-crates/cpl-link/src/lib.rs	use events::add_events
+crates/cpl-link/src/lib.rs	use canon::{canonical_body, canonical_main, Members}
+crates/cpl-link/src/lib.rs	use cpl_ir::prog::{parts, CSet, CTy, InstKey, Program, Trace}
+crates/cpl-link/src/lib.rs	use events::{entry_origins, number_events}
 crates/cpl-link/src/lib.rs	use inputs::{Chosen, Generics, ImplHead, LinkInputs, Summaries}
 crates/cpl-link/src/lib.rs	use instance::{instance, Made}
 crates/cpl-link/src/lib.rs	use reach::{join_adds, Reachable, Reached}
 crates/cpl-link/src/lib.rs	use sets::{grow, Grown, Of, Pend}
 crates/cpl-link/src/lib.rs	use shapes::shape_parts
 crates/cpl-link/src/lib.rs	use share::shares
-crates/cpl-link/src/lib.rs	use values::{needs_one, thread_one, Threaded}
+crates/cpl-link/src/lib.rs	use values::{main_events, needs_one, thread_one, Threaded}
 crates/cpl-link/src/linker.rs	fn renumber
 crates/cpl-link/src/reach.rs	fn join_adds
 crates/cpl-link/src/reach.rs	struct Reached
@@ -1000,6 +1000,7 @@ crates/cpl-link/src/sets.rs	fn grow
 crates/cpl-link/src/sets.rs	struct Grown
 crates/cpl-link/src/shapes.rs	fn shape_parts
 crates/cpl-link/src/share.rs	fn shares
+crates/cpl-link/src/values.rs	fn main_events
 crates/cpl-link/src/values.rs	fn needs_one
 crates/cpl-link/src/values.rs	fn thread_one
 crates/cpl-link/src/values.rs	struct Threaded
@@ -1044,7 +1045,6 @@ crates/cpl-opt/src/facts.rs	fn prove
 crates/cpl-opt/src/facts.rs	struct Globals
 crates/cpl-opt/src/lib.rs	const PASSES
 crates/cpl-opt/src/lib.rs	fn named_globals
-crates/cpl-opt/src/lib.rs	fn optimize
 crates/cpl-opt/src/lib.rs	fn optimize_one
 crates/cpl-opt/src/lib.rs	fn optimize_passes
 crates/cpl-opt/src/lib.rs	fn transform
@@ -1082,9 +1082,8 @@ crates/cpl-own/src/lib.rs	use drops::{expand_calls, expand_calls_by, Member}
 crates/cpl-own/src/lib.rs	use facts::{BodyFacts, Facts, ItemFacts}
 crates/cpl-own/src/lib.rs	use inputs::{Cx, ImplShape}
 crates/cpl-own/src/lib.rs	use lend::{lent_copy, mark_group, mark_top, signature, LendSig, LendSigs}
-crates/cpl-own/src/lib.rs	use lower::{lends, lower, lower_one, views, Callee, Types}
+crates/cpl-own/src/lib.rs	use lower::{lends, lower_one, views, Callee, Types}
 crates/cpl-own/src/lower.rs	fn lends
-crates/cpl-own/src/lower.rs	fn lower
 crates/cpl-own/src/lower.rs	fn lower_one
 crates/cpl-own/src/lower.rs	fn views
 crates/cpl-own/src/lower.rs	struct Callee
