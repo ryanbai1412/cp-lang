@@ -107,7 +107,7 @@ lands.
 | Research | Before | Done when the note says |
 |---|---|---|
 | R1: prototype deciding every read before link, on generators and closures | P2 | it holds, or the exact cases where it breaks and what the design does about each |
-| R2: read `link-plan.md` and the link code it touches | P2 | what P5 must produce for P7, and anything in P1 to P6 that P7 would force to be redone |
+| R2: read `link-plan.md` and the link code it touches | P2 | done: `research/R2.md`. The check reads the lend marks, so R3 covers stored loans, and the lend summary is produced at P7, not P5 |
 | R3: design the single analysis: state, join, every current error mapped onto it | P4 | `steps/P4.md` at the level of type definitions |
 | R4: design resolved reads and moves out of fields and payloads | P5 | `steps/P5.md`, with Ryan's answers to the open questions in `tech-debt.md` |
 | R5: design the representation beside the type | P7 | `steps/P7.md`, checked against `tests/instances.tsv` on the corpus |
