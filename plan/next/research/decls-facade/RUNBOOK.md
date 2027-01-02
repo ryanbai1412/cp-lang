@@ -26,8 +26,9 @@ and Devin accountable for anything that lands.
 - No permanent dual system. A new query is built beside the collector,
   proven equal by the differential test, its consumers are switched,
   and the old path is deleted in the step that removes its last reader.
-- A step deletes what it replaces. A step is not done until its
-  ratchet counts have fallen and `cargo xtask step exit` passes.
+- A step deletes what it replaces and lowers the corresponding ratchets.
+  Close the encompassing ledger step with `cargo xtask step exit p1.10`
+  at K9, after both the checker and items migrations reach their targets.
 - No count in `arch-allow.toml` goes up.
 - A `DbItems` view never reads a whole per-scope or per-module answer
   directly; it reads a query cut off by value, or
@@ -53,7 +54,7 @@ and Devin accountable for anything that lands.
 
 | Step | State | Notes |
 |---|---|---|
-| S0 gates | ready, not started | `steps/S0.md` |
+| S0 gates | in progress | `steps/S0.md`, starting with the committed name facts check |
 | S1 identity | ready, not started | `steps/S1.md` |
 | S2 module queries | needs research | Q: which of `ModuleRead`'s fields can be per item (`ItemForms`); read `decls/read.rs`, `module_answer.rs`, `scope.rs` in full |
 | S3a local item queries | needs research | Q: for each builder in `collect.rs::layer`, its exact inputs; read `decls/{members, method_index, decl_tables, inputs, restate, context, probe, alias_where, fn_ty}.rs` (not read) |
@@ -65,10 +66,13 @@ and Devin accountable for anything that lands.
 | S5 consumer contract | needs research | `read-facade.md` holds the read of `db_items` (all files; method bodies of `db_items.rs` 330 to 739 skimmed). Left: find what still checks without keys (finding 17); measure a `Cx` read; decide `RowOwnersOf` in S3a |
 | S6 deletion | blocked on S5 | read `cpl-persist` before the artifact change |
 
-An earlier items migration left steps `p1.9`, `p1.10` and `p1.11`
-open in `plan/next/steps.tsv`. Steps on one chain are never open
-together, so S0 begins by finding what each was and closing or
-superseding it.
+S0 through S6 are part of the items work inside `p1.10`. The three
+open ledger rows `p1.9` (parallel front end), `p1.10` (checker and
+items) and `p1.11` (library artifacts) all depend on `p1.7`. They are
+siblings in `plan/next/migration.md`. Each needs its own evidence for
+exit. In particular the automated check for `p1.10` verifies that checks
+exist and are wired up. The row also requires zero direct declaration
+reads, the recovery targets and the incremental work targets.
 
 ## Gates
 

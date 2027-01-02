@@ -1,13 +1,96 @@
 //! `resolve(item)`: what an item's text decides of its names with no types (check.md §6.5,
 //! K7a). Built beside the body's recording, which it must agree with until it replaces it.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{btree_map::Entry, BTreeMap};
 
+use crate::resolved::Recorded;
 use crate::ty::{LocalId, VarRef};
 use crate::{Resolution, Resolved, Scoped};
-use cpl_base::ids::{ItemId, NodeId, NodeRef};
+use cpl_base::ids::{NodeId, NodeRef};
 use cpl_diag::Span;
 use cpl_syntax::ast::{self as next, AstNode};
+
+impl Recorded {
+    /// Adds to `facts` each read `scope_decides` kept out, as the variable its binder's fact names.
+    fn derive_reads(&self, facts: &mut Vec<Resolved>) {
+        let mut out = Vec::new();
+        for (item, meets) in &self.decided {
+            let binds: BTreeMap<NodeId, Resolution> = facts
+                .iter()
+                .filter(|r| &r.at.item == item)
+                .filter_map(|r| Some((r.at.node, read_of(&r.to)?)))
+                .collect();
+            for &(read, binder) in &meets.locals {
+                if let Some(to) = binds.get(&binder).cloned() {
+                    let at = NodeRef {
+                        item: item.clone(),
+                        node: read,
+                    };
+                    out.push(Resolved { at, to });
+                }
+            }
+        }
+        facts.extend(out);
+    }
+
+    /// Adds what the per-field copies of one walk body recorded, one fact per token: their
+    /// answer when every copy that resolved it agrees, else a `PerField` of theirs. The copies
+    /// share their text, so the first one's scopes stand for all.
+    pub(super) fn per_field(&mut self, copies: Vec<Recorded>) {
+        let mut by = BTreeMap::<NodeRef, (usize, Vec<Resolution>)>::new();
+        let mut duplicates = Vec::new();
+        for (field, copy) in copies.into_iter().enumerate() {
+            for r in copy.resolved {
+                // A trial may still discard these facts, or keep them while
+                // rewinding diagnostics. Let resolved_since report the duplicate
+                // only if the body keeps it, even through nested field walks.
+                match by.entry(r.at) {
+                    Entry::Occupied(e) if e.get().0 == field => duplicates.push(Resolved {
+                        at: e.key().clone(),
+                        to: r.to,
+                    }),
+                    entry => {
+                        let (last, answers) = entry.or_default();
+                        *last = field;
+                        answers.push(r.to);
+                    }
+                }
+            }
+            if field == 0 {
+                self.scopes.extend(copy.scopes);
+                self.unbound_reads.extend(copy.unbound_reads);
+            }
+        }
+        for (at, (_, mut tos)) in by {
+            let to = match tos.windows(2).all(|w| w[0] == w[1]) {
+                true => tos.swap_remove(0),
+                false => Resolution::PerField(tos),
+            };
+            self.resolved.push(Resolved { at, to });
+        }
+        self.resolved.extend(duplicates);
+    }
+}
+
+impl crate::sink::Sink {
+    /// Check the committed facts, after speculative reads have been discarded.
+    /// Keep the first answer in source order so tools see one fact even on a bug.
+    fn order_resolutions(&mut self, facts: &mut Vec<Resolved>) {
+        facts.sort_by(|a, b| a.at.cmp(&b.at));
+        facts.dedup_by(|later, first| {
+            if later.at != first.at {
+                return false;
+            }
+            let at = &later.at;
+            let text = format!("a token resolved twice at node {}", at.node.0);
+            self.say(crate::Msg::at(
+                at.item.at(Span::default()),
+                crate::Msg::internal(text),
+            ));
+            true
+        });
+    }
+}
 
 impl crate::Infer<'_> {
     /// The name facts recorded since `names_len` said `from`, taken out.
@@ -21,14 +104,8 @@ impl crate::Infer<'_> {
         for r in &mut out {
             self.solve_fact(&mut r.to);
         }
-        self.derive_reads(&mut out);
-        let key = |r: &Resolved| r.at.clone();
-        out.sort_by_key(key);
-        debug_assert!(
-            out.windows(2).all(|w| key(&w[0]) != key(&w[1])),
-            "a token resolved twice: {:?}",
-            out.windows(2).find(|w| key(&w[0]) == key(&w[1]))
-        );
+        self.b.recorded.derive_reads(&mut out);
+        self.sink.order_resolutions(&mut out);
         out
     }
     /// Whether scope alone decides the read at `node` of the item at hand (K7b): the body
@@ -38,34 +115,6 @@ impl crate::Infer<'_> {
         let decided = &mut self.b.recorded.decided;
         let facts = (decided.entry(self.b.item.clone())).or_insert_with_key(|i| bodies.names(i));
         facts.binder(node).is_some()
-    }
-
-    /// Adds to `facts` each read `scope_decides` kept out, as the variable its binder's fact names.
-    pub(super) fn derive_reads(&self, facts: &mut Vec<Resolved>) {
-        let mut out = Vec::new();
-        // An item whose every fact was a read kept out has none in `facts`.
-        let decided = self.b.recorded.decided.keys();
-        let items: BTreeSet<&ItemId> = facts.iter().map(|r| &r.at.item).chain(decided).collect();
-        for item in items {
-            let Some(meets) = self.b.recorded.decided.get(item) else {
-                continue;
-            };
-            let here = || facts.iter().filter(move |r| &r.at.item == item);
-            let known: BTreeSet<NodeId> = here().map(|r| r.at.node).collect();
-            let binds: BTreeMap<NodeId, Resolution> = here()
-                .filter_map(|r| Some((r.at.node, read_of(&r.to)?)))
-                .collect();
-            for &(read, binder) in &meets.locals {
-                if let (false, Some(to)) = (known.contains(&read), binds.get(&binder).cloned()) {
-                    let at = NodeRef {
-                        item: item.clone(),
-                        node: read,
-                    };
-                    out.push(Resolved { at, to });
-                }
-            }
-        }
-        facts.extend(out);
     }
 
     /// Records that each parameter's name in the header of fn `id`, whose body is `body`, binds
@@ -155,4 +204,78 @@ pub(super) fn decl_of(body: Option<&next::FnBody>) -> Option<Span> {
     });
     let fd = body.and_then(|b| b.ancestors().find_map(next::FnDecl::cast));
     fd.map(|fd| fd.syntax().span())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sink::Sink;
+    use cpl_base::ids::{FileId, ItemId};
+
+    fn fact(file: &str, param: usize) -> Resolved {
+        Resolved {
+            at: NodeRef {
+                item: ItemId::file(FileId::new(file), "program".into()),
+                node: NodeId(7),
+            },
+            to: Resolution::TypeValue { param },
+        }
+    }
+
+    #[test]
+    fn a_second_resolution_is_an_internal_error_even_if_identical() {
+        for second in [0, 1] {
+            let mut sink = Sink::default();
+            let mut facts = vec![fact("a", 0), fact("b", 0), fact("a", second)];
+            sink.order_resolutions(&mut facts);
+            assert_eq!(facts, [fact("a", 0), fact("b", 0)]);
+            assert_eq!(sink.msgs().len(), 1);
+            assert_eq!(sink.msgs()[0].code, cpl_diag::codes::INTERNAL);
+        }
+    }
+
+    #[test]
+    fn a_body_fact_cannot_mask_a_lexical_read() {
+        let body = fact("a", 0);
+        let mut binder = body.clone();
+        binder.at.node = NodeId(2);
+        binder.to = Resolution::Binds(VarRef::Local(0));
+        let mut recorded = Recorded::default();
+        recorded.decided.insert(
+            body.at.item.clone(),
+            crate::NameFacts {
+                locals: vec![(body.at.node, binder.at.node)],
+            }
+            .into(),
+        );
+        let mut facts = vec![binder.clone(), body.clone()];
+        recorded.derive_reads(&mut facts);
+        let mut sink = Sink::default();
+        sink.order_resolutions(&mut facts);
+        assert_eq!(facts, [binder, body]);
+        assert_eq!(sink.msgs().len(), 1);
+        assert_eq!(sink.msgs()[0].code, cpl_diag::codes::INTERNAL);
+    }
+
+    #[test]
+    fn a_field_walk_allows_one_resolution_per_copy() {
+        let mut sink = Sink::default();
+        let mut out = Recorded::default();
+        let copy = |resolved| Recorded {
+            resolved,
+            ..Recorded::default()
+        };
+        out.per_field(vec![
+            copy(vec![fact("a", 0), fact("a", 1)]),
+            copy(vec![fact("a", 2)]),
+        ]);
+        sink.order_resolutions(&mut out.resolved);
+        assert_eq!(sink.msgs().len(), 1);
+        assert_eq!(sink.msgs()[0].code, cpl_diag::codes::INTERNAL);
+        assert_eq!(out.resolved.len(), 1);
+        assert_eq!(
+            out.resolved[0].to.answers(),
+            [fact("a", 0).to, fact("a", 2).to]
+        );
+    }
 }

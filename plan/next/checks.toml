@@ -1760,7 +1760,12 @@ id = "check.one-fact"
 step = "p1.10"
 tier = "blocking"
 oracle = "every name token gets at most one resolution fact; a second insert is a CompilerBug in every build"
-built = false
+# Sink::order_resolutions checks committed facts, including duplicates kept
+# through field expansion by Recorded::per_field. The editor
+# sweep rejects the internal diagnostic even on otherwise invalid programs.
+built = true
+run = "python3 scripts/test_map.py --ci main"
+tests = "every_case_holds_in_the_editor_1, every_case_holds_in_the_editor_2, every_case_holds_in_the_editor_3, every_case_holds_in_the_editor_4"
 
 [[check]]
 id = "check.error-sites"

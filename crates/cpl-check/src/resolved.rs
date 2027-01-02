@@ -298,30 +298,6 @@ impl Recorded {
             on: self.on,
         }
     }
-    /// Adds what the per-field copies of one walk body recorded, one fact per token: their
-    /// answer when every copy that resolved it agrees, else a `PerField` of theirs. The copies
-    /// share their text, so the first one's scopes stand for all.
-    pub(super) fn per_field(&mut self, copies: Vec<Recorded>) {
-        let mut by: std::collections::BTreeMap<NodeRef, Vec<Resolution>> = Default::default();
-        let mut copies = copies.into_iter();
-        if let Some(first) = copies.next() {
-            for r in first.resolved {
-                by.entry(r.at).or_default().push(r.to);
-            }
-            self.scopes.extend(first.scopes);
-            self.unbound_reads.extend(first.unbound_reads);
-        }
-        for r in copies.flat_map(|c| c.resolved) {
-            by.entry(r.at).or_default().push(r.to);
-        }
-        for (at, mut tos) in by {
-            let to = match tos.windows(2).all(|w| w[0] == w[1]) {
-                true => tos.swap_remove(0),
-                false => Resolution::PerField(tos),
-            };
-            self.resolved.push(Resolved { at, to });
-        }
-    }
 }
 
 impl Default for Recorded {

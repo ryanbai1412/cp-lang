@@ -311,7 +311,7 @@ as the last reader is gone.
 
 | Step | What | Estimate | State |
 |---|---|---|---|
-| S0 | Gates: ratchets, `items_equal`, exact early-cutoff tests, baselines | 2 days | ready, `steps/S0.md` |
+| S0 | Gates: ratchets, `items_equal`, exact early-cutoff tests, baselines | 2 days | in progress, `steps/S0.md` |
 | S1 | `LibId`, `ModRef`, `OrderKey`; no `PROGRAM` module; delete the test-only groups path | 1 week | ready, `steps/S1.md` |
 | S2 | Module queries keyed by `ModRef`: items, own names, exports, scope; `ItemForms(item)`; `ItemMarks`, `ModIndex` | 1 week | needs research |
 | S3a | Local item queries: heads, signatures, impl heads, inherent fns, derived-impl forms, the late item-local passes | 2 weeks | needs research |

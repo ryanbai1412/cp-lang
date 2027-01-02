@@ -90,7 +90,14 @@ fn holds_in_the_editor(part: u64) {
         let mut failures = Vec::new();
         let (full, bad) = answers(snapshot, file);
         failures.extend(bad.into_iter().map(|b| format!("{SPANS}: {b}")));
-        failures.extend(open_after_close(&full).map(|m| format!("{OPEN}: {m}")));
+        for d in &full {
+            if d.message.contains("open after its close") {
+                failures.push(format!("{OPEN}: {}", d.message));
+            }
+            if d.message.contains("a token resolved twice") {
+                failures.push(format!("check.one-fact: {}", d.message));
+            }
+        }
         let rejected = full.iter().any(|d| d.severity == cpl_api::Severity::Error);
         let reads = match rejected {
             true => {
@@ -147,14 +154,6 @@ const OPEN: &str = "open after close";
 const SCOPE: &str = "scope";
 /// check.md 6.5, K7a: `resolve(item)` and the body.
 const RESOLVE: &str = "resolve";
-
-/// No case leaves a type variable open after its body's `close` (check
-/// check.no-open-after-close, check.md 4.2): the checker says so as an internal error.
-fn open_after_close(full: &[Diagnostic]) -> impl Iterator<Item = String> + '_ {
-    (full.iter())
-        .filter(|d| d.message.contains("open after its close"))
-        .map(|d| d.message.clone())
-}
 
 /// The editor and `program` agree (check api.diag-same-as-program, features/diagnostics.md 1):
 /// on a case the editor rejects, the `Full` diagnostics of its file are exactly those that
