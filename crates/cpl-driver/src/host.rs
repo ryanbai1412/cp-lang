@@ -72,7 +72,31 @@ pub fn rows(db: &Db, name: &str) -> Result<Vec<Row>, Vec<&'static str>> {
 /// --lowered`).
 pub fn lowered(db: &Db, key: &BuildKey) -> String {
     let _ = program(db, key);
-    crate::linked::answers(db, &crate::linked::Scope::Program(key.root.clone()))
+    crate::linked::answers(db, Some(&key.root))
+}
+
+/// Impl lookup in resolution order by trait, plus the derived impls
+/// superseded by written ones. Use stable ids so the dump is independent
+/// of table positions and of the order programs enter a workspace.
+pub fn coherence(db: &Db, root: Option<&FileId>) -> Result<String, Box<Diag>> {
+    use crate::front::answers::ImplsOf;
+    use std::fmt::Write;
+
+    let scope = crate::linked::Scope::for_root(root);
+    let index = db
+        .get::<ImplsOf>(&scope)
+        .map_err(|e| Box::new(Diag::internal(&e)))?
+        .0;
+    let mut out = String::new();
+    for (tr, ranked) in &index.ranked {
+        writeln!(out, "trait {tr:?} {ranked:?}").unwrap();
+    }
+    for (id, home) in &index.homes {
+        if home.replaced {
+            writeln!(out, "replaced {id:?}").unwrap();
+        }
+    }
+    Ok(out)
 }
 
 /// `lowered` for every std fn, checked over std alone (`cpl-dev emitted --std`).

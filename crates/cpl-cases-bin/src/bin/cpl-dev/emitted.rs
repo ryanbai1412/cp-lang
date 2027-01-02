@@ -1,11 +1,12 @@
-//! `cpl-dev emitted FILE [--events | --lowered] | --batch LIST [..] [--time] [--digest] |
-//! --std-bodies`:
+//! `cpl-dev emitted FILE [--events | --lowered | --coherence] | --batch LIST [..] [--time] [--digest] |
+//! --std-bodies [--coherence]`:
 //! everything a build of FILE decides, as text, for `cargo xtask same-ir` to compare across
 //! revisions: the program's code and tables (`Program::emitted`) and what link reached, in the
 //! declarations' order; or, for a program that does not build, its diagnostics. The compiler
 //! line each message records is masked everywhere: it moves with code (`Msg::origin`). `--lowered` gives every lowering answer the build
-//! computed instead, `{:#?}` by query and key, whether or not it builds; `--std-bodies` every
-//! std fn's body lowered over std alone.
+//! computed instead, `{:#?}` by query and key, whether or not it builds; `--std-bodies [--coherence]` every
+//! std fn's body lowered over std alone. `--coherence` gives ranked and
+//! replaced impls and front-end diagnostics, including overload failures.
 //!
 //! `--batch LIST` does the same for each file LIST names, one per line, in one process that
 //! loads std once: a `cpl-batch/1 PATH` line, then the file's text, in LIST's order. A file
@@ -27,6 +28,9 @@ use std::sync::Arc;
 pub fn main(args: &[String]) {
     if cli::has(args, "--std-bodies") {
         let snapshot = cli::workspace(World::Disk, args).snapshot();
+        if cli::has(args, "--coherence") {
+            return print!("{}", masked(&coherence(&snapshot, None)));
+        }
         return print!("{}", masked(&cli::now(snapshot.lowered_std())));
     }
     let list = (args.iter().position(|a| a == "--batch")).and_then(|i| args.get(i + 1));
@@ -35,7 +39,7 @@ pub fn main(args: &[String]) {
     }
     let one = cli::positional(args).len() == 1;
     let (Some(path), true) = (file(args), one) else {
-        eprintln!("usage: cpl-dev emitted FILE [--events | --lowered] | --batch LIST [--events | --lowered] [--time] [--digest] | --std-bodies");
+        eprintln!("usage: cpl-dev emitted FILE [--events | --lowered | --coherence] | --batch LIST [--events | --lowered | --coherence] [--time] [--digest] | --std-bodies [--coherence]");
         exit(2)
     };
     let src = std::fs::read_to_string(path).unwrap_or_else(|e| {
@@ -52,6 +56,9 @@ fn decided(snapshot: &Snapshot, file: &FileId, args: &[String]) -> String {
         events: cli::has(args, "--events"),
         ..Build::default()
     };
+    if cli::has(args, "--coherence") {
+        return coherence(snapshot, Some(file));
+    }
     if cli::has(args, "--lowered") {
         return cli::now(snapshot.lowered(file, &build));
     }
@@ -67,6 +74,28 @@ fn decided(snapshot: &Snapshot, file: &FileId, args: &[String]) -> String {
             })
             .collect(),
     }
+}
+
+/// Compare the entire front-end diagnostic list so a changed code,
+/// wording or location cannot make a failure fall out of the comparison.
+fn coherence(snapshot: &Snapshot, file: Option<&FileId>) -> String {
+    let mut out = match cli::now(snapshot.coherence(file)) {
+        Ok(text) => text,
+        Err(d) => return format!("{d:#?}\n"),
+    };
+    if let Some(file) = file {
+        for d in cli::now(snapshot.check_only(file)).diagnostics {
+            out.push_str(&format!("{d:#?}\n"));
+        }
+    } else {
+        for (module, ds) in cli::now(snapshot.std_unchecked()) {
+            for mut d in ds {
+                d.origin = None;
+                out.push_str(&format!("{module} {d:#?}\n"));
+            }
+        }
+    }
+    out
 }
 
 /// `decided` for each file `list` names, in one workspace (see the module doc).

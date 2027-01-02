@@ -136,6 +136,11 @@ impl Snapshot {
         self.ask(|db| host::lowered(db, &key))
     }
 
+    /// Ranked and replaced impls for a program or for std alone.
+    pub fn coherence(&self, root: Option<&FileId>) -> Answer<Result<String, Box<Diag>>> {
+        self.ask(|db| host::coherence(db, root))
+    }
+
     /// Every std fn's body lowered over std alone.
     pub fn lowered_std(&self) -> Answer<String> {
         self.ask(host::lowered_std)

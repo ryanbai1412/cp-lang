@@ -166,15 +166,16 @@ fn dump_ir(args: &[String]) {
     }
 }
 
-const USAGE: &str = "cpl-dev FILE [--engine] [--cpp | --cpp-compact] [--cpp-sizes] [--release] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--text] [--log-limit N] [--judge NAME=MB] [--std DIR] [--opt-limit N] | --std-modules [MODULE] | --std-hash | dump-ir --stage STAGE FILE | dump FILE [--item GLOB] [--stage STAGE | --after-all] [--diff] [--limit N] [--text] | check FILE | query FILE NAME[@GLOB] [--deps] [--limit N] [--text] | perf FILE [--by stage|query|key] [--run [--input F]] [--edit F] [--mem] [--limit N] [--text] | rewrites FILE... [--release] | code FILE [--item GLOB] [--limit N] [--owned] [--text] | emitted FILE [--events | --lowered] | emitted --batch LIST [--events | --lowered] [--time] [--digest] | emitted --std-bodies";
+const USAGE: &str = "cpl-dev FILE [--engine] [--cpp | --cpp-compact] [--cpp-sizes] [--release] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--text] [--log-limit N] [--judge NAME=MB] [--std DIR] [--opt-limit N] | --std-modules [MODULE] | --std-hash | dump-ir --stage STAGE FILE | dump FILE [--item GLOB] [--stage STAGE | --after-all] [--diff] [--limit N] [--text] | check FILE | query FILE NAME[@GLOB] [--deps] [--limit N] [--text] | perf FILE [--by stage|query|key] [--run [--input F]] [--edit F] [--mem] [--limit N] [--text] | rewrites FILE... [--release] | code FILE [--item GLOB] [--limit N] [--owned] [--text] | emitted FILE [--events | --lowered | --coherence] | emitted --batch LIST [--events | --lowered | --coherence] [--time] [--digest] | emitted --std-bodies [--coherence]";
 
 /// The flags `cpl-dev` takes; any other is refused, never ignored.
-const FLAGS: [&str; 37] = [
+const FLAGS: [&str; 38] = [
     "--batch",
     "--time",
     "--digest",
     "--events",
     "--lowered",
+    "--coherence",
     "--std-bodies",
     "--log",
     "--log-limit",

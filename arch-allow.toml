@@ -192,8 +192,8 @@
 "submission code lines" = 2860
 
 [scope-match]
-"Program" = 34
-"Std" = 57
+"Program" = 32
+"Std" = 55
 
 [shims]
 "xtask/src/arch.rs" = 2

@@ -15,6 +15,13 @@ pub enum Scope {
     Std,
 }
 
+impl Scope {
+    /// A developer dump covers one program or std alone.
+    pub(crate) fn for_root(root: Option<&FileId>) -> Self {
+        root.cloned().map_or(Self::Std, Self::Program)
+    }
+}
+
 /// `decls(root)`: the declarations of the program at `root` and of the std it loads. Its
 /// answer holds ids and spans relative to their items, so an edit inside a body leaves it equal
 /// and a signature edit changes it.
