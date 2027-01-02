@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { firstDifference, MAX_CASES, parseCases, verdict, type CaseRun } from './cases';
-import { matchCases } from './multitest';
+import { matchCases, outputBands } from './multitest';
 
 describe('multitest boundaries', () => {
   it('keeps setup and whitespace, replacing only the count', () => {
@@ -10,8 +10,21 @@ describe('multitest boundaries', () => {
     ], true)!;
     expect(batch.prefix + batch.iterations[1].input).toBe('7\n1\n\nb\n');
     expect(batch.iterations[0].output).toBe('⭐\n');
+    expect(batch.iterations[1].inputStart).toBe(6);
     expect(batch.iterations[1].outputStart).toBe(2);
     expect(batch.iterations[1].output).toBe('');
+  });
+
+  it('keeps log bursts separate across silent tests and within a multiline answer', () => {
+    const batch = matchCases('123', 'abc', [
+      { input: [0, 1], output: [0, 1], complete: true },
+      { input: [1, 2], output: [1, 1], complete: true },
+      { input: [2, 3], output: [1, 3], complete: true },
+    ], false);
+    expect(outputBands(batch, [{ start: 1, end: 4 }, { start: 5, end: 7 }])).toEqual([
+      { start: 0, end: 1, test: 0 }, { start: 1, end: 4 },
+      { start: 4, end: 5, test: 2 }, { start: 5, end: 7 }, { start: 7, end: 8, test: 2 },
+    ]);
   });
 
   it('leaves numeric setup alone for EOF and rejects split characters', () => {

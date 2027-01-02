@@ -11,7 +11,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
 import { SettingsButton } from '@/components/editor/settings';
 import { PlaygroundSplit, SamplePanel, sampleText } from '@/components/sample-panel';
-import { useSamples } from '@/components/use-samples';
+import { useSamples, type Samples } from '@/components/use-samples';
+import { bandColor } from './test-bands';
+import { outputBands } from '@/lib/multitest';
 import { type Status, StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/hint';
@@ -327,7 +329,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
             </div>
             <div className="min-h-0 flex-1" hidden={panel.panel !== 'Tests'}>
               <SamplePanel samples={samples} building={built.kind === 'building'}>
-                <Output result={result} diff={samples.current.diff} sample />
+                <Output result={result} diff={samples.current.diff} sample pairs={samples.multi ? samples : undefined} />
               </SamplePanel>
             </div>
             {(panel.panel === 'Debug' || recording) && <div className="min-h-0 flex-1" hidden={panel.panel !== 'Debug'}>
@@ -386,17 +388,23 @@ export function reportOutput(result: Result) {
 
 const debugColor = 'text-blue-800 dark:text-blue-300';
 
-function Answer({ result, diff }: { result: Ran; diff?: Difference | null }) {
+type PairSelection = Pick<Samples, 'multi' | 'test' | 'selectTest'>;
+
+function Answer({ result, diff, pairs }: { result: Ran; diff?: Difference | null; pairs?: PairSelection }) {
   const { text, logs } = result.transcript ?? { text: result.stdout, logs: [] };
+  const bands = outputBands(pairs?.multi, logs);
   const render = (from: number, to: number) => {
-    if (!logs.length) return text.slice(from, to);
+    if (!bands.length) return text.slice(from, to);
     const parts = [];
     let pos = from;
-    for (const { start, end } of logs) {
+    for (const { start, end, test } of bands) {
       if (start >= to) break;
       if (end <= from) continue;
       if (pos < start) parts.push(text.slice(pos, start));
-      parts.push(<span className={debugColor} key={start}>{text.slice(Math.max(start, from), Math.min(end, to))}</span>);
+      const color = pairs && test !== undefined ? bandColor(test, pairs.test) : debugColor;
+      parts.push(<span key={start} data-test-index={test} className={color}>
+        {text.slice(Math.max(start, from), Math.min(end, to))}
+      </span>);
       pos = end;
     }
     if (pos < to) parts.push(text.slice(pos, to));
@@ -409,16 +417,17 @@ function Answer({ result, diff }: { result: Ran; diff?: Difference | null }) {
     if (log.start > at) break;
     at += log.end - log.start;
   }
+  const mismatch = bands.find(band => band.start <= at && at < band.end)?.test;
   const start = at ? text.lastIndexOf('\n', at - 1) + 1 : 0;
   const newline = text.indexOf('\n', at);
   const end = newline < 0 ? text.length : newline + 1;
   const after = Math.min(end, at + (diff.actual?.length ?? 0));
   return <>{render(0, start)}<span className="-mx-3 block bg-destructive/15 px-3 inset-shadow-[3px_0_var(--destructive)]">
-    {render(start, at)}<mark className="rounded-sm bg-red-700 font-bold text-white dark:bg-red-300 dark:text-red-950">{diff.actual ? text.slice(at, after) : '∅'}</mark>{render(after, end)}
+    {render(start, at)}<mark data-test-index={mismatch} className="rounded-sm bg-red-700 font-bold text-white dark:bg-red-300 dark:text-red-950">{diff.actual ? text.slice(at, after) : '∅'}</mark>{render(after, end)}
   </span>{render(end, text.length)}</>;
 }
 
-export function Output({ result, diff, empty, sample }: { result: Result; diff?: Difference | null; empty?: string; sample?: boolean }) {
+export function Output({ result, diff, empty, sample, pairs }: { result: Result; pairs?: PairSelection; diff?: Difference | null; empty?: string; sample?: boolean }) {
   const box = cn('min-h-16 max-h-64 overflow-auto rounded-md bg-muted p-3 whitespace-pre-wrap break-all',
     sample ? sampleText : 'font-mono text-xs');
   if (result.kind === 'idle') return <pre className={cn(box, 'text-muted-foreground')}>Press Run (<Shortcut combo="Mod+Enter" />).</pre>;
@@ -427,8 +436,11 @@ export function Output({ result, diff, empty, sample }: { result: Result; diff?:
   const errors = result.diagnostics.length ? formatDiagnostics(result.diagnostics) : result.transcript?.remainder ?? result.stderr;
   const text = result.transcript?.text ?? result.stdout;
   return (
-    <pre tabIndex={0} className={box} role="status">
-      {diff || text ? <Answer result={result} diff={diff} /> : !errors && (empty ?? (sample && <em className="text-muted-foreground">No output</em>))}
+    <pre tabIndex={0} className={box} role="status" onClick={event => {
+      const index = (event.target as HTMLElement).dataset.testIndex;
+      if (index !== undefined && window.getSelection()?.isCollapsed) pairs?.selectTest(Number(index));
+    }}>
+      {diff || text ? <Answer result={result} diff={diff} pairs={pairs} /> : !errors && (empty ?? (sample && <em className="text-muted-foreground">No output</em>))}
       {errors && <span className={result.ok ? debugColor : 'text-destructive'}>
         {text && !text.endsWith('\n') && '\n'}{result.ok ? errors : <DiagnosticText text={errors} />}
       </span>}

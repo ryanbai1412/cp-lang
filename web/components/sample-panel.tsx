@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Samples } from '@/components/use-samples';
 import { MAX_CASES } from '@/lib/cases';
 import { cn } from '@/lib/utils';
+import { InputBands, revealTest } from './test-bands';
 import { TestPairs } from './test-pairs';
 
 const sizeKey = 'cp-play-editor-width';
@@ -88,6 +89,11 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
   const input = useRef<HTMLTextAreaElement>(null);
   const output = useRef<HTMLDivElement>(null);
   const [confirm, setConfirm] = useState(false);
+  const { multi, test, selectTest } = samples;
+  useEffect(() => {
+    const pane = output.current?.querySelector('pre');
+    if (multi && pane) revealTest(pane, test);
+  }, [multi, test]);
   useEffect(() => { setConfirm(false); }, [active]);
   useEffect(() => {
     if (running === null && current.result && current.status !== 'Stale') {
@@ -136,8 +142,17 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
             </Button>
           </>}
         </div>
-        <Textarea ref={input} id="sample-input" className={cn(inputStyle, '-mt-2')} placeholder="Standard input"
-          spellCheck={false} value={sample.input} onChange={(e) => samples.edit({ ...sample, input: e.target.value })} />
+        <div className="relative -mt-1">
+          <Textarea ref={input} id="sample-input" className={cn(inputStyle, 'mt-0')} placeholder="Standard input"
+            spellCheck={false} value={sample.input} onChange={(e) => samples.edit({ ...sample, input: e.target.value })}
+            onSelect={event => {
+              if (!multi) return;
+              const pos = event.currentTarget.selectionStart;
+              const index = multi.iterations.findIndex(item => pos >= item.inputStart && pos < item.inputStart + item.input.length);
+              if (index >= 0 && index !== test) selectTest(index);
+            }} />
+          {multi && <InputBands field={input} batch={multi} test={test} value={sample.input} typography={sampleText} />}
+        </div>
         <div>
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="sample-expected" className="font-medium">Expected output</label>
@@ -168,6 +183,7 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
           {diff && <p className="break-all rounded-md bg-destructive/10 px-3 py-2">
             Token {diff.number}: expected <code>{diff.expected ?? 'end of output'}</code>, got <code>{diff.actual ?? 'end of output'}</code>
           </p>}
+          {multi && !multi.iterations[test].output && <p className="text-muted-foreground">Test {test + 1} printed nothing.</p>}
           {children}
           {samples.multi && <TestPairs key={active} samples={samples} batch={samples.multi} building={building} />}
         </div>

@@ -5,7 +5,7 @@ import { MAX_CASES, parseCases, verdict, type CaseRun, type Sample } from '@/lib
 import { useDraft } from '@/lib/draft';
 import { useCaseRunner } from './use-case-runner';
 import { toast } from 'sonner';
-import type { Iteration } from '@/lib/multitest';
+import type { Iteration, Multitest } from '@/lib/multitest';
 
 export type Samples = ReturnType<typeof useSamples>;
 
@@ -65,6 +65,15 @@ export function useSamples(source: string, starter: string, stdin: string, initi
   const current = results[active];
   const result = running === active ? { kind: 'running', phase } as const : current.result ?? { kind: 'idle' } as const;
   const multi = result.kind === 'output' && current.status !== 'Stale' ? result.batch : undefined;
+  const [picked, pick] = useState<{ batch: Multitest; index: number; offset?: number }>();
+  const offset = current.diff?.offset;
+  const mismatch = !multi || offset === undefined ? -1 : multi.iterations.findIndex(
+    item => item.outputStart <= offset && offset < item.outputStart + item.output.length,
+  );
+  const test = picked && picked.batch === multi && picked.offset === offset ? picked.index : Math.max(0, mismatch);
+  const selectTest = (index: number) => {
+    if (multi?.iterations[index]) pick({ batch: multi, index, offset });
+  };
   const extract = (iteration: Iteration) => {
     if (multi?.prefix === undefined || !iteration.complete || running !== null || cases.length >= MAX_CASES) return;
     const sample = { input: multi.prefix + iteration.input };
@@ -85,5 +94,5 @@ export function useSamples(source: string, starter: string, stdin: string, initi
       },
     }, [...cases, sample]);
   };
-  return { cases, results, current, result, active, select, edit, add, remove, execute, running, phase, stop, reset, multi, extract };
+  return { cases, results, current, result, active, select, edit, add, remove, execute, running, phase, stop, reset, multi, test, mismatch, selectTest, extract };
 }

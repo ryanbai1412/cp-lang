@@ -1,7 +1,7 @@
 import { Expand, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import { pageRange, Pagination } from './ui/pagination';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -43,12 +43,7 @@ const pageSize = 50;
 
 export function TestPairs({ samples, batch, building }: { samples: Samples; batch: Multitest; building: boolean }) {
   const { iterations, prefix } = batch;
-  const offset = samples.current.diff?.offset;
-  const mismatch = offset === undefined ? -1 : iterations.findIndex(
-    item => item.outputStart <= offset && offset < item.outputStart + item.output.length,
-  );
-  const [selected, select] = useState(Math.max(0, mismatch));
-  const index = Math.min(selected, iterations.length - 1);
+  const { mismatch, test: index, selectTest: select } = samples;
   const { start, end } = pageRange(index, iterations.length, pageSize);
   const selectedRow = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
