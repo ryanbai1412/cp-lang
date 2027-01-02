@@ -1,34 +1,8 @@
 // Presentation helpers for the reference pages gen-ref.mjs writes. What a
 // doc says (facts, examples, prose) comes parsed from `cpl doc`.
 
-// Splits `s` at top-level occurrences of `sep`, outside brackets and strings.
-export function splitTop(s, sep) {
-  const parts = [];
-  let depth = 0;
-  let quote = null;
-  let start = 0;
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (quote) {
-      if (c === '\\') i++;
-      else if (c === quote) quote = null;
-      continue;
-    }
-    if (c === '"' || c === "'") quote = c;
-    else if ('([{'.includes(c)) depth++;
-    else if (')]}'.includes(c)) depth--;
-    else if (depth === 0 && s.startsWith(sep, i)) {
-      parts.push(s.slice(start, i));
-      start = i + sep.length;
-      i += sep.length - 1;
-    }
-  }
-  parts.push(s.slice(start));
-  return parts.map((p) => p.trim()).filter((p, i, a) => p || i < a.length - 1);
-}
+import { plainMath } from '../lib/plain-math.ts';
 
-// An example that reads input states it after the code: (stdin `4 5`), or
-// (empty stdin); `stdin` is null for one that states none.
 // The leading statements a type's examples share: of the prefixes that at
 // least two examples start with, the one that hides the most lines.
 export function commonSetup(examples) {
@@ -104,22 +78,20 @@ export function texSpans(text, { legacyCost = false } = {}) {
   });
 }
 
-// Every `$$...$$` span of `text`, for checking with KaTeX.
-export const mathSpans = (text) => [...outsideCode(text, (p) => p.replace(/[^$]+(?=\$\$)|^[^$]*/g, (x) => x)).matchAll(/\$\$([^$]+)\$\$/g)].map((m) => m[1]);
+// Validation and rendering use the same spans, leaving literal code alone.
+const math = /\$\$([^$]+)\$\$/g;
 
-// Math as plain Unicode, as `cpl_doc::plain::math` writes it: for places
-// where KaTeX markup would cost more than it reads, like a 2,000-row table.
-export function plainMath(tex) {
-  const words = [['\\log', 'log'], ['\\ln', 'ln'], ['\\min', 'min'], ['\\max', 'max'], ['\\cdot', '·'], ['\\times', '×'], ['\\alpha', 'α'], ['\\Theta', 'Θ'], ['\\Omega', 'Ω'], ['\\le', '≤'], ['\\ge', '≥'], ['\\infty', '∞'], ['\\,', ' '], ['\\;', ' ']];
-  const sup = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', n: 'ⁿ' };
-  let s = tex.trim().replace(/\\sqrt\{([^}]*)\}/g, '√$1');
-  for (const [from, to] of words) s = s.split(from).join(to);
-  s = s.replace(/\^(\{([^}]*)\}|(.))/g, (_, __, group, one) => {
-    const e = group ?? one;
-    return [...e].every((c) => sup[c]) ? [...e].map((c) => sup[c]).join('') : `^(${e})`;
+export function mathSpans(text) {
+  const spans = [];
+  outsideCode(text, (part) => {
+    for (const match of part.matchAll(math)) spans.push(match[1]);
+    return part;
   });
-  return s.replace(/\s*·\s*/g, ' · ').replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')');
+  return spans;
 }
 
-// `text` with its math spans written in plain Unicode.
-export const plainSpans = (text) => text.replace(/\$\$([^$]+)\$\$/g, (_, tex) => plainMath(tex));
+export function plainSpans(text) {
+  return outsideCode(text, (part) =>
+    part.replace(math, (_, tex) => plainMath(tex).replace(/\s*·\s*/g, ' · ')),
+  );
+}
