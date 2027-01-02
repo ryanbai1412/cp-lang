@@ -357,22 +357,17 @@ impl Infer<'_> {
         // Once per root and site: an enclosing expression that asks it again (`zip(..)`'s
         // bound, re-asked by `.map(..)` and `.sum()` on its result), or a supertrait of a
         // bound already missed there (`Seq` under `Bidir`), is the same failure.
-        let asked = (self.b.once.unmet_said.iter())
-            .filter(|((at, r, tr), _)| {
-                gives(self.items, *tr, rr.tr) && *r == root && at.item == span.item
-            })
-            .filter(|((at, ..), _)| {
-                span.span.start <= at.span.start && at.span.end <= span.span.end
-            })
-            .min_by_key(|((at, ..), _)| (at.span.start, at.span.end));
-        if let Some((_, said)) = asked {
-            return said.clone();
+        if let Some(said) = self
+            .b
+            .once
+            .first_unmet(&span, |u| u.root == root && gives(self.items, u.tr, rr.tr))
+        {
+            return said;
         }
-        let key = (span.clone(), root.clone(), rr.tr);
         let (msg, help) = self.missing_message(&root, &rr);
         let stated = (rr.tr == r.tr).then(|| self.stated_on(why, r)).flatten();
         let said = self.say_unmet((&root, &rr), span.clone(), why, msg, (help, stated));
-        self.b.once.unmet_said.insert(key, said.clone());
+        self.b.once.remember_unmet(span, &root, rr.tr, &said);
         said
     }
     fn missing_message(&self, root: &Ty, required: &TraitRef) -> (Msg, Option<String>) {

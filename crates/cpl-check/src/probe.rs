@@ -17,6 +17,7 @@ pub(super) struct Mark {
     given: usize,
     tys: usize,
     refused: usize,
+    unmet: usize,
     default_int: usize,
     failed: usize,
     mode: Mode,
@@ -39,6 +40,7 @@ impl Infer<'_> {
             given: self.b.close.given.len(),
             tys: self.b.solver.tys.end(),
             refused: self.b.once.refused_names.len(),
+            unmet: self.b.once.unmet_said.len(),
             default_int: self.b.close.default_int.len(),
             failed: self.sink.failed_here(),
             mode: self.b.mode,
@@ -58,6 +60,7 @@ impl Infer<'_> {
         self.b.close.obligations.truncate(mark.obligations);
         self.b.close.given.truncate(mark.given);
         self.b.once.refused_names.truncate(mark.refused);
+        self.b.once.unmet_said.truncate(mark.unmet);
         // A failure whose diagnostic was unsaid is forgotten; another item's stays.
         for x in self.sink.forget_failed(mark.failed) {
             let unsaid = matches!(&self.b.solver.tys[x].failed, Some(Cause::Said(d))
@@ -109,12 +112,7 @@ impl Infer<'_> {
     /// The cause of a bound said unmet inside `span`, the call being checked: that call
     /// is refused, as the call its bound fails.
     pub(super) fn unmet_within(&self, span: Span) -> Option<Cause> {
-        let at = self.b.item.at(span);
-        (self.b.once.unmet_said.iter())
-            .filter(|((s, ..), _)| s.item == at.item)
-            .filter(|((s, ..), _)| at.span.start <= s.span.start && s.span.end <= at.span.end)
-            .min_by_key(|((s, ..), _)| (s.span.start, s.span.end))
-            .map(|(_, c)| c.clone())
+        self.b.once.first_unmet(&self.b.item.at(span), |_| true)
     }
     /// Whether a top-level domain no statement declared is left, other than one whose
     /// declaration was refused, and said, there.
@@ -127,12 +125,7 @@ impl Infer<'_> {
     }
     pub(super) fn unmet(&mut self, t: &Ty, r: &TraitRef, span: SourceId, why: Origin) -> Cause {
         let said = self.miss(t, r, span.clone(), why);
-        let key = (span, t.clone(), r.tr);
-        self.b
-            .once
-            .unmet_said
-            .entry(key)
-            .or_insert_with(|| said.clone());
+        self.b.once.remember_unmet(span, t, r.tr, &said);
         said
     }
     /// `N` is bound to the error `said`: no later use of it says more.
@@ -278,5 +271,73 @@ impl Infer<'_> {
         }
         self.discard(t);
         answer
+    }
+}
+
+pub(super) struct Unmet {
+    at: SourceId,
+    pub(super) root: Ty,
+    pub(super) tr: TraitId,
+    cause: Cause,
+}
+
+impl Once {
+    /// Earliest contained site, then first reported bound at that site.
+    /// A call can fail several bounds at exactly the same span.
+    pub(super) fn first_unmet(
+        &self,
+        at: &SourceId,
+        accepts: impl Fn(&Unmet) -> bool,
+    ) -> Option<Cause> {
+        self.unmet_said
+            .iter()
+            .filter(|u| u.at.item == at.item)
+            .filter(|u| at.span.start <= u.at.span.start && u.at.span.end <= at.span.end)
+            .filter(|u| accepts(u))
+            .min_by_key(|u| (u.at.span.start, u.at.span.end))
+            .map(|u| u.cause.clone())
+    }
+
+    pub(super) fn remember_unmet(&mut self, at: SourceId, root: &Ty, tr: TraitId, cause: &Cause) {
+        if self
+            .unmet_said
+            .iter()
+            .any(|u| u.at == at && u.root == *root && u.tr == tr)
+        {
+            return;
+        }
+        self.unmet_said.push(Unmet {
+            at,
+            root: root.clone(),
+            tr,
+            cause: cause.clone(),
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cpl_base::ids::{FileId, ItemNo};
+    use cpl_ty::ty::{DiagRef, Layer};
+
+    #[test]
+    fn same_site_bound_failures_follow_report_order() {
+        let item = ItemId::file(FileId::new("bounds.cp"), "program".into());
+        let at = item.at(Span::new(3, 9));
+        let mut once = Once::default();
+        for (k, tr) in [(0, 9), (1, 2), (2, 9)] {
+            let cause = Cause::Said(DiagRef {
+                item: item.clone(),
+                layer: Layer::Body,
+                k,
+            });
+            once.remember_unmet(at.clone(), &Ty::Int, TraitId(ItemNo(tr)), &cause);
+        }
+        assert_eq!(once.unmet_said.len(), 2);
+        let first = once.first_unmet(&at, |_| true);
+        assert!(matches!(first, Some(Cause::Said(DiagRef { k: 0, .. }))));
+        let specific = once.first_unmet(&at, |u| u.tr == TraitId(ItemNo(2)));
+        assert!(matches!(specific, Some(Cause::Said(DiagRef { k: 1, .. }))));
     }
 }

@@ -589,7 +589,7 @@ impl Default for Ret {
 struct Once {
     /// Each bound this body already said unmet, by site, root type and trait: the one bound a
     /// `where` and a default's impl both ask of a call's type is one error.
-    unmet_said: std::collections::HashMap<(SourceId, Ty, TraitId), Cause>,
+    unmet_said: Vec<probe::Unmet>,
     /// The leaves from inside a part of a value this body already reported (E0410).
     left_parts: HashSet<SourceId>,
     /// The names of items the checker refused, or that name nothing: a use of one is downstream
