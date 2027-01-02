@@ -445,22 +445,8 @@ impl<'a> Infer<'a> {
     ) {
         let places: Vec<next::Expr> = places.elems().collect();
         let held = |cx: &mut Self, k: usize, v: TExpr, out: &mut Vec<TStmt>| {
-            let (ty, at) = (v.ty.clone(), v.span);
-            let var = cx.temp(&format!("$parts{}_{k}", span.start), ty.clone());
-            let kind = TK::Owned(Box::new(v));
-            out.push(TStmt::Let(
-                var,
-                TExpr {
-                    kind,
-                    ty: ty.clone(),
-                    span: at,
-                },
-            ));
-            TExpr {
-                kind: TK::Var(var),
-                ty,
-                span: at,
-            }
+            let at = v.span;
+            cx.hold_at(&format!("$parts{}_{k}", span.start), v.owned(), at, out)
         };
         let parts: Vec<TExpr> = match super::index::unparen(value.clone()) {
             next::Expr::Tuple(t) if t.elems().count() == places.len() => {
@@ -568,8 +554,8 @@ impl<'a> Infer<'a> {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let op = if max { CmpOp::Gt } else { CmpOp::Lt };
         let v = self.coerce(v, &place.ty, Why::Place(place.span));
-        let tmp = self.temp("$keep", place.ty.clone());
-        let read = mk(TK::Var(tmp), place.ty.clone());
+        let mut pre = Vec::new();
+        let read = self.hold_as("$keep", v, place.ty.clone(), span, &mut pre);
         let better = match self.optional_of(&place.ty) {
             Some(inner) => {
                 let part = |e: &TExpr, i, ty| mk(TK::Field(Box::new(e.clone()), i), ty);
@@ -596,10 +582,7 @@ impl<'a> Infer<'a> {
             TK::If(Box::new(better), Box::new(set), Box::new(no)),
             Ty::Bool,
         );
-        mk(
-            TK::Block(vec![TStmt::Let(tmp, v)], Some(Box::new(pick))),
-            Ty::Bool,
-        )
+        mk(TK::Block(pre, Some(Box::new(pick))), Ty::Bool)
     }
 
     /// `place min= value` where a value is wanted: the statement, checked as any assignment is,

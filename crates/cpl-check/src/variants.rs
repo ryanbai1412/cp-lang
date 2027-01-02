@@ -148,20 +148,16 @@ impl Infer<'_> {
     }
     /// Which variant an enum value is, from 0 in declaration order.
     pub(super) fn enum_tag(&mut self, x: TExpr) -> TExpr {
-        let (span, ty) = (x.span, x.ty.clone());
-        let tmp = self.temp("$enum", ty.clone());
-        let var = TExpr {
-            kind: TK::Var(tmp),
-            ty,
-            span,
-        };
+        let span = x.span;
+        let mut pre = Vec::new();
+        let var = self.hold_at("$enum", x, span, &mut pre);
         let tag = TExpr {
             kind: TK::Tag(Box::new(var)),
             ty: Ty::Int,
             span,
         };
         TExpr {
-            kind: TK::Block(vec![TStmt::Let(tmp, x)], Some(Box::new(tag))),
+            kind: TK::Block(pre, Some(Box::new(tag))),
             ty: Ty::Int,
             span,
         }
@@ -241,8 +237,7 @@ impl Infer<'_> {
             let (ty, span) = (made.ty.clone(), made.span);
             // Each value's copy of the struct's domains records nothing (editor/resolution.md §4).
             let held = self.in_decl(s.module, s.item.clone(), |cx| {
-                let held = cx.temp("$made", ty.clone());
-                pre.push(TStmt::Let(held, made));
+                let held = cx.hold_var("$made", made, ty.clone(), &mut pre);
                 let outer = cx.b.env.made.replace(held);
                 for (k, c, size) in owned {
                     cx.set_owned_ends(k, c, &size, &ty, &mut pre);
@@ -353,13 +348,7 @@ impl Infer<'_> {
                 None => self.name(n.text(), n.span(), n.id()),
             };
             let v = self.coerce(v, &tys[k], Why::Field(s, k));
-            let tmp = self.temp("$with", tys[k].clone());
-            pre.push(TStmt::Let(tmp, v));
-            let v = TExpr {
-                kind: TK::Var(tmp),
-                ty: tys[k].clone(),
-                span,
-            };
+            let v = self.hold_as("$with", v, tys[k].clone(), span, &mut pre);
             if given[k].replace(v).is_some() {
                 let code = cpl_diag::codes::DUPLICATE_DEFINITION;
                 self.err(

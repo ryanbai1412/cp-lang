@@ -586,32 +586,6 @@ impl Infer<'_> {
         }
         self.hold(v, what, out)
     }
-
-    pub(super) fn hold_owned(&mut self, v: TExpr, what: &str, out: &mut Vec<TStmt>) -> TExpr {
-        let (ty, span) = (v.ty.clone(), v.span);
-        let kind = TK::Owned(Box::new(v));
-        self.hold(TExpr { kind, ty, span }, what, out)
-    }
-    /// A binding the checker makes for its own use: no suggestion or fix names it.
-    pub(super) fn temp(&mut self, role: &str, ty: Ty) -> VarRef {
-        let v = self.bind(role, ty);
-        if let Some(row) = self.row_mut(v) {
-            (row.synthetic, row.temp) = (true, true);
-        }
-        v
-    }
-    /// `v` held in a new temporary, read as that temporary.
-    pub(super) fn hold(&mut self, v: TExpr, what: &str, out: &mut Vec<TStmt>) -> TExpr {
-        let name = format!("{what}{}", out.len());
-        let (ty, span) = (v.ty.clone(), v.span);
-        let t = self.temp(&name, ty.clone());
-        out.push(TStmt::Let(t, v));
-        TExpr {
-            kind: TK::Var(t),
-            ty,
-            span,
-        }
-    }
 }
 
 /// One step of a path into a cell: a field, or the payload `x!` proves present (decision 776).

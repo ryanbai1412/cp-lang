@@ -25,7 +25,7 @@
 "crates/cpl-driver/src/lib.rs" = 12
 
 [file-lines]
-"crates/cpl-check/src/call.rs" = 1225
+"crates/cpl-check/src/call.rs" = 1200
 "crates/cpl-check/src/domain.rs" = 850
 "crates/cpl-check/src/expr.rs" = 1725
 "crates/cpl-check/src/lib.rs" = 1700
@@ -33,7 +33,7 @@
 "crates/cpl-check/src/pattern.rs" = 1100
 "crates/cpl-check/src/range.rs" = 900
 "crates/cpl-check/src/stmt.rs" = 1700
-"crates/cpl-check/src/unify.rs" = 1150
+"crates/cpl-check/src/unify.rs" = 1125
 "crates/cpl-driver/src/lib.rs" = 900
 "crates/cpl-driver/src/tests.rs" = 1050
 "crates/cpl-engine/src/compile.rs" = 1400
@@ -58,7 +58,7 @@
 "crates/cpl-check/src/call.rs::call_of" = 210
 "crates/cpl-check/src/cell.rs::cell_method" = 100
 "crates/cpl-check/src/expr.rs::call_value_of" = 150
-"crates/cpl-check/src/expr.rs::compare" = 110
+"crates/cpl-check/src/expr.rs::compare" = 100
 "crates/cpl-check/src/expr.rs::op_call" = 130
 "crates/cpl-check/src/fields.rs::fields_ctor" = 110
 "crates/cpl-check/src/lambda.rs::lambda_of" = 190
@@ -68,7 +68,7 @@
 "crates/cpl-check/src/loops.rs::for_loop" = 90
 "crates/cpl-check/src/member.rs::member" = 180
 "crates/cpl-check/src/member.rs::member_on" = 190
-"crates/cpl-check/src/memo.rs::memo_fn" = 180
+"crates/cpl-check/src/memo.rs::memo_fn" = 170
 "crates/cpl-check/src/oblige.rs::meet" = 100
 "crates/cpl-check/src/pattern.rs::alternatives" = 90
 "crates/cpl-check/src/pattern.rs::refute" = 120

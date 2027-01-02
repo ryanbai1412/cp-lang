@@ -297,22 +297,6 @@ impl<'a> Infer<'a> {
         };
         (hold, flag, val)
     }
-    /// Reuse a plain field path. Evaluate indices, calls and checks just once.
-    pub(super) fn held(&mut self, v: TExpr) -> (Vec<TStmt>, TExpr) {
-        let span = v.span;
-        let (hold, read) = if matches!(v.field_root().kind, TK::Var(_)) {
-            (Vec::new(), v)
-        } else {
-            let tmp = self.temp("$opt", v.ty.clone());
-            let read = TExpr {
-                kind: TK::Var(tmp),
-                ty: v.ty.clone(),
-                span,
-            };
-            (vec![TStmt::Let(tmp, v)], read)
-        };
-        (hold, read)
-    }
     pub(super) fn coerce_by(&mut self, decl: FnId, e: TExpr, want: &Ty) -> TExpr {
         let span = e.span;
         // A literal whose length differs from a constant count is wrong before it runs (R04.8.10).
@@ -660,7 +644,8 @@ impl<'a> Infer<'a> {
         let input = self.is_input(&e);
         let ety = e.ty.clone();
         self.b.env.scopes.push(HashMap::new());
-        let tmp = self.temp("$parts", ety.clone());
+        let mut pre = Vec::new();
+        let tmp = self.hold_var("$parts", e, ety.clone(), &mut pre);
         if input {
             self.b.env.input_parts.insert(tmp);
         }
@@ -685,7 +670,7 @@ impl<'a> Infer<'a> {
             span,
         };
         TExpr {
-            kind: TK::Block(vec![TStmt::Let(tmp, e)], Some(Box::new(whole))),
+            kind: TK::Block(pre, Some(Box::new(whole))),
             ty: want.clone(),
             span,
         }
@@ -1079,12 +1064,8 @@ impl Infer<'_> {
         let fields = self.items.s(d1).fields.clone();
         let (from, to) = (Subst { tys: t1, sets: s1 }, Subst { tys: t2, sets: s2 });
         self.b.env.scopes.push(HashMap::new());
-        let tmp = self.temp("$widen", have.clone());
-        let read = TExpr {
-            kind: TK::Var(tmp),
-            ty: have.clone(),
-            span,
-        };
+        let mut pre = Vec::new();
+        let read = self.hold_as("$widen", e, have.clone(), span, &mut pre);
         let mut out = Vec::new();
         for (i, (_, fty)) in fields.iter().enumerate() {
             let f = TExpr {
@@ -1097,7 +1078,7 @@ impl Infer<'_> {
         self.b.env.scopes.pop();
         TExpr {
             kind: TK::Block(
-                vec![TStmt::Let(tmp, e)],
+                pre,
                 Some(Box::new(TExpr {
                     kind: TK::Struct(out),
                     ty: want_s.clone(),

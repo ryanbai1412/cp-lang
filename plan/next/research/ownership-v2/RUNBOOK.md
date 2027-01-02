@@ -122,14 +122,14 @@ change shape.
 |---|---|---|
 | P0 | landed | 22add4620b |
 | P1 | done | 7753bc7242, 24038626cd, 844ea46135, 81b3b77c70, 03161810ca; what stays hand-written and why is in `steps/P1.md` |
-| P2 | place queries shared | `steps/P2.md` |
+| P2 | place queries and temporary bindings shared | `steps/P2.md` |
 | P3 | not started | `steps/P3.md` |
 | P4 to P6 | not started | page written when the step before it lands |
 | P7 to P12 | not started | |
 
 ## Next action
 
-P2: consolidate evaluated temporaries using the inventory in `steps/P2.md`.
+P2: carry the parameter mode from calls through generic IR to ownership.
 R1 and R2 are complete.
 
 Carry the R1 counterexamples into the following gates:

@@ -320,10 +320,7 @@ impl<'a> Infer<'a> {
         let swap = matches!(op, CmpOp::Gt | CmpOp::Le);
         let mut pre = Vec::new();
         let a = if swap && !matches!(a.kind, TK::Var(_)) {
-            let tmp = self.temp("$lhs", a.ty.clone());
-            let read = mk(TK::Var(tmp), a.ty.clone());
-            pre.push(TStmt::Let(tmp, a));
-            read
+            self.hold_at("$lhs", a, span, &mut pre)
         } else {
             a
         };
@@ -1575,10 +1572,7 @@ impl Infer<'_> {
             // An operand two links share is held, so it is read once.
             let mut hold = Vec::new();
             let r = if k + 1 < rest.len() {
-                let tmp = self.temp("$link", r.ty.clone());
-                let read = mk(TK::Var(tmp), r.ty.clone());
-                hold.push(TStmt::Let(tmp, r));
-                read
+                self.hold_at("$link", r, span, &mut hold)
             } else {
                 r
             };

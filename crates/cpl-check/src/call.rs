@@ -293,13 +293,9 @@ impl Infer<'_> {
     fn hold_receiver(&mut self, recv: Option<TArg>, pre: &mut Vec<TStmt>) -> Option<TArg> {
         match recv {
             Some(TArg::Value(r)) if !pre.is_empty() && !pure(&r) => {
-                let tmp = self.temp("$recv", r.ty.clone());
-                let read = TExpr {
-                    kind: TK::Var(tmp),
-                    ty: r.ty.clone(),
-                    span: r.span,
-                };
-                pre.insert(0, TStmt::Let(tmp, r));
+                let mut read = r;
+                let receiver = self.hold_in_place("$recv", &mut read);
+                pre.insert(0, receiver.statement());
                 Some(TArg::Value(read))
             }
             r => r,
@@ -894,14 +890,7 @@ impl Infer<'_> {
                         }
                         v => v,
                     };
-                    let ty = v.ty.clone();
-                    let tmp = self.temp("$arg", ty.clone());
-                    let read = TExpr {
-                        kind: TK::Var(tmp),
-                        ty,
-                        span: v.span,
-                    };
-                    pre.push(TStmt::Let(tmp, std::mem::replace(v, read)));
+                    pre.push(self.hold_in_place("$arg", v).statement());
                 }
             }
         }

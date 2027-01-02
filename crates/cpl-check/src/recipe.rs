@@ -233,8 +233,7 @@ impl Infer<'_> {
                 return v;
             }
             let ty = v.ty.clone();
-            let t = self.temp("$arg", ty.clone());
-            pre.push(TStmt::Let(t, v));
+            let t = self.hold_var("$arg", v, ty.clone(), pre);
             takes.push(t);
             TExpr {
                 kind: TK::Var(t),
@@ -386,14 +385,8 @@ impl Infer<'_> {
         let mut pre = Vec::new();
         let (g, other) = if reverse {
             // Evaluate the left source before creating the generator on the right.
-            let tmp = self.temp("$lhs", a.ty.clone());
-            let read = TExpr {
-                kind: TK::Var(tmp),
-                ty: a.ty.clone(),
-                span: a.span,
-            };
-            pre.push(TStmt::Let(tmp, a));
-            (b, read)
+            let at = a.span;
+            (b, self.hold_at("$lhs", a, at, &mut pre))
         } else {
             (a, b)
         };

@@ -370,8 +370,7 @@ impl Infer<'_> {
             }
             return;
         };
-        let whole = self.temp(&format!("$tuple{}", span.start), ty.clone());
-        out.push(TStmt::Let(whole, v));
+        let whole = self.hold_var(&format!("$tuple{}", span.start), v, ty.clone(), out);
         let read = |i: usize, ty: Ty| TExpr {
             kind: TK::Field(
                 Box::new(TExpr {

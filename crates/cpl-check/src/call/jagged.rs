@@ -57,7 +57,6 @@ impl Infer<'_> {
 
     fn check_reach(&mut self, v: TExpr, ty: &Ty, written: &next::Type, out: &mut Vec<TStmt>) {
         let checked = self.coerce(v, ty, Why::Written(self.at(written)));
-        let tmp = self.temp("$jagged", ty.clone());
-        out.push(TStmt::Let(tmp, checked));
+        self.hold_var("$jagged", checked, ty.clone(), out);
     }
 }

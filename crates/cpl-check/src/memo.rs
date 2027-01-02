@@ -135,11 +135,10 @@ impl Infer<'_> {
         let mk = |kind, ty| TExpr { kind, ty, span };
         // The table: made once here, and again by `clear`.
         let fresh = self.construct(table, targs.clone(), sets.clone(), &[], token.span(), None);
-        let table_v = self.temp("$memo", table_ty.clone());
+        let table_v = self.hold_var("$memo", fresh.clone(), table_ty.clone(), out);
         if let Some(r) = self.row_mut(table_v) {
             r.mutable = true;
         }
-        out.push(TStmt::Let(table_v, fresh.clone()));
         // The body and `f` are one group: the body's `f` is the wrapper, which runs the body.
         let at = span.start;
         let Some(k) = self.b.nest.group.iter().rposition(|g| g.0 == at) else {
@@ -189,8 +188,8 @@ impl Infer<'_> {
                     get_ctx,
                     got_ty.clone(),
                 );
-                let got = cx.temp("$got", got_ty.clone());
-                let r = cx.temp("$value", value.clone());
+                let mut pre = Vec::new();
+                let got = cx.hold_as("$got", looked, got_ty.clone(), span, &mut pre);
                 let run = mk(
                     TK::CallValue {
                         callee: Box::new(mk(TK::Itself(body_id), body_ty.clone())),
@@ -198,33 +197,24 @@ impl Infer<'_> {
                     },
                     value.clone(),
                 );
+                let mut on_miss = Vec::new();
+                let result = cx.hold_as("$value", run, value.clone(), span, &mut on_miss);
                 let keep = call(
                     &set_name,
                     TArg::Mut(table),
-                    vec![TArg::Value(key), TArg::Value(read(r, value.clone()))],
+                    vec![TArg::Value(key), TArg::Value(result.clone())],
                     set_ctx,
                     Ty::Unit,
                 );
-                let miss = mk(
-                    TK::Block(
-                        vec![TStmt::Let(r, run), TStmt::Expr(keep)],
-                        Some(Box::new(read(r, value.clone()))),
-                    ),
-                    value.clone(),
-                );
-                let present = mk(TK::Field(Box::new(read(got, got_ty.clone())), 0), Ty::Bool);
-                let held = mk(
-                    TK::Field(Box::new(read(got, got_ty.clone())), 1),
-                    value.clone(),
-                );
+                on_miss.push(TStmt::Expr(keep));
+                let miss = mk(TK::Block(on_miss, Some(Box::new(result))), value.clone());
+                let present = mk(TK::Field(Box::new(got.clone()), 0), Ty::Bool);
+                let held = mk(TK::Field(Box::new(got), 1), value.clone());
                 let pick = mk(
                     TK::If(Box::new(present), Box::new(held), Box::new(miss)),
                     value.clone(),
                 );
-                mk(
-                    TK::Block(vec![TStmt::Let(got, looked)], Some(Box::new(pick))),
-                    value,
-                )
+                mk(TK::Block(pre, Some(Box::new(pick))), value)
             }
         };
         let params = (key.iter())

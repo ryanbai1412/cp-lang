@@ -38,17 +38,7 @@ impl Infer<'_> {
             let at = self.at(v);
             let e = self.expr(v, None);
             let t = self.zonk(&e.ty);
-            let var = self.temp("$fields", t.clone());
-            out.push(TStmt::Let(var, e));
-            let kind = TK::Var(var);
-            held.push((
-                TExpr {
-                    kind,
-                    ty: t.clone(),
-                    span: at,
-                },
-                t,
-            ));
+            held.push((self.hold_as("$fields", e, t.clone(), at, out), t));
         }
         held
     }

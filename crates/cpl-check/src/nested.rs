@@ -166,8 +166,8 @@ impl Infer<'_> {
         self.b.nest.recur = None;
         // A body no name reaches (a `@memo` fn's) is the checker's own binding.
         let Some(name) = name else {
-            let var = self.temp("$body", v.ty.clone());
-            out.push(TStmt::Let(var, v));
+            let ty = v.ty.clone();
+            let var = self.hold_var("$body", v, ty, out);
             return Some(var);
         };
         let var = self.let_bind(name, false, v.ty.clone(), v, span, out);

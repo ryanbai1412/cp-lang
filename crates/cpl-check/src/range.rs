@@ -671,11 +671,11 @@ impl Infer<'_> {
     pub(super) fn domain_at(&mut self, d: Ty, x: TExpr, span: Span) -> TExpr {
         let opt = self.optional_ty(d.clone(), span);
         let mk = |kind, ty| TExpr { kind, ty, span };
-        let tmp = self.temp("$at", Ty::Int);
-        let read = || mk(TK::Var(tmp), Ty::Int);
-        let has = mk(TK::DomHas(d.clone(), Box::new(read())), Ty::Bool);
+        let mut pre = Vec::new();
+        let read = self.hold_as("$at", x, Ty::Int, span, &mut pre);
+        let has = mk(TK::DomHas(d.clone(), Box::new(read.clone())), Ty::Bool);
         let pos = mk(
-            TK::DomFrom(d.clone(), Box::new(read()), CheckKind::Domain),
+            TK::DomFrom(d.clone(), Box::new(read), CheckKind::Domain),
             d.clone(),
         );
         let yes = self.some(pos, opt.clone());
@@ -685,10 +685,7 @@ impl Infer<'_> {
             TK::If(Box::new(has), Box::new(yes), Box::new(no)),
             opt.clone(),
         );
-        mk(
-            TK::Block(vec![TStmt::Let(tmp, x)], Some(Box::new(pick))),
-            opt,
-        )
+        mk(TK::Block(pre, Some(Box::new(pick))), opt)
     }
     /// `D.count`.
     pub(super) fn domain_len(&mut self, d: Ty, span: Span) -> TExpr {

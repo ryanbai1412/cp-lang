@@ -281,13 +281,7 @@ impl Infer<'_> {
         let recv = if matches!(xs.kind, TK::Var(_)) {
             xs
         } else {
-            let v = self.temp(&format!("$counted{}", self.dom_nth()), ty.clone());
-            out.push(TStmt::Let(v, xs));
-            TExpr {
-                kind: TK::Var(v),
-                ty: ty.clone(),
-                span,
-            }
+            self.hold_at(&format!("$counted{}", self.dom_nth()), xs, span, out)
         };
         self.reach(m);
         let r = decls::TraitRef { tr, args: vec![] };

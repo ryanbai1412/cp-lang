@@ -7,7 +7,7 @@ use cpl_base::unbuilt::Unbuilt;
 /// An extent being checked: the scope depth it opened at, and each `?` operand in it, held.
 pub(super) struct Extent {
     depth: usize,
-    held: Vec<(VarRef, TExpr)>,
+    held: Vec<super::hold::Held>,
 }
 
 impl Infer<'_> {
@@ -97,8 +97,8 @@ impl Infer<'_> {
             .optional_of(&opt)
             .unwrap_or_else(|| Ty::Error(self.unsaid(span)));
         let none = vec![mk(TK::Bool(false), Ty::Bool), mk(TK::Unset, inner)];
-        held.into_iter().rev().fold(value, |acc, (t, x)| {
-            let read = mk(TK::Var(t), x.ty.clone());
+        held.into_iter().rev().fold(value, |acc, held| {
+            let read = held.read(span);
             let has = mk(TK::Field(Box::new(read), 0), Ty::Bool);
             let no = mk(TK::Struct(none.clone()), opt.clone());
             let pick = mk(
@@ -106,7 +106,7 @@ impl Infer<'_> {
                 opt.clone(),
             );
             mk(
-                TK::Block(vec![TStmt::Let(t, x)], Some(Box::new(pick))),
+                TK::Block(vec![held.statement()], Some(Box::new(pick))),
                 opt.clone(),
             )
         })
@@ -132,15 +132,12 @@ impl Infer<'_> {
             return Self::error_said(span, cause);
         };
         self.b.env.scopes.push(HashMap::new());
-        let t = self.temp("$q", v.ty.clone());
+        let mut read = v;
+        let held = self.hold_in_place("$q", &mut read);
         self.b.env.scopes.pop();
-        let read = TExpr {
-            kind: TK::Var(t),
-            ty: v.ty.clone(),
-            span,
-        };
+        read.span = span;
         if let Some(open) = self.b.env.tries.last_mut() {
-            open.held.push((t, v));
+            open.held.push(held);
         }
         TExpr {
             kind: TK::Field(Box::new(read), 1),

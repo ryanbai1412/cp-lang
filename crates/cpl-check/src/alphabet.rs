@@ -244,12 +244,9 @@ impl Infer<'_> {
             }
         }
         self.b.env.scopes.push(Default::default());
-        let tmp = self.temp("$spelled", v.ty.clone());
-        let var = TExpr {
-            kind: TK::Var(tmp),
-            ..v.clone()
-        };
-        let mut stmts = vec![TStmt::Let(tmp, v)];
+        let mut stmts = Vec::new();
+        let at = v.span;
+        let var = self.hold_at("$spelled", v, at, &mut stmts);
         stmts.extend(self.spelled_checks(&var, s, kind));
         self.b.env.scopes.pop();
         let (ty, span) = (var.ty.clone(), var.span);
@@ -263,8 +260,6 @@ impl Infer<'_> {
     fn spelled_checks(&mut self, var: &TExpr, s: &Spelled, kind: CheckKind) -> Vec<TStmt> {
         let span = var.span;
         let mk = |kind, ty| TExpr { kind, ty, span };
-        let len = self.temp("$spelled_len", Ty::Int);
-        let got = mk(TK::Var(len), Ty::Int);
         let (alphabet, n) = (s.alphabet.as_ref()).map_or((String::new(), -1), |(a, _)| {
             (a.clone(), a.chars().count() as i64)
         });
@@ -276,7 +271,8 @@ impl Infer<'_> {
             vec![var.clone(), raw, n],
             span,
         );
-        let mut stmts = vec![TStmt::Let(len, call)];
+        let mut stmts = Vec::new();
+        let got = self.hold_as("$spelled_len", call, Ty::Int, span, &mut stmts);
         let mut holds = |op, end: TExpr, msg: &str| {
             let c = mk(TK::Cmp(op, Box::new(got.clone()), Box::new(end)), Ty::Bool);
             stmts.push(TStmt::Assert(c, msg.to_string(), span, kind, None));

@@ -306,8 +306,8 @@ impl<'a> Infer<'a> {
             return self.unsaid_node(span);
         };
         let clone = m.1.is_some_and(|t| self.items.t(t).copies_fns);
-        let t = self.temp("$enum", ty.clone());
-        let v = lit(TK::Var(t), ty.clone(), span);
+        let mut pre = Vec::new();
+        let v = self.hold_as("$enum", first, ty.clone(), span, &mut pre);
         let made = (variants.iter().enumerate())
             .map(|(i, fields)| {
                 let (p, _) = self.variant_tys(e, &targs, i);
@@ -325,11 +325,7 @@ impl<'a> Infer<'a> {
             .collect();
         let tag = lit(TK::Tag(Box::new(v)), Ty::Int, span);
         let out = self.pick(tag, made, span);
-        lit(
-            TK::Block(vec![TStmt::Let(t, first)], Some(Box::new(out))),
-            ty,
-            span,
-        )
+        lit(TK::Block(pre, Some(Box::new(out))), ty, span)
     }
 
     /// An enum's value as the `Int` its variant stands for.
@@ -573,14 +569,14 @@ impl<'a> Infer<'a> {
         if choices.is_empty() {
             return out;
         }
-        let t = self.temp("$tag", Ty::Int);
+        let mut pre = Vec::new();
+        let at = self.hold_as("$tag", k, Ty::Int, span, &mut pre);
         let ty = out.ty.clone();
         for (i, c) in choices.into_iter().enumerate().rev() {
-            let at = lit(TK::Var(t), Ty::Int, span);
             let is = lit(
                 TK::Cmp(
                     CmpOp::Eq,
-                    Box::new(at),
+                    Box::new(at.clone()),
                     Box::new(lit(TK::Int(i as i64), Ty::Int, span)),
                 ),
                 Ty::Bool,
@@ -592,11 +588,7 @@ impl<'a> Infer<'a> {
                 span,
             );
         }
-        lit(
-            TK::Block(vec![TStmt::Let(t, k)], Some(Box::new(out))),
-            ty,
-            span,
-        )
+        lit(TK::Block(pre, Some(Box::new(out))), ty, span)
     }
 
     /// `E(x)` for a payload-free enum `ret`: `x` through the `@role(variant_check)` fn, then the

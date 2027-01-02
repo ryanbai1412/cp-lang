@@ -741,17 +741,11 @@ impl<'a> Infer<'a> {
         let exact = matches!(p, next::Pattern::Record(r) if !r.has_rest());
         let span = self.at(p);
         let held = format!("$parts{}", span.start);
-        let whole = self.temp(&held, v.ty.clone());
-        let read = TExpr {
-            kind: TK::Var(whole),
-            ty: v.ty.clone(),
-            span,
-        };
         let callee = match &v.kind {
             TK::Call { f, .. } => Some((f.decl, v.span.end)),
             _ => None,
         };
-        out.push(TStmt::Let(whole, v));
+        let read = self.hold_at(&held, v, span, out);
         let read = self.opened_as(p, read);
         let Some((s, tys)) = self.field_tys(&read.ty) else {
             let said = self.cannot_open(p, parts.len(), callee, &read.ty, span);
@@ -1528,13 +1522,8 @@ impl<'a> Infer<'a> {
         kind: CheckKind,
     ) -> TExpr {
         self.b.env.scopes.push(HashMap::new());
-        let tmp = self.temp("$ranged", Ty::Int);
-        let var = TExpr {
-            kind: TK::Var(tmp),
-            ty: Ty::Int,
-            span,
-        };
-        let mut stmts = vec![TStmt::Let(tmp, v)];
+        let mut stmts = Vec::new();
+        let var = self.hold_as("$ranged", v, Ty::Int, span, &mut stmts);
         for (bound, op) in [(lo, CmpOp::Ge), (hi, CmpOp::Le)] {
             if let Some(b) = bound {
                 let c = TExpr {
