@@ -6194,6 +6194,7 @@ core-05/two-cells-of-a-lent-list.cp	run	canonical	pass
 core-05/two-cells-of-a-lent-list.cp	run	cpp	pass	
 core-05/two-cells-of-a-lent-list.cp	run	engine	pass	
 core-05/two-cells-of-a-lent-list.cp	run	interp	pass	
+core-05/unequal-mut-argument.cp	check	next	pass	E0601: `a` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
 core-05/value-param-beside-a-written-mut-param.cp	check	next	pass	
 core-05/value-param-beside-a-written-mut-param.cp	run	canonical	pass	
 core-05/value-param-beside-a-written-mut-param.cp	run	cpp	pass	

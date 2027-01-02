@@ -370,8 +370,7 @@ impl Keep<'_> {
                         self.wrote(at, site);
                     }
                 }
-                Use::Call(t) => self.call_effects(Some(t), None, site),
-                Use::CallValue(g) => self.call_effects(None, Some(g), site),
+                Use::Call(_) | Use::CallValue(_) => {}
                 Use::Read(p) => {
                     if let Some(at) = pl(self.b, p) {
                         self.read(at, site);
@@ -380,17 +379,17 @@ impl Keep<'_> {
             }
         }
     }
-    fn call_effects(
+    pub(super) fn call_effects(
         &mut self,
         t: Option<&cpl_ir::ir::Target<Ty>>,
-        g: Option<&Expr<Ty>>,
+        touch: &crate::check::reach::Touch,
         site: u32,
     ) {
-        let touch = self.conflicts.effects().callee_touch(t, g);
+        self.call_globals(touch, site);
         for place in touch.reads.iter().chain(&touch.writes) {
             self.used(place.var);
         }
-        for place in touch.writes {
+        for place in &touch.writes {
             let log = self.b.log.at(&self.f.name);
             let callee = t
                 .and_then(|t| self.b.direct(t))
@@ -405,7 +404,7 @@ impl Keep<'_> {
                 callee = callee.unwrap_or_default()
             );
             self.via_fn = true;
-            self.wrote(place, site);
+            self.wrote(place.clone(), site);
             self.via_fn = false;
         }
     }
@@ -608,6 +607,7 @@ impl Keep<'_> {
     /// every value borrowing it.
     fn wrote(&mut self, at: Pl, site: u32) {
         let v = at.var;
+        self.conflicts.ne.retain(|&(x, y)| x != v && y != v);
         let walk = (self.walks.iter())
             .filter(|w| !w.cell || w.bound)
             .find(|w| w.at.iter().any(|q| q.overlaps(&at)));

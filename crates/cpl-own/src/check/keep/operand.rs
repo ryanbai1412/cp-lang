@@ -41,8 +41,9 @@ impl Keep<'_> {
                 let made = (args.iter())
                     .any(|a| matches!(a, Arg::Value(Passed(_, x)) if caps::makes_closure(x)));
                 self.args(e, args, made || !self.b.plain(&e.ty));
-                self.call_globals(Some(t), None, e.site);
-                self.conflicts.invocation(*site, Some(t), None, args);
+                let callee = self.conflicts.effects().callee_touch(Some(t), None);
+                self.call_effects(Some(t), &callee, e.site);
+                self.conflicts.invocation(*site, Some(t), callee, args);
                 if let Target::Fn(f) = t {
                     let params = self.b.d.param_tys(f.decl);
                     self.cell_writes(f, args, &params, e.site);
@@ -51,7 +52,8 @@ impl Keep<'_> {
             }
             EK::Intr(_, args, site) => {
                 self.args(e, args, false);
-                self.conflicts.invocation(*site, None, None, args);
+                self.conflicts
+                    .invocation(*site, None, Default::default(), args);
             }
             EK::CallValue(g, args, site) => {
                 // A callable binding is used by the call as a whole.
@@ -61,8 +63,9 @@ impl Keep<'_> {
                     self.expr(g);
                 }
                 self.args(e, args, false);
-                self.call_globals(None, Some(g), e.site);
-                self.conflicts.invocation(*site, None, Some(g), args);
+                let callee = self.conflicts.effects().callee_touch(None, Some(g));
+                self.call_effects(None, &callee, e.site);
+                self.conflicts.invocation(*site, None, callee, args);
             }
             EK::Int(_)
             | EK::TypeValue(_)

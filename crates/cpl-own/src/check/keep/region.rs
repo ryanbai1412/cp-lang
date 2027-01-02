@@ -81,7 +81,8 @@ impl Keep<'_> {
                 Arg::View(p) | Arg::Lend(p) => self.available(p, site),
             }
         }
-        self.call_globals(Some(target), None, site);
+        let callee = self.conflicts.effects().direct_touch(Some(target));
+        self.call_globals(&callee, site);
         let v = Var::Local(var);
         self.missing.reset(v);
         let walk = self.b.decl_of(target).filter(|f| self.b.d.generator(*f));
@@ -119,7 +120,7 @@ impl Keep<'_> {
             self.cells.insert(v, owners);
         }
         let sole = lend && !bound;
-        let cells = self.conflicts.open_region(site, target, args, bound, sole);
+        let cells = self.conflicts.open_region(site, callee, args, bound, sole);
         self.walk_body(w, body, v);
         self.conflicts.close_region(cells, sole);
         self.cells.remove(&v);

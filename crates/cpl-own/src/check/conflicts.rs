@@ -99,22 +99,21 @@ impl<'a> Conflicts<'a> {
         &mut self,
         site: u32,
         t: Option<&Target<Ty>>,
-        g: Option<&Expr<Ty>>,
+        callee: Touch,
         args: &[Arg<Ty>],
     ) {
         if let Some(t) = t {
             self.debug_changes(site, t, args);
         }
-        self.call(site, t, g, args);
+        self.call(site, callee, t.is_none(), args);
         self.in_lender(site, args);
     }
 
     /// R10 for what closures bring: the called fn's captures, a called value's, and each
     /// closure argument's, against the call's other arguments and the lends it runs inside.
-    fn call(&mut self, site: u32, t: Option<&Target<Ty>>, g: Option<&Expr<Ty>>, args: &[Arg<Ty>]) {
+    fn call(&mut self, site: u32, callee: Touch, indirect: bool, args: &[Arg<Ty>]) {
         self.twice_in_call(site, args);
         let parts: Vec<Part> = args.iter().map(|a| self.part(a)).collect();
-        let callee = self.effects().callee_touch(t, g);
         // R06.1.7. Follow the same transitive calls as the lend check. Passing
         // a closure alone does not call it, so inspect only the callee here.
         let pending = |p: &&Pl| matches!(p.var, Var::Global(g) if self.pending.contains(&g));
@@ -141,7 +140,7 @@ impl<'a> Conflicts<'a> {
             .find_map(|a| callee.clash(&a.touch))
         {
             let n = var_name(self.b, self.f, v);
-            if g.is_some() {
+            if indirect {
                 self.err(
                     site,
                     format!("{n} is lent for writing to a closure that also captures it"),
@@ -156,7 +155,7 @@ impl<'a> Conflicts<'a> {
             return;
         }
         self.written_arg(site, &callee, args);
-        let mut brought = callee.clone();
+        let mut brought = callee;
         parts
             .iter()
             .filter(|p| p.closure)
@@ -210,12 +209,12 @@ impl<'a> Conflicts<'a> {
     pub(super) fn open_region(
         &mut self,
         site: u32,
-        target: &Target<Ty>,
+        callee: Touch,
         args: &[Arg<Ty>],
         bound: bool,
         sole: bool,
     ) -> usize {
-        self.call(site, Some(target), None, args);
+        self.call(site, callee, false, args);
         let mut held = Touch::default();
         // A place binding's cell is held across statements: a clash with it is a use
         // while lent, the keep check's (R05.7.7).

@@ -248,7 +248,8 @@ impl<'a> Keep<'a> {
                 }
                 self.gone = true;
             }
-            Stmt::Check { .. } | Stmt::LendOut(_) | Stmt::Drop(_) => {}
+            Stmt::Check { cond, .. } => self.expr(cond),
+            Stmt::LendOut(_) | Stmt::Drop(_) => {}
             Stmt::Event(event) => event.vals.iter().for_each(|e| self.expr(e)),
         }
     }

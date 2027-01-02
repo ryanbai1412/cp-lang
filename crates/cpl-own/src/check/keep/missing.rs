@@ -6,7 +6,7 @@ use crate::check::{
     whole,
 };
 use cpl_base::msg::Msg;
-use cpl_ir::ir::{Expr, FuncKey, Place, Target, EK};
+use cpl_ir::ir::{Expr, FuncKey, Place, EK};
 use cpl_ty::ty::Ty;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -226,16 +226,10 @@ impl Keep<'_> {
     }
     /// Only the file body can move a global. A callee borrows any global
     /// it touches, even through another function (R05.11.1).
-    pub(super) fn call_globals(
-        &mut self,
-        target: Option<&Target<Ty>>,
-        value: Option<&Expr<Ty>>,
-        site: u32,
-    ) {
+    pub(super) fn call_globals(&mut self, touch: &crate::check::reach::Touch, site: u32) {
         if !self.main || self.missing.moved.range(Var::Global(0)..).next().is_none() {
             return;
         }
-        let touch = self.conflicts.effects().callee_touch(target, value);
         for place in touch.reads.iter().chain(&touch.writes) {
             if matches!(place.var, Var::Global(_)) {
                 self.check_moved(place.var, site, || {
