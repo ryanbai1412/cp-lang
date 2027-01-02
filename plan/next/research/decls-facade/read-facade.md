@@ -226,3 +226,50 @@ an item's signature: `FreeForm(fn)`, `Alias`, `Const`,
 
 Not yet read: the rest of this file, `tables.rs`, `tops.rs`,
 `impl_read.rs`, `doms.rs`, `seed.rs`.
+
+## `db_items/impl_read.rs` (read in full)
+
+`impl_read((scope, ImplAsk))` cuts one lookup out of `ImplsOf(scope)`,
+the scope's whole impl index: `ByTrait`, `ByTraitHead(trait, head)`,
+`Ranked(trait)`, `Named(sym)`, `NamedFor(sym, head)`, `Traits(ty)`,
+`Group(trait, head)` (ids, rows and liveness), `Row(impl)` (its
+position).
+
+15. The asks are the keys of PLAN 2.4 and 2.5 (`ImplsOf(trait, head)`,
+    coherence per trait). Today each is a projection of one
+    whole-scope index, so any new impl recomputes the index and
+    reruns every projection, which then cuts off. S4a and S4b make
+    each ask its own query built from the visible set's per-item
+    impl rows; the ask enum is the list of queries to build.
+    `Row(impl) -> usize` is a position: `OrderKey` (S1).
+
+## `db_items/{tables, tops, doms, seed}.rs` (read in full)
+
+Four per-scope answers, each computed from `declared(db, scope)`, the
+whole table, and each with a by-value read in front of it:
+
+| Query | What it holds | Read in front |
+|---|---|---|
+| `decl_tables(scope)` | names' texts, top-level domains and types, domains' names, modules seen | `table_read((scope, TableAsk))`: `Name`, `TopDom`, `TopDomName`, `FreshName`, `Seen`, `TopType` |
+| `decl_top_values(scope)` | the program's top-level values in order | `top_value_read((scope, name))`, `top_value_at((scope, id))` |
+| `decl_doms(scope)` | declared domain keys and fresh domains with names | none: read whole by a check that does not read by key |
+| `decl_seed((scope, build))` | what the top level's check is seeded with | none: read whole by the top-level check |
+
+`DbItems::table(ask)` is the same pattern as finding 5: record
+`table_read`, then borrow from `decl_tables` read with
+`get_covered`.
+
+16. These four, with `decl_basics`, `DeclRead`'s fallback and
+    `whole()`, are the complete list of places the facade reads
+    `declared(db, scope)`. Each is recomputed on any declaration
+    change and then cut off. Replacements: names' texts need no
+    table (`Sym` is its text's hash; a text comes from the item
+    that wrote it); top-level domains, types and values belong to
+    the program module's answer (S2); `Seen(m)` is `Visible(root)`;
+    `decl_doms` and `decl_seed` are folds over the visible set's
+    items (S4a), and the seed's clash and misdeclared lists are the
+    diagnostics of S3c.
+17. `alone_checker` declares every domain up front unless the body
+    reads by key. Two check modes (by key or not) is itself a
+    half-finished migration; find what still checks without keys
+    before S5.
