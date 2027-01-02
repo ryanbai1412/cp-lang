@@ -206,23 +206,37 @@ const selectedInput = page.locator('#sample-input + [aria-hidden=true] [data-sel
 const selectedOutput = page.locator('pre[role=status] [data-selected=true]');
 const thirdAnswer = page.locator('pre[role=status] [data-test-index="2"]');
 const thirdInput = page.locator('#sample-input + [aria-hidden=true] [data-test-index="2"]');
+const runtime = page.getByTitle('Browser time, including compilation and loading');
+const runtimeX = (await runtime.boundingBox()).x;
+if (!await runtime.evaluate(el => el.getBoundingClientRect().left - el.previousElementSibling.getBoundingClientRect().right <= 10))
+  fail('runtime should sit next to Output');
 for (const line of [thirdAnswer, thirdInput]) {
   if (!await line.evaluate(el => el.offsetWidth >= el.parentElement.clientWidth - 1 &&
     getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)')) fail('unselected test needs a full line band');
 }
 await third.hover();
+if ((await runtime.boundingBox()).x !== runtimeX) fail('hover shifted the runtime');
 if (!await thirdAnswer.evaluate(el => el.hasAttribute('data-hovered'))) fail('pair hover should preview its answer');
 await input.scrollIntoViewIfNeeded();
 const box3 = await thirdInput.boundingBox();
 await page.mouse.move(box3.x + box3.width - 20, box3.y + 6);
-await page.getByText('Test 3', { exact: true }).waitFor();
+if (!await thirdAnswer.evaluate(el => el.hasAttribute('data-hovered'))) fail('input hover should preview its answer');
+const hoverNumbers = page.locator('[data-hover-number]');
+if (!await hoverNumbers.evaluateAll(labels => labels.length === 2 && labels.every(el =>
+  el.textContent === 'Test 3' && Math.abs(el.getBoundingClientRect().right - el.parentElement.getBoundingClientRect().right) < 1
+))) fail('hover number should stay at the right edge of both headers');
 if (await third.getAttribute('aria-pressed') !== 'false') fail('hover changed extract target');
 await page.mouse.click(box3.x + box3.width - 20, box3.y + 6);
 await pairs.locator('[aria-pressed=true][data-test-index="2"]').waitFor();
 await button('Previous test').click();
 await thirdAnswer.hover();
-await page.getByText('Test 3', { exact: true }).waitFor();
+if (!await thirdInput.evaluate(el => el.hasAttribute('data-hovered'))) fail('answer hover should preview its input');
 await thirdAnswer.click();
+if ((await hoverNumbers.allTextContents()).some(Boolean)) fail('click should clear the hover numbers');
+const selectedFill = () => thirdAnswer.evaluate(el => getComputedStyle(el).backgroundColor);
+const restingFill = await selectedFill();
+await third.hover();
+if (await selectedFill() !== restingFill) fail('hover should not brighten an already selected answer');
 if ((await selectedInput.textContent()).trim() !== '5' || await selectedOutput.textContent() !== '12\n5\n') fail('paired highlight mismatch');
 await input.focus();
 await input.press('ControlOrMeta+Home');
@@ -252,7 +266,6 @@ await button('Run').click();
 const mixed = page.locator('pre[role=status]').filter({ hasText: 'total = 15' });
 await mixed.waitFor();
 await mixed.locator('[data-test-index="1"]').first().hover();
-await page.getByText('Test 2', { exact: true }).waitFor();
 if (await mixed.locator('[data-hovered]').count() !== 2) fail('debug hover did not include its answer');
 if (!/total = 10\n10\n.*total = 15\n15\n$/.test(await mixed.textContent())) fail('debug writes out of order');
 const transcript = await mixed.textContent();

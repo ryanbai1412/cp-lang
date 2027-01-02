@@ -10,20 +10,26 @@ export function inputTest(field: HTMLTextAreaElement, x: number, y: number) {
   return document.elementsFromPoint(x, y).find(el => el.parentElement === layer)?.getAttribute('data-test-index');
 }
 
+export function HoverNumber() {
+  return <span data-hover-number aria-hidden="true"
+    className="w-[10ch] shrink-0 text-right whitespace-nowrap text-sky-800 tabular-nums dark:text-sky-300" />;
+}
+
 export function useTestHover(batch?: Multitest) {
   const panel = useRef<HTMLElement>(null);
-  const label = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    const root = panel.current, tip = label.current;
-    if (!root || !tip || !batch) return;
+    const root = panel.current;
+    if (!root || !batch) return;
+    const labels = root.querySelectorAll('[data-hover-number]');
     let active: string | undefined;
     let matches: HTMLElement[] = [];
     let pointer: PointerEvent | undefined;
     const clear = () => {
+      if (active === undefined) return;
+      for (const label of labels) label.textContent = '';
       for (const node of matches) delete node.dataset.hovered;
       matches = [];
       active = undefined;
-      tip.hidden = true;
       pointer = undefined;
     };
     const move = (event: PointerEvent) => {
@@ -38,12 +44,9 @@ export function useTestHover(batch?: Multitest) {
         active = index;
         matches = Array.from(root.querySelectorAll<HTMLElement>(`[data-test-index="${index}"]`));
         for (const node of matches) node.dataset.hovered = '';
-        tip.textContent = `Test ${Number(index) + 1}`;
+        for (const label of labels) label.textContent = `Test ${Number(index) + 1}`;
       }
       pointer = event;
-      tip.hidden = !!target.closest('button');
-      tip.style.left = `${Math.min(event.clientX + 12, window.innerWidth - 92)}px`;
-      tip.style.top = `${event.clientY < 42 ? event.clientY + 16 : event.clientY - 36}px`;
     };
     const events = new AbortController();
     const { signal } = events;
@@ -54,13 +57,13 @@ export function useTestHover(batch?: Multitest) {
     window.addEventListener('keydown', clear, { signal });
     return () => { events.abort(); clear(); };
   }, [batch]);
-  return { panel, label };
+  return panel;
 }
 
 export function bandStyle(index: number, selected: number, line: boolean) {
   return cn(line && 'block -mx-3 px-3',
     index === selected
-      ? 'bg-sky-500/25 inset-shadow-[3px_0_var(--color-sky-600)] data-hovered:bg-sky-500/35'
+      ? 'bg-sky-500/25 inset-shadow-[3px_0_var(--color-sky-600)]'
       : [index % 2 ? 'bg-foreground/[0.09]' : 'bg-foreground/[0.035]', 'data-hovered:bg-sky-500/15']);
 }
 

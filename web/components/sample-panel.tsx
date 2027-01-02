@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Samples } from '@/components/use-samples';
 import { MAX_CASES } from '@/lib/cases';
 import { cn } from '@/lib/utils';
-import { InputBands, inputTest, revealTest, useTestHover } from './test-bands';
+import { HoverNumber, InputBands, inputTest, revealTest, useTestHover } from './test-bands';
 import { TestPairs } from './test-pairs';
 import { inputBands } from '@/lib/multitest';
 
@@ -91,7 +91,7 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
   const output = useRef<HTMLDivElement>(null);
   const [confirm, setConfirm] = useState(false);
   const { multi, test, selectTest } = samples;
-  const { panel, label } = useTestHover(multi);
+  const panel = useTestHover(multi);
   useEffect(() => {
     const pane = output.current?.querySelector('pre');
     if (multi && pane) revealTest(pane, test);
@@ -105,7 +105,6 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
   }, [running, current.result]);
   return (
     <section ref={panel} aria-label="Tests" className="flex h-full flex-col text-xs">
-      <span hidden aria-hidden="true" ref={label} className="pointer-events-none fixed z-50 rounded-md bg-foreground px-2 py-1 text-xs tabular-nums text-background" />
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
         <h2 className="text-sm font-semibold">Cases</h2>
         <span aria-live="polite" className="text-muted-foreground">
@@ -144,6 +143,7 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
               {confirm ? 'Remove?' : <Trash2 />}
             </Button>
           </>}
+          {multi && <HoverNumber />}
         </div>
         <div className="relative -mt-1">
           <Textarea ref={input} id="sample-input" className={cn(inputStyle, 'relative z-1 mt-0')} placeholder="Standard input"
@@ -177,9 +177,11 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
             onChange={(e) => samples.edit({ ...sample, expected: e.target.value || undefined })} />
         </div>
         <div ref={output} className="space-y-1">
-          <div className="flex items-baseline gap-2">
+          <div className="flex flex-wrap items-baseline gap-2">
             <h3 className="font-medium">Output</h3>
-            <span aria-live="polite" aria-atomic="true">
+            {current.ms !== undefined && <span className="whitespace-nowrap tabular-nums text-muted-foreground"
+              title="Browser time, including compilation and loading">{Math.round(current.ms)} ms</span>}
+            <span aria-live="polite" aria-atomic="true" className="mr-auto">
               {current.status === 'Stale' ? <span className="text-muted-foreground">Changed · run again</span> :
                 current.status === 'Done' ? <span className="sr-only">Finished without an expected output</span> :
                 current.status !== 'Idle' && <Badge variant="ghost" className={current.status === 'Pass'
@@ -187,8 +189,7 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
                   {current.status}
                 </Badge>}
             </span>
-            {current.ms !== undefined && <span className="ml-auto tabular-nums text-muted-foreground"
-              title="Browser time, including compilation and loading">{Math.round(current.ms)} ms</span>}
+            {multi && <HoverNumber />}
           </div>
           {diff && <p className="break-all rounded-md bg-destructive/10 px-3 py-2">
             Token {diff.number}: expected <code>{diff.expected ?? 'end of output'}</code>, got <code>{diff.actual ?? 'end of output'}</code>
