@@ -3564,7 +3564,7 @@ std-lazy/rope-matches-brute.cp	155	4	155
 std-lazy/rope-query-path-reads-pending-tags.cp	114	4	114
 std-lazy/seq-fold-bulk-edits-match-brute.cp	163	6	163
 std-lazy/seq-fold-lift-matches-brute.cp	166	7	166
-std-lazy/seq-fold-matches-brute.cp	142	6	142
+std-lazy/seq-fold-matches-brute.cp	137	6	137
 std-marks/arena-alloc-1.cp	51	4	51
 std-marks/arena-clear-1.cp	55	4	55
 std-marks/arena-double-free-traps.cp	24	3	24
@@ -3602,7 +3602,7 @@ std-math/crt-all-empty-and-single.cp	46	2	46
 std-math/crt-all-zero-modulus-traps.cp	40	2	40
 std-math/crt-incompatible.cp	42	3	42
 std-math/digits-base.cp	37	2	37
-std-math/dirichlet-du-min25-match-brute.cp	192	7	192
+std-math/dirichlet-du-min25-match-brute.cp	188	7	188
 std-math/divisors-as-a-method.cp	62	2	62
 std-math/divisors-from-factors-negative-exponent-traps.cp	58	3	58
 std-math/divisors-square.cp	67	2	67
@@ -3920,7 +3920,7 @@ std-poly/series.cp	299	8	299
 std-poly/stirling-columns-match-rows.cp	281	8	281
 std-poly/stirling1-row-zero-is-one.cp	269	8	269
 std-poly/stirling2-row-zero-is-one.cp	258	8	258
-std-poly/subproduct-gcd-compose-inv-match-brute.cp	318	10	318
+std-poly/subproduct-gcd-compose-inv-match-brute.cp	313	10	313
 std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	83	4	83
 std-prefix/built-prefix-at-position-folds-through.cp	62	2	62
 std-prefix/ctor-on-list-takes-the-list-shape.cp	45	2	45
@@ -4237,10 +4237,10 @@ std-seq/seq-u07-range-fold-table.cp	80	3	80
 std-seq/seq-u08-scan-over-slice.cp	81	2	81
 std-seq/seq-u10-runs.cp	90	5	90
 std-seq/seq-u11-group-by-key.cp	75	3	75
-std-seq/seq-u12-sort-by-key-cost.cp	90	3	90
+std-seq/seq-u12-sort-by-key-cost.cp	84	3	84
 std-seq/seq-u12-sort-by-key.cp	105	4	105
 std-seq/seq-u13-sort-order-and-ranks.cp	112	4	112
-std-seq/seq-u14-windows-and-pairs-cost.cp	45	2	45
+std-seq/seq-u14-windows-and-pairs-cost.cp	41	2	41
 std-seq/seq-u14-windows-and-pairs.cp	51	2	51
 std-seq/seq-u15-zip-and-items.cp	46	2	46
 std-seq/seq-u16-rev-keeps-keys-cost.cp	40	2	40
@@ -4301,7 +4301,7 @@ std-seq/sort-by-key-types-its-lambda.cp	105	5	105
 std-seq/sort-cmp-needs-no-ord.cp	67	3	67
 std-seq/sort-cmp-not-strict-weak-order-traps.cp	54	2	54
 std-seq/sort-cmp-orders-by-a-comparator.cp	154	6	154
-std-seq/sort-is-a-merge-sort-cost.cp	77	6	77
+std-seq/sort-is-a-merge-sort-cost.cp	71	6	71
 std-seq/sort-key-unpacks-its-element.cp	77	4	77
 std-seq/sort-shifts-past-the-run-head-stably.cp	95	3	95
 std-seq/sort-sorted-last.cp	160	7	160

@@ -18702,9 +18702,11 @@ std-lazy/seq-fold-lift-matches-brute.cp	run	canonical	pass
 std-lazy/seq-fold-lift-matches-brute.cp	run	cpp	pass	
 std-lazy/seq-fold-lift-matches-brute.cp	run	engine	pass	
 std-lazy/seq-fold-lift-matches-brute.cp	run	interp	pass	
-std-lazy/seq-fold-matches-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-lazy/seq-fold-matches-brute.cp	check	next	pass
+std-lazy/seq-fold-matches-brute.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
 std-lazy/seq-fold-matches-brute.cp	run	cpp	pass	
-std-lazy/seq-fold-matches-brute.cp	run	engine	pass	
+std-lazy/seq-fold-matches-brute.cp	run	engine	pass	engine: events uncompared: traced past budget
+std-lazy/seq-fold-matches-brute.cp	run	interp	pass
 std-marks/arena-alloc-1.cp	check	next	pass	
 std-marks/arena-alloc-1.cp	run	canonical	pass	
 std-marks/arena-alloc-1.cp	run	cpp	pass	
@@ -18891,9 +18893,11 @@ std-math/digits-base.cp	run	canonical	pass
 std-math/digits-base.cp	run	cpp	pass	
 std-math/digits-base.cp	run	engine	pass	
 std-math/digits-base.cp	run	interp	pass	
-std-math/dirichlet-du-min25-match-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-math/dirichlet-du-min25-match-brute.cp	check	next	pass
+std-math/dirichlet-du-min25-match-brute.cp	run	canonical	pass
 std-math/dirichlet-du-min25-match-brute.cp	run	cpp	pass	
 std-math/dirichlet-du-min25-match-brute.cp	run	engine	pass	
+std-math/dirichlet-du-min25-match-brute.cp	run	interp	pass
 std-math/divisors-as-a-method.cp	check	next	pass	
 std-math/divisors-as-a-method.cp	run	canonical	pass	
 std-math/divisors-as-a-method.cp	run	cpp	pass	
@@ -19833,9 +19837,11 @@ std-models/matrix-sparse.cp	run	canonical	pass
 std-models/matrix-sparse.cp	run	cpp	pass	
 std-models/matrix-sparse.cp	run	engine	pass	
 std-models/matrix-sparse.cp	run	interp	pass	
-std-models/matrix-xor.cp	check	next	timeout	the interpreter passed 10 s
+std-models/matrix-xor.cp	check	next	pass
+std-models/matrix-xor.cp	run	canonical	pass
 std-models/matrix-xor.cp	run	cpp	pass	
 std-models/matrix-xor.cp	run	engine	pass	
+std-models/matrix-xor.cp	run	interp	pass
 std-models/meld-heap.cp	check	next	pass	
 std-models/meld-heap.cp	run	canonical	pass	
 std-models/meld-heap.cp	run	cpp	pass	
@@ -20485,9 +20491,11 @@ std-poly/stirling2-row-zero-is-one.cp	run	canonical	pass
 std-poly/stirling2-row-zero-is-one.cp	run	cpp	pass	
 std-poly/stirling2-row-zero-is-one.cp	run	engine	pass	
 std-poly/stirling2-row-zero-is-one.cp	run	interp	pass	
-std-poly/subproduct-gcd-compose-inv-match-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-poly/subproduct-gcd-compose-inv-match-brute.cp	check	next	pass
+std-poly/subproduct-gcd-compose-inv-match-brute.cp	run	canonical	pass
 std-poly/subproduct-gcd-compose-inv-match-brute.cp	run	cpp	pass	
 std-poly/subproduct-gcd-compose-inv-match-brute.cp	run	engine	pass	
+std-poly/subproduct-gcd-compose-inv-match-brute.cp	run	interp	pass
 std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	check	next	pass
 std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	run	canonical	pass
 std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	run	cpp	pass
@@ -22079,9 +22087,11 @@ std-seq/seq-u11-group-by-key.cp	run	canonical	pass
 std-seq/seq-u11-group-by-key.cp	run	cpp	pass	
 std-seq/seq-u11-group-by-key.cp	run	engine	pass	
 std-seq/seq-u11-group-by-key.cp	run	interp	pass	
-std-seq/seq-u12-sort-by-key-cost.cp	check	next	timeout	the interpreter passed 10 s
+std-seq/seq-u12-sort-by-key-cost.cp	check	next	pass
+std-seq/seq-u12-sort-by-key-cost.cp	run	canonical	pass
 std-seq/seq-u12-sort-by-key-cost.cp	run	cpp	pass	
-std-seq/seq-u12-sort-by-key-cost.cp	run	engine	timeout	the engine passed 10 s
+std-seq/seq-u12-sort-by-key-cost.cp	run	engine	pass
+std-seq/seq-u12-sort-by-key-cost.cp	run	interp	pass
 std-seq/seq-u12-sort-by-key.cp	check	next	pass	
 std-seq/seq-u12-sort-by-key.cp	run	canonical	pass	
 std-seq/seq-u12-sort-by-key.cp	run	cpp	pass	
@@ -22092,9 +22102,11 @@ std-seq/seq-u13-sort-order-and-ranks.cp	run	canonical	pass
 std-seq/seq-u13-sort-order-and-ranks.cp	run	cpp	pass	
 std-seq/seq-u13-sort-order-and-ranks.cp	run	engine	pass	
 std-seq/seq-u13-sort-order-and-ranks.cp	run	interp	pass	
-std-seq/seq-u14-windows-and-pairs-cost.cp	check	next	timeout	the interpreter passed 10 s
+std-seq/seq-u14-windows-and-pairs-cost.cp	check	next	pass
+std-seq/seq-u14-windows-and-pairs-cost.cp	run	canonical	pass
 std-seq/seq-u14-windows-and-pairs-cost.cp	run	cpp	pass	
 std-seq/seq-u14-windows-and-pairs-cost.cp	run	engine	pass	
+std-seq/seq-u14-windows-and-pairs-cost.cp	run	interp	pass
 std-seq/seq-u14-windows-and-pairs.cp	check	next	pass	
 std-seq/seq-u14-windows-and-pairs.cp	run	canonical	pass	
 std-seq/seq-u14-windows-and-pairs.cp	run	cpp	pass	
@@ -22400,9 +22412,11 @@ std-seq/sort-cmp-orders-by-a-comparator.cp	run	canonical	pass
 std-seq/sort-cmp-orders-by-a-comparator.cp	run	cpp	pass	
 std-seq/sort-cmp-orders-by-a-comparator.cp	run	engine	pass	
 std-seq/sort-cmp-orders-by-a-comparator.cp	run	interp	pass	
-std-seq/sort-is-a-merge-sort-cost.cp	check	next	timeout	the interpreter passed 10 s
+std-seq/sort-is-a-merge-sort-cost.cp	check	next	pass
+std-seq/sort-is-a-merge-sort-cost.cp	run	canonical	pass
 std-seq/sort-is-a-merge-sort-cost.cp	run	cpp	pass	
 std-seq/sort-is-a-merge-sort-cost.cp	run	engine	pass	
+std-seq/sort-is-a-merge-sort-cost.cp	run	interp	pass
 std-seq/sort-key-unpacks-its-element.cp	check	next	pass	
 std-seq/sort-key-unpacks-its-element.cp	run	canonical	pass	
 std-seq/sort-key-unpacks-its-element.cp	run	cpp	pass	

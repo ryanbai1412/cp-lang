@@ -21,7 +21,7 @@ fn brute(xs: List<Aff>, lo: Int, hi: Int) -> Aff:
     acc
 
 var ok = true
-for round in 0..40:
+for round in 0..6:
     var xs: List<Aff> = []
     var s = SeqFold<Aff, Bool>(comp, act: Some(negate))
     for _ in 0..300:

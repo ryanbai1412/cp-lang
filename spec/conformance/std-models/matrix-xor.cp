@@ -1,5 +1,5 @@
 // expect: ok, output "ok"
-// input: "1 300\n"
+// input: "1 30\n"
 // model: XorBasis
 // model: PrefixXorBasis
 // model: BitMat

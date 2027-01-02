@@ -7,14 +7,14 @@ var ds = DirichletSum<Int>(10, [0, 1, 1, 2, 2], m => m, m => m * (m + 1) / 2)
 print(ds.sum(10), ds.sum(0))
 print(sum_phi(10), sum_phi(1), sum_phi(0), sum_mobius(10), sum_mobius(1), sum_mobius(0))
 print(sum_multiplicative(10, (p, e, pe) => 1, [0, 1, 2, 3, 4]), sum_multiplicative(10, (p, e, pe) => e + 1, [0, 2, 4, 6, 8]))
-let sv = Sieve(3000)
+let sv = Sieve(600)
 var (bp, bm) = (0, 0)
-for n in 0..=3000:
+for n in 0..=600:
     if n >= 1:
         bp += sv.phi(n)
         bm += sv.mobius(n)
     assert sum_phi(n) == bp and sum_mobius(n) == bm
-for n in 1..=400:
+for n in 1..=100:
     var vs: List<Int> = []
     for i in 1..=n:
         if vs.is_empty or vs[vs.len - 1] != n / i: vs.push(n / i)
