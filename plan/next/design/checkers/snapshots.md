@@ -18,6 +18,19 @@ the generated index to `tests/quality/reviews.tsv`. Append, tab-separated,
 `approved` or `rejected`, reviewer, date and their exact reason. Remove stale
 rows when the candidate changes; the default is unreviewed. Never bulk approve.
 
+`python3 scripts/reader_batch.py` emits JSON for one unreviewed snapshot per
+kind without an approval, chosen by the smallest SHA-256 of the case ID so
+wording edits do not shuffle the queue. `--kind wrong-index` lists all pending
+contexts for just that kind. Show only `program` and `shown` first (empty
+means no output); ask for the next edit, then reveal `answer`, `must` and
+`avoid`. A review covers that exact case only, never its neighbours. A rejection
+still blocks the milestone even if a different case of the same kind passes.
+
+Use `python3 scripts/reader_batch.py --check-replies replies.tsv` to check
+the six fields above against the committed snapshots before copying the new
+rows to the ledger. This validates identity and format, not authorship. Review
+the diff with the reader's original response and rerun the snapshot test.
+
 ## 1. The claim this checker exists to make
 
 > For every kind of mistake, in every kind of place, a person shown only the broken
