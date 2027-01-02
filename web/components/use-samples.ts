@@ -45,21 +45,15 @@ export function useSamples(source: string, starter: string, stdin: string, initi
     select(0);
     setRecords([]);
   };
-  const execute = (only?: number) => {
-    let failed = false;
-    return batch({
+  // The case in view stays in view: each case's button shows its verdict.
+  const execute = (only?: number) =>
+    batch({
       only,
       begin: () => setRecords((prev) => cases.map((_, i) => only !== undefined && i !== only ? prev[i] : undefined)),
       finished(i, record) {
         setRecords((prev) => prev.map((v, index) => index === i ? record : v));
-        const { status } = verdict('decimal-tokens', cases[i], source, record);
-        if (!failed && (status === 'Fail' || status === 'Error')) {
-          select(i);
-          failed = true;
-        }
       },
     });
-  };
   const current = results[active];
   const result = running === active ? { kind: 'running' } as const : current.result ?? { kind: 'idle' } as const;
   return { cases, results, current, result, active, select, edit, add, remove, execute, running, stop, reset };
