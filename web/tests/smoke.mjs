@@ -112,6 +112,8 @@ await button('Case 1: Pass').click();
 await editor.click();
 await page.keyboard.press('ControlOrMeta+Enter');
 await button('Case 2: Fail').waitFor({ timeout: 30000 });
+if (await button('Case 1: Pass').getAttribute('aria-pressed') !== 'true') fail('Run all changed the selected case');
+await button('Case 2: Fail').click();
 await page.getByText('Token 1: expected 55, got 56').waitFor();
 if (await page.locator('[role=status] mark').innerText() !== '56') fail('wrong token highlighted');
 if (process.env.CASE_SHOTS) {

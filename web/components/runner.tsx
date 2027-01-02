@@ -72,20 +72,26 @@ export function formatDiagnostics(diagnostics: LspDiagnostic[]): string {
 }
 
 // The playground over the whole window, and the whole screen where the browser allows.
-// Esc leaves the browser's full screen but keeps the layout, so Vim's Esc costs nothing.
 function useFullScreen() {
   const [full, setFull] = useState(false);
   useEffect(() => {
     if (!full) return;
     const root = document.documentElement;
+    const sync = () => {
+      if (document.fullscreenElement !== root) setFull(false);
+    };
+    document.addEventListener('fullscreenchange', sync);
     root.classList.add('overflow-hidden');
-    root.requestFullscreen?.().catch(() => {});
     return () => {
       root.classList.remove('overflow-hidden');
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      document.removeEventListener('fullscreenchange', sync);
+      if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
     };
   }, [full]);
-  return [full, () => setFull(!full)] as const;
+  return [full, () => {
+    if (!full) document.documentElement.requestFullscreen?.().catch(() => {});
+    setFull(!full);
+  }] as const;
 }
 
 export function Runner(props: RunnerProps) {
@@ -215,7 +221,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
         }
       }}>
       <div className={cn('flex flex-wrap items-center gap-1 border-b p-2 sm:gap-2 sm:px-3',
-        cases && 'max-sm:gap-0.5 max-sm:px-1')}>
+        cases && 'max-sm:gap-0.5 max-sm:px-1 max-sm:[&>button]:px-1 max-sm:[&>button[aria-label]]:w-7')}>
         {runnable && (
           <Hint label={samples.cases.length > 1 ? 'Run every case' : 'Run'} shortcut="Mod+Enter">
             <Button size="sm" onClick={() => run()} disabled={unavailable || panel.busy}>
@@ -226,10 +232,10 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
         )}
         {buildable && (
           <Hint label="Build the C++ a judge takes and copy it">
-          <Button size="sm" variant="outline" onClick={copyCpp} disabled={unavailable || panel.busy}>
-            {built.kind === 'building' ? <Loader2 className="animate-spin" /> : built.kind === 'built' && built.copied && built.source === program ? <Check className={cases && 'max-sm:hidden'} /> : <Copy className={cases && 'max-sm:hidden'} />}
-            Copy C++
-          </Button>
+            <Button size="sm" variant="outline" onClick={copyCpp} disabled={unavailable || panel.busy}>
+              {built.kind === 'building' ? <Loader2 className="animate-spin" /> : built.kind === 'built' && built.copied && built.source === program ? <Check className={cases && 'max-sm:hidden'} /> : <Copy className={cases && 'max-sm:hidden'} />}
+              Copy C++
+            </Button>
           </Hint>
         )}
         {running !== null && (

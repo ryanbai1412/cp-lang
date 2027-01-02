@@ -150,6 +150,10 @@ await replace(editor, bump);
 // without scrolling or editing again. Debug must reveal a hidden write.
 const fold = page.locator('.cm-foldGutter').first().getByTitle('Fold line', { exact: true });
 await fold.nth(2).waitFor({ timeout: 8000 });
+assert.ok(await fold.first().evaluate(marker => {
+  const center = el => el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2;
+  return Math.abs(center(marker.querySelector('path')) - center(marker)) < 1;
+}), 'fold chevron is centered');
 await page.keyboard.insertText('\n');
 assert.equal(await fold.count(), 3, 'typing below the loop keeps the fold controls in place');
 await fold.first().click();
@@ -313,7 +317,7 @@ for (const id of ['halving-game', 'leaderboard', 'late-bus', 'scoreboard', 'echo
   await submit.click();
   await page.getByText('All tests pass').waitFor({ timeout: 30000 });
   await page.getByText('Accepted', { exact: true }).waitFor();
-  await page.getByTitle('Reset', { exact: true }).click();
+  await page.getByRole('button', { name: 'Reset the code and cases' }).click();
   await page.getByText('Solved previously').waitFor();
   assert.equal(await page.getByText('All tests pass').count(), 0);
   console.log(`${id}: starter rejected, reference accepted`);

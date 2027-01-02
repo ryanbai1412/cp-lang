@@ -30,7 +30,7 @@ for (const path of ["/play", "/learn/practice/prime-count"]) {
     await page.reload({ waitUntil: "networkidle" });
     await until(async () => (await text()) === "print(123)");
     if (await text() !== "print(123)" || await input.inputValue() !== "legacy input") fail("legacy draft lost");
-    await page.locator('button[title="Reset"]').click();
+    await page.getByRole('button', { name: 'Reset the code and cases' }).click();
     await page.reload({ waitUntil: "networkidle" });
     if (await input.inputValue() !== stdin) fail("Reset brought back old stdin");
   }
@@ -41,7 +41,7 @@ for (const path of ["/play", "/learn/practice/prime-count"]) {
   await page.reload({ waitUntil: "networkidle" });
   await until(async () => (await text()).includes(mark));
   if (!(await text()).includes(mark)) fail(`${path}: the edit is gone after a reload`);
-  const reset = page.locator('button[title="Reset"]').first();
+  const reset = page.getByRole('button', { name: 'Reset the code and cases' }).first();
   if (await reset.count()) {
     await reset.click();
     await page.reload({ waitUntil: "networkidle" });
