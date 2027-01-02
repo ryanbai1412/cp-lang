@@ -110,7 +110,7 @@ lands.
 | R2: read `link-plan.md` and the link code it touches | P2 | done: `research/R2.md`. The check reads the lend marks, so R3 covers stored loans, and the lend summary is produced at P7, not P5 |
 | R3: design the single analysis: state, join, every current error mapped onto it | P4 | `steps/P4.md` at the level of type definitions |
 | R4: design resolved reads and moves out of fields and payloads | P5 | `steps/P5.md`, with Ryan's answers to the open questions in `tech-debt.md` |
-| R5: design the representation beside the type | P7 | `steps/P7.md`, checked against `tests/instances.tsv` on the corpus |
+| R5: design the representation beside the type | P7 | `steps/P7.md`, checked against `tests/instances.tsv` on the corpus. A trace build changes an instance's hidden parameters (`cpl-link/src/values.rs`), so whatever is keyed per instance is keyed by that mode too, or computed before they are added |
 
 R1 comes first because the whole order rests on it: if a decision
 made on generic code does not hold for every instance, P5 and P6
@@ -121,7 +121,7 @@ change shape.
 | Step | State | Commits |
 |---|---|---|
 | P0 | landed | 22add4620b |
-| P1 | in progress | see `steps/P1.md` |
+| P1 | done | 7753bc7242, 24038626cd, 4859a2011f, 0e61e81c75, 9186bf5b9f; what stays hand-written and why is in `steps/P1.md` |
 | P2 | not started | `steps/P2.md` |
 | P3 | not started | `steps/P3.md` |
 | P4 to P6 | not started | page written when the step before it lands |
@@ -129,7 +129,8 @@ change shape.
 
 ## Next action
 
-Finish P1 as listed in `steps/P1.md`, land it, then start P2.
+R1: the throwaway prototype of deciding every read before link, on
+generators and closures. Write `research/R1.md`, then start P2.
 
 ## Decisions needed from Ryan before P5
 
