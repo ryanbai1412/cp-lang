@@ -88,7 +88,7 @@ pub(super) struct Moves<'a> {
     /// (fn value, what it reaches, where that moved): an error if the fn value is used again.
     pending: Vec<(Var, Var, u32)>,
     /// Temps lowering saved a copied variable in, each standing for that variable.
-    alias: BTreeMap<usize, Var>,
+    alias: BTreeMap<Var, Var>,
     /// The file body's top-level bindings, each with the statement that first assigns it: one
     /// first assigned inside a loop is bound afresh each time round, as a local's `let` is.
     first: BTreeMap<Var, &'a Stmt<Ty>>,
@@ -135,10 +135,7 @@ impl<'a> Moves<'a> {
     }
     /// The variable `v` stands for: itself, or what a temp holding its copy saved.
     fn source(&self, v: Var) -> Var {
-        match v {
-            Var::Local(l) => self.alias.get(&l).copied().unwrap_or(v),
-            Var::Global(_) => v,
-        }
+        self.alias.get(&v).copied().unwrap_or(v)
     }
     /// The top-level binding `s` assigns whole, if any.
     fn global_set(&self, s: &Stmt<Ty>) -> Option<Var> {
@@ -174,33 +171,40 @@ impl<'a> Moves<'a> {
     /// `let l = e`. A temp lowering saved a passed operand in reads it for the call (R11), as
     /// the operand would. One holding a copied variable stands for it and moves it only when
     /// the temp moves, so a tuple built for a read parameter lends what it wraps (R05.7.11).
-    fn bind(&mut self, l: usize, e: &Expr<Ty>) {
-        if self.f.temps.get(l).copied().unwrap_or(false) {
+    fn bind(&mut self, dest: Var, e: &Expr<Ty>) {
+        let temp = match dest {
+            Var::Local(l) => self.f.temps.get(l).copied().unwrap_or(false),
+            Var::Global(g) => self.b.row(g).is_some_and(|r| r.temp),
+        };
+        if temp {
+            self.alias.remove(&dest);
             if let EK::Pass(..) = &e.kind {
                 return self.expr(e);
             }
             if let EK::Copy(p) = &e.kind {
                 if let Some(v) = whole(self.b, p) {
                     self.expr(e);
-                    self.alias.insert(l, v);
+                    self.alias.insert(dest, self.source(v));
                     return;
                 }
             }
         }
         self.take(e);
-        self.moved.remove(&Var::Local(l));
-        self.held(Var::Local(l), e);
+        self.moved.remove(&dest);
+        self.held(dest, e);
     }
     fn stmt(&mut self, s: &Stmt<Ty>) {
         match s {
             Stmt::Walk { body, .. } => self.lp(body, &[], None),
-            Stmt::Let(l, e) => self.bind(*l, e),
+            Stmt::Let(l, e) => self.bind(Var::Local(*l), e),
+            // File-body temporaries are global assignments rather than local lets.
+            Stmt::Assign(Place::Global(g), e) => self.bind(Var::Global(*g), e),
             Stmt::Assign(p, e) => {
                 self.take(e);
                 match p {
                     Place::Local(_) | Place::Global(_) | Place::Named(_) => {
                         if let Place::Local(l) = p {
-                            self.alias.remove(l);
+                            self.alias.remove(&Var::Local(*l));
                         }
                         if let Some(v) = root(self.b, p) {
                             self.moved.remove(&v);

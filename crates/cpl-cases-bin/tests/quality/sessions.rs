@@ -106,6 +106,37 @@ impl std::fmt::Debug for State {
     }
 }
 
+#[test]
+fn saving_an_indexed_update_operand_is_not_itself_a_move() {
+    let mut ws = Workspace::closed_warm();
+    let file = FileId::new("update.cp");
+    let mut errors = |src: &str| {
+        check(&mut ws, &file, src)
+            .into_iter()
+            .filter(|d| d.severity == Severity::Error)
+            .map(|d| (d.code.0, d.span.start as usize))
+            .collect::<Vec<_>>()
+    };
+    let broken = "var a = [3, 4]\na[0] min= a";
+    assert_eq!(errors(broken), [("E0302", broken.len() - 1)]);
+    let later = format!("{broken}\nlet saved = a\nprint(a)");
+    assert_eq!(
+        errors(&later),
+        [
+            ("E0302", broken.len() - 1),
+            ("E0608", later.find("print").unwrap())
+        ]
+    );
+    let read = "fn add_len(n: Int, xs: List<Int>) -> Int = n + xs.len
+var a = [3, 4]
+var b = [1, 2]
+a[0] add_len= b
+print(b)";
+    assert!(errors(read).is_empty());
+    let take = read.replace("xs:", "var xs:");
+    assert_eq!(errors(&take), [("E0608", take.find("print").unwrap())]);
+}
+
 /// Indicators, not suppression policy: a later keystroke can change the
 /// meaning of an earlier name. Count the two directions independently.
 #[test]
