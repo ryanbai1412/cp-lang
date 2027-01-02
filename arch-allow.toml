@@ -43,8 +43,8 @@
 "crates/cpl-engine/src/exec.rs" = 925
 "crates/cpl-engine/src/peep.rs" = 1175
 "crates/cpl-ir/src/ops.rs" = 925
-"crates/cpl-items/src/decls.rs" = 1375
-"crates/cpl-items/src/decls/collect.rs" = 1525
+"crates/cpl-items/src/decls.rs" = 1200
+"crates/cpl-items/src/decls/collect.rs" = 1450
 "crates/cpl-items/src/decls/forms.rs" = 825
 "crates/cpl-items/src/decls/impls.rs" = 1325
 "crates/cpl-items/src/decls/tyconv.rs" = 1200
@@ -96,11 +96,10 @@
 "crates/cpl-engine/src/verify.rs::block" = 140
 "crates/cpl-interp/src/lib.rs::block" = 150
 "crates/cpl-ir/src/ops.rs::cpp_text" = 90
-"crates/cpl-items/src/decls.rs::outer_view" = 90
 "crates/cpl-items/src/decls/attr_rules.rs::lint_error" = 120
 "crates/cpl-items/src/decls/bounds.rs::bound_ref" = 90
 "crates/cpl-items/src/decls/build.rs::add_fn" = 290
-"crates/cpl-items/src/decls/collect.rs::layer" = 790
+"crates/cpl-items/src/decls/collect.rs::layer" = 760
 "crates/cpl-items/src/decls/domains.rs::domain_params" = 140
 "crates/cpl-items/src/decls/names.rs::name_struct" = 130
 "crates/cpl-items/src/decls/trait_impl.rs::required" = 90
@@ -142,12 +141,11 @@
 "crates/cpl-check/src/top.rs" = 1
 "crates/cpl-check/src/unify.rs" = 3
 "crates/cpl-check/src/variants.rs" = 2
-"crates/cpl-items/src/decls.rs" = 47
-"crates/cpl-items/src/decls/collect.rs" = 20
+"crates/cpl-items/src/decls.rs" = 35
+"crates/cpl-items/src/decls/collect.rs" = 11
 "crates/cpl-items/src/decls/domains.rs" = 2
 "crates/cpl-items/src/decls/impls.rs" = 7
 "crates/cpl-items/src/decls/layer.rs" = 3
-"crates/cpl-items/src/decls/names.rs" = 2
 "crates/cpl-items/src/decls/trait_impl.rs" = 1
 "crates/cpl-items/src/decls/tyconv.rs" = 8
 "crates/cpl-items/src/modules.rs" = 9
@@ -251,7 +249,7 @@
 "crates/cpl-ir/src/verify.rs" = 4
 "crates/cpl-items/src/decls.rs" = 5
 "crates/cpl-items/src/decls/attr_rules.rs" = 11
-"crates/cpl-items/src/decls/collect.rs" = 20
+"crates/cpl-items/src/decls/collect.rs" = 18
 "crates/cpl-items/src/decls/domains.rs" = 4
 "crates/cpl-items/src/decls/forms.rs" = 4
 "crates/cpl-items/src/decls/impls.rs" = 16

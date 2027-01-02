@@ -247,16 +247,29 @@ fn export_free_forms(out: &mut OwnNames, syms: &Syms) {
             by.entry(syms.text(*name).to_string()).or_default().push(*f);
         }
     }
-    let free: BTreeSet<FnId> = out.free_forms.iter().map(|(_, _, f)| *f).collect();
     for (name, fs) in by {
-        let own = out.own.get(&name);
-        if let ([f], None) = (&fs[..], own) {
-            out.own.insert(name.clone(), Named::Fn(*f));
-            out.public.insert(name);
-        } else if fs.len() > 1 && matches!(own, Some(Named::Fn(g)) if free.contains(g)) {
-            out.own.remove(&name);
-            out.public.remove(&name);
-        }
+        export_free_name(&mut out.own, &mut out.public, name, &fs, |id| {
+            out.free_forms.iter().any(|(_, _, f)| f == id)
+        });
+    }
+}
+
+/// Collection can visit a name again after more traits have been
+/// built. Only withdraw a previous export if it too was a free form.
+pub(crate) fn export_free_name(
+    own: &mut BTreeMap<String, Named>,
+    public: &mut BTreeSet<String>,
+    name: String,
+    functions: &[FnId],
+    is_free: impl FnOnce(&FnId) -> bool,
+) {
+    let existing = own.get(&name);
+    if let ([f], None) = (functions, existing) {
+        own.insert(name.clone(), Named::Fn(*f));
+        public.insert(name);
+    } else if functions.len() > 1 && matches!(existing, Some(Named::Fn(g)) if is_free(g)) {
+        own.remove(&name);
+        public.remove(&name);
     }
 }
 
@@ -266,6 +279,22 @@ pub struct Modules<'a> {
     pub own: &'a [Arc<OwnNames>],
     pub within: &'a [Option<ModId>],
     pub prelude: &'a BTreeMap<String, String>,
+    pub core: Option<ModId>,
+}
+
+/// Borrowed inputs for name lookup. During collection a module may
+/// still be gaining overloads. A keyed scope has the final names.
+pub(crate) struct Bindings<'a> {
+    pub own: &'a BTreeMap<String, Named>,
+    pub public: &'a BTreeSet<String>,
+    pub uses: &'a [UseForm],
+}
+
+pub(crate) struct Scopes<'a> {
+    pub names: &'a [String],
+    pub modules: Vec<Bindings<'a>>,
+    pub within: &'a [Option<ModId>],
+    pub prelude: Vec<(&'a String, &'a String)>,
     pub core: Option<ModId>,
 }
 
@@ -280,12 +309,25 @@ pub struct Scope {
 
 /// `scope(m)`: `program` says whether `m` is the program's, which alone sees the prelude.
 pub fn scope(ms: &Modules, mi: usize, program: bool) -> Scope {
-    let mut ambiguous = BTreeSet::new();
-    let mut v = outer_view(ms, mi, program, &mut ambiguous);
-    v.extend(ms.own[mi].own.iter().map(|(n, x)| (n.clone(), *x)));
-    let mut ambiguous: BTreeSet<u64> = ambiguous.iter().map(|n| Sym::of(n).0).collect();
+    let inputs = Scopes {
+        names: ms.names,
+        modules: ms
+            .own
+            .iter()
+            .map(|o| Bindings {
+                own: &o.own,
+                public: &o.public,
+                uses: &o.uses,
+            })
+            .collect(),
+        within: ms.within,
+        prelude: ms.prelude.iter().collect(),
+        core: ms.core,
+    };
+    let (v, mut ambiguous) = view(&inputs, mi, program);
     let mut view: View = v.iter().map(|(n, x)| (Sym::of(n), *x)).collect();
-    free_names(ms, mi, &mut view, &mut ambiguous);
+    let free = ms.own.iter().flat_map(|o| o.free_forms.iter().copied());
+    free_names(&inputs.modules[mi], free, &mut view, &mut ambiguous);
     for (w, s) in ms.own.iter().flat_map(|o| &o.words) {
         if view.values().any(|x| *x == Named::Struct(*s)) {
             view.entry(Sym::of(w)).or_insert(Named::Struct(*s));
@@ -304,7 +346,7 @@ pub fn scope(ms: &Modules, mi: usize, program: bool) -> Scope {
             view.insert(Sym::of(&crate::synth::memo_key(w)), *t);
         }
     }
-    let mut exports: SymMap<_> = (export_map(ms, mi).into_iter())
+    let mut exports: SymMap<_> = (export_map(&inputs, mi).into_iter())
         .map(|(n, x)| (Sym::of(&n), x))
         .collect();
     for &(name, f) in &ms.own[mi].getters {
@@ -318,18 +360,30 @@ pub fn scope(ms: &Modules, mi: usize, program: bool) -> Scope {
     }
 }
 
-/// What each name means in module `mi` apart from what it declares itself.
-fn outer_view(
-    ms: &Modules,
+/// Prelude, core, imports and inline modules, then local definitions (R11.2.3).
+pub(crate) fn view(
+    ms: &Scopes,
     mi: usize,
     program: bool,
-    ambiguous: &mut BTreeSet<String>,
+) -> (BTreeMap<String, Named>, BTreeSet<u64>) {
+    let mut ambiguous = BTreeSet::new();
+    let mut v = outer_view(ms, mi, program, &mut ambiguous);
+    v.extend(ms.modules[mi].own.iter().map(|(n, x)| (n.clone(), *x)));
+    (v, ambiguous)
+}
+
+/// What each name means in module `mi` apart from what it declares itself.
+pub(crate) fn outer_view(
+    ms: &Scopes,
+    mi: usize,
+    program: bool,
+    ambiguous: &mut BTreeSet<u64>,
 ) -> BTreeMap<String, Named> {
     let index = |m: &str| ms.names.iter().position(|n| n == m);
     let export = |t: usize, n: &str| exported(ms, t, n);
     let mut v = BTreeMap::new();
     if program {
-        for (n, m) in ms.prelude {
+        for &(n, m) in &ms.prelude {
             if let Some(x) = index(m).and_then(|t| export(t, n)) {
                 v.insert(n.clone(), x);
             }
@@ -361,20 +415,20 @@ fn outer_view(
 
 /// What module `mi`'s `use` lines name, into its view `v`.
 fn imports_into(
-    ms: &Modules,
+    ms: &Scopes,
     mi: usize,
     v: &mut BTreeMap<String, Named>,
-    ambiguous: &mut BTreeSet<String>,
+    ambiguous: &mut BTreeSet<u64>,
 ) {
     let export = |t: usize, n: &str| exported(ms, t, n);
     let mut imported: BTreeMap<String, Named> = BTreeMap::new();
-    for s in &ms.own[mi].uses {
+    for s in ms.modules[mi].uses {
         // An unknown module is the loader's to report.
         let Some((t, module, ns)) = s.imported_from(ms.names) else {
             continue;
         };
         if s.glob {
-            for n in &ms.own[t].public {
+            for n in ms.modules[t].public {
                 if let Some(x) = export(t, n) {
                     v.insert(n.clone(), x);
                 }
@@ -394,11 +448,11 @@ fn imports_into(
         }
         for n in ns {
             match export(t, n) {
-                Some(_) if ms.own[mi].own.contains_key(n) => continue,
+                Some(_) if ms.modules[mi].own.contains_key(n) => continue,
                 // Two imports of one name stay ambiguous where it is used (R08.1.4).
                 Some(x) if imported.get(n).is_some_and(|y| *y != x) => {
                     v.remove(n);
-                    ambiguous.insert(n.clone());
+                    ambiguous.insert(Sym::of(n).0);
                 }
                 Some(x) => {
                     v.insert(n.clone(), x);
@@ -412,8 +466,8 @@ fn imports_into(
 
 /// The names module `t` declares or exports, what each means, and whether another module may
 /// name it.
-fn export_map(ms: &Modules, t: usize) -> BTreeMap<String, (Named, bool)> {
-    let o = &ms.own[t];
+pub(crate) fn export_map(ms: &Scopes, t: usize) -> BTreeMap<String, (Named, bool)> {
+    let o = &ms.modules[t];
     let mut m: BTreeMap<String, (Named, bool)> = (o.own.iter())
         .map(|(n, x)| (n.clone(), (*x, o.public.contains(n))))
         .collect();
@@ -426,8 +480,8 @@ fn export_map(ms: &Modules, t: usize) -> BTreeMap<String, (Named, bool)> {
 }
 
 /// The names module `t` exports: its `pub` declarations and what its `pub use` lines name.
-fn exports(ms: &Modules, t: usize) -> Vec<String> {
-    let o = &ms.own[t];
+fn exports(ms: &Scopes, t: usize) -> Vec<String> {
+    let o = &ms.modules[t];
     let mut out: Vec<String> = o.public.iter().cloned().collect();
     for s in o.uses.iter().filter(|s| s.public) {
         out.extend(s.names.iter().cloned());
@@ -437,11 +491,11 @@ fn exports(ms: &Modules, t: usize) -> Vec<String> {
 
 /// What `n` means to a module that imports it from module `t`: a `pub` declaration of `t`'s,
 /// or what a `pub use` line of `t`'s names it, followed to the module that declares it.
-fn exported(ms: &Modules, t: usize, n: &str) -> Option<Named> {
+pub(crate) fn exported(ms: &Scopes, t: usize, n: &str) -> Option<Named> {
     let mut seen = BTreeSet::new();
     let mut t = t;
     loop {
-        let o = &ms.own[t];
+        let o = &ms.modules[t];
         if o.public.contains(n) {
             return o.own.get(n).copied();
         }
@@ -463,10 +517,14 @@ fn exported(ms: &Modules, t: usize, n: &str) -> Option<Named> {
 /// one an imported name, and a prelude one a prelude name. At its level an ordinary name of
 /// the spelling wins, except that two explicit imports of it, or two traits' methods, are
 /// ambiguous (R01.10.1, R11.2.3).
-fn free_names(ms: &Modules, mi: usize, v: &mut View, ambiguous: &mut BTreeSet<u64>) {
+pub(crate) fn free_names(
+    own: &Bindings,
+    free: impl Iterator<Item = (TraitId, Sym, FnId)>,
+    v: &mut View,
+    ambiguous: &mut BTreeSet<u64>,
+) {
     const OWN: u8 = 3;
     const IMPORTED: u8 = 2;
-    let own = &ms.own[mi];
     let own_syms: BTreeSet<u64> = own.own.keys().map(|n| Sym::of(n).0).collect();
     let imported: BTreeSet<u64> = (own.uses.iter())
         .filter(|s| !s.glob)
@@ -489,14 +547,14 @@ fn free_names(ms: &Modules, mi: usize, v: &mut View, ambiguous: &mut BTreeSet<u6
         }
     }
     let mut found: BTreeMap<u64, (u8, Vec<FnId>)> = BTreeMap::new();
-    for (t, name, f) in ms.own.iter().flat_map(|o| &o.free_forms) {
-        let Some(&l) = traits.get(t) else { continue };
+    for (t, name, f) in free {
+        let Some(&l) = traits.get(&t) else { continue };
         let at = found.entry(name.0).or_default();
         if l > at.0 {
             *at = (l, Vec::new());
         }
         if l == at.0 {
-            at.1.push(*f);
+            at.1.push(f);
         }
     }
     for (name, (l, fs)) in found {

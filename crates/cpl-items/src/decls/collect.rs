@@ -6,10 +6,12 @@ use super::read::ModuleRead;
 use super::trait_impl::Asks;
 use super::*;
 use crate::attrs::Decorator;
+use crate::scope::{export_map, free_names, outer_view, view, Bindings};
 use crate::synth::enum_structs;
 use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::unbuilt::Unbuilt;
 use cpl_syntax::ast::AstNode as _;
+use std::collections::{BTreeMap, BTreeSet};
 
 mod loaded;
 mod rules;
@@ -18,8 +20,8 @@ mod top_values;
 mod top_vars;
 
 /// What each module declares, by name, and which of those names it exports.
-pub(super) type OwnNames = Layer<HashMap<String, Named>>;
-pub(super) type PublicNames = Layer<HashSet<String>>;
+pub(super) type OwnNames = Layer<BTreeMap<String, Named>>;
+pub(super) type PublicNames = Layer<BTreeSet<String>>;
 
 /// Std's declarations, collected once and never written after: the core's and every std
 /// module's. A program's declarations are a layer over them.
@@ -287,8 +289,8 @@ fn layer(
         None => (Layer::default(), Layer::default()),
     };
     while own.len() < n {
-        own.push(HashMap::new());
-        public.push(HashSet::new());
+        own.push(BTreeMap::new());
+        public.push(BTreeSet::new());
     }
     let mut main = Vec::new();
     // Pass 1: names, so signatures can mention later declarations.
@@ -300,10 +302,10 @@ fn layer(
     };
     d.record_home = core_first.clone();
     // The core's `use` lines, for its view made again over a program's records.
-    let mut imports: Vec<(ModId, UseForm)> = match core {
-        Some(c) if !building[c.0] => core_uses.iter().map(|u| (c, u.clone())).collect(),
-        Some(_) | None => Vec::new(),
-    };
+    let mut imports = vec![Vec::new(); n];
+    if let Some(c) = core.filter(|c| !building[c.0]) {
+        imports[c.0] = core_uses.clone();
+    }
     let mut aliases: Vec<(ModId, SourceId, String, Vec<Sym>, cpl_base::ids::NodeRef)> = Vec::new();
     let mut enums: Vec<(usize, String, Vec<String>, Vec<i64>)> = Vec::new();
     // Every record shape the program and its modules write is a core struct (R02.5.2).
@@ -602,7 +604,7 @@ fn layer(
                         main.push(item.clone());
                     }
                 }
-                Form::Use(u) => imports.push((mid, u.clone())),
+                Form::Use(u) => imports[mi].push(u.clone()),
                 Form::Context { name, fields } => {
                     let id = d.contexts.next_id(item);
                     let name = d.text(*name).to_string();
@@ -674,34 +676,18 @@ fn layer(
         .collect();
     let core_too = !records.is_empty() && core.is_some_and(|c| !building[c.0]);
     export_free_forms(&d, &mut own, &mut public);
-    let sc = Scopes {
-        own: &own,
-        public: &public,
-        names: &names,
-        imports: &imports,
-        prelude,
-        within: &within,
-        core,
-    };
+    let sc = scopes(&own, &public, &names, &imports, prelude, &within, core);
     remake_views(&mut d, &sc, building, core_too, false);
     // A product's record is a core struct, so the program's domains are placed once the views are.
     if is_program {
         super::domains::top_domains(&mut d, &read[n - 1]);
     }
     export_free_forms(&d, &mut own, &mut public);
+    let sc = scopes(&own, &public, &names, &imports, prelude, &within, core);
     let made: Vec<AliasDecl> = aliases
         .into_iter()
         .map(|(m, at, name, generics, ty)| {
-            let sc = Scopes {
-                own: &own,
-                public: &public,
-                names: &names,
-                imports: &imports,
-                prelude,
-                within: &within,
-                core,
-            };
-            let mut v = outer_view(&sc, m.0, in_program[m.0], None);
+            let mut v = outer_view(&sc, m.0, in_program[m.0], &mut BTreeSet::new());
             let outside = v.get(&name).copied();
             v.extend(own[m.0].iter().map(|(n, x)| (n.clone(), *x)));
             if let Some(x) = outside {
@@ -788,15 +774,7 @@ fn layer(
             if !fns_seen && pass(s, &id) >= 2 {
                 fns_seen = true;
                 export_free_forms(&d, &mut own, &mut public);
-                let sc = Scopes {
-                    own: &own,
-                    public: &public,
-                    names: &names,
-                    imports: &imports,
-                    prelude,
-                    within: &within,
-                    core,
-                };
+                let sc = scopes(&own, &public, &names, &imports, prelude, &within, core);
                 remake_views(&mut d, &sc, building, core_too, false);
             }
             match (s, id) {
@@ -878,15 +856,7 @@ fn layer(
         d.fns[k].made = made;
     }
     export_free_forms(&d, &mut own, &mut public);
-    let sc = Scopes {
-        own: &own,
-        public: &public,
-        names: &names,
-        imports: &imports,
-        prelude,
-        within: &within,
-        core,
-    };
+    let sc = scopes(&own, &public, &names, &imports, prelude, &within, core);
     remake_views(&mut d, &sc, building, core_too, true);
     for (&name, &f) in &getters {
         Arc::make_mut(&mut d.exports[d.program.0]).insert(name, (Named::Fn(f), false));
@@ -998,17 +968,42 @@ fn layer(
     (layer, main)
 }
 
-/// Each module's view, made again where this layer changes it: every module's for std, and for
-/// a program its own modules' and, when its records add to the core, the core's. The names the
-/// `names` keyed by their syms, interned in name order: a map's own order differs run to run,
-/// and the syms, so the declarations, must not.
+/// Intern names in text order, checking symbol collisions.
 fn by_sym<X, C: FromIterator<(Sym, X)>>(
     syms: &mut crate::sym::Syms,
-    names: impl IntoIterator<Item = (String, X)>,
+    names: BTreeMap<String, X>,
 ) -> C {
-    let mut ns: Vec<(String, X)> = names.into_iter().collect();
-    ns.sort_by(|a, b| a.0.cmp(&b.0));
-    ns.into_iter().map(|(n, x)| (syms.intern(&n), x)).collect()
+    names
+        .into_iter()
+        .map(|(n, x)| (syms.intern(&n), x))
+        .collect()
+}
+
+fn scopes<'a>(
+    own: &'a OwnNames,
+    public: &'a PublicNames,
+    names: &'a [String],
+    imports: &'a [Vec<UseForm>],
+    prelude: &'a HashMap<String, String>,
+    within: &'a [Option<ModId>],
+    core: Option<ModId>,
+) -> Scopes<'a> {
+    let modules = imports
+        .iter()
+        .enumerate()
+        .map(|(i, uses)| Bindings {
+            own: &own[i],
+            public: &public[i],
+            uses,
+        })
+        .collect();
+    Scopes {
+        names,
+        modules,
+        prelude: prelude.iter().collect(),
+        within,
+        core,
+    }
 }
 
 /// Install core overloads once the declarations are complete.
@@ -1021,12 +1016,10 @@ fn remake_views(d: &mut Decls, sc: &Scopes, building: &[bool], core_too: bool, f
         if let Some(core) = sc.core.filter(|_| first && building[mi] && program) {
             names::core_overloads(d, sc, mi, core);
         }
-        let mut ambiguous = HashSet::new();
-        let v = view(sc, mi, program, &mut ambiguous);
+        let (v, mut ambiguous) = view(sc, mi, program);
         let mut v: View = by_sym(&mut d.syms, v);
-        let ambiguous: Vec<(Sym, ())> = by_sym(&mut d.syms, ambiguous.into_iter().map(|n| (n, ())));
-        let mut ambiguous: HashSet<Sym> = ambiguous.into_iter().map(|(s, ())| s).collect();
-        free_names(d, sc, mi, &mut v, &mut ambiguous);
+        let free = d.free_forms.iter().map(|(&f, &(t, name))| (t, name, f));
+        free_names(&sc.modules[mi], free, &mut v, &mut ambiguous);
         super::names::word_names(d, &mut v);
         let exports = Arc::new(by_sym(&mut d.syms, export_map(sc, mi)));
         d.exports
@@ -1038,15 +1031,15 @@ fn remake_views(d: &mut Decls, sc: &Scopes, building: &[bool], core_too: bool, f
         d.ambiguous
             .resize(d.ambiguous.len().max(mi + 1), HashSet::new());
         d.views[mi] = Arc::new(v);
-        d.ambiguous[mi] = ambiguous;
+        d.ambiguous[mi] = ambiguous.into_iter().map(Sym).collect();
         let mut homes: Vec<(Sym, usize, Sym)> = (d.memo_homes.iter())
             .map(|(w, (home, name))| (*w, *home, *name))
             .collect();
         homes.sort_by(|a, b| d.syms.text(a.0).cmp(d.syms.text(b.0)));
         for (w, home, name) in homes {
             let name = d.syms.text(name);
-            let t = (home < sc.own.len()).then(|| sc.own[home].get(name).copied());
-            if let Some(t) = t.flatten() {
+            let t = sc.modules.get(home).and_then(|m| m.own.get(name));
+            if let Some(&t) = t {
                 let key = d.syms.intern(&crate::synth::memo_key(d.syms.text(w)));
                 Arc::make_mut(&mut d.views[mi]).insert(key, t);
             }
@@ -1058,93 +1051,18 @@ fn remake_views(d: &mut Decls, sc: &Scopes, building: &[bool], core_too: bool, f
 /// so a `use` of the module slices one as it slices the module's fns (R01.10.1). A name two of
 /// its traits give is neither's; a name the module declares itself stays its own.
 fn export_free_forms(d: &Decls, own: &mut OwnNames, public: &mut PublicNames) {
-    let mut by: HashMap<(usize, Sym), Vec<FnId>> = HashMap::new();
+    let mut by: BTreeMap<(usize, &str), Vec<FnId>> = BTreeMap::new();
     for (f, (t, name)) in &d.free_forms {
         let tr = &d.traits[t];
         let m = tr.module.0;
         if m < public.len() && public[m].contains(&tr.name) {
-            by.entry((m, *name)).or_default().push(*f);
+            by.entry((m, d.syms.text(*name))).or_default().push(*f);
         }
     }
-    let mut by: Vec<_> = by.into_iter().collect();
-    by.sort_by(|((m, a), _), ((n, b), _)| (m, d.syms.text(*a)).cmp(&(n, d.syms.text(*b))));
     for ((m, name), fs) in by {
-        let text = d.syms.text(name).to_string();
-        match (&fs[..], own[m].get(&text)) {
-            ([f], None) => {
-                own[m].insert(text.clone(), Named::Fn(*f));
-                public[m].insert(text);
-            }
-            ([_, _, ..], Some(Named::Fn(g))) if d.free_forms.contains_key(g) => {
-                own[m].remove(&text);
-                public[m].remove(&text);
-            }
-            _ => {}
-        }
-    }
-}
-
-/// A view gains each `@free_form` method of a trait it has, under the method's name, at the
-/// trait's own level: a trait the module declares gives a name no import hides, an imported
-/// one an imported name, and a prelude one a prelude name. At its level an ordinary name of
-/// the spelling wins, except that two explicit imports of it, or two traits' methods, are
-/// ambiguous (R01.10.1, R11.2.3).
-fn free_names(d: &Decls, sc: &Scopes, mi: usize, v: &mut View, ambiguous: &mut HashSet<Sym>) {
-    const OWN: u8 = 3;
-    const IMPORTED: u8 = 2;
-    let level = |n: Sym| {
-        let n = d.syms.text(n);
-        let named = |s: &UseForm| match (s.glob, s.names.is_empty()) {
-            (false, false) => s.names.iter().any(|x| x == n),
-            (false, true) => s.path.last().is_some_and(|x| x == n),
-            (true, _) => false,
-        };
-        if sc.own[mi].contains_key(n) {
-            OWN
-        } else if (sc.imports.iter()).any(|(m, s)| m.0 == mi && named(s)) {
-            IMPORTED
-        } else {
-            1
-        }
-    };
-    let mut traits: HashMap<TraitId, u8> = HashMap::new();
-    for (n, x) in v.iter() {
-        if let Named::Trait(t) = x {
-            let l = traits.entry(*t).or_default();
-            *l = (*l).max(level(*n));
-        }
-    }
-    let mut found: HashMap<Sym, (u8, Vec<FnId>)> = HashMap::new();
-    for f in d.fns.ids() {
-        let Some((t, name)) = d.free_forms.get(&f) else {
-            continue;
-        };
-        let Some(&l) = traits.get(t) else { continue };
-        let at = found.entry(*name).or_default();
-        if l > at.0 {
-            *at = (l, Vec::new());
-        }
-        if l == at.0 {
-            at.1.push(f);
-        }
-    }
-    let mut found: Vec<_> = found.into_iter().collect();
-    found.sort_by(|(a, _), (b, _)| d.syms.text(*a).cmp(d.syms.text(*b)));
-    for (name, (l, fs)) in found {
-        let have = (v.contains_key(&name) || ambiguous.contains(&name)).then(|| level(name));
-        match (have, &fs[..]) {
-            // `use m.{f}` already named this method.
-            (Some(_), [f]) if v.get(&name) == Some(&Named::Fn(*f)) => {}
-            (Some(h), _) if h > l || (h == l && h != IMPORTED) => {}
-            (_, [f]) if have.is_none_or(|h| h < l) => {
-                ambiguous.remove(&name);
-                v.insert(name, Named::Fn(*f));
-            }
-            _ => {
-                v.remove(&name);
-                ambiguous.insert(name);
-            }
-        }
+        crate::scope::export_free_name(&mut own[m], &mut public[m], name.to_owned(), &fs, |g| {
+            d.free_forms.contains_key(g)
+        });
     }
 }
 

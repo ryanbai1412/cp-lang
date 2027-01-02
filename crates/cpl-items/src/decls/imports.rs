@@ -105,7 +105,7 @@ pub(super) fn record_uses(d: &mut Decls, sc: &Scopes, built: &[crate::modules::M
                 }
                 let at = it.id.at(span);
                 let msg = match target {
-                    None if sc.own[t].contains_key(name) => {
+                    None if sc.modules[t].own.contains_key(name) => {
                         let rule = cpl_diag::msgs::check::PRIVATE_NAME;
                         let mut msg = Msg::verdict(rule.code(), rule.say(&[&name, &module]));
                         msg.help = Some(format!("mark `{name}` `pub` in `mod {module}`"));
@@ -115,7 +115,7 @@ pub(super) fn record_uses(d: &mut Decls, sc: &Scopes, built: &[crate::modules::M
                         let rule = cpl_diag::msgs::check::MODULE_HAS_NO_PUBLIC;
                         Msg::at(at, Msg::verdict(rule.code(), rule.say(&[&module, &name])))
                     }
-                    Some(_) if sc.own[mi].contains_key(name) => {
+                    Some(_) if sc.modules[mi].own.contains_key(name) => {
                         let rule = cpl_diag::msgs::check::IMPORTED_TWICE;
                         let mut msg = Msg::verdict(rule.code(), rule.say(&[&name]));
                         // Look up the local token only on a collision (R11.2.3).

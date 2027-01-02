@@ -59,7 +59,7 @@ fn decorator_names(d: &Decls, sc: &Scopes, item: &ast::Item) -> DecoratorNames {
             continue;
         };
         let home = d.sym(word.text()).and_then(|s| d.memo_homes.get(&s));
-        let table = home.and_then(|&(mi, name)| sc.own[mi].get(d.text(name)));
+        let table = home.and_then(|&(mi, name)| sc.modules[mi].own.get(d.text(name)));
         if let Some(&Named::Struct(s)) = table {
             out.push((word.span(), DecoratorWord::Table(s)));
         }

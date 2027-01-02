@@ -61,16 +61,11 @@ impl LayerFacts {
         let trees = (mods.iter().flat_map(|m| m.items.iter()))
             .filter(|it| ruled.contains(&it.id))
             .map(|it| (it.id.clone(), it.item.syntax().clone()));
-        let own = (p.own.iter()).map(|m| {
-            let mut v: Vec<(String, Named)> = m.iter().map(|(n, x)| (n.clone(), *x)).collect();
-            v.sort_by(|a, b| a.0.cmp(&b.0));
-            v
-        });
-        let public = (p.public.iter()).map(|m| {
-            let mut v: Vec<String> = m.iter().cloned().collect();
-            v.sort();
-            v
-        });
+        let own = p
+            .own
+            .iter()
+            .map(|m| m.iter().map(|(n, x)| (n.clone(), *x)).collect());
+        let public = p.public.iter().map(|m| m.iter().cloned().collect());
         let mut writers: Vec<(Vec<String>, Vec<ModId>)> = (p.writers.iter())
             .map(|(s, by)| (s.clone(), by.clone()))
             .collect();

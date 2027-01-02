@@ -50,7 +50,7 @@ pub(super) fn register_fn(
 /// arguments have disjoint free-call arities (R11.3.3). An ordinary local
 /// function still shadows the core name.
 pub(super) fn core_overloads(d: &mut Decls, sc: &Scopes, mi: usize, core: ModId) {
-    for (name, local) in &sc.own[mi] {
+    for (name, local) in sc.modules[mi].own {
         let Named::Fn(first) = *local else { continue };
         let receiver_only = |id| {
             let f = d.f(id);
@@ -118,7 +118,7 @@ fn value_params(sd: &StructForm) -> Vec<usize> {
 }
 pub(super) fn name_struct(
     d: &mut Decls,
-    own: &mut HashMap<String, Named>,
+    own: &mut std::collections::BTreeMap<String, Named>,
     mid: ModId,
     item: &ItemId,
     sd: &StructForm,
@@ -249,7 +249,7 @@ pub(super) fn name_struct(
 /// is the trait of.
 pub(super) fn name_trait(
     d: &mut Decls,
-    own: &mut HashMap<String, Named>,
+    own: &mut std::collections::BTreeMap<String, Named>,
     mid: ModId,
     item: &ItemId,
     t: &TraitForm,
