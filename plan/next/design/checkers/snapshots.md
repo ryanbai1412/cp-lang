@@ -38,6 +38,17 @@ calls for a repair, add the case to `requires_repair` so offering nothing
 also fails. Compare paired reports directly where the complaint is about
 consistency, as in subtraction with an optional on either side.
 
+`run_each_suggested_repair` executes each generated matrix offer alone
+against its intended control. Use both `None` and `Some(1)` for optional
+operands, enter the edited match arm, and use an outer lookup large enough
+for the intended index. Do not execute arbitrary corpus programs here.
+Controls must exit successfully and print an answer. Truncation, limits,
+cancellation and build failures fail the test, not the baseline.
+`tests/quality/repairs.tsv` pins traps (`exits`) separately from different
+stdout on normal exit (`answer`). The key is case, input state, error index
+and offer index. Matching one input is not proof of equivalence, and a
+conditional suggestion that traps is review debt, not necessarily a compiler bug.
+
 For a human decision copy the first two fields (case ID and fingerprint) from
 the generated index to `tests/quality/reviews.tsv`. Append, tab-separated,
 `approved` or `rejected`, reviewer, date and their exact reason. Remove stale

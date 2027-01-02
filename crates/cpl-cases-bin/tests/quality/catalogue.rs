@@ -99,18 +99,128 @@ let maybe: ?Int = None
 ";
 
 pub(super) fn matrix() -> Vec<Case> {
+    generate(PRELUDE, CONTEXTS)
+}
+
+fn generate(prelude: &str, contexts: &[(&str, &str)]) -> Vec<Case> {
     let mut cases = Vec::new();
     for &(entry, marked, new) in EXPRESSIONS {
         let (before, marked) = marked.split_once('|').unwrap();
         let (old, after) = marked.split_once('|').unwrap();
-        for &(context, template) in CONTEXTS {
+        for &(context, template) in contexts {
             let (left, right) = template.split_once('$').unwrap();
-            let at = PRELUDE.len() + left.len() + before.len();
-            let good = format!("{PRELUDE}{left}{before}{old}{after}{right}\n");
+            let at = prelude.len() + left.len() + before.len();
+            let good = format!("{prelude}{left}{before}{old}{after}{right}\n");
             cases.push(Case::new(format!("{entry}/{context}"), &good, at, old, new));
         }
     }
     cases
+}
+
+fn execute(ws: &mut Workspace, file: &FileId, source: &str) -> cpl_api::RunResult {
+    use cpl_api::{Cancel, Limits, RunInput};
+    ws.apply(vec![Change::SetText {
+        file: file.clone(),
+        text: source.into(),
+    }]);
+    let program = ws
+        .snapshot()
+        .program(file)
+        .unwrap()
+        .unwrap_or_else(|errors| panic!("cannot run repair fixture:\n{source}\n{errors:?}"));
+    let input = RunInput {
+        stdin: Vec::new(),
+        limits: Limits {
+            steps: 1_000_000,
+            output: 1024,
+        },
+    };
+    let result = program.run(input, &Cancel::default());
+    assert!(
+        !result.truncated
+            && matches!(
+                result.end,
+                cpl_api::RunEnd::Exit(0) | cpl_api::RunEnd::Trap { .. }
+            ),
+        "{source}\n{result:?}"
+    );
+    result
+}
+
+#[test]
+fn run_each_suggested_repair() {
+    use cpl_api::RunEnd;
+    let mut ws = Workspace::closed_warm();
+    let file = FileId::new("repair.cp");
+    let mut score = Score::default();
+    // Exercise the zero arm. Give the outer lookup room for xs.sum() == 6.
+    let contexts: Vec<_> = CONTEXTS
+        .iter()
+        .map(|&(name, src)| match name {
+            "match" => (
+                name,
+                "let result: Int = match 0:\n    0 => $\n    _ => 1\nprint(result)",
+            ),
+            "index" => (name, "print([0, 1, 2, 3, 4, 5, 6][$])"),
+            _ => (name, src),
+        })
+        .collect();
+    for (state, value) in [("absent", "None"), ("present", "Some(1)")] {
+        let prelude = PRELUDE.replace("None", value);
+        for case in generate(&prelude, &contexts) {
+            if state == "present"
+                && !case.broken[prelude.len()..].contains("maybe")
+                && !case.good[prelude.len()..].contains("maybe")
+            {
+                continue;
+            }
+            let diags = check(&mut ws, &file, &case.broken);
+            assert!(
+                diags.iter().any(|d| d.severity == Severity::Error),
+                "accepted mutant: {}/{state}",
+                case.id
+            );
+            let mut control = None;
+            for (i, d) in diags
+                .iter()
+                .filter(|d| d.severity == Severity::Error)
+                .enumerate()
+            {
+                for (j, fix) in d.fixes.iter().enumerate() {
+                    let id = format!("{}/{state}/{i}/{j}", case.id);
+                    let mut one = d.clone();
+                    one.fixes = vec![fix.clone()];
+                    let (after, n) = cpl_diag::splice_fixes(&case.broken, &[one]);
+                    assert_eq!(n, 1, "{id}");
+                    let expected =
+                        control.get_or_insert_with(|| execute(&mut ws, &file, &case.good));
+                    assert_eq!(expected.end, RunEnd::Exit(0), "{id}");
+                    assert!(!expected.stdout.is_empty(), "silent control: {id}");
+                    let actual = execute(&mut ws, &file, &after);
+                    score.record("exits", &id, actual.end == RunEnd::Exit(0), || {
+                        format!("{}: {:?}", fix.title, actual.end)
+                    });
+                    if actual.end == RunEnd::Exit(0) {
+                        score.record("answer", &id, expected.stdout == actual.stdout, || {
+                            format!(
+                                "{}: printed {:?}, expected {:?}",
+                                fix.title,
+                                String::from_utf8_lossy(&actual.stdout),
+                                String::from_utf8_lossy(&expected.stdout)
+                            )
+                        });
+                    }
+                }
+            }
+            if matches!(
+                case.id.split_once('/').unwrap().0,
+                "field-called" | "method-as-field" | "swapped-arguments"
+            ) {
+                assert!(control.is_some(), "lost repair: {}", case.id);
+            }
+        }
+    }
+    score.finish("repairs");
 }
 
 /// Only edit real member tokens, never lookalikes inside comments or strings.
