@@ -1,8 +1,7 @@
 import { Expand, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import { ItemPosition, pageRange, Pagination } from './ui/pagination';
-import { useLayoutEffect, useRef } from 'react';
-import { toast } from 'sonner';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import type { Samples } from './use-samples';
@@ -13,18 +12,20 @@ import { bandStyle } from './test-bands';
 
 function FullText({ label, text }: { label: string; text: string }) {
   const field = useRef<HTMLTextAreaElement>(null);
+  const [message, setMessage] = useState('');
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
-      toast.success(`${label} copied`);
+      setMessage(`${label} copied`);
     } catch {
       field.current?.select();
-      toast.warning(`Copy blocked. ${label} selected for manual copy.`);
+      setMessage('Copy blocked. Text selected for manual copy.');
     }
   }
   return <div className="flex min-h-0 min-w-0 flex-col gap-1">
-    <div className="flex items-center justify-between text-sm font-medium">{label}
-      <Button variant="ghost" size="sm" onClick={copy} disabled={!text}>Copy {label.toLowerCase()}</Button>
+    <div className="flex items-center gap-2 text-sm font-medium">{label}
+      <span role="status" className="text-xs text-muted-foreground">{message}</span>
+      <Button className="ml-auto" variant="ghost" size="sm" onClick={copy} disabled={!text}>Copy {label.toLowerCase()}</Button>
     </div>
     <Textarea ref={field} readOnly aria-label={`Full ${label.toLowerCase()}`} value={text} placeholder={`No ${label.toLowerCase()}`}
       className="min-h-24 grow resize-none font-mono" />

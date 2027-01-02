@@ -385,6 +385,7 @@ const rawInput = await full.getByLabel('Full input').inputValue();
 if (rawInput.trim() !== '10000\n' + huge) fail('inspection lost input');
 await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(base).origin });
 await full.getByRole('button', { name: 'Copy input' }).click();
+await full.getByRole('status').filter({ hasText: 'Input copied' }).waitFor();
 await page.waitForFunction(async text => await navigator.clipboard.readText() === text, rawInput);
 await page.keyboard.press('Escape');
 await full.waitFor({ state: 'hidden' });
