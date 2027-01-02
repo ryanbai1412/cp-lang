@@ -26,6 +26,14 @@ if (!await restore.evaluate(el => {
   return !document.fullscreenElement && rect.width > innerWidth * .9 && rect.height > innerHeight * .9;
 })) fail('Expand should fill the tab without browser full screen');
 await restore.click();
+const initialViewport = page.viewportSize();
+for (const width of [390, 720, 1280]) {
+  await page.setViewportSize({ ...initialViewport, width });
+  const sizes = await page.locator('section[aria-label="Tests"] :is(textarea, pre)').evaluateAll(
+    fields => fields.map(field => getComputedStyle(field).fontSize));
+  if (sizes.length !== 3 || new Set(sizes).size !== 1) fail(`sample fonts at ${width}: ${sizes}`);
+}
+await page.setViewportSize(initialViewport);
 await editor.click();
 await page.keyboard.press('Control+End');
 // Measure the frame that shows the error, not the automation driver's next poll.

@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
 import { SettingsButton } from '@/components/editor/settings';
 import { ReportButton } from '@/components/editor/report-dialog';
-import { PlaygroundSplit, SamplePanel } from '@/components/sample-panel';
+import { PlaygroundSplit, SamplePanel, sampleText } from '@/components/sample-panel';
 import { useSamples } from '@/components/use-samples';
 import { type Status, StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -287,7 +287,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
             </div>
             <div className="min-h-0 flex-1" hidden={panel.panel !== 'Tests'}>
               <SamplePanel samples={samples} building={built.kind === 'building'}>
-                <Output result={result} diff={samples.current.diff} />
+                <Output result={result} diff={samples.current.diff} sample />
               </SamplePanel>
             </div>
             {(panel.panel === 'Debug' || recording) && <div className="min-h-0 flex-1" hidden={panel.panel !== 'Debug'}>
@@ -344,8 +344,9 @@ export function reportOutput(result: Result) {
   return [result.stdout, result.stderr].filter(Boolean).join('\n');
 }
 
-export function Output({ result, diff, empty }: { result: Result; diff?: Difference | null; empty?: string }) {
-  const box = 'min-h-16 max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre-wrap break-all';
+export function Output({ result, diff, empty, sample }: { result: Result; diff?: Difference | null; empty?: string; sample?: boolean }) {
+  const box = cn('min-h-16 max-h-64 overflow-auto rounded-md bg-muted p-3 whitespace-pre-wrap break-all',
+    sample ? sampleText : 'font-mono text-xs');
   if (result.kind === 'idle') return <pre className={cn(box, 'text-muted-foreground')}>Press Run (Ctrl+Enter).</pre>;
   if (result.kind === 'running') return <pre className={cn(box, 'text-muted-foreground')} role="status">Loading the compiler and running…</pre>;
   if (result.kind === 'error') return <pre className={cn(box, 'text-destructive')} role="status">{result.message}</pre>;

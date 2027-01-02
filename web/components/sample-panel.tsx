@@ -72,7 +72,8 @@ export function PlaygroundSplit({ editor, children, fill = false }: { editor: Re
   );
 }
 
-const inputStyle = 'mt-1 max-h-36 min-h-16 resize-y font-mono text-foreground md:text-xs';
+export const sampleText = 'font-mono text-base md:text-xs';
+const inputStyle = cn('mt-1 max-h-36 min-h-16 resize-y text-foreground', sampleText);
 
 export function SamplePanel({ samples, children, building }: { samples: Samples; children: ReactNode; building: boolean }) {
   const { active, cases, results, running, current } = samples;
