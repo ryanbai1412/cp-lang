@@ -428,7 +428,7 @@ export function Output({ result, diff, empty, sample }: { result: Result; diff?:
   const text = result.transcript?.text ?? result.stdout;
   return (
     <pre tabIndex={0} className={box} role="status">
-      {diff || text ? <Answer result={result} diff={diff} /> : !errors && empty}
+      {diff || text ? <Answer result={result} diff={diff} /> : !errors && (empty ?? (sample && <em className="text-muted-foreground">No output</em>))}
       {errors && <span className={result.ok ? debugColor : 'text-destructive'}>
         {text && !text.endsWith('\n') && '\n'}{result.ok ? errors : <DiagnosticText text={errors} />}
       </span>}

@@ -2,6 +2,7 @@
 
 import { Check, Loader2, Play, Plus, Trash2, X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CompilerStatus } from './compiler-status';
 import { Hint } from '@/components/hint';
@@ -153,9 +154,13 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
         <div ref={output} className="space-y-1">
           <div className="flex items-baseline gap-2">
             <h3 className="font-medium">Output</h3>
-            <span aria-live="polite" className={cn('font-medium', current.status === 'Pass' && 'text-green-700 dark:text-green-400',
-              (current.status === 'Fail' || current.status === 'Error') && 'text-destructive')}>
-              {current.status === 'Stale' ? 'Changed · run again' : current.status !== 'Idle' && current.status}
+            <span aria-live="polite" aria-atomic="true">
+              {current.status === 'Stale' ? <span className="text-muted-foreground">Changed · run again</span> :
+                current.status === 'Done' ? <span className="sr-only">Finished without an expected output</span> :
+                current.status !== 'Idle' && <Badge variant="ghost" className={current.status === 'Pass'
+                  ? 'bg-green-500/10 text-green-800 dark:text-green-300' : 'bg-destructive/10 text-red-800 dark:text-red-300'}>
+                  {current.status}
+                </Badge>}
             </span>
             {current.ms !== undefined && <span className="ml-auto tabular-nums text-muted-foreground"
               title="Browser time, including compilation and loading">{Math.round(current.ms)} ms</span>}

@@ -150,6 +150,7 @@ await button('Case 2: Fail').waitFor({ timeout: 30000 });
 if (await button('Case 1: Pass').getAttribute('aria-pressed') !== 'true') fail('Run all changed the selected case');
 await button('Case 2: Fail').click();
 await page.getByText('Token 1: expected 55, got 56').waitFor();
+await page.locator('[data-slot=badge]').filter({ hasText: /^Fail$/ }).waitFor();
 const wrong = page.locator('[role=status] mark');
 if (await wrong.innerText() !== '56') fail('wrong token highlighted');
 await expected.fill('56 57');
@@ -212,6 +213,8 @@ if (await input.inputValue() !== batchInput) fail('extraction changed original b
 await pairs.getByRole('button').nth(1).getByText('0').click();
 await button('Extract as case').click();
 await button('Case 3: Done').waitFor();
+await page.locator('pre[role=status]').getByText('No output').waitFor();
+if (await page.getByText('Done', { exact: true }).isVisible()) fail('unchecked run should not show a verdict');
 if (await input.inputValue() !== '7\n1\n0\n') fail('empty output did not match input');
 await input.fill('7\n1\n9\n');
 await pairs.waitFor({ state: 'detached' });
