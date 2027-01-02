@@ -10,14 +10,14 @@ import { usePlayTools } from './use-play-tools';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
 import { SettingsButton } from '@/components/editor/settings';
-import { PlaygroundSplit, SamplePanel, sampleText } from '@/components/sample-panel';
+import { CaseSummary, PlaygroundSplit, SamplePanel, sampleText } from '@/components/sample-panel';
 import { useSamples, type Samples } from '@/components/use-samples';
 import { bandStyle } from './test-bands';
 import { outputBands, wholeLines } from '@/lib/multitest';
 import { type Status, StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/hint';
-import { CompilerStatus } from './compiler-status';
+import { CompilerPhase, CompilerStatus } from './compiler-status';
 import { Shortcut } from '@/components/ui/shortcut';
 import { useDraft } from '@/lib/draft';
 import { defaults } from '@/lib/editor-settings';
@@ -116,7 +116,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
   const [source, setSource] = useDraft(initial, `src:${cases ? JSON.stringify(cases) : setup}`, legacy);
   const program = setup ? `${setup}\n${source}` : source;
   const samples = useSamples(program, initial, initialStdin, cases);
-  const { result, running } = samples;
+  const { result, running, busy } = samples;
   const stdin = samples.cases[0].input;
   const setStdin = (input: string) => samples.edit({ input });
 
@@ -202,7 +202,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
     recorded={panel.panel === 'Debug' && recording?.source === program ? line : undefined}
     selectionRef={selection} reportRef={report} reportContext={{
       sample: samples.cases[samples.active],
-      status: result.kind === 'running' ? 'Running' : samples.current.status,
+      status: running === samples.active ? 'Running' : samples.current.status,
       output: reportOutput(result),
     }}
     className={cases ? 'h-full' : 'border-b'} checkOnLoad={checkOnLoad} prefix={setup} formatRef={format} />;
@@ -230,15 +230,15 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
       <div className={cn('flex flex-wrap items-center gap-1 border-b p-2 sm:gap-2 sm:px-3',
         cases && 'max-sm:gap-0.5 max-sm:px-1 max-sm:[&>button]:px-1 max-sm:[&>button[aria-label]]:w-7')}>
         {runnable && (
-          <Hint label={running !== null ? 'Stop' : samples.cases.length > 1 ? 'Run every case' : 'Run'}
-            shortcut={running === null ? 'Mod+Enter' : undefined}>
-            <Button size="sm" onClick={() => running === null ? run() : samples.stop()}
+          <Hint label={busy ? 'Stop' : samples.cases.length > 1 ? 'Run every case' : 'Run'}
+            shortcut={!busy ? 'Mod+Enter' : undefined}>
+            <Button size="sm" onClick={() => busy ? samples.stop() : run()} aria-busy={running !== null}
               disabled={running === null && (unavailable || panel.busy)}
-              variant={running === null ? 'default' : 'destructive'}>
-              {running !== null ? <Square className={cases && 'max-sm:hidden'} /> : <Play className={cases && 'max-sm:hidden'} />}
+              variant={!busy ? 'default' : 'destructive'}>
+              {busy ? <Square className={cases && 'max-sm:hidden'} /> : <Play className={cases && 'max-sm:hidden'} />}
               <span className="grid">
-                <span className={cn('col-start-1 row-start-1', running !== null && 'invisible')}>{samples.cases.length > 1 ? 'Run all' : 'Run'}</span>
-                <span className={cn('col-start-1 row-start-1', running === null && 'invisible')}>Stop</span>
+                <span className={cn('col-start-1 row-start-1', busy && 'invisible')}>{samples.cases.length > 1 ? 'Run all' : 'Run'}</span>
+                <span className={cn('col-start-1 row-start-1', !busy && 'invisible')}>Stop</span>
               </span>
             </Button>
           </Hint>
@@ -326,6 +326,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
                       if (recording?.selectedCase !== caseNumber) record(selectedInput, caseNumber);
                     }
                   }}>{name}</Button>)}
+              {panel.panel === 'Tests' && <CaseSummary samples={samples} />}
             </div>
             <div className="min-h-0 flex-1" hidden={panel.panel !== 'Tests'}>
               <SamplePanel samples={samples} building={built.kind === 'building'}>
@@ -433,7 +434,7 @@ export function Output({ result, diff, empty, sample, pairs }: { result: Result;
   const box = cn('min-h-16 max-h-64 overflow-auto rounded-md bg-muted p-3 whitespace-pre-wrap break-all',
     sample ? sampleText : 'font-mono text-xs');
   if (result.kind === 'idle') return <pre className={cn(box, 'text-muted-foreground')}>Press Run (<Shortcut combo="Mod+Enter" />).</pre>;
-  if (result.kind === 'running') return <pre className={cn(box, 'text-muted-foreground')} role="status" aria-busy="true">{!sample && <CompilerStatus phase={result.phase} />}</pre>;
+  if (result.kind === 'running') return <pre className={cn(box, 'text-muted-foreground')} role="status" aria-busy="true">{!sample && <CompilerPhase phase={result.phase} />}</pre>;
   if (result.kind === 'error') return <pre className={cn(box, 'text-destructive')} role="status">{result.message}</pre>;
   const errors = result.diagnostics.length ? formatDiagnostics(result.diagnostics) : result.transcript?.remainder ?? result.stderr;
   const text = result.transcript?.text ?? result.stdout;

@@ -122,7 +122,7 @@ export function EditorSettings() {
     }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-fd-overlay" />
-        <Dialog.Content tabIndex={0} className="fixed inset-y-0 end-0 z-50 flex w-full flex-col gap-3 overflow-y-auto scroll-pt-28 border-s bg-background p-5 text-foreground shadow-xl sm:max-w-md"
+        <Dialog.Content tabIndex={0} className="fixed inset-y-0 end-0 z-50 flex w-full flex-col gap-6 overflow-y-auto scroll-pt-28 border-s bg-background p-5 text-foreground shadow-xl sm:max-w-md"
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             focus.current?.focus({ preventScroll: true });
@@ -157,16 +157,16 @@ export function EditorSettings() {
               {groups.map(({ title, keys }) => {
                 const themeRow = title === 'Appearance' && appearance;
                 if (!keys.length && !themeRow) return null;
-                return <section key={title} aria-label={title} className="space-y-1">
+                return <section key={title} aria-label={title} className="space-y-2">
                   <h3 className="text-sm font-semibold">{title}</h3>
                   <div className="divide-y rounded-lg border px-3">
-                    {themeRow && <label className="flex min-h-12 items-center justify-between gap-2 text-sm">
+                    {themeRow && <label className="pr-10 flex min-h-14 items-center justify-between gap-2 text-sm">
                       Site theme
                       <ChoiceSelect aria-label="Site theme" value={theme ?? 'system'} onChange={setTheme}
                         options={['System', 'Light', 'Dark'].map(label => ({ label, value: label.toLowerCase() }))} />
                     </label>}
                     {keys.map((k) => (
-                      <div key={k} className="flex min-h-12 scroll-mt-28 items-center gap-2 py-2">
+                      <div key={k} className="flex min-h-14 scroll-mt-28 items-center gap-2 py-2">
                         <label className="flex flex-1 items-center justify-between gap-2 text-sm">
                           <span>
                             {labels[k]}
@@ -183,8 +183,8 @@ export function EditorSettings() {
                                 options={choices[k].map(v => ({ value: String(v), label: v === 'Emacs' ? 'Emacs-style' : String(v) }))}
                                 onChange={v => change({ [k]: typeof defaults[k] === 'number' ? Number(v) : v })} />}
                         </label>
-                        {defaults[k] !== values[k] && <Button size="icon-sm" variant="ghost" title={`Reset to ${defaults[k]}`}
-                          aria-label={`Reset ${labels[k]}`} onClick={() => change({ [k]: defaults[k] })}><RotateCcw /></Button>}
+                        <Button className={defaults[k] === values[k] ? "invisible" : undefined} size="icon-sm" variant="ghost" title={`Reset to ${defaults[k]}`}
+                          aria-label={`Reset ${labels[k]}`} onClick={() => change({ [k]: defaults[k] })}><RotateCcw /></Button>
                       </div>
                     ))}
                   </div>

@@ -1,7 +1,7 @@
 // smoke.playground (plan/next/design/editor/web.md 6): the release-1 playground
 // end to end against a deployed version, before it is promoted to cp-lang.org.
 import { readFileSync } from 'node:fs';
-import { base, done, open } from './browser.mjs';
+import { base, done, expectStableLayout, open } from './browser.mjs';
 
 const { page, errors } = await open();
 const step = (what) => console.log(`smoke: ${what}`);
@@ -190,8 +190,21 @@ await page.goto(link);
 await button('Case 2: Idle').click();
 if (await input.inputValue() !== '9' || await expected.inputValue() !== '63') fail('share lost the second sample');
 await button('Remove case').click();
+await button('Cancel').click();
+if (await input.inputValue() !== '9') fail('cancel removed the active case');
+await button('Remove case').click();
 await button('Confirm removal').click();
 if (await input.inputValue() !== '6\n' || await expected.inputValue() !== '42') fail('removal changed the first case');
+if (await button('Remove case').count() || await button('Run case 1').count()) fail('redundant actions for one case');
+const strip = page.getByRole('group', { name: 'Select case' });
+const height = (await strip.boundingBox()).height;
+for (let i = 0; i < 10; i++) await button('Add case').click();
+await button('Run case 11').waitFor();
+if (!await strip.evaluate((el, height) => {
+  const tab = el.querySelector('[aria-pressed=true]').parentElement.getBoundingClientRect();
+  const bounds = el.getBoundingClientRect();
+  return bounds.height <= height + 12 && tab.left >= bounds.left - 1 && tab.right <= bounds.right + 1;
+}, height)) fail('many cases wrapped or hid the active tab');
 step('samples run together or alone, diff, recompare, persist and share');
 
 const batchInput = '7\n3\n2\n0\n5\n';
@@ -233,6 +246,11 @@ await thirdAnswer.hover();
 if (!await thirdInput.evaluate(el => el.hasAttribute('data-hovered'))) fail('answer hover should preview its input');
 await thirdAnswer.click();
 if ((await hoverNumbers.allTextContents()).some(Boolean)) fail('click should clear the hover numbers');
+await expectStableLayout(page, ['button[aria-busy]', '#sample-input', 'pre[role=status]', '[aria-label="Matched input and output"]',
+  '[aria-label="Select case"] button'], async () => {
+  await button('Run').click();
+  await button('Run').and(page.locator(':not([aria-busy=true])')).waitFor();
+});
 const selectedFill = () => thirdAnswer.evaluate(el => getComputedStyle(el).backgroundColor);
 const restingFill = await selectedFill();
 await third.hover();
@@ -247,6 +265,7 @@ await third.getByText('12 5').click();
 if (await third.getAttribute('aria-pressed') !== 'true') fail('output did not select matching input');
 await button('Extract as case').click();
 await button('Case 2: Done').waitFor();
+if (await pairs.count() || await page.locator('[data-test-index]').count() || await button('Extract as case').count()) fail('single test exposed multitest tools');
 if (await page.locator('[data-sonner-toast]').count()) fail('successful extraction should be silent');
 if (await input.inputValue() !== '7\n1\n5\n' || await expected.inputValue()) fail('incorrect isolated input or leaked expected output');
 await button('Case 1: Done').click();
@@ -272,7 +291,7 @@ const transcript = await mixed.textContent();
 await button('Editor settings').click();
 const tools = page.getByRole('checkbox', { name: 'Multitest tools' });
 await page.getByRole('searchbox', { name: 'Find a setting' }).fill('playground');
-await tools.uncheck();
+await expectStableLayout(page, ['[aria-label="Multitest tools"]'], () => tools.uncheck());
 await button('Close settings').click();
 await pairs.waitFor({ state: 'detached' });
 if (await mixed.locator('[data-test-index]').count() || await mixed.textContent() !== transcript)
@@ -353,6 +372,7 @@ const extractAction = compact.getByRole('button', { name: 'Extract as case' });
 if ((await compact.boundingBox()).height > 450 || (await extractAction.boundingBox()).height < 36) fail('small test dialog sizing');
 await extractAction.click();
 await button('Case 2: Done').waitFor();
+if (await pairs.count() || await page.locator('[data-test-index]').count() || await button('Extract as case').count()) fail('single test exposed multitest tools');
 if ((await input.inputValue()).trim() !== '1\n1\n7') fail('wrong test extracted from dialog');
 step('multitest pairs and isolated reruns preserve setup, empty output and the batch');
 

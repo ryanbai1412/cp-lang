@@ -5,8 +5,9 @@ import { MAX_CASES, parseCases, verdict, type CaseRun, type Sample } from '@/lib
 import { useDraft } from '@/lib/draft';
 import { useEditorSettings } from '@/lib/editor-settings';
 import { useCaseRunner } from './use-case-runner';
+import { useDelayedBusy } from './compiler-status';
 import { toast } from 'sonner';
-import type { Iteration, Multitest } from '@/lib/multitest';
+import type { Iteration } from '@/lib/multitest';
 
 export type Samples = ReturnType<typeof useSamples>;
 
@@ -27,6 +28,7 @@ export function useSamples(source: string, starter: string, stdin: string, initi
   const [selected, select] = useState(0);
   const [records, setRecords] = useState<(CaseRun | undefined)[]>([]);
   const { running, phase, stop, execute: batch } = useCaseRunner(source, cases);
+  const busy = useDelayedBusy(running !== null);
   const active = Math.min(selected, cases.length - 1);
   const results = useMemo(() => cases.map((sample, i) => verdict('decimal-tokens', sample, source, records[i])), [cases, source, records]);
   const store = (next: Sample[]) => save(initial ? JSON.stringify(next) : next[0].input);
@@ -52,7 +54,8 @@ export function useSamples(source: string, starter: string, stdin: string, initi
   const execute = (only?: number) =>
     batch({
       only,
-      begin: () => setRecords((prev) => cases.map((_, i) => only !== undefined && i !== only ? prev[i] : undefined)),
+      // Keep the last completed snapshot mounted while each replacement runs.
+      begin: () => setRecords(prev => cases.map((_, i) => prev[i])),
       finished(i, record) {
         // Run all stops on a build error before reading any input. Show the
         // same diagnostic whichever case is selected.
@@ -60,21 +63,27 @@ export function useSamples(source: string, starter: string, stdin: string, initi
           setRecords(cases.map(({ input }) => ({ ...record, input })));
           return;
         }
-        setRecords((prev) => prev.map((v, index) => index === i ? record : v));
+        setRecords(prev => prev.map((v, index) => {
+          if (index === i) return record;
+          if (only === undefined && index > i && record.result.kind === 'error') return undefined;
+          return v;
+        }));
       },
     });
   const current = results[active];
-  const result = running === active ? { kind: 'running', phase } as const : current.result ?? { kind: 'idle' } as const;
+  const result = current.result ?? (busy && running === active ? { kind: 'running', phase } as const : { kind: 'idle' } as const);
   const { values } = useEditorSettings();
-  const multi = values.multitest && result.kind === 'output' && current.status !== 'Stale' ? result.batch : undefined;
-  const [picked, pick] = useState<{ batch: Multitest; index: number; offset?: number }>();
+  const multi = values.multitest && result.kind === 'output' && current.status !== 'Stale' &&
+    result.batch && result.batch.iterations.length > 1 ? result.batch : undefined;
+  const [picked, pick] = useState<{ sample: Sample; source: string; index: number; offset?: number }>();
   const offset = current.diff?.offset;
   const mismatch = !multi || offset === undefined ? -1 : multi.iterations.findIndex(
     item => item.outputStart <= offset && offset < item.outputStart + item.output.length,
   );
-  const test = picked && picked.batch === multi && picked.offset === offset ? picked.index : Math.max(0, mismatch);
+  const test = picked && picked.sample === cases[active] && picked.source === source && picked.offset === offset &&
+    multi?.iterations[picked.index] ? picked.index : Math.max(0, mismatch);
   const selectTest = (index: number) => {
-    if (multi?.iterations[index]) pick({ batch: multi, index, offset });
+    if (multi?.iterations[index]) pick({ sample: cases[active], source, index, offset });
   };
   const extract = (iteration: Iteration) => {
     if (multi?.prefix === undefined || !iteration.complete || running !== null || cases.length >= MAX_CASES) return;
@@ -96,5 +105,5 @@ export function useSamples(source: string, starter: string, stdin: string, initi
       },
     }, [...cases, sample]);
   };
-  return { cases, results, current, result, active, select, edit, add, remove, execute, running, phase, stop, reset, multi, test, mismatch, selectTest, extract };
+  return { cases, results, current, result, active, select, edit, add, remove, execute, running, busy, phase, stop, reset, multi, test, mismatch, selectTest, extract };
 }

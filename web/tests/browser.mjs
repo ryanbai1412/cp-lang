@@ -4,6 +4,41 @@
 
 export const base = process.env.BASE ?? 'http://127.0.0.1:3000';
 
+// Compare every painted frame, not just before/after screenshots. LayoutShift
+// entries alone miss changes immediately following a keypress or click.
+export async function expectStableLayout(page, selectors, action) {
+  const probe = await page.evaluateHandle(selectors => {
+    const measure = selector => {
+      const rect = document.querySelector(selector)?.getBoundingClientRect();
+      return rect && [rect.x, rect.y, rect.width, rect.height];
+    };
+    const before = selectors.map(measure);
+    const shifts = new Map();
+    let frame;
+    function sample() {
+      selectors.forEach((selector, i) => {
+        const box = measure(selector);
+        if (!shifts.has(selector) && (!before[i] || !box || box.some((v, j) => Math.abs(v - before[i][j]) > 1)))
+          shifts.set(selector, { before: before[i], during: box ?? 'missing' });
+      });
+      frame = requestAnimationFrame(sample);
+    }
+    sample();
+    return () => new Promise(resolve => requestAnimationFrame(() => {
+      cancelAnimationFrame(frame);
+      resolve(Object.fromEntries(shifts));
+    }));
+  }, selectors);
+  let shifts;
+  try {
+    await action();
+  } finally {
+    shifts = await probe.evaluate(stop => stop());
+    await probe.dispose();
+  }
+  if (Object.keys(shifts).length) throw Error(`Transient layout shift: ${JSON.stringify(shifts)}`);
+}
+
 let current = null;
 
 export async function open() {

@@ -116,7 +116,7 @@ await stress.getByText('Outputs match').waitFor();
 await button('Add as test').click();
 assert.equal(await page.getByLabel('Input', { exact: true }).inputValue(), '1\n1\n');
 assert.equal(await page.getByLabel('Expected output', { exact: true }).inputValue(), '1\n');
-await button('Test this case').click();
+await button('Run case 2').click();
 await button('Case 2: Pass').waitFor();
 const desktop = page.viewportSize();
 await page.setViewportSize({ width: 375, height: 740 });
@@ -298,6 +298,7 @@ for (const id of ['halving-game', 'leaderboard', 'late-bus', 'scoreboard', 'echo
   await page.goto(`${base}/learn/practice/${id}`);
   await page.evaluate((k) => localStorage.removeItem(k), `cp-solved:${id}`);
   await page.reload();
+  await editor.waitFor();
   const submit = page.getByRole('button', { name: 'Submit' });
   await submit.click();
   await rejected.waitFor({ timeout: 30000 });
