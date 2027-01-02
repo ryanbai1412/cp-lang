@@ -511,9 +511,7 @@ impl Query for ScopeOf {
     }
 }
 
-/// `struct_sets((scope, s))`: how many set parameters struct `s` takes, from its fields' types,
-/// a struct holding another taking that one's too: the least fixpoint over the structs that
-/// hold each other (items.md 7a (l) 2b). A std struct's is std's own answer.
+/// Number of implicit function sets after merging recursive field references.
 pub(crate) struct StructSetsOf;
 impl Query for StructSetsOf {
     type Key = (Scope, cpl_ty::ty::StructId);
@@ -521,22 +519,9 @@ impl Query for StructSetsOf {
     const NAME: &'static str = "struct_sets";
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, (scope, s): &Self::Key) -> Result<usize, DbError> {
-        let std_owner = db.get::<RowOwnersOf>(&Scope::Std)?.0;
-        if let Some(item) = std_owner.of_struct(*s) {
-            let sig = db.get::<SignatureOf>(&(Scope::Std, item.clone()))?.0;
-            let row = sig.structs.iter().find(|(x, _, _)| x == s);
-            return Ok(row.map_or(0, |(_, r, _)| r.n_sets));
-        }
-        let source = db.get::<ProgramStructOf>(&(scope.clone(), *s))?.0;
-        let Some(p) = source.as_ref() else {
-            return Ok(0);
-        };
-        p.with(db, scope, |item, sd, view, items, doms| {
-            cpl_items::decls::sets_of(item, sd, view, items, items, doms)
+        cpl_items::decls::set_count(*s, |id| {
+            db.get::<structs::SetInputsOf>(&(scope.clone(), id))
         })
-    }
-    fn bottom(_: &Self::Key) -> Option<usize> {
-        Some(0)
     }
 }
 

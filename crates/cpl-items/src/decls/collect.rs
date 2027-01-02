@@ -703,22 +703,16 @@ fn layer(
             ));
         }
     }
-    // Struct fields first, to a fixed point: a struct holding a struct with function fields has those sets too.
-    loop {
-        let mut changed = false;
-        for (mid, item, s, id) in &pending {
-            let (Form::Struct(sd), Some(Named::Struct(id))) = (s, id) else {
-                continue;
-            };
-            let n = super::structs::struct_sets(&mut d, (*mid, item), sd);
-            if Arc::make_mut(&mut d.struct_sets).insert(*id, n) != Some(n) {
-                changed = true;
-            }
-        }
-        if !changed {
-            break;
+    let mut inputs = BTreeMap::new();
+    for (mid, item, form, id) in &pending {
+        if let (Form::Struct(sd), Some(Named::Struct(id))) = (form, id) {
+            let doms = d.cx().scope.doms(*mid);
+            let fields = set_inputs(item, sd, &d.views[mid.0], &d, &d.syms, Doms::of(&doms));
+            inputs.insert(*id, fields);
         }
     }
+    let layouts = field_sets::layouts(&inputs, |s| d.n_sets(s));
+    Arc::make_mut(&mut d.struct_sets).extend(layouts.iter().map(|(&s, layout)| (s, layout.count)));
     // Then their default type arguments, which name its earlier parameters and any struct.
     for (mid, item, s, id) in &pending {
         if let (Form::Struct(sd), Some(Named::Struct(id))) = (s, id) {
@@ -758,7 +752,7 @@ fn layer(
             }
             match (s, id) {
                 (Form::Struct(sd), Some(Named::Struct(id))) => {
-                    super::structs::push_struct(&mut d, mid, &item, id, sd)
+                    super::structs::push_struct(&mut d, mid, &item, id, sd, &layouts[&id])
                 }
                 (Form::Trait(t), Some(Named::Trait(id))) => {
                     super::structs::push_trait(&mut d, mid, &item, id, t)

@@ -5,7 +5,7 @@
 use crate::decls::{ImplDecl, ImplIdx, Impls, TraitRef};
 use crate::views::Items;
 use cpl_ty::ty::{FnId, Subst, TraitId, Ty};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// `traits` of `self_ty` with the supertraits each brings, transitively and once each (R08.1.1).
 pub fn with_supers(items: &dyn Items, self_ty: &Ty, mut traits: Vec<TraitRef>) -> Vec<TraitRef> {
@@ -95,28 +95,19 @@ pub fn head_impl(impls: &Impls<'_>, t: &Ty, r: &TraitRef) -> Option<(ImplIdx, Ve
 /// The sets of `_`-result fns that reach themselves through `calls` (R02.9.7): each strongly
 /// connected set with a call inside it, its fns in `at` order, the sets in their first fn's.
 pub fn result_sccs<S, K: Ord>(calls: &[(FnId, S, FnId)], at: impl Fn(FnId) -> K) -> Vec<Vec<FnId>> {
-    let reach = |from: FnId| {
-        let (mut seen, mut todo) = (BTreeSet::new(), vec![from]);
-        while let Some(g) = todo.pop() {
-            for (_, _, f) in calls.iter().filter(|c| c.0 == g) {
-                if seen.insert(*f) {
-                    todo.push(*f);
-                }
+    let mut edges = BTreeMap::<FnId, Vec<FnId>>::new();
+    for &(caller, _, callee) in calls {
+        edges.entry(caller).or_default().push(callee);
+    }
+    let mut out = Vec::new();
+    for group in crate::cycles::components(edges.keys().copied(), |f| &edges[&f]) {
+        let mut set: Vec<_> = group.into_iter().collect();
+        if let [f] = set.as_slice() {
+            if !edges[f].contains(f) {
+                continue;
             }
         }
-        seen
-    };
-    let reached: BTreeMap<FnId, BTreeSet<FnId>> = calls.iter().map(|c| (c.0, reach(c.0))).collect();
-    let mut placed: BTreeSet<FnId> = BTreeSet::new();
-    let mut out: Vec<Vec<FnId>> = Vec::new();
-    for (f, r) in &reached {
-        if !r.contains(f) || placed.contains(f) {
-            continue;
-        }
-        let back = |g: &&FnId| reached.get(*g).is_some_and(|rg| rg.contains(f));
-        let mut set: Vec<FnId> = r.iter().filter(back).copied().collect();
         set.sort_by_key(|g| at(*g));
-        placed.extend(set.iter().copied());
         out.push(set);
     }
     out.sort_by_key(|set| set.first().map(|g| at(*g)));

@@ -58,8 +58,8 @@ and Devin accountable for anything that lands.
 | S1 identity | in progress | `steps/S1.md` |
 | S2 module queries | in progress | `steps/S2.md`. Keep the collector's row order when two functions compete for a lookup. Item ids sort by name. |
 | S3a local item queries | in progress | `steps/S3a.md`. Start with type conversion and struct ownership. |
-| S3b struct sets | in progress | `steps/S3b.md`. A cycle containing a callback has no finite solution under addition. |
-| D domain rule | implemented, comparing corpus | `steps/D.md`. R08.2.14, RFC 0005. Checked all 63 std modules and all 36 edited cases. |
+| S3b struct sets | implemented, comparing | `steps/S3b.md`. A cycle containing a callback has no finite solution under addition. |
+| D domain rule | verified | `steps/D.md`. R08.2.14, RFC 0005. Checked all 63 std modules and all 36 edited cases. |
 | S4a lookup | needs research | Q: every consumer of each index and whether build order differs from source order there |
 | S4b coherence | needs a spike | `read-coherence.md` says what exists, what is still cross-item, the spike and its pass condition. Read the files it lists, then run the spike |
 | S4c records, constants | needs research | Q: does check or link enumerate record shapes; how a row trait is met (`synth.rs`); the over-26-fields case |

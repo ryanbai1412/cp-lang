@@ -110,6 +110,80 @@ fn domain_slots_follow_signatures_through_long_paths_and_cycles() {
 }
 
 #[test]
+fn recursive_fields_share_sets_only_within_their_cycle() {
+    use crate::front::{answers::StructSetsOf, queries::Scope};
+    use cpl_ty::ty::{SetTy, Ty};
+
+    let source = "type Children = List<B>\n\
+        struct A(kids: Children, f: Int -> Int)\n\
+        struct B(kids: List<A>, g: Int -> Int)\n\
+        struct Pair(left: A, middle: Int -> Int, right: A)\n\
+        struct Empty(kids: List<Empty>)\n\
+        struct WithDefault<T = Int>(f: T -> T)\n\
+        struct UsesDefault(inner: WithDefault)\n";
+    let (db, root) = held(source);
+    let scope = Scope::Program(root.clone());
+    for cycle in [true, false, true] {
+        let text = if cycle {
+            source.to_owned()
+        } else {
+            source.replace("List<A>", "List<Int>")
+        };
+        db.set::<Source>(root.clone(), text.into()).unwrap();
+        let d = db.get::<Declared>(&root).unwrap().0;
+        let row = |name: &str, count| {
+            let s = d
+                .structs
+                .ids()
+                .find(|&s| d.structs[s].module == d.program && d.structs[s].name == name)
+                .unwrap();
+            assert_eq!(d.structs[s].n_sets, count, "{name}");
+            assert_eq!(
+                db.get::<StructSetsOf>(&(scope.clone(), s)).unwrap(),
+                count,
+                "{name}"
+            );
+            &d.structs[s].fields
+        };
+        let a = row("A", 2);
+        let b = row("B", if cycle { 2 } else { 1 });
+        row("Empty", 0);
+        row("UsesDefault", 1);
+        let pair = row("Pair", 5);
+        let sets = |ty: &Ty| {
+            let Ty::Struct(_, _, sets) = ty else {
+                panic!("{ty:?}")
+            };
+            sets.clone()
+        };
+        let callback = |ty: &Ty| {
+            let Ty::Fn(_, _, SetTy::Param(i)) = ty else {
+                panic!("{ty:?}")
+            };
+            *i
+        };
+        let first = [SetTy::Param(0), SetTy::Param(1)];
+        assert_eq!(sets(&pair[0].1), first);
+        assert_eq!(callback(&pair[1].1), 2);
+        assert_eq!(sets(&pair[2].1), [SetTy::Param(3), SetTy::Param(4)]);
+        if cycle {
+            for fields in [a, b] {
+                let Ty::Struct(_, args, _) = &fields[0].1 else {
+                    panic!()
+                };
+                assert_eq!(sets(&args[0]), first);
+            }
+            let mut callbacks = [callback(&a[1].1), callback(&b[1].1)];
+            callbacks.sort();
+            assert_eq!(callbacks, [0, 1]);
+        } else {
+            assert_eq!(callback(&a[1].1), 1);
+            assert_eq!(callback(&b[1].1), 0);
+        }
+    }
+}
+
+#[test]
 fn an_unrelated_signature_edit_keeps_the_struct_head_cached() {
     use crate::front::{answers::StructHeadOf, queries::Scope};
 

@@ -110,3 +110,31 @@ impl ProgramStruct {
         ))
     }
 }
+
+/// A field edit changes this answer only if it changes which sets a struct needs.
+pub(super) struct SetInputsOf;
+impl Query for SetInputsOf {
+    type Key = (Scope, StructId);
+    type Value = cpl_items::decls::SetInputs;
+    const NAME: &'static str = "struct_set_inputs";
+    const STAGE: Topic = Topic::Decls;
+
+    fn compute(db: &Computing<Self>, (scope, s): &Self::Key) -> Result<Self::Value, DbError> {
+        let std_owner = db.get::<RowOwnersOf>(&Scope::Std)?.0;
+        if let Some(item) = std_owner.of_struct(*s) {
+            let sig = db.get::<SignatureOf>(&(Scope::Std, item.clone()))?.0;
+            let row = sig.structs.iter().find(|(x, _, _)| x == s);
+            return Ok(cpl_items::decls::SetInputs {
+                direct: row.map_or(0, |(_, r, _)| r.n_sets),
+                fields: Vec::new(),
+            });
+        }
+        let source = db.get::<ProgramStructOf>(&(scope.clone(), *s))?.0;
+        let Some(p) = source.as_ref() else {
+            return Ok(Default::default());
+        };
+        p.with(db, scope, |item, sd, view, items, doms| {
+            cpl_items::decls::set_inputs(item, sd, view, items, items, doms)
+        })
+    }
+}

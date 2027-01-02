@@ -40,3 +40,22 @@ function's. PLAN 2.7 records the original measurements.
   cases, and review any changes in caller obligations, diagnostics,
   lowering and emitted code. Update the language handbook and spec
   together. Run the architecture and work checks before landing.
+
+## Results
+
+The comparison used the frozen compiler immediately before D with its
+original inputs and the migrated compiler with the changed std and
+fixtures. Of 869 ports, 603 matched byte for byte and 265 differed in
+locations, generated names or ids with equal emitted C++. The remaining
+port (ioi25_worldmap) gave the same three range diagnostics at moved
+locations. The old checkout needed corpus/cp.toml and corpus/lib for
+sac22cc4jp3. The two runnable changed ports agreed on all 16 inputs.
+
+Of 603 selected conformance files, 541 matched exactly, 59 differed in
+locations, generated names or ids, and stepping-needs-ordered gained the
+bound fix. The two library-domain-count-trap fixtures require the case
+harness to supply their inline module. The batch compiler reported the
+missing module at moved locations. The harness passed all 36 edited
+cases with C++ enabled. All 63 std modules checked cleanly. SegTree
+keeps Positions for size and cut operations, with Domain on methods
+using ordinals or calling those methods. Int supplies both traits.

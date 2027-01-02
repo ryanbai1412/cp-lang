@@ -22,3 +22,14 @@ references with the wrong number of sets.
    Verify edits which create and break a cycle. Exercise a callback call
    in the interpreter and C++. Run the S3a gates. A missing callback,
    changed acyclic slot or repeated slot on separate fields fails the step.
+
+## Results
+
+The collector and query share one iterative component walk with the
+inferred-result cycle check. Field collection only needs a named row's
+arity, so it can run before converting defaults. The driver test checks
+a type alias, omitted defaults, two independent uses around a callback,
+an empty cycle and a mutual cycle broken and restored in the same db.
+All 91 focused driver and 24 checker and items tests passed. The
+recursive-callback case printed 7 and 10 across the interpreter, engine,
+canonical IR and C++. Arch, clippy and work passed.

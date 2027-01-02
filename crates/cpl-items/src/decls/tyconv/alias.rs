@@ -33,6 +33,7 @@ pub(in crate::decls) fn alias(
         ret_slots: cx.ret_slots,
         drawn: cx.drawn,
         next_set: cx.next_set,
+        field_sets: cx.field_sets.reborrow(),
         top_ranges: cx.top_ranges.as_deref_mut(),
         ..TyCx::new(
             &decl.at.item,

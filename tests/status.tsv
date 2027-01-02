@@ -2551,6 +2551,11 @@ core-03/read-rejects-spare.cp	run	canonical	pass
 core-03/read-rejects-spare.cp	run	cpp	pass	
 core-03/read-rejects-spare.cp	run	engine	pass	
 core-03/read-rejects-spare.cp	run	interp	pass	
+core-03/recursive-callback.cp	check	next	pass
+core-03/recursive-callback.cp	run	canonical	pass
+core-03/recursive-callback.cp	run	cpp	pass
+core-03/recursive-callback.cp	run	engine	pass
+core-03/recursive-callback.cp	run	interp	pass
 core-03/runtime-mod-per-case.cp	check	next	pass	
 core-03/runtime-mod-per-case.cp	run	canonical	pass	
 core-03/runtime-mod-per-case.cp	run	cpp	pass	

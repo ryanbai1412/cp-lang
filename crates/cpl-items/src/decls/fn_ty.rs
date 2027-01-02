@@ -1,5 +1,6 @@
 //! A written fn type, `(A, mut B) -> R` or `A -> lends R` (R06.2, R05.10.18).
-use super::tyconv::{conv, slot, unbuilt, TyCx};
+use super::field_sets::slot;
+use super::tyconv::{conv, unbuilt, TyCx};
 use super::*;
 use cpl_syntax::ast::{self as next, Type};
 

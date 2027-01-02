@@ -114,6 +114,7 @@ pub(super) struct TyCx<'a> {
     pub(super) drawn: bool,
     /// Next implicit set parameter; `None` where a fn type may not appear bare.
     pub(super) next_set: Option<usize>,
+    pub(super) field_sets: field_sets::FieldSets<'a>,
     /// In a body: the type the checker gave each axis or range type with run-time ends, by its
     /// item-relative span, read in place of converting it.
     pub(super) axes: Option<&'a HashMap<cpl_diag::Span, Ty>>,
@@ -125,22 +126,6 @@ pub(super) struct TyCx<'a> {
     /// Where a name the type writes names a struct or a domain, item-relative, for the editor;
     /// `None` where nothing records.
     pub(super) seen: Option<&'a std::cell::RefCell<TypeNames>>,
-}
-
-/// The set for one function type written here: a parameter of the signature, a result slot, or a
-/// placeholder the checker replaces in a body.
-pub(super) fn slot(cx: &mut TyCx) -> SetTy {
-    match (&mut cx.next_set, &mut cx.ret_slots) {
-        (Some(n), _) => {
-            *n += 1;
-            SetTy::Param(*n - 1)
-        }
-        (None, Some(k)) => {
-            *k += 1;
-            SetTy::RetSlot(*k - 1)
-        }
-        (None, None) => SetTy::Open,
-    }
 }
 
 /// `Seq<T>` written where a trait is wanted; an error said with no place is placed at it.
@@ -420,7 +405,7 @@ fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
                     false => conv(cx, x, errors),
                 })
                 .collect();
-            let sets = (0..cx.env.n_sets(d)).map(|_| slot(cx)).collect();
+            let sets = field_sets::arguments(cx, d);
             Ty::Struct(d, a, sets)
         }
         Type::Record(r) => conv_record(cx, r, errors),
@@ -596,7 +581,7 @@ pub(super) fn conv_path(
             if let Some(id) = cx.syms.get(m.text()).and_then(|m| cx.env.member(m)) {
                 scope::see_value(cx, m, scope::TypeName::Struct(id));
                 let base = conv_path(cx, base, Vec::new(), errors);
-                let sets = (0..cx.env.n_sets(id)).map(|_| slot(cx)).collect();
+                let sets = field_sets::arguments(cx, id);
                 return Ty::Struct(id, vec![base], sets);
             }
         }
@@ -666,6 +651,13 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
     match found {
         // Set arguments of a struct named in a signature are fresh parameters.
         Some(Named::Struct(d)) => {
+            // Defaults are converted after field layouts and may themselves
+            // name this struct. Its arity already selects the right row.
+            if let field_sets::FieldSets::Gather(fields) = &mut cx.field_sets {
+                let d = cx.env.by_arity(d, a.len());
+                fields.push(d);
+                return Ty::Struct(d, a, Vec::new());
+            }
             let (d, mut a) = struct_args(cx.env, d, a);
             // A value's own domain is left out: an impl over it names it, a result makes it.
             for (k, name, made) in cx.env.owned_params(d) {
@@ -700,7 +692,7 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
                 );
             }
             errors.extend(targ_kinds(cx.syms.text(n), &cx.env.value_params(d), &a));
-            let sets = (0..cx.env.n_sets(d)).map(|_| slot(cx)).collect();
+            let sets = field_sets::arguments(cx, d);
             Ty::Struct(d, a, sets)
         }
         _ => unknown(
@@ -973,7 +965,7 @@ fn conv_array(cx: &mut TyCx, a: &next::ArrayType, errors: &mut Vec<Msg>) -> Ty {
                 return unbuilt(&cx.item, "Tuple", errors);
             };
             let parts = is.iter().map(|x| array_key(cx, x, errors)).collect();
-            let sets = (0..cx.env.n_sets(d)).map(|_| slot(cx)).collect();
+            let sets = field_sets::arguments(cx, d);
             Ty::Struct(d, parts, sets)
         }
     };

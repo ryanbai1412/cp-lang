@@ -30,6 +30,7 @@ impl<'a> TyCx<'a> {
             ret_slots: None,
             drawn: false,
             next_set: None,
+            field_sets: Default::default(),
             axes: None,
             top_ranges: None,
             any_range: None,

@@ -19,34 +19,6 @@ fn ty_at(t: &TyForm, at: Span) -> Span {
     }
 }
 
-/// How many set parameters struct `sd`'s fields take, as far as the structs it holds are known:
-/// one per field of fn type, and those of each struct a field holds.
-pub(super) fn struct_sets(d: &mut Decls, (mid, item): (ModId, &ItemId), sd: &StructForm) -> usize {
-    let doms = d.cx().scope.doms(mid);
-    sets_of(item, sd, &d.views[mid.0], &*d, &d.syms, Doms::of(&doms))
-}
-
-/// How many set parameters struct `sd`'s fields take, its names read in `names` and other
-/// structs' through `env` alone, so `struct_sets(s)` can answer it as a query (items.md 7a (l)).
-pub fn sets_of(
-    item: &ItemId,
-    sd: &StructForm,
-    names: &View,
-    env: &dyn crate::views::TypeTables,
-    syms: &dyn crate::sym::SymLookup,
-    doms: Doms<'_>,
-) -> usize {
-    let mut cx = TyCx {
-        next_set: Some(0),
-        ..TyCx::new(item, &sd.generics, names, env, syms, doms)
-    };
-    let mut errors = Vec::new();
-    for f in &sd.fields {
-        conv_form(&mut cx, &f.ty, &mut errors);
-    }
-    cx.next_set.unwrap_or(0)
-}
-
 /// Struct `id`'s default type arguments, which name its earlier parameters and any struct.
 pub(super) fn struct_defaults(
     d: &mut Decls,
@@ -101,9 +73,16 @@ pub(super) struct StructFns {
 }
 
 /// Struct `id`'s fields, bounds and methods built, each folded into the scope's tables.
-pub(super) fn push_struct(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId, sd: &StructForm) {
+pub(super) fn push_struct(
+    d: &mut Decls,
+    mid: ModId,
+    item: &ItemId,
+    id: StructId,
+    sd: &StructForm,
+    layout: &field_sets::Layout,
+) {
     let base = d.structs[id].clone();
-    let (row, n_sets, errors) = struct_row(d.cx(), (mid, item), sd, base);
+    let (row, n_sets, errors) = struct_row(d.cx(), (mid, item), sd, base, layout);
     d.structs[id] = row;
     struct_errors(d, id, errors);
     let mut io = d.item_out(item);
@@ -124,8 +103,9 @@ fn struct_row(
     (mid, item): (ModId, &ItemId),
     sd: &StructForm,
     mut row: StructDecl,
+    layout: &field_sets::Layout,
 ) -> (StructDecl, usize, Vec<Msg>) {
-    let head = struct_head(sc, mid, item, &row, sd);
+    let head = struct_head(sc, mid, item, &row, sd, layout);
     let cached = |f: &FieldForm| f.attrs.iter().any(|a| a.attr == Decorator::Cache);
     row.bounds = head.bounds;
     row.type_names = head.type_names;
@@ -153,12 +133,14 @@ fn struct_head(
     item: &ItemId,
     own: &StructDecl,
     sd: &StructForm,
+    layout: &field_sets::Layout,
 ) -> StructHeadOut {
     let doms = sc.scope.doms(mid);
     let view = sc.scope.view(mid);
     let seen = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {
-        next_set: Some(0),
+        next_set: Some(layout.offset),
+        field_sets: field_sets::FieldSets::Assign(layout),
         seen: Some(&seen),
         ..TyCx::new(
             item,
@@ -173,6 +155,8 @@ fn struct_head(
     let fields = (sd.fields.iter())
         .map(|f| (f.name, field_ty(&mut cx, sc, item, f, &mut errors)))
         .collect();
+    cx.field_sets = field_sets::FieldSets::Ordinary;
+    cx.next_set = Some(layout.count);
     // Each method says a bound's errors; the struct keeps the bounds it names.
     let mut bounds: Vec<(usize, TraitRef)> = (sd.bounds.iter())
         .filter_map(|b| {

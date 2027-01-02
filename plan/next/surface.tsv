@@ -667,6 +667,7 @@ crates/cpl-items/src/decls.rs	use cpl_ty::ty::ImplId
 crates/cpl-items/src/decls.rs	use crate::cycles::{alias_cycle, field_holding_itself}
 crates/cpl-items/src/decls.rs	use decl_tables::DeclTables
 crates/cpl-items/src/decls.rs	use decorated::{DecoratorNames, DecoratorWord}
+crates/cpl-items/src/decls.rs	use field_sets::{set_count, set_inputs, SetInputs}
 crates/cpl-items/src/decls.rs	use forms::TyForm
 crates/cpl-items/src/decls.rs	use impl_index::{ImplHome, ImplIndex}
 crates/cpl-items/src/decls.rs	use impls::rank_by
@@ -683,8 +684,8 @@ crates/cpl-items/src/decls.rs	use probe::Probe
 crates/cpl-items/src/decls.rs	use rebuilt::{Answers, BadAnswers}
 crates/cpl-items/src/decls.rs	use shapes::Shape
 crates/cpl-items/src/decls.rs	use signature::{FnFacts, ItemRows, RowOwners, Signature, StructFacts, Tool, TraitFacts}
+crates/cpl-items/src/decls.rs	use structs::defaults_of
 crates/cpl-items/src/decls.rs	use structs::owned_params
-crates/cpl-items/src/decls.rs	use structs::{defaults_of, sets_of}
 crates/cpl-items/src/decls.rs	use tyconv::{
 crates/cpl-items/src/decls.rs	use visibility::{hidden_member, hidden_method}
 crates/cpl-items/src/decls/alias_where.rs	struct AliasWhere
@@ -715,6 +716,9 @@ crates/cpl-items/src/decls/context.rs	struct CtxField
 crates/cpl-items/src/decls/decl_tables.rs	struct DeclTables
 crates/cpl-items/src/decls/decorated.rs	enum DecoratorWord
 crates/cpl-items/src/decls/decorated.rs	type DecoratorNames
+crates/cpl-items/src/decls/field_sets.rs	fn set_count
+crates/cpl-items/src/decls/field_sets.rs	fn set_inputs
+crates/cpl-items/src/decls/field_sets.rs	struct SetInputs
 crates/cpl-items/src/decls/forms.rs	enum BodyForm
 crates/cpl-items/src/decls/forms.rs	enum Form
 crates/cpl-items/src/decls/forms.rs	enum TyForm
@@ -803,7 +807,6 @@ crates/cpl-items/src/decls/signature.rs	struct StructFacts
 crates/cpl-items/src/decls/signature.rs	struct TraitFacts
 crates/cpl-items/src/decls/structs.rs	fn defaults_of
 crates/cpl-items/src/decls/structs.rs	fn owned_params
-crates/cpl-items/src/decls/structs.rs	fn sets_of
 crates/cpl-items/src/decls/tyconv.rs	fn alias_type
 crates/cpl-items/src/decls/tyconv.rs	fn body_type
 crates/cpl-items/src/decls/tyconv.rs	fn counted_axis

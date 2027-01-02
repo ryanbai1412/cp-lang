@@ -5,6 +5,7 @@ use crate::sym::Syms;
 use crate::ty::*;
 use crate::views::{Items, TypeTables};
 use cpl_syntax::ast::{GenericArg, Type};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The types a written type is built from, read through the typed view.
 pub(crate) fn parts(t: &Type) -> Vec<Type> {
@@ -117,4 +118,49 @@ pub fn field_holding_itself(d: &dyn Items, root: StructId) -> Option<usize> {
         .fields
         .iter()
         .position(|(_, f)| holds(d, f, root, &mut Vec::new()))
+}
+
+/// Kosaraju's two traversals, visiting the reversed edges first so that
+/// dependencies precede their users. Neither walk uses the call stack.
+pub(crate) fn components<'a, K: Copy + Ord + 'a>(
+    nodes: impl Iterator<Item = K> + Clone,
+    edges: impl Fn(K) -> &'a [K],
+) -> Vec<BTreeSet<K>> {
+    let mut reverse = BTreeMap::<K, Vec<K>>::new();
+    for id in nodes.clone() {
+        for &field in edges(id) {
+            reverse.entry(field).or_default().push(id);
+        }
+    }
+    let mut seen = BTreeSet::new();
+    let mut order = Vec::new();
+    for root in nodes {
+        let mut stack = vec![(root, false)];
+        while let Some((id, finished)) = stack.pop() {
+            if finished {
+                order.push(id);
+            } else if seen.insert(id) {
+                stack.push((id, true));
+                if let Some(users) = reverse.get(&id) {
+                    stack.extend(users.iter().map(|&s| (s, false)));
+                }
+            }
+        }
+    }
+    let mut groups = Vec::new();
+    for root in order.into_iter().rev() {
+        if !seen.contains(&root) {
+            continue;
+        }
+        let mut group = BTreeSet::new();
+        let mut stack = vec![root];
+        while let Some(id) = stack.pop() {
+            if seen.remove(&id) {
+                group.insert(id);
+                stack.extend(edges(id));
+            }
+        }
+        groups.push(group);
+    }
+    groups
 }
