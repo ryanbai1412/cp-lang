@@ -94,7 +94,9 @@ await waiting.waitFor({ timeout: 8000 });
 await page.getByRole('button', { name: 'Stop', exact: true }).click();
 await waiting.waitFor({ state: 'detached' });
 await run.click();
-await waiting.waitFor();
+// Target discovery runs in the background. A queued inspection must not
+// leave this retry waiting behind it for the entire worker deadline.
+await waiting.waitFor({ timeout: 8000 });
 gate.resolve();
 await page.getByRole('status').filter({ hasText: '115' }).waitFor({ timeout: 30000 });
 await waiting.waitFor({ state: 'detached' });

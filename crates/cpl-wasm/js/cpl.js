@@ -272,7 +272,13 @@ function onRunWorker(job, progress) {
         r.worker.postMessage({ ...job, wasm });
       });
     };
-    queue = queue.then(turn);
+    const enqueue = () => {
+      if (state === "queued") queue = queue.then(turn);
+    };
+    // Background inspection must never own the queue during the download.
+    // A foreground retry after Stop needs its own cancellable loading phase.
+    if (job.run?.role?.action === "plan") compiledWasm().then(enqueue, reject);
+    else enqueue();
   });
   return { result, cancel };
 }
