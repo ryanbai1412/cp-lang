@@ -108,7 +108,7 @@ lands.
 |---|---|---|
 | R1: prototype deciding every read before link, on generators and closures | P2 | done: `research/R1.md`. Keep decisions per return edge. Check parameter modes at fn conversion and loans across suspension |
 | R2: read `link-plan.md` and the link code it touches | P2 | done: `research/R2.md`. The check reads the lend marks, so R3 covers stored loans, and the lend summary is produced at P7, not P5 |
-| R3: design the single analysis: state, join, every current error mapped onto it | P4 | `steps/P4.md` at the level of type definitions |
+| R3: design the single analysis: state, join, every current error mapped onto it | P4 | done in `research/R3.md` and `steps/P4.md`. Join closure effects across live paths and intersect index proofs |
 | R4: design resolved reads and moves out of fields and payloads | P5 | `steps/P5.md`, with Ryan's answers to the open questions in `tech-debt.md` |
 | R5: design the representation beside the type | P7 | `steps/P7.md`, checked against `tests/instances.tsv` on the corpus. A trace build changes an instance's hidden parameters (`cpl-link/src/values.rs`), so whatever is keyed per instance is keyed by that mode too, or computed before they are added |
 
@@ -124,15 +124,16 @@ change shape.
 | P1 | done | 7753bc7242, 24038626cd, 844ea46135, 81b3b77c70, 03161810ca; what stays hand-written and why is in `steps/P1.md` |
 | P2 | done, including argument modes through generic IR | `steps/P2.md` |
 | P3 | verifying receiver selection and argument order across the full suite | `steps/P3.md` |
-| P4 to P6 | not started | page written when the step before it lands |
+| P4 | design complete | `steps/P4.md` |
+| P5 to P6 | not started | page written when the step before it lands |
 | P7 to P12 | not started | |
 
 ## Next action
 
 P3: verify all conformance chapters and land the batch. The 119
-remaining sites are classified in `steps/P3.md`. Include the multi-argument
-print from that page in the R3 stored-loan probes.
-R1 and R2 are complete. R3 follows P3.
+remaining sites are classified in `steps/P3.md`. R3 records the packed
+arguments and the closure join bug. Start P4 with shared projection
+construction after P3 lands.
 
 Carry the R1 counterexamples into the following gates:
 
