@@ -197,6 +197,35 @@ Open with Ryan (asked 2027-01-01, unanswered):
 - whether constant parameters follow the same rule
   (`fn inv<const P: Int>(x: Mod<P>)`).
 
+Measured at main `8002608318` by printing what today's inference
+finds (throwaway instrumentation in `domains.rs` and
+`tyconv.rs::unnamed`), over std and the 869 corpus programs.
+
+| Where a fn's domain parameter comes from | Std | Corpus programs |
+|---|---|---|
+| A bound in the fn's row, written on the fn or on its impl or struct header | 1,008 | 2 |
+| A type in the fn's own signature | 737 | 12 |
+| The fn's own body only | 130 | 3 |
+| Only other code (a sibling method, a struct named in the body, a trait bound) | 408 | 0 |
+| The owner struct's fields | 1 | 0 |
+
+In std, 1,161 of the 1,930 fns with a domain parameter rely on
+inference for at least one; 895 of the 1,276 inferred cases are
+struct methods, so a bound on the struct's header covers many at
+once (assumed to count; not yet confirmed by Ryan). Programs need 15
+edits in 869.
+
+Undeclared single-capital parameters (R02.10.4): in fn parameter
+types, none in std and none in the corpus, so removing that form
+from fns costs only the spec's and the docs' examples. In impl
+headers (`impl Show for Mod<P>`), 230 in std of about 1,018 impls,
+none in the corpus.
+
+Constant parameters: `const P: Int` is already the syntax (R08.2.4)
+and six std structs declare one. A fn or impl that takes `Mod<P>`
+learns from `Mod` that `P` is a constant; std writes `Mod<P>` 415
+times.
+
 This is a language change: handbook and spec text, an RFC, a
 `decisions.md` entry, a diagnostic with a fix, and a migration of std,
 the corpus and the docs. Order: measure what relies on inference;
