@@ -25,7 +25,7 @@ pub(crate) fn body(b: &Bodies, i: usize) -> Vec<Msg> {
     w.errors
         .into_iter()
         .chain(k.errors)
-        .chain(conflicts(b, i))
+        .chain(k.conflicts.errors)
         .collect()
 }
 
@@ -36,13 +36,6 @@ pub(crate) fn returns_lent(b: &Bodies, i: usize) -> bool {
     let mut k = keep::Keep::new(b, i);
     k.run();
     k.returns_lent
-}
-
-/// The conflicts closures bring to the calls of body `i` (R05.10.4, R05.10.14).
-pub(crate) fn conflicts(b: &Bodies, i: usize) -> Vec<Msg> {
-    let mut c = conflicts::Conflicts::new(b, i);
-    c.run();
-    c.errors
 }
 
 /// What a message calls variable `v` of body `f`.

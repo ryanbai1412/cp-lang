@@ -9,7 +9,7 @@ use cpl_ty::ty::Ty;
 impl Conflicts<'_> {
     /// Keeps a call or a made struct whose value lowering put in temp `l`, for a `debug` that
     /// reads it.
-    pub(super) fn hoist(&mut self, l: usize, e: &Expr<Ty>) {
+    pub(in crate::check) fn hoist(&mut self, l: usize, e: &Expr<Ty>) {
         let temp = self.f.temps.get(l).copied().unwrap_or(true);
         let from = copied(e)
             .and_then(|p| p.local())

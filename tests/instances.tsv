@@ -940,6 +940,7 @@ core-05/closure-captures-at-call.cp	26	1	26
 core-05/closure-captures-locally.cp	27	1	27
 core-05/closure-capturing-a-parameter-not-returned.cp	4	1	4
 core-05/closure-capturing-a-view-keeps-its-source-lent.cp	39	2	39
+core-05/closure-effects-return.cp	37	2	37
 core-05/closure-lends-captured-list.cp	99	2	99
 core-05/closure-moves-heap-local-at-last-use.cp	35	2	35
 core-05/closure-not-at-last-use-stays-lent.cp	34	2	34

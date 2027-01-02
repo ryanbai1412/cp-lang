@@ -111,7 +111,10 @@ impl Keep<'_> {
         if cell {
             self.cells.insert(v, owners);
         }
+        let sole = lend && !bound;
+        let cells = self.conflicts.open_region(site, target, args, bound, sole);
         self.walk_body(w, body);
+        self.conflicts.close_region(cells, sole);
         self.cells.remove(&v);
     }
 }

@@ -43,6 +43,9 @@ enum Src {
 
 type Srcs = BTreeSet<Src>;
 
+/// An arm and the inequality established on entry, if any.
+type Arm<'s> = (&'s [Stmt<Ty>], Option<(Var, Var)>);
+
 /// When storage dies: with its block. Order within a block doesn't matter (decision 760): there
 /// are no destructors, and a lend freezes its sources while the storage holding it lives.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -70,8 +73,7 @@ pub(super) struct Keep<'a> {
     pending: BTreeMap<Var, Vec<live::Wrote>>,
     /// What the walks around this point lend for their body; each a lender's cell or a loop.
     walks: Vec<live::Walk>,
-    /// What calling each variable's closures touches, as its binding records (R06.2).
-    fn_vals: BTreeMap<Var, crate::check::reach::Touch>,
+    pub(super) conflicts: super::conflicts::Conflicts<'a>,
     via_fn: bool,
     /// Where the body last read each place into a value: the label of a write it conflicts with.
     read_at: BTreeMap<crate::check::place::Pl, u32>,
@@ -122,7 +124,7 @@ impl<'a> Keep<'a> {
             near: 0,
             pending: BTreeMap::new(),
             walks: Vec::new(),
-            fn_vals: BTreeMap::new(),
+            conflicts: super::conflicts::Conflicts::new(b, i),
             via_fn: false,
             read_at: BTreeMap::new(),
             relent: BTreeSet::new(),
@@ -167,6 +169,8 @@ impl<'a> Keep<'a> {
             Stmt::Walk { body, .. } => self.turns(&self.scoped(&[body]), body, &[]),
             Stmt::Let(l, e) => {
                 self.expr(e);
+                self.conflicts.hoist(*l, e);
+                self.conflicts.bound(Var::Local(*l), e);
                 self.born(Var::Local(*l), self.depth);
                 self.store(Some(Var::Local(*l)), self.loan(e, &uses), e.site, true);
             }
@@ -177,6 +181,9 @@ impl<'a> Keep<'a> {
                     self.born(Var::Global(g), self.depth);
                 }
                 let whole = matches!(p, Place::Local(_) | Place::Global(_));
+                if let Some(v) = dest {
+                    self.conflicts.assigned(v, e, whole);
+                }
                 self.store(dest, self.loan(e, &uses), e.site, whole);
             }
             Stmt::Return(Some(e)) => {
@@ -187,11 +194,12 @@ impl<'a> Keep<'a> {
             Stmt::Yield(e) | Stmt::Expr(e) | Stmt::Fact(e) => self.expr(e),
             Stmt::If(c, a, b) => {
                 self.expr(c);
-                self.paths(&[a, b]);
+                let proof = super::unequal::unequal(c);
+                self.paths([(a.as_slice(), proof.holds), (b.as_slice(), proof.fails)].into_iter());
             }
             Stmt::Switch(c, arms) => {
                 self.expr(c);
-                self.paths(&arms.iter().collect::<Vec<_>>());
+                self.paths(arms.iter().map(|arm| (arm.as_slice(), None)));
             }
             Stmt::Loop(body, step, _) => {
                 let scoped = self.scoped(&[body, step]);
@@ -215,15 +223,18 @@ impl<'a> Keep<'a> {
                 }
                 self.gone = true;
             }
-            Stmt::Check { .. } | Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Event(_) => {}
+            Stmt::Check { .. } | Stmt::LendOut(_) | Stmt::Drop(_) => {}
+            Stmt::Event(event) => event.vals.iter().for_each(|e| self.expr(e)),
         }
     }
     /// Blocks only one of which runs: each starts from here, and they meet after.
-    fn paths(&mut self, arms: &[&Vec<Stmt<Ty>>]) {
+    fn paths<'s>(&mut self, arms: impl ExactSizeIterator<Item = Arm<'s>>) {
+        let fallthrough = arms.len() < 2;
         let start = self.flow();
         let mut end: Option<live::Flow> = None;
-        for a in arms {
+        for (a, proof) in arms {
             self.set_flow(start.clone());
+            self.conflicts.ne.extend(proof);
             self.inner(a);
             let f = self.flow();
             end = Some(match end {
@@ -232,7 +243,7 @@ impl<'a> Keep<'a> {
             });
         }
         let mut end = end.unwrap_or(start.clone());
-        if arms.len() < 2 {
+        if fallthrough {
             end = end.join(start);
         }
         self.set_flow(end);
@@ -414,18 +425,27 @@ impl<'a> Keep<'a> {
                 self.owned_slot(x, &e.ty, e.site);
             }
             EK::MakeUnion(_, x) => self.expr(x),
-            EK::Call(t, args, _) => {
+            EK::Call(t, args, site) => {
                 // A closure given to a plain-typed result is still held by it (R06.2).
                 let made = (args.iter())
                     .any(|a| matches!(a, Arg::Value(Passed(_, x)) if caps::makes_closure(x)));
                 self.args(args, made || !self.b.plain(&e.ty));
+                self.conflicts.invocation(*site, Some(t), None, args);
                 if let Target::Fn(f) = t {
                     let params = self.b.d.param_tys(f.decl);
                     self.cell_writes(f, args, &params, e.site);
                     self.owned_args(args, &params);
                 }
             }
-            EK::Intr(_, args, _) | EK::CallValue(_, args, _) => self.args(args, false),
+            EK::Intr(_, args, site) => {
+                self.args(args, false);
+                self.conflicts.invocation(*site, None, None, args);
+            }
+            EK::CallValue(g, args, site) => {
+                self.expr(g);
+                self.args(args, false);
+                self.conflicts.invocation(*site, None, Some(g), args);
+            }
             EK::Int(_)
             | EK::TypeValue(_)
             | EK::F64(_)

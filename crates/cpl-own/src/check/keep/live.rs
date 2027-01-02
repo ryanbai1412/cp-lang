@@ -4,7 +4,6 @@
 use super::{Keep, Src, Srcs};
 use crate::check::conflicts::{uses_args, uses_in, uses_of, Use};
 use crate::check::place::{pl, Pl};
-use crate::check::reach::Effects;
 use crate::check::{moves_whole, root, Var};
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
@@ -63,6 +62,8 @@ pub(super) struct Wrote {
 /// borrowed values have not been used since, and whether the path has returned.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub(super) struct Flow {
+    unequal: BTreeSet<(Var, Var)>,
+    uninitialized: BTreeSet<usize>,
     loans: BTreeMap<Var, Loan>,
     fn_vals: BTreeMap<Var, crate::check::reach::Touch>,
     pub(super) pending: BTreeMap<Var, Vec<Wrote>>,
@@ -90,6 +91,8 @@ impl Flow {
             return self;
         }
         let mut f = self;
+        f.unequal.retain(|pair| o.unequal.contains(pair));
+        f.uninitialized.extend(o.uninitialized);
         for (v, loan) in o.loans {
             f.loans.entry(v).or_default().merge(loan);
         }
@@ -194,7 +197,9 @@ impl Keep<'_> {
     pub(super) fn flow(&mut self) -> Flow {
         Flow {
             loans: std::mem::take(&mut self.loans),
-            fn_vals: std::mem::take(&mut self.fn_vals),
+            unequal: std::mem::take(&mut self.conflicts.ne),
+            uninitialized: std::mem::take(&mut self.conflicts.pending),
+            fn_vals: std::mem::take(&mut self.conflicts.vals),
             pending: std::mem::take(&mut self.pending),
             relent: std::mem::take(&mut self.relent),
             via: std::mem::take(&mut self.via),
@@ -203,7 +208,9 @@ impl Keep<'_> {
     }
     pub(super) fn set_flow(&mut self, f: Flow) {
         self.loans = f.loans;
-        self.fn_vals = f.fn_vals;
+        self.conflicts.ne = f.unequal;
+        self.conflicts.pending = f.uninitialized;
+        self.conflicts.vals = f.fn_vals;
         self.pending = f.pending;
         self.relent = f.relent;
         self.via = f.via;
@@ -251,7 +258,6 @@ impl Keep<'_> {
         };
         if whole {
             self.rebind(v, e);
-            self.bind_fns(v, e);
         } else {
             self.used(v);
             self.through(v, e.site);
@@ -272,7 +278,7 @@ impl Keep<'_> {
             }
             Stmt::Let(l, e) => {
                 self.reads(e);
-                self.bind_fns(Var::Local(*l), e);
+
                 uses_of(e, &mut uses);
                 self.live_uses(&uses, e.site);
                 if !self.temp(*l) {
@@ -359,17 +365,13 @@ impl Keep<'_> {
             }
         }
     }
-    /// Records what calling `v`'s closures touches now that it holds the value of `e`.
-    fn bind_fns(&mut self, v: Var, e: &Expr<Ty>) {
-        Effects::bind(self.b, &mut self.fn_vals, v, e);
-    }
     fn call_effects(
         &mut self,
         t: Option<&cpl_ir::ir::Target<Ty>>,
         g: Option<&Expr<Ty>>,
         site: u32,
     ) {
-        let touch = Effects::new(self.b, &self.fn_vals).callee_touch(t, g);
+        let touch = self.conflicts.effects().callee_touch(t, g);
         for place in touch.reads.iter().chain(&touch.writes) {
             self.used(place.var);
         }

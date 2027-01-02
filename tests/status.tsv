@@ -4927,6 +4927,15 @@ core-05/closure-captures-locally.cp	run	engine	pass
 core-05/closure-captures-locally.cp	run	interp	pass	
 core-05/closure-capturing-a-parameter-not-returned.cp	check	next	pass	E0603: `size` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-05/closure-capturing-a-view-keeps-its-source-lent.cp	check	next	pass	E0602: `xs` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
+core-05/closure-effects-left.cp	check	next	pass	E0602: `turn` is lent while this call runs, and a closure it runs uses it; one of the two writes it
+core-05/closure-effects-loop.cp	check	next	pass	E0602: `turn` is lent while this call runs, and a closure it runs uses it; one of the two writes it
+core-05/closure-effects-missing.cp	check	next	pass	E0602: `turn` is lent while this call runs, and a closure it runs uses it; one of the two writes it
+core-05/closure-effects-return.cp	check	next	pass
+core-05/closure-effects-return.cp	run	canonical	pass
+core-05/closure-effects-return.cp	run	cpp	pass
+core-05/closure-effects-return.cp	run	engine	pass
+core-05/closure-effects-return.cp	run	interp	pass
+core-05/closure-effects-right.cp	check	next	pass	E0602: `turn` is lent while this call runs, and a closure it runs uses it; one of the two writes it
 core-05/closure-lends-captured-list.cp	check	next	pass	
 core-05/closure-lends-captured-list.cp	run	canonical	pass	
 core-05/closure-lends-captured-list.cp	run	cpp	pass	

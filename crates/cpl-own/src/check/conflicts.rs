@@ -4,7 +4,7 @@
 //! lend the call runs inside. A closure's captures are read from its body, which this scope
 //! wrote (decision 761).
 use super::place::{pl, Pl};
-use super::{named, root, var_name, Var};
+use super::{named, var_name, Var};
 use crate::generic::Bodies;
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
@@ -42,13 +42,13 @@ pub(super) struct Conflicts<'a> {
     /// What the lender regions the walk is inside lend, each for its whole body.
     lent: Vec<Touch>,
     /// What using each variable's closure, or the closures its value holds, touches.
-    vals: BTreeMap<Var, Touch>,
+    pub(super) vals: BTreeMap<Var, Touch>,
     /// File bindings still waiting for their initializer in main or this test case.
-    pending: BTreeSet<usize>,
+    pub(super) pending: BTreeSet<usize>,
     /// The cells the lender regions the walk is inside lend.
     cells: Vec<cells::Cell>,
     /// Pairs of variables a condition proved unequal here (`if i != j`).
-    ne: Vec<(Var, Var)>,
+    pub(super) ne: BTreeSet<(Var, Var)>,
     /// Each temp a call's or a made struct's value was put in, so `debug` sees what it was
     /// hoisted from.
     hoisted: BTreeMap<usize, Expr<Ty>>,
@@ -64,143 +64,51 @@ impl<'a> Conflicts<'a> {
             held: Vec::new(),
             lent: Vec::new(),
             vals: BTreeMap::new(),
-            pending: BTreeSet::new(),
+            pending: initializers(b, f),
             cells: Vec::new(),
-            ne: Vec::new(),
+            ne: BTreeSet::new(),
             hoisted: BTreeMap::new(),
             errors: Vec::new(),
         }
     }
-    fn effects(&self) -> Effects<'_> {
+    pub(super) fn effects(&self) -> Effects<'_> {
         Effects::new(self.b, &self.vals)
     }
 
-    pub(super) fn run(&mut self) {
-        let f = self.f;
-        self.pending = initializers(self.b, f);
-        self.block(&f.body);
-    }
-    fn block(&mut self, b: &[Stmt<Ty>]) {
-        b.iter().for_each(|s| self.stmt(s));
-    }
-    fn stmt(&mut self, s: &Stmt<Ty>) {
-        match s {
-            // A walk reads as a loop over its fields (check.md 5.3a).
-            Stmt::Walk { body, .. } => self.stmt(&Stmt::Loop(body.clone(), Vec::new(), 0)),
-            Stmt::Let(l, e) => {
-                self.hoist(*l, e);
-                self.bind(Some(Var::Local(*l)), e);
-                self.forget(Var::Local(*l));
-            }
-            Stmt::Assign(p, e) => {
-                self.bind(root(self.b, p), e);
-                if let Place::Global(g) = p {
-                    self.pending.remove(g);
-                }
-                if let Some(v) =
-                    root(self.b, p).filter(|_| matches!(p, Place::Local(_) | Place::Global(_)))
-                {
-                    self.forget(v);
-                }
-            }
-            Stmt::Return(Some(e)) | Stmt::Yield(e) | Stmt::Expr(e) | Stmt::Fact(e) => self.expr(e),
-            Stmt::If(c, a, b) => {
-                self.expr(c);
-                let ((yes, no), outer) = (Self::unequal(c), self.ne.clone());
-                self.ne.extend(yes);
-                self.block(a);
-                let after_a = std::mem::replace(&mut self.ne, outer.clone());
-                self.ne.extend(no);
-                self.block(b);
-                let after_b = std::mem::take(&mut self.ne);
-                self.ne = (outer.into_iter())
-                    .filter(|p| after_a.contains(p) && after_b.contains(p))
-                    .collect();
-            }
-            Stmt::Switch(c, arms) => {
-                self.expr(c);
-                arms.iter().for_each(|a| self.block(a));
-            }
-            Stmt::Loop(body, step, _) => {
-                let mut changed = BTreeSet::new();
-                self.assigned(body, &mut changed);
-                self.assigned(step, &mut changed);
-                changed.into_iter().for_each(|v| self.forget(v));
-                self.block(body);
-                self.block(step);
-            }
-            Stmt::Region {
-                target,
-                args,
-                body,
-                site,
-                bound,
-                lend,
-                ..
-            } => self.region(*site, target, args, body, *bound, *lend && !*bound),
-            Stmt::Event(EventPoint { vals, .. }) => vals.iter().for_each(|x| self.expr(x)),
-            Stmt::Return(None)
-            | Stmt::Break
-            | Stmt::Continue
-            | Stmt::Check { .. }
-            | Stmt::LendOut(_)
-            | Stmt::Drop(_) => {}
+    pub(super) fn assigned(&mut self, v: Var, e: &Expr<Ty>, whole: bool) {
+        if whole {
+            self.bound(v, e);
+            return;
+        }
+        // A field write leaves closures in the other fields reachable.
+        let touch = self.effects().value(e);
+        if !touch.is_empty() {
+            self.vals.entry(v).or_default().add(&touch);
         }
     }
-    fn bind(&mut self, v: Option<Var>, e: &Expr<Ty>) {
-        self.expr(e);
-        let Some(v) = v else { return };
+
+    pub(super) fn bound(&mut self, v: Var, e: &Expr<Ty>) {
+        if let Var::Global(g) = v {
+            self.pending.remove(&g);
+        }
+        self.ne.retain(|&(x, y)| x != v && y != v);
         Effects::bind(self.b, &mut self.vals, v, e);
     }
-    fn expr(&mut self, e: &Expr<Ty>) {
-        match &e.kind {
-            EK::WalkBuild { each, .. } => self.expr(each),
-            EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| self.expr(x)),
-            EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.expr(x),
-            EK::Call(t, args, site) => {
-                self.args(args);
-                self.debug_changes(*site, t, args);
-                self.call(*site, Some(t), None, args);
-                self.in_lender(*site, args);
-            }
-            EK::Intr(_, args, site) => {
-                self.args(args);
-                self.call(*site, None, None, args);
-                self.in_lender(*site, args);
-            }
-            EK::CallValue(g, args, site) => {
-                self.expr(g);
-                self.args(args);
-                self.call(*site, None, Some(g), args);
-                self.in_lender(*site, args);
-            }
-            EK::Int(_)
-            | EK::TypeValue(_)
-            | EK::F64(_)
-            | EK::Bool(_)
-            | EK::Kept(..)
-            | EK::Unit
-            | EK::Text(_)
-            | EK::DomLen(_)
-            | EK::DomLo(_)
-            | EK::DomHeld(_)
-            | EK::DomCounted(_)
-            | EK::HasBound(..)
-            | EK::Copy(_)
-            | EK::Move(_)
-            | EK::Pass(..)
-            | EK::AddrOf(_)
-            | EK::Lent(_)
-            | EK::Tag(_) => {}
+
+    pub(super) fn invocation(
+        &mut self,
+        site: u32,
+        t: Option<&Target<Ty>>,
+        g: Option<&Expr<Ty>>,
+        args: &[Arg<Ty>],
+    ) {
+        if let Some(t) = t {
+            self.debug_changes(site, t, args);
         }
+        self.call(site, t, g, args);
+        self.in_lender(site, args);
     }
-    fn args(&mut self, args: &[Arg<Ty>]) {
-        for a in args {
-            if let Arg::Value(Passed(_, x)) = a {
-                self.expr(x);
-            }
-        }
-    }
+
     /// R10 for what closures bring: the called fn's captures, a called value's, and each
     /// closure argument's, against the call's other arguments and the lends it runs inside.
     fn call(&mut self, site: u32, t: Option<&Target<Ty>>, g: Option<&Expr<Ty>>, args: &[Arg<Ty>]) {
@@ -299,16 +207,14 @@ impl<'a> Conflicts<'a> {
     }
     /// A generator or lender call: its arguments are held while `body` runs; a lender that is
     /// no place binding (`sole`) lends them, and its cell, for the whole body.
-    fn region(
+    pub(super) fn open_region(
         &mut self,
         site: u32,
         target: &Target<Ty>,
         args: &[Arg<Ty>],
-        body: &[Stmt<Ty>],
         bound: bool,
         sole: bool,
-    ) {
-        self.args(args);
+    ) -> usize {
         self.call(site, Some(target), None, args);
         let mut held = Touch::default();
         // A place binding's cell is held across statements: a clash with it is a use
@@ -328,7 +234,9 @@ impl<'a> Conflicts<'a> {
         }
         let n = self.cells.len();
         self.cells.extend(cell);
-        self.block(body);
+        n
+    }
+    pub(super) fn close_region(&mut self, n: usize, sole: bool) {
         self.cells.truncate(n);
         self.held.pop();
         if sole {
@@ -419,7 +327,10 @@ impl<'a> Conflicts<'a> {
     fn err_as(&mut self, code: cpl_diag::Code, site: u32, m: String) {
         let m = Msg::verdict(code, m);
         let at = self.f.sites.get(site as usize).cloned();
-        self.errors.push(at.map_or(m.clone(), |at| Msg::at(at, m)));
+        let m = at.map_or(m.clone(), |at| Msg::at(at, m));
+        if !self.errors.contains(&m) {
+            self.errors.push(m);
+        }
     }
 }
 

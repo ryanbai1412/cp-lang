@@ -2,12 +2,10 @@
 //! their keys are known to differ (R05.8.2): a lender's `with` regions nest, and a condition
 //! (`if i != j`) proves keys apart until either is assigned.
 use super::{Conflicts, Pl};
-use crate::check::unequal::unequal;
 use crate::check::{root, var_name, Var};
 use cpl_diag::codes;
-use cpl_ir::ir::{Arg, Expr, Passed, Place, Stmt, EK};
+use cpl_ir::ir::{Arg, Expr, Passed, Place, EK};
 use cpl_ty::ty::Ty;
-use std::collections::BTreeSet;
 
 /// The key a cell is at.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -156,47 +154,4 @@ impl Conflicts<'_> {
             seen.push((q, writes));
         }
     }
-    /// The pairs condition `c` proves unequal where it holds and where it fails.
-    pub(super) fn unequal(c: &Expr<Ty>) -> (Proved, Proved) {
-        let u = unequal(c);
-        (u.holds, u.fails)
-    }
-    /// Forgets what is proved about `v`, which changes.
-    pub(super) fn forget(&mut self, v: Var) {
-        self.ne.retain(|&(x, y)| x != v && y != v);
-    }
-    /// The variables `b` binds or assigns.
-    pub(super) fn assigned(&self, b: &[Stmt<Ty>], out: &mut BTreeSet<Var>) {
-        for s in b {
-            match s {
-                Stmt::Walk { body, .. } => self.assigned(body, out),
-                Stmt::Let(l, _) => {
-                    out.insert(Var::Local(*l));
-                }
-                Stmt::Assign(p, _) => out.extend(root(self.b, p)),
-                Stmt::If(_, a, b) | Stmt::Loop(a, b, _) => {
-                    self.assigned(a, out);
-                    self.assigned(b, out);
-                }
-                Stmt::Switch(_, arms) => arms.iter().for_each(|a| self.assigned(a, out)),
-                Stmt::Region { var, body, .. } => {
-                    out.insert(Var::Local(*var));
-                    self.assigned(body, out);
-                }
-                Stmt::Return(_)
-                | Stmt::Yield(_)
-                | Stmt::Expr(_)
-                | Stmt::Fact(_)
-                | Stmt::Event(_)
-                | Stmt::Break
-                | Stmt::Continue
-                | Stmt::Check { .. }
-                | Stmt::LendOut(_)
-                | Stmt::Drop(_) => {}
-            }
-        }
-    }
 }
-
-/// A pair of vars a condition proves unequal, if any.
-type Proved = Option<(Var, Var)>;
