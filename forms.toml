@@ -759,7 +759,7 @@ cases = "matrix/index/enum--print.cp"
 [[form]]
 id = "syntax:Variant"
 spec = "R02.7.1"
-check = "crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/names.rs crates/cpl-items/src/views/bare.rs"
+check = "crates/cpl-check/src/variants.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/names.rs crates/cpl-items/src/views/bare.rs"
 cases = "matrix/index/enum--print.cp"
 
 [[form]]

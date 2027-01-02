@@ -145,11 +145,24 @@ impl Infer<'_> {
         }
         match self.defaulted_fn_value(n, (span, id), want) {
             Some(v) => v,
-            None => self.name(n, span, id),
+            None => {
+                let like = want.map(|t| self.shallow(t));
+                let like = if let Some(Ty::Struct(e, ..)) = like {
+                    Some(e)
+                } else {
+                    None
+                };
+                self.name_in(n, span, id, like)
+            }
         }
     }
     /// The name `n` read at `span`, its token `id` when the program wrote it.
     pub(super) fn name(&mut self, n: &str, span: Span, id: Option<NodeId>) -> TExpr {
+        self.name_in(n, span, id, None)
+    }
+    /// `name`, where the value wanted is of enum `e`: a name it cannot find that is one of
+    /// that enum's variants in another case says the variant's spelling (R02.7.1).
+    fn name_in(&mut self, n: &str, span: Span, id: Option<NodeId>, e: Option<StructId>) -> TExpr {
         if let Some(value) = self.local_name_value(n, span, id) {
             return value;
         }
@@ -224,7 +237,7 @@ impl Infer<'_> {
             Some(said)
         } else {
             // Every later use of a spelling that names nothing is this first one's (check.md 6.3).
-            let said = self.unscoped(n, span);
+            let said = self.unscoped(n, span, e);
             self.refuse_name(n, said.clone());
             Some(said)
         };
@@ -274,7 +287,7 @@ impl Infer<'_> {
         self.refuse_name(n, said.clone());
         said
     }
-    fn unscoped(&mut self, n: &str, span: Span) -> Cause {
+    fn unscoped(&mut self, n: &str, span: Span, like: Option<StructId>) -> Cause {
         if self.b.nest.mutable_lambdas.iter().any(|name| name == n) {
             let msg = &cpl_diag::msgs::check::VAR_LAMBDA_RECURSION_VAR_CANNOT_REFER_TO;
             return self.fail(span, Msg::verdict(msg.code(), msg.say(&[&n])));
@@ -290,6 +303,15 @@ impl Infer<'_> {
             msg.fixes.push(cpl_base::msg::Fix::replace(
                 self.b.item.at(test),
                 &format!("let {p} = {x}"),
+            ));
+        } else if let Some((e, v)) = like.and_then(|e| Some((e, self.variant_in_case(e, n)?))) {
+            msg.help = Some(format!(
+                "`{}` spells this variant `{v}`",
+                self.items.s(e).name
+            ));
+            msg.fixes.push(cpl_base::msg::Fix::new(
+                format!("change to `{v}`"),
+                vec![(self.b.item.at(span), v)],
             ));
         } else if let Some(help) = self.type_as_value(n) {
             msg.text = cpl_diag::msgs::check::TYPE_NOT_A_VALUE.say(&[&n]);

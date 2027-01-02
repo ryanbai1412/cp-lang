@@ -6466,8 +6466,8 @@ core-06/gen-range-value-draws-a-position.cp	run	canonical	pass
 core-06/gen-range-value-draws-a-position.cp	run	cpp	pass	
 core-06/gen-range-value-draws-a-position.cp	run	engine	pass	
 core-06/gen-range-value-draws-a-position.cp	run	interp	pass	
-core-06/gen-rooted-old-shape-fixes.cp	check	next	unbuilt	diagnostics offer no rewrite
-core-06/gen-rooted-old-shape-names-variant.cp	check	next	pass	E0201: no `star` in scope, and not in the stdlib (yet) = help: declare it first: `let star = todo`
+core-06/gen-rooted-old-shape-fixes.cp	check	next	pass
+core-06/gen-rooted-old-shape-names-variant.cp	check	next	pass	E0201: no `star` in scope = help: `TreeShape` spells this variant `Star`
 core-06/gen-rooted-shape.cp	check	next	pass
 core-06/gen-rooted-star.cp	check	next	pass
 core-06/gen-str-of-alphabet.cp	check	next	pass

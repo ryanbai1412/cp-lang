@@ -433,6 +433,12 @@ impl Infer<'_> {
         let i = self.variant_named(e, n)?;
         (!self.nearer(n)).then_some((e, i))
     }
+    /// Enum `e`'s variant spelled `n` in another case: `Path` for `path`.
+    pub(super) fn variant_in_case(&self, e: StructId, n: &str) -> Option<String> {
+        let names = self.shapes.variants(e).into_iter();
+        let mut names = names.map(|v| self.shapes.text(v).to_string());
+        names.find(|v| v != n && v.eq_ignore_ascii_case(n))
+    }
     pub(super) fn scoped_variant(&self, n: &str) -> Option<(StructId, usize)> {
         if self.nearer(n) || self.domain_ty(n).is_some() {
             return None;
