@@ -124,15 +124,15 @@ change shape.
 | P1 | done | 7753bc7242, 24038626cd, 844ea46135, 81b3b77c70, 03161810ca; what stays hand-written and why is in `steps/P1.md` |
 | P2 | done, including argument modes through generic IR | `steps/P2.md` |
 | P3 | done, 119 remaining temporary sites classified | `steps/P3.md` |
-| P4 | design complete | `steps/P4.md` |
-| P5 to P6 | not started | page written when the step before it lands |
+| P4 | unified flow implemented | `steps/P4.md` records the differential results |
+| P5 | design in progress | `steps/P5.md` |
+| P6 | not started | depends on resolved reads |
 | P7 to P12 | not started | |
 
 ## Next action
 
-P4 starts with shared projection construction. R3 records the packed
-arguments and the closure join bug. Keep the diagnostics and decision
-events from the P3 tree as the baseline for behaviour-neutral changes.
+R4 starts with generic liveness, including whole replacement, Walk
+and loop revisits. Test the proposed binding rule against R05.3.6.
 
 Carry the R1 counterexamples into the following gates:
 
