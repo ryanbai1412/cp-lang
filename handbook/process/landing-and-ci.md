@@ -45,7 +45,9 @@ This check runs on main and is optional locally.
    Ownership and checker edits also verify that guarded borrow, escape
    and sequence errors still reject. Run `cargo xtask tests --check-rejected-ports`
    to repeat the hook's check for new error codes or higher error counts in
-   rejected corpus programs. It reads the recorded results without updating them.
+   rejected corpus programs. Editing a port or sketch also runs this check
+   on both the port and the sketch when present, even if they previously
+   passed. The check reads the recorded results without updating them.
    Declaration and trait obligation
    edits check associated types across bounds and supertrait implementations.
    Domain and formatting edits check that generic implementations have

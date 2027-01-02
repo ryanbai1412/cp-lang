@@ -931,6 +931,12 @@ mod tests {
             assert!(checks(path).iter().any(|id| id == "cases.trait-bounds"));
         }
         assert_eq!(checks("tests/debt.toml"), ["cases.registry-debt"]);
+        for path in [
+            "corpus/problems/cf2115f1/port.cp",
+            "corpus/problems/cf2115f1/dream.cp",
+        ] {
+            assert!(checks(path).iter().any(|id| id == "corpus.rejections"));
+        }
         for source in [
             "crates/cpl-check/src/targs.rs",
             "crates/cpl-check/src/members.rs",

@@ -207,12 +207,22 @@ def corpus_rows():
         yield from csv.DictReader(f, delimiter="\t")
 
 
-def check_rejected_ports():
-    paths = [row["case"] for row in corpus_rows() if row["verdict"] == "reject"]
+def check_rejected_ports(changed):
+    paths = {row["case"] for row in corpus_rows() if row["verdict"] == "reject"}
     if not paths:
         sys.exit("No rejected ports found in tests/corpus.tsv")
-    print(f"Checking diagnostics for {len(paths)} rejected corpus programs", flush=True)
-    return check_listed(paths, ["cargo", "nextest", "run", "-p", "cpl-cases-bin", "--test", "corpus_ports"])
+    # A language change may require the same fix in the port and its sketch,
+    # even when both previously passed. Include new programs before they have rows.
+    names = ("port.cp", "dream.cp")
+    for path in map(Path, changed):
+        if path.parent.parent != Path("corpus/problems") or path.name not in names:
+            continue
+        for name in names:
+            sibling = path.with_name(name)
+            if sibling.is_file():
+                paths.add(sibling.as_posix())
+    print(f"Checking {len(paths)} corpus programs (rejections and edited problems)", flush=True)
+    return check_listed(sorted(paths), ["cargo", "nextest", "run", "-p", "cpl-cases-bin", "--test", "corpus_ports"])
 
 
 def check_listed(ids, command):
@@ -316,6 +326,10 @@ def suggest(tests, changed, affected, reached, query=""):
     edited_case = any(p.endswith(".cp") and p.startswith(("spec/conformance/", "crates/cpl-driver/tests/programs/"))
                       and Path(p).is_file() for p in changed)
     for test in tests:
+        if test.suite == "corpus.ports" and test.path in changed and "corpus.rejections" in reached and not query:
+            # The full corpus command takes over a minute. The reached
+            # fast suite checks every edited pair in one invocation.
+            continue
         if test.path in changed:
             edited.append((0, test.name, "edited " + test.path, test.command, test.ms))
         elif match := model_match(test, modules):
@@ -465,7 +479,7 @@ def main():
     if args.check_editor:
         sys.exit(check_editor(set(args.changed)))
     if args.check_rejected_ports:
-        sys.exit(check_rejected_ports())
+        sys.exit(check_rejected_ports(args.changed))
     if args.check_models:
         models = fast_models(set(args.changed))
         if models:

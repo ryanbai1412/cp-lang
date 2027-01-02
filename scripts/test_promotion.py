@@ -14,10 +14,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import edge
 from conformance import aggregate
 from promotion import decision, latest
-from test_map import ARCHIVES, archived, fast_models, matrix, selectors, suggest, suggestion_inputs
+from test_map import ARCHIVES, archived, check_rejected_ports, fast_models, matrix, selectors, suggest, suggestion_inputs
 
 
 class Coverage(unittest.TestCase):
+    def test_port_or_sketch_edit_checks_the_pair_and_all_rejections(self):
+        port = "corpus/problems/cf2115f1/port.cp"
+        sketch = "corpus/problems/cf2115f1/dream.cp"
+        rejected = "corpus/problems/other/dream.cp"
+        rows = [{"case": rejected, "verdict": "reject"}, {"case": port, "verdict": "pass"}]
+        with patch("test_map.corpus_rows", return_value=rows), patch("test_map.check_listed") as run:
+            for changed in ([port], [sketch], [port, sketch]):
+                check_rejected_ports(changed)
+                self.assertEqual(run.call_args.args[0], sorted([rejected, port, sketch]))
+            check_rejected_ports(["corpus/problems/cf2115f1/spec.cp"])
+            self.assertEqual(run.call_args.args[0], [rejected])
+
+    def test_edited_pair_suggests_one_focused_run(self):
+        registry = tomllib.loads(Path("tests/suites.toml").read_text())
+        changed = {"corpus/problems/cf2115f1/port.cp", "corpus/problems/cf2115f1/dream.cp"}
+        tests = suggestion_inputs(registry, changed, "")
+        rows = suggest(tests, changed, set(), {"corpus.rejections"})
+        self.assertEqual([row[3] for row in rows], ["cargo xtask tests --check-rejected-ports"])
+
     def test_suggest_without_a_working_compiler(self):
         registry = tomllib.loads(Path("tests/suites.toml").read_text())
         with patch("test_map.discover", side_effect=CalledProcessError(1, "cargo")) as discover, \

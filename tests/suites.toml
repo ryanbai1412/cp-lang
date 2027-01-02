@@ -107,7 +107,7 @@ budget_s = 10
 reqs = []
 cmd = "cargo xtask tests --check-rejected-ports"
 files = ["crates/cpl-cases-bin/tests/corpus_ports.rs", "tests/corpus.tsv"]
-reach = ["crates/cpl-own/src/**", "crates/cpl-check/src/**"]
+reach = ["crates/cpl-own/src/**", "crates/cpl-check/src/**", "corpus/problems/*/port.cp", "corpus/problems/*/dream.cp"]
 
 [[suite]]
 id = "cases.trait-bounds"
