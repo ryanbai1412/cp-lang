@@ -17764,9 +17764,9 @@ std-graph/topo-self-loop.cp	run	cpp	pass
 std-graph/topo-self-loop.cp	run	engine	pass	
 std-graph/topo-self-loop.cp	run	interp	pass	
 std-graph/traversals-paths-and-cuts-match-brute.cp	check	next	pass
-std-graph/traversals-paths-and-cuts-match-brute.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
+std-graph/traversals-paths-and-cuts-match-brute.cp	run	canonical	pass
 std-graph/traversals-paths-and-cuts-match-brute.cp	run	cpp	pass
-std-graph/traversals-paths-and-cuts-match-brute.cp	run	engine	pass	engine: events uncompared: traced past budget
+std-graph/traversals-paths-and-cuts-match-brute.cp	run	engine	pass
 std-graph/traversals-paths-and-cuts-match-brute.cp	run	interp	pass
 std-graph/triangles-none-on-square.cp	check	next	pass	
 std-graph/triangles-none-on-square.cp	run	canonical	pass	

@@ -54,41 +54,44 @@ pub(crate) fn path_text(p: &cpl_syntax::ast::PathType) -> String {
     segs.join(".")
 }
 
-/// Whether alias `root`'s type needs `root` itself, through its own name or other aliases (E0323).
-pub fn alias_cycle(d: &dyn TypeTables, syms: &Syms, root: AliasId) -> bool {
-    fn needs(
-        d: &dyn TypeTables,
-        syms: &Syms,
-        at: AliasId,
-        t: &Type,
-        root: AliasId,
-        seen: &mut Vec<AliasId>,
-    ) -> bool {
-        if let Type::Path(p) = t {
-            let named = syms
-                .get(&path_text(p))
-                .and_then(|s| d.alias(at).names.get(&s).copied());
-            if let Some(Named::Alias(b)) = named {
-                if b == root {
-                    return true;
-                }
-                if !seen.contains(&b) {
-                    seen.push(b);
-                    let t = d
-                        .node(&d.alias(b).ty)
-                        .and_then(<cpl_syntax::ast::Type as cpl_syntax::ast::AstNode>::cast);
-                    if t.is_some_and(|t| needs(d, syms, b, &t, root, seen)) {
-                        return true;
-                    }
-                }
-            }
+/// Read direct references once, including generic arguments and the base of a record rest.
+/// A generic or domain wins over an alias of the same name, as in type conversion.
+pub(crate) fn alias_edges(
+    d: &dyn TypeTables,
+    syms: &Syms,
+    id: AliasId,
+    domain: impl Fn(crate::sym::Sym) -> bool,
+) -> Vec<AliasId> {
+    let decl = d.alias(id);
+    let mut pending: Vec<Type> = crate::syntax_ref::cast(d.node(&decl.ty))
+        .into_iter()
+        .collect();
+    let mut edges = Vec::new();
+    while let Some(t) = pending.pop() {
+        pending.extend(parts(&t));
+        let Type::Path(path) = t else { continue };
+        let Some(name) = syms.get(&path_text(&path)) else {
+            continue;
+        };
+        if decl.generics.contains(&name) || domain(name) {
+            continue;
         }
-        parts(t).iter().any(|t| needs(d, syms, at, t, root, seen))
+        if let Some(Named::Alias(other)) = decl.names.get(&name) {
+            edges.push(*other);
+        }
     }
-    let t = d
-        .node(&d.alias(root).ty)
-        .and_then(<cpl_syntax::ast::Type as cpl_syntax::ast::AstNode>::cast);
-    t.is_some_and(|t| needs(d, syms, root, &t, root, &mut vec![root]))
+    edges
+}
+
+/// E0323 belongs to every member of a cycle, never to aliases just using it.
+pub(crate) fn alias_cycles(graph: &BTreeMap<AliasId, Vec<AliasId>>) -> BTreeSet<AliasId> {
+    let mut cyclic = BTreeSet::new();
+    for group in components(graph.keys().copied(), |id| &graph[&id]) {
+        if group.len() > 1 || group.iter().any(|id| graph[id].contains(id)) {
+            cyclic.extend(group);
+        }
+    }
+    cyclic
 }
 
 /// The first field of struct `root` that stores a `root` inline, however deep (R03.2.9).

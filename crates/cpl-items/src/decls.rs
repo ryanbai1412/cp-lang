@@ -1,6 +1,6 @@
 //! Contract 2: syntax -> declarations. Answers "what does this name mean"
 //! without looking inside a body.
-pub use crate::cycles::{alias_cycle, field_holding_itself};
+pub use crate::cycles::field_holding_itself;
 use crate::diag::Msg;
 use crate::scope::{exported, Scopes};
 use crate::sym::{Sym, SymLookup, SymMap, Syms};
@@ -396,7 +396,7 @@ impl CoreType {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct ContextId(pub cpl_base::ids::ItemNo);
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct AliasId(pub cpl_base::ids::ItemNo);
 
 pub use context::{ContextDecl, CtxField};

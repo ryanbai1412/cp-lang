@@ -561,12 +561,7 @@ pub(crate) fn generic_args(p: &next::PathType) -> Vec<GenericArg> {
         .unwrap_or_default()
 }
 
-pub(crate) fn path_text(p: &next::PathType) -> String {
-    p.segments()
-        .map(|s| s.text().to_string())
-        .collect::<Vec<_>>()
-        .join(".")
-}
+pub(crate) use crate::cycles::path_text;
 
 /// `D.m`, `T`, `Alias`, `Int`, `Struct<..>`.
 pub(super) fn conv_path(

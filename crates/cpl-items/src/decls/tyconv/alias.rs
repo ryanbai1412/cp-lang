@@ -16,7 +16,7 @@ pub(in crate::decls) fn alias(
         let (takes, found) = (decl.generics.len(), a.len());
         return type_arg_count(&cx.item, name, takes, found, errors);
     }
-    // An alias defined by itself is E0323 where it is declared (`alias_cycle`).
+    // An alias defined by itself is E0323 where it is declared (`alias_cycles`).
     if cx.expanding.contains(&id) {
         return Ty::Error(items_said(&decl.at.item, 0));
     }

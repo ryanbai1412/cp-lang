@@ -1,6 +1,6 @@
+case	insts	widest	fns
 callee-edit/owned-result.a.cp	44	3	44
 callee-edit/owned-result.b.cp	40	3	40
-case	insts	widest	fns
 core-01/a-coalesce-right-of-a-max-assign.cp	44	2	44
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	43	3	43
 core-01/a-literal-builds-a-programs-own-type.cp	35	3	35

@@ -194,14 +194,22 @@ fn body_made(cx: &TyCx, n: Sym) -> Option<Ty> {
 
 /// Records what each name the program's aliases from `from` on write in their types names,
 /// read once where each is declared: a use of one expands it unrecorded.
-pub(in crate::decls) fn see_aliases(d: &mut Decls, from: usize) {
-    let ids: Vec<AliasId> = (d.aliases.ids().skip(from))
-        .filter(|&a| d.aliases[a].program)
-        .collect();
+pub(in crate::decls) fn see_aliases(
+    d: &mut Decls,
+    from: usize,
+) -> std::collections::BTreeSet<AliasId> {
+    let mut graph = std::collections::BTreeMap::new();
     let mut seen_names = Vec::new();
-    for id in ids {
+    for id in d.aliases.ids().skip(from) {
         let decl = d.alias(id);
         let doms = d.cx().scope.doms(decl.module);
+        graph.insert(
+            id,
+            crate::cycles::alias_edges(d, &d.syms, id, |n| doms.contains_key(&n)),
+        );
+        if !decl.program {
+            continue;
+        }
         let names = |n: Sym| decl.names.get(&n).copied();
         let seen = std::cell::RefCell::new(Vec::new());
         let mut cx = TyCx {
@@ -228,4 +236,5 @@ pub(in crate::decls) fn see_aliases(d: &mut Decls, from: usize) {
         seen_names.push(names);
     }
     d.item_type_names.extend(seen_names);
+    crate::cycles::alias_cycles(&graph)
 }

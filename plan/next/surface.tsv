@@ -625,7 +625,6 @@ crates/cpl-ir/src/whole.rs	use crate::ty::DomId
 crates/cpl-ir/src/whole.rs	use crate::ty::{Named, VarRef}
 crates/cpl-items/src/attrs.rs	enum DeclKind
 crates/cpl-items/src/attrs.rs	use cpl_syntax::grammar::Decorator
-crates/cpl-items/src/cycles.rs	fn alias_cycle
 crates/cpl-items/src/cycles.rs	fn field_holding_itself
 crates/cpl-items/src/decls.rs	enum Body
 crates/cpl-items/src/decls.rs	enum CoreType
@@ -664,7 +663,7 @@ crates/cpl-items/src/decls.rs	use collect::{body_of, collect, factor_name, prepa
 crates/cpl-items/src/decls.rs	use context::{ContextDecl, CtxField}
 crates/cpl-items/src/decls.rs	use cpl_ty::roles::Role
 crates/cpl-items/src/decls.rs	use cpl_ty::ty::ImplId
-crates/cpl-items/src/decls.rs	use crate::cycles::{alias_cycle, field_holding_itself}
+crates/cpl-items/src/decls.rs	use crate::cycles::field_holding_itself
 crates/cpl-items/src/decls.rs	use decl_tables::DeclTables
 crates/cpl-items/src/decls.rs	use decorated::{DecoratorNames, DecoratorWord}
 crates/cpl-items/src/decls.rs	use field_sets::{set_count, set_inputs, SetInputs}

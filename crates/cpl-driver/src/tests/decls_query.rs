@@ -613,3 +613,51 @@ fn optional_mut_copies_follow_calls_without_adding_declarations() {
     let c = compile(&src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     assert_eq!(raw(&c).output, "14\n");
 }
+
+#[test]
+fn optional_mut_positions_compose_with_nested_contexts_and_checks() {
+    use super::{compile, raw, Checks, Roots};
+    let src = r#"
+context opt:
+    k: Int = 1
+fn bump(x: ?mut Int = None, y: ?mut Int = None) uses opt, checks:
+    if let a = x:
+        a += opt.k
+    if let b = y:
+        b -= opt.k
+var v = 1
+with opt(k: 10):
+    bump(mut v)
+    with opt(k: 3):
+        bump(y: mut v)
+    with checks(bounds: off):
+        bump(mut v)
+bump(y: mut v)
+print(v)
+"#;
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("nested copies");
+    assert_eq!(raw(&c).output, "17\n");
+}
+
+#[test]
+fn alias_cycles_follow_record_rests_and_respect_shadowing() {
+    use super::{compile, raw, Checks, Roots};
+
+    let src = "type A = B<Int>\ntype B<A> = A\nlet x: A = 1\nprint(x)\n";
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("generic shadows A");
+    assert_eq!(raw(&c).output, "1\n");
+
+    let cycle =
+        "type A = (x: Int, ..B without (y))\ntype B = (y: Int, ..A without (x))\ntype C = A\n";
+    let errors = compile(cycle, &Roots::std(), true, None, Checks::CHECKED)
+        .err()
+        .expect("cycle");
+    let messages: Vec<_> = errors.iter().map(|e| e.message.as_str()).collect();
+    assert_eq!(
+        messages,
+        [
+            "type alias `A` is defined by itself, so it names no type",
+            "type alias `B` is defined by itself, so it names no type",
+        ]
+    );
+}
