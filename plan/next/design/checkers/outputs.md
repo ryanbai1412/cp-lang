@@ -358,13 +358,17 @@ specific output (bring three outputs that pass and three that fail).
 
 ## Where we are
 
-*Measured:* a first version is on main. Ten rules (families A, C and E, one of B), over
-1335 broken programs from token-level damage, foreign-language habits and one trigger per
-code. 292 of 1149 outputs break no rule. Largest groups: several errors from one mistake
-(601), first error with no help (560), stub advice (156). 80 distinct codes appear in the
-report, of 124 registered.
+Run `cargo test -p cpl-cases-bin --test diag_rules -- every_diagnostic_meets
+typed_mistakes quality::slots --nocapture`. See `target/diag-rules.txt` for
+the most frequent first messages among failing programs, grouped by code
+and rendered text with backtick pairs replaced. Shapes approximate templates
+until emitters provide IDs. The whole output can fail because of a later error.
 
-What that version lacks against this design: no template or slot ids, so slot coverage is
-unknown; inputs are almost all syntax damage, so type slots are barely exercised; no
-truth rules beyond spans; no readability rule; errors only, no hover, cards, traps or
-command-line text; no feature grid.
+`target/quality/slot-matrix.tsv` covers the expected and found slots of
+type mismatches. Each type appears on both sides of a comparison with
+`Bool` in an argument, binding and return. Check the original program,
+change one reference and require one error. Compare both type names with
+the source, allowing alias expansion and the verified array fill alternative
+in a binding. The readability check measures type length and nesting only
+when the message opens with the mismatch. `tests/quality/slots.tsv` pins the
+individual failures. Other templates still need independent slot controls.

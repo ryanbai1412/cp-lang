@@ -8,6 +8,7 @@ mod answers;
 mod catalogue;
 mod outputs;
 mod sessions;
+pub(super) mod slots;
 mod snapshots;
 
 fn check(ws: &mut Workspace, file: &FileId, text: &str) -> Vec<Diagnostic> {

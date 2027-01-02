@@ -17,6 +17,7 @@ diag-quality.outputs = { value = 31, direction = "down" }
 diag-quality.pairs = { value = 0, direction = "down" }
 diag-quality.reader = { value = 32, direction = "down" }
 diag-quality.repairs = { value = 18, direction = "down" }
+diag-quality.slots = { value = 12, direction = "down" }
 diag-quality.typed = { value = 172, direction = "down" }
 diag-quality.typing = { value = 414, direction = "down" }
 diag-quality.warnings = { value = 2, direction = "down" }
@@ -25,6 +26,7 @@ diag-rule.error-outside-the-file = { value = 5, direction = "down" }
 diag-rule.first-error-no-help = { value = 484, direction = "down" }
 diag-rule.identical-mismatch = { value = 0, direction = "down" }
 diag-rule.invalid-range = { value = 0, direction = "down" }
+diag-rule.verbose-mismatch = { value = 0, direction = "down" }
 diag-rule.several-errors-one-line = { value = 363, direction = "down" }
 diag-rule.several-errors-one-mistake = { value = 486, direction = "down" }
 diag-rule.shows-error-type = { value = 5, direction = "down" }

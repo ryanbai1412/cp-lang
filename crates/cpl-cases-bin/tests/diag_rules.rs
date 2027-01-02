@@ -89,10 +89,18 @@ const RULES: &[Rule] = &[
         outputs: ALL,
         check: |o| {
             each(o, |_, d| {
-                let (_, rest) = d.message.split_once("expected `")?;
-                let (expected, rest) = rest.split_once("`, found `")?;
-                let (found, _) = rest.split_once('`')?;
+                let (expected, found) = quality::slots::pair(&d.message)?;
                 (found == expected).then(|| found.to_owned())
+            })
+        },
+    },
+    Rule {
+        name: "verbose-mismatch",
+        cites: "R6",
+        outputs: ALL,
+        check: |o| {
+            each(o, |_, d| {
+                quality::slots::verbose_mismatch(&d.message).then(|| d.message.clone())
             })
         },
     },
@@ -457,7 +465,7 @@ fn every_diagnostic_meets_the_rules() {
         outputs.len(),
         started.elapsed().as_secs_f64()
     );
-    let report = head + &report;
+    let report = head + &quality::slots::template_report(&judged, &failing) + &report;
     let brief: Vec<&str> = (report.lines())
         .scan(0, |shown, l| {
             *shown = if l.starts_with("  ") { *shown + 1 } else { 0 };
@@ -664,6 +672,14 @@ fn every_rule_faults_the_output_made_to_break_it() {
             one(error("E0302", 0, "expected `x`, found `x`")),
         ),
         ("invalid-range", one(error("E0302", 40, "out of bounds"))),
+        (
+            "verbose-mismatch",
+            one(error(
+                "E0302",
+                0,
+                "expected `Int`, found `List<List<List<Int>>>`",
+            )),
+        ),
         (
             "shows-error-type",
             one(error("E0302", 0, "`Monoid<<error>>` is not a range")),

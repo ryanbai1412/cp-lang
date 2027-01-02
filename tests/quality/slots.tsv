@@ -1,0 +1,12 @@
+readable	nested/expected/argument
+readable	nested/expected/binding
+readable	nested/expected/return
+readable	nested/found/argument
+readable	nested/found/binding
+readable	nested/found/return
+readable	wide/expected/argument
+readable	wide/expected/binding
+readable	wide/expected/return
+readable	wide/found/argument
+readable	wide/found/binding
+readable	wide/found/return
