@@ -29,12 +29,16 @@ jobs:
         with:
           shared-key: ci-test
           save-if: false
-      - run: CPL_RECOVER_ALL=1 cargo test --profile ci -p cpl-cases-bin --test diag_rules quality::sessions::paths -- --nocapture --test-threads=1
+      - run: |
+          CPL_RECOVER_ALL=1 cargo test --profile ci -p cpl-cases-bin --test diag_rules quality::sessions::paths -- --nocapture --test-threads=1
+          git rev-parse HEAD > target/quality/paths-revision.txt
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: edit-sessions-${{ github.sha }}
-          path: target/quality/path*.tsv
+          path: |
+            target/quality/path*.tsv
+            target/quality/paths-revision.txt
           if-no-files-found: error
 
   determinism:

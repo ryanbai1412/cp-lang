@@ -73,6 +73,14 @@ check = "editor.shared-keys"
 component = "site"
 
 [[req]]
+id = "diag.milestone-evidence"
+source = "plan/next/design/checkers/README.md"
+need = "On a public GA candidate, the editor and diagnostics milestone must block on outstanding quality debt, missing reviews or coverage, an incomplete corpus replay, or missing, stale or over-budget performance evidence, independently of green change checks."
+proof = "test"
+check = "diag.milestone"
+component = "diagnostics"
+
+[[req]]
 id = "diag.answer-slots"
 source = "plan/next/design/checkers/outputs.md"
 need = "In the contest, domain and pipeline probes, hover should add information, domain cards should explain indexing, member completion should offer the actual next member near the top, and signature help should identify the call. Public std signatures must be readable. CLI and reader panels must agree."

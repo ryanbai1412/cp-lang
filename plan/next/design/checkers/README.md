@@ -8,6 +8,44 @@
 Read this page, then the document of the checker you are working on. Each document is
 written so that an agent who has not seen the discussion can build from it.
 
+## Milestone check (not a merge check)
+
+`python3 scripts/quality_gate.py --report-only` reads local `target/quality`
+outputs after `cargo test -p cpl-cases-bin --test diag_rules`. This is a
+work list, **always nonzero**. See `milestone.json` for blockers and
+`inventory.tsv` for individual cells. A missing report is never a pass.
+
+For a candidate use `python3 scripts/quality_gate.py --evidence DIR` in a
+clean checkout on the milestone runner. Install web and extension dependencies,
+ensure the pinned mutation commit is available, and serve the same candidate's
+playground (`pnpm dev:play`, `BASE=http://localhost:3000` for Next dev).
+Use Playwright Chromium or `CDP` and a display for VS Code. The command
+reruns the Rust sample and all shared key cases in each of the three runners.
+It requires zero diagnostic rule, quality, registry and seed debt, no missing
+or failing inventory cells, an approved representative per snapshot kind,
+and no current rejection. This gate covers the diagnostics lane, not every
+requirement for shipping the language. Key coverage is currently text and
+caret, not universal popup behavior. Do not count designed cells as human approvals.
+
+Supply the following evidence from trusted runs; the gate validates coverage
+and revision, not the provenance of a runner or the correctness of its clock.
+
+- Copy `paths-revision.txt` and `paths-full-all.tsv` from the successful
+  nightly edit-sessions job. Every locally generated path ID, fingerprint
+  and frame count must match exactly once. Broken controls block readiness.
+- Supply `performance.json`: `revision` (full git SHA), `runner` (machine
+  identity), `profile` (`optimized`), `ports` (sorted corpus problem IDs
+  having a port) and `series` (array). Each series is one slice, e.g.
+  `{"clock":"engine_native","action":"hover","unit":"ms","fixture":"500-lines","condition":"broken","samples":[...]}`.
+  Use raw numbers, not percentiles. Each p95 slice needs at least 20 samples.
+  One series supplies both max and p95 where applicable. Use the exact clocks,
+  sizes, actions and units in [budgets.toml](budgets.toml); engine fixture
+  names are `200-lines`, `500-lines` or `2000-lines`. Provide separate `clean`
+  and `broken` slices for interactive queries and input stalls; warm Run needs
+  `200-lines`/`clean`. Use `all` for non-editing measurements. CLI uses
+  `corpus`/`all`, one time per ID in `ports` order. Missing measurements are
+  blockers; replay frame times do not substitute for latency to visible output.
+
 ## Why these exist
 
 Ryan's feedback on errors, hover and completion was being answered one example at a time.

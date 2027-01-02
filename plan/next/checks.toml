@@ -2110,6 +2110,14 @@ built = true
 run = "pnpm --dir web test && node web/tests/editor-parity.mjs --keys-only && npm --prefix editors/vscode run test:integration"
 
 [[check]]
+id = "diag.milestone"
+step = "p2.1"
+tier = "local"
+oracle = "Require a clean candidate, fresh regression and three editor key runs, zero diagnostic debt or inventory gaps, reviewed representatives, full corpus edit results and optimized timing evidence for that revision."
+built = true
+run = "python3 scripts/quality_gate.py"
+
+[[check]]
 id = "diag.output-slots"
 step = "p2.1"
 tier = "blocking"

@@ -285,7 +285,7 @@ tier = "N"
 budget_s = 120
 reqs = []
 cmd = "python3 -m unittest discover -s scripts -p test_*.py"
-files = ["scripts/test_*.py", "scripts/promotion.py", "scripts/conformance.py", "scripts/edge.py", "scripts/answer_inventory.py"]
+files = ["scripts/test_*.py", "scripts/promotion.py", "scripts/conformance.py", "scripts/edge.py", "scripts/answer_inventory.py", "scripts/quality_gate.py"]
 reach = ["scripts/*.py"]
 
 [[suite]]
