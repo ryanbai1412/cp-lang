@@ -55,7 +55,7 @@ and Devin accountable for anything that lands.
 | Step | State | Notes |
 |---|---|---|
 | S0 gates | done | Baselines and how they were taken are in `read.md`, "S0 baselines". `p1.10` stays open through K9 |
-| S1 identity | ready, not started | `steps/S1.md` |
+| S1 identity | in progress | `steps/S1.md` |
 | S2 module queries | needs research | Q: which of `ModuleRead`'s fields can be per item (`ItemForms`); read `decls/read.rs`, `module_answer.rs`, `scope.rs` in full |
 | S3a local item queries | needs research | Q: for each builder in `collect.rs::layer`, its exact inputs; read `decls/{members, method_index, decl_tables, inputs, restate, context, probe, alias_where, fn_ty}.rs` (not read) |
 | S3b struct sets | needs research | Q: the lattice and where `StructSetsOf` already is one |
