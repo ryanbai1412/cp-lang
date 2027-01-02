@@ -88,10 +88,16 @@ export function ancestors(items: Library, parent: string): Folder[] {
 
 export function place<T extends Solution | Folder>(items: Library, node: T, parent: string, input: string, unique = false): T {
   if (ancestors(items, parent).some(a => a.id === node.id || a.trashed)) throw Error('Choose a different folder.');
+  const taken = new Set<string>();
+  for (const e of Object.values(items)) {
+    if ('parent' in e && e.parent === parent && e.id !== node.id && !e.trashed) taken.add(e.name.toLowerCase());
+  }
+  return { ...node, parent, name: availableName(input, taken, unique), trashed: false };
+}
+
+function availableName(input: string, taken: Set<string>, unique: boolean) {
   const parsed = name.safeParse(input);
   if (!parsed.success) throw Error('Use 1–180 characters without slashes or control characters.');
-  const taken = new Set(Object.values(items).filter(e => 'parent' in e && e.parent === parent && e.id !== node.id && !e.trashed)
-    .map(e => 'name' in e && e.name.toLowerCase()));
   let candidate = parsed.data;
   let i = 2;
   while (taken.has(candidate.toLowerCase())) {
@@ -99,7 +105,7 @@ export function place<T extends Solution | Folder>(items: Library, node: T, pare
     const ext = parsed.data.endsWith('.cp') ? '.cp' : '';
     candidate = parsed.data.slice(0, ext ? -3 : undefined).slice(0, 155) + ' (' + i++ + ')' + ext;
   }
-  return { ...node, parent, name: candidate, trashed: false };
+  return candidate;
 }
 
 export function contest(items: Library, input: string, indices: string, template?: Solution) {
@@ -155,16 +161,19 @@ export function merge(local: Library, remote: Library, base: Revisions) {
     }
   }
   // Independent moves can create a cycle or put work under a deleted folder.
-  const occupied: Library = {};
+  // Reserve names in merge order without copying and scanning the tree per entry.
+  const occupied = new Map<string, Set<string>>();
   for (const e of Object.values(items)) {
     if (!('parent' in e) || e.trashed) continue;
     let parent = e.parent;
     try {
       if (ancestors(items, parent).some(a => a.trashed)) parent = '';
     } catch { parent = ''; }
-    const placed = place({ ...occupied, ...Object.fromEntries(ancestors(items, parent).map(a => [a.id, a])) }, e, parent, e.name, true);
-    if (placed.name !== e.name || parent !== e.parent) items[e.id] = { ...placed, ...stamp() };
-    occupied[e.id] = items[e.id];
+    const taken = occupied.get(parent) ?? new Set<string>();
+    const name = availableName(e.name, taken, true);
+    taken.add(name.toLowerCase());
+    occupied.set(parent, taken);
+    if (name !== e.name || parent !== e.parent) items[e.id] = { ...e, parent, name, ...stamp() };
   }
   return { items, conflicts };
 }

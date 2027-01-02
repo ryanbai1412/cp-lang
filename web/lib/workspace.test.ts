@@ -25,6 +25,32 @@ describe('contest workspace', () => {
     expect(() => readBackup(backup({ [b.id]: b }))).toThrow();
     expect(() => readBackup(backup({ x: { ...solution('C'), cases: [] } }))).toThrow();
   });
+  it('reserves names per folder in merge order, including files rescued from trash', () => {
+    const dir = folder('Keep');
+    const trash = { ...folder('Gone'), trashed: true };
+    const first = solution('A.cp');
+    const second = solution('a.cp', trash.id);
+    const nested = solution('a.cp', dir.id);
+    const remote = { [first.id]: first, [dir.id]: dir, [trash.id]: trash };
+    const local = { [second.id]: second, [nested.id]: nested };
+    const { items } = merge(local, remote, {});
+    expect(items[first.id]).toBe(first);
+    expect(items[second.id]).toMatchObject({ name: 'a (2).cp', parent: '' });
+    expect(items[second.id].rev).not.toBe(second.rev);
+    expect(items[nested.id]).toBe(nested);
+    expect(merge(items, remote, revisions(remote)).items).toEqual(items);
+  });
+  it('repairs cycles introduced by concurrent folder moves', () => {
+    const a = folder('a');
+    const b = folder('b');
+    const base = revisions({ a, b });
+    const local = { [a.id]: { ...a, parent: b.id, rev: 'L' }, [b.id]: b };
+    const remote = { [a.id]: a, [b.id]: { ...b, parent: a.id, rev: 'R' } };
+    const { items } = merge(local, remote, base);
+    expect(items[a.id]).toMatchObject({ parent: '' });
+    expect(items[b.id]).toMatchObject({ parent: a.id });
+    expect(readBackup(backup(items))).toEqual(items);
+  });
   it('merges independent work and preserves both sides of an edit/delete conflict', () => {
     const a = solution('a.cp');
     const b = solution('b.cp');
