@@ -880,7 +880,7 @@ fn var_end(cx: &TyCx, ends: [Option<&Expr>; 2]) -> Option<Msg> {
 }
 
 /// The integer `e` is, with each name's value from `name`.
-fn const_value(e: &Expr, name: &dyn Fn(&SyntaxToken) -> Option<i64>) -> Option<i64> {
+fn const_value(e: &Expr, name: &mut dyn FnMut(&SyntaxToken) -> Option<i64>) -> Option<i64> {
     match e {
         Expr::Literal(l) => {
             let t = l.token()?;

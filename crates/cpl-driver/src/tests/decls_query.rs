@@ -27,6 +27,32 @@ fn across(src: &str) -> (bool, usize) {
     (before == after, db.computed()["decls"])
 }
 
+#[test]
+fn range_ends_follow_long_constant_chains_and_reject_cycles() {
+    // Checking all the initializers also exercises recursive body queries.
+    std::thread::Builder::new()
+        .stack_size(cpl_base::tool::ANALYSIS_STACK)
+        .spawn(check_constant_chain)
+        .unwrap()
+        .join()
+        .unwrap();
+}
+
+fn check_constant_chain() {
+    use super::{compile, raw, Checks, Roots};
+
+    let mut source = String::from("const N0 = 1\n");
+    for i in 1..=80 {
+        source.push_str(&format!("const N{i} = N{} + 1\n", i - 1));
+    }
+    source.push_str("type IndexRange = 0..=N80\nlet n: IndexRange = 81\nprint(n)\n");
+    let check = |s: &str| compile(s, &Roots::std(), true, None, Checks::CHECKED);
+    let program = check(&source).expect("finite chain");
+    assert_eq!(raw(&program).output, "81\n");
+    let cyclic = source.replace("N0 = 1", "N0 = N80");
+    assert!(check(&cyclic).is_err());
+}
+
 /// An impl `let` reads the same header bounds as a written method.
 #[test]
 fn an_impl_let_needs_the_domain_on_its_header() {
