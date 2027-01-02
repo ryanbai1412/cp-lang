@@ -94,11 +94,10 @@ A typed expression is a kind, a type and a span. Whether it names
 storage (`b`, `b.f`, `b[i]`, a payload) or computes a fresh value is not
 recorded. Each helper that needs to know asks its own question.
 
-There are at least nine such tests (`unify.rs held`, `pair.rs
-lent_index`, `recipe.rs recipe_arg`, `lambda/forward.rs bound_method`,
-`nested.rs owned_capture_written`, the receiver trial in `member.rs`, and
-others in `call.rs`, `fields.rs`, `counted.rs`). Most accept a bare name
-or a field and nothing else, so `a[i]` fails the test and is copied.
+The P2 inventory in `steps/P2.md` distinguishes a storage root from
+a repeatable read, a capture, and a syntax probe. Several helpers
+walk the same projection chain. Others intentionally require a bare
+name so that indices and checks run just once.
 
 The 29 copy sites fall into two families.
 
@@ -144,9 +143,8 @@ Two sites are not in either family and need a language answer:
   It becomes a lambda `(a, b) => P(a, b)`. A lambda parameter has no
   owning mode, so each heap argument is copied into the struct.
 
-**Fix.** One classification, computed once where the expression is
-built: *place* or *value*. One helper replaces the nine tests and every
-hoist: binding a place to a temporary is a read lend, binding a value
+**Fix.** One classification on the typed tree gives the storage root.
+Keep evaluation order distinct from ownership. One helper for hoists: binding a place to a temporary is a read lend, binding a value
 owns it. Reading a part of a temporary that is not read again is a move
 of that part. Ownership then needs moves out of a field or payload, which
 lowering lacks today (it moves whole variables only).
@@ -268,7 +266,7 @@ Each step lands green on its own and has a gate that is a number.
 |---|---|---|
 | P0 | Copy counter names the compiler temporary behind each copy (done) | attribution table above |
 | P1 | Shared IR visitor in `cpl-own` (checker visitor deferred to its first use in P2) | byte-identical C++ on 869 ports |
-| P2 | Typed tree: place or value, one helper, three argument modes (D1, D2) | byte-identical C++; nine tests become one |
+| P2 | Typed tree: place or value, one helper, three argument modes (D1, D2) | byte-identical C++; one typed storage-root query |
 | P3 | Hoists of places become lends; `x?` and tag reads use the place | hoist-family sites at 0 in the counter; 0 corpus ports rejected |
 | P4 | One ownership analysis replaces the three walks (D3). No shadow run in the compiler: builds before and after are compared offline | empty diff of diagnostics and of the ownership decision log on 869 ports and the conformance cases |
 | P5 | Ownership returns resolved bodies; moves out of fields and payloads | rebuild-family sites at 0 |

@@ -267,10 +267,7 @@ impl Infer<'_> {
     /// A write in a `move` closure to what it captured: it only reads what it owns (R05.10.15).
     pub(super) fn owned_capture_written(&self, place: &TExpr) -> Option<Msg> {
         let floor = self.b.nest.move_floor?;
-        let mut root = place;
-        while let TK::Field(b, _) | TK::Unwrapped(b) = &root.kind {
-            root = b;
-        }
+        let root = place.projection_root();
         let TK::Var(v) = &root.kind else { return None };
         let owned = match (*v, floor) {
             (VarRef::Local(i), VarRef::Local(n)) | (VarRef::Global(i), VarRef::Global(n)) => i < n,

@@ -528,29 +528,25 @@ impl<'a> Infer<'a> {
         }
         let mut root = &place;
         let mut cache = false;
-        while let TK::Field(b, _) | TK::Unwrapped(b) = &root.kind {
-            if let (TK::Field(_, i), Ty::Struct(sid, ..)) = (&root.kind, self.shallow(&b.ty)) {
-                {
-                    let sd = self.items.s(sid);
-                    cache |= sd.cached.get(*i).copied().unwrap_or(false);
-                    if !cache && !sd.var_fields.get(*i).copied().unwrap_or(true) {
-                        let (st, f) = (
-                            sd.name.clone(),
-                            self.items.text(sd.fields[*i].0).to_string(),
-                        );
-                        self.err(
-                            span,
-                            Msg::verdict(
-                                cpl_diag::codes::ASSIGN_FIXED_FIELD,
-                                format!(
-                                    "field `{st}.{f}` is fixed (not `var`) and cannot be assigned"
-                                ),
-                            ),
-                        );
-                    }
+        while let Some((step, base)) = root.projection() {
+            if let (super::cell::Step::Field(i), Ty::Struct(sid, ..)) =
+                (step, self.shallow(&base.ty))
+            {
+                let sd = self.items.s(sid);
+                cache |= sd.cached.get(i).copied().unwrap_or(false);
+                if !cache && !sd.var_fields.get(i).copied().unwrap_or(true) {
+                    let st = &sd.name;
+                    let f = self.items.text(sd.fields[i].0);
+                    self.err(
+                        span,
+                        Msg::verdict(
+                            cpl_diag::codes::ASSIGN_FIXED_FIELD,
+                            format!("field `{st}.{f}` is fixed (not `var`) and cannot be assigned"),
+                        ),
+                    );
                 }
             }
-            root = b;
+            root = base;
         }
         let cannot = " and cannot be assigned";
         let fixed = self.fixed_root(&place, cpl_diag::codes::ASSIGN_TO_LET, cannot);

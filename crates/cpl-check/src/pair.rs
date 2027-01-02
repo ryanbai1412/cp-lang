@@ -331,7 +331,7 @@ impl Infer<'_> {
             return false;
         };
         if !self.is_error(&recv.ty) {
-            let root = projection_root(recv);
+            let root = recv.projection_root();
             return root.span == self.at(&call)
                 && self.paired_read(root)
                 && super::cell::lent_fields(recv, n).is_some()
@@ -359,7 +359,7 @@ impl Infer<'_> {
             ..self.b.mode
         };
         let (path, trial) = self.trial(|cx| cx.with_mode(mode, |cx| cx.expr_as_typed(place, None)));
-        let root = projection_root(&path);
+        let root = path.projection_root();
         if self.is_lender(root) && root.span == self.at(&base) {
             if let Some(fields) = super::cell::lent_fields(&path, n) {
                 self.commit(trial);
@@ -514,13 +514,6 @@ impl Infer<'_> {
 
 fn projected_call(place: &next::Expr) -> Option<(next::Expr, usize)> {
     super::cell::projection(place).filter(|(e, _)| matches!(e, next::Expr::Call(_)))
-}
-
-fn projection_root(mut path: &TExpr) -> &TExpr {
-    while let TK::Field(b, _) | TK::Unwrapped(b) = &path.kind {
-        path = b;
-    }
-    path
 }
 
 /// An argument that names a place reached through a lend, an index, a field of one or a lender

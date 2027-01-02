@@ -14,11 +14,11 @@ fn place_path(mut place: &TExpr) -> Option<(&VarRef, Vec<usize>)> {
             fields.reverse();
             return Some((root, fields));
         }
-        if let TK::Field(parent, field) = &place.kind {
-            fields.push(*field);
-            place = parent;
-        } else if let TK::Unwrapped(parent) = &place.kind {
-            fields.push(1);
+        if let Some((step, parent)) = place.projection() {
+            fields.push(match step {
+                super::cell::Step::Field(i) => i,
+                super::cell::Step::Unwrap => 1,
+            });
             place = parent;
         } else if let TK::Slot(parent, _) | TK::Payload(parent, _) = &place.kind {
             fields.clear();
@@ -176,7 +176,7 @@ impl Infer<'_> {
         if self.is_lender(&recv) && matches!(self.items.f(m).region, Some((true, _))) {
             return TArg::Mut(recv);
         }
-        let place = super::cell::named_place(&recv);
+        let place = recv.is_receiver_place();
         if self.items.f(m).self_mode == SelfMode::Mut {
             if !place && self.view_source(&recv).is_none() && !self.is_error(&recv.ty) {
                 self.err(
@@ -205,7 +205,7 @@ impl Infer<'_> {
     /// The slice descriptor itself is temporary, so check the source's binding.
     pub(super) fn view_source<'a>(&self, view: &'a TExpr) -> Option<&'a TExpr> {
         if let Some((_, grid, _)) = self.grid_projection(view) {
-            return super::cell::named_place(grid).then_some(grid);
+            return grid.is_receiver_place().then_some(grid);
         }
         let Ty::Struct(s, ..) = self.shallow_ref(&view.ty) else {
             return None;
@@ -224,7 +224,7 @@ impl Infer<'_> {
         if !self.items.index_view(*s) || !self.marks.index_fns(&src.ty).contains(&f.decl) {
             return None;
         }
-        if super::cell::named_place(src) {
+        if src.is_receiver_place() {
             Some(src)
         } else {
             self.view_source(src)
@@ -284,7 +284,7 @@ impl Infer<'_> {
         };
         let (root, _) = place_path(src)?;
         if self.items.f(f.decl).lends.as_deref() != Some(&[0])
-            || !super::cell::named_place(src)
+            || !src.is_receiver_place()
             || pre
                 .iter()
                 .any(|stmt| matches!(stmt, TStmt::Let(v, _) if v == root))

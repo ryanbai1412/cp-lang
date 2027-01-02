@@ -649,14 +649,7 @@ pub(super) fn projection(e: &next::Expr) -> Option<(next::Expr, usize)> {
 /// start from is one an `IndexedMut` lends rather than a slot of a name's storage.
 pub(super) fn lent_fields(probe: &TExpr, n: usize) -> Option<Vec<(Step, Ty, Span)>> {
     let (mut at, mut fields) = (probe, Vec::new());
-    loop {
-        let (step, b) = if let TK::Field(b, i) = &at.kind {
-            (Step::Field(*i), b)
-        } else if let TK::Unwrapped(b) = &at.kind {
-            (Step::Unwrap, b)
-        } else {
-            break;
-        };
+    while let Some((step, b)) = at.projection() {
         fields.push((step, at.ty.clone(), at.span));
         at = b;
     }
@@ -675,22 +668,6 @@ pub(super) fn on_fields(cell: TExpr, path: &[(Step, Ty, Span)]) -> TExpr {
         ty: ty.clone(),
         span: *span,
     })
-}
-
-/// Whether `e` names storage a mutable method can write: `s.slot!.push(v)` writes the payload
-/// of a named optional (decision 776).
-/// A field of a temporary (`mk().key`) is no place: a write to it writes nothing (R3).
-pub(super) fn named_place(e: &TExpr) -> bool {
-    fn rooted(e: &TExpr) -> bool {
-        if let TK::Field(b, _) | TK::Slot(b, _) | TK::Payload(b, _) | TK::Unwrapped(b) = &e.kind {
-            return rooted(b);
-        }
-        matches!(e.kind, TK::Var(_))
-    }
-    if let TK::Field(b, _) | TK::Unwrapped(b) = &e.kind {
-        return rooted(b);
-    }
-    matches!(e.kind, TK::Var(_))
 }
 
 impl Infer<'_> {

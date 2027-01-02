@@ -201,7 +201,7 @@
 "crates/cpl-check/src/synth.rs" = 3
 "crates/cpl-check/src/targs.rs" = 1
 "crates/cpl-check/src/top.rs" = 3
-"crates/cpl-check/src/unify.rs" = 18
+"crates/cpl-check/src/unify.rs" = 17
 "crates/cpl-check/src/variants.rs" = 4
 "crates/cpl-cpp/src/lib.rs" = 15
 "crates/cpl-db/src/db.rs" = 2
@@ -250,7 +250,7 @@
 "crates/cpl-lower/src/control.rs" = 1
 "crates/cpl-lower/src/place.rs" = 3
 "crates/cpl-lower/src/positions.rs" = 3
-"crates/cpl-lower/src/structs.rs" = 3
+"crates/cpl-lower/src/structs.rs" = 2
 "crates/cpl-ops/src/lib.rs" = 4
 "crates/cpl-ops/src/rules.rs" = 2
 "crates/cpl-opt/src/facts.rs" = 13

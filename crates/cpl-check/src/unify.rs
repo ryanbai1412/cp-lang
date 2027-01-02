@@ -297,17 +297,10 @@ impl<'a> Infer<'a> {
         };
         (hold, flag, val)
     }
-    /// `v` as a place: itself when it is one, else a new variable that holds it.
+    /// Reuse a plain field path. Evaluate indices, calls and checks just once.
     pub(super) fn held(&mut self, v: TExpr) -> (Vec<TStmt>, TExpr) {
-        fn place(e: &TExpr) -> bool {
-            match &e.kind {
-                TK::Var(_) => true,
-                TK::Field(b, _) => place(b),
-                _ => false,
-            }
-        }
         let span = v.span;
-        let (hold, read) = if place(&v) {
+        let (hold, read) = if matches!(v.field_root().kind, TK::Var(_)) {
             (Vec::new(), v)
         } else {
             let tmp = self.temp("$opt", v.ty.clone());

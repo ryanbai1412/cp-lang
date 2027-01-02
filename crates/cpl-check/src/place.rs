@@ -1,12 +1,76 @@
 //! Places: storage an expression names, and `let p = mut a[i]` bindings.
 
+use super::cell::Step;
 use super::*;
 use cpl_syntax::tree::SyntaxNode;
 use cpl_syntax::visit;
 
+impl TExpr {
+    /// The base of a field or optional projection. Stop at a cell or a
+    /// lender call: acquiring that storage is a separate operation.
+    pub(super) fn projection(&self) -> Option<(Step, &Self)> {
+        if let TK::Field(base, i) = &self.kind {
+            Some((Step::Field(*i), base))
+        } else if let TK::Unwrapped(base) = &self.kind {
+            Some((Step::Unwrap, base))
+        } else {
+            None
+        }
+    }
+
+    pub(super) fn projection_root(&self) -> &Self {
+        let mut root = self;
+        while let Some((_, base)) = root.projection() {
+            root = base;
+        }
+        root
+    }
+
+    /// Raw slots share the loan of the storage they index.
+    fn slot_root(&self) -> &Self {
+        let mut root = self.projection_root();
+        while let TK::Slot(base, _) = &root.kind {
+            root = base.projection_root();
+        }
+        root
+    }
+
+    /// A write must reach a binding, even through a variant payload.
+    /// Keep the expression so diagnostics can distinguish an earlier
+    /// error from a fresh value such as the receiver in `make().field`.
+    fn place_root(&self) -> Option<&Self> {
+        if !matches!(self.kind, TK::Var(_) | TK::Slot(..) | TK::Error)
+            && self.projection().is_none()
+        {
+            return None;
+        }
+        let mut root = self.slot_root();
+        while let TK::Payload(base, _) = &root.kind {
+            root = base.slot_root();
+        }
+        Some(root)
+    }
+
+    /// A method can write a named place. Raw slots are lent separately.
+    pub(super) fn is_receiver_place(&self) -> bool {
+        !matches!(self.kind, TK::Slot(..))
+            && self
+                .place_root()
+                .is_some_and(|root| matches!(root.kind, TK::Var(_)))
+    }
+
+    /// The root of a plain field path. Repeating such a path evaluates
+    /// no index, unwrap check or call.
+    pub fn field_root(&self) -> &Self {
+        let mut root = self;
+        while let TK::Field(base, _) = &root.kind {
+            root = base;
+        }
+        root
+    }
+}
+
 impl Infer<'_> {
-    /// An expression that names storage: a variable, or a field of one.
-    /// The name of the `let` a place lies in, if it lies in one.
     /// The `let` keyword on the line of `near`, at or before it: where a `let` binding at
     /// `near` was written.
     pub(super) fn let_keyword(&self, near: Span) -> Option<cpl_base::ids::SourceId> {
@@ -24,10 +88,7 @@ impl Infer<'_> {
 
     /// The `let` that bound the root of `place`, when a `let` did.
     pub(super) fn let_root_at(&self, place: &TExpr) -> Option<cpl_base::ids::SourceId> {
-        let mut root = place;
-        while let TK::Field(b, _) | TK::Unwrapped(b) = &root.kind {
-            root = b;
-        }
+        let root = place.projection_root();
         let TK::Var(v) = &root.kind else { return None };
         self.row(*v).let_at.clone()
     }
@@ -85,32 +146,26 @@ impl Infer<'_> {
     fn cached_struct(&self, place: &TExpr) -> Option<StructId> {
         let mut root = place;
         let mut found = None;
-        while let TK::Field(b, _) | TK::Unwrapped(b) = &root.kind {
-            if let (TK::Field(_, i), Ty::Struct(sid, ..)) = (&root.kind, self.shallow(&b.ty)) {
-                if self.items.s(sid).cached.get(*i).copied().unwrap_or(false) {
+        while let Some((step, base)) = root.projection() {
+            if let (Step::Field(i), Ty::Struct(sid, ..)) = (step, self.shallow(&base.ty)) {
+                if self.items.s(sid).cached.get(i).copied().unwrap_or(false) {
                     found = Some(sid);
                 }
             }
-            root = b;
+            root = base;
         }
         found
     }
 
     /// The name of the binding at the root of `place`.
     fn root_name(&self, place: &TExpr) -> Option<String> {
-        let mut root = place;
-        while let TK::Field(b, _) | TK::Unwrapped(b) | TK::Slot(b, _) = &root.kind {
-            root = b;
-        }
+        let root = place.slot_root();
         let TK::Var(v) = &root.kind else { return None };
         Some(self.row(*v).name.clone())
     }
 
     pub(super) fn let_root(&self, place: &TExpr) -> Option<String> {
-        let mut root = place;
-        while let TK::Field(b, _) | TK::Unwrapped(b) = &root.kind {
-            root = b;
-        }
+        let root = place.projection_root();
         let TK::Var(v) = &root.kind else { return None };
         let local = self.row(*v);
         (local.fixed && !local.synthetic).then(|| local.name.clone())
@@ -129,10 +184,7 @@ impl Infer<'_> {
         if self.view_source(&v).is_some() {
             return self.writable_view(v);
         }
-        if !matches!(
-            v.kind,
-            TK::Var(_) | TK::Field(..) | TK::Slot(..) | TK::Unwrapped(_) | TK::Error
-        ) {
+        let Some(root) = v.place_root() else {
             self.err(
                 span,
                 Msg::verdict(
@@ -141,14 +193,7 @@ impl Infer<'_> {
                 ),
             );
             return v;
-        }
-        // A field or cell is a place only in storage a name holds: `mk().f = v` writes nothing.
-        let mut root = &v;
-        while let TK::Field(b, _) | TK::Slot(b, _) | TK::Payload(b, _) | TK::Unwrapped(b) =
-            &root.kind
-        {
-            root = b;
-        }
+        };
         if !matches!(root.kind, TK::Var(_) | TK::Error) {
             self.err(
                 span,
@@ -342,10 +387,7 @@ impl Infer<'_> {
     }
     /// Whether the root of `place` reads a place a `lends mut` call lends (`let x = c.at(i)`).
     pub(super) fn reads_lent(&self, place: &TExpr) -> bool {
-        let mut root = place;
-        while let TK::Field(b, _) | TK::Unwrapped(b) | TK::Slot(b, _) = &root.kind {
-            root = b;
-        }
+        let root = place.slot_root();
         matches!(&root.kind, TK::Var(v) if self.b.env.place.reads.contains(v))
     }
     /// `inside`, the statements after `let p = mut a[i]` through `p`'s last use, run while

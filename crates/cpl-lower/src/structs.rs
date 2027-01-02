@@ -40,7 +40,7 @@ impl Lw<'_> {
                 TK::Var(VarRef::Local(l)) => {
                     pack || !self.body.var_locals.get(l).copied().unwrap_or(true)
                 }
-                _ => pack && is_place(f),
+                _ => pack && deferred_field(f),
             })
             .collect();
         let mut s = self.seq_start();
@@ -78,11 +78,11 @@ enum Field<'e> {
     Value(super::place::Slot),
 }
 
-/// Whether `e` names a place: a variable, or a field of one.
-pub(super) fn is_place(e: &TExpr) -> bool {
-    match &e.kind {
-        TK::Var(_) => true,
-        TK::Field(b, _) | TK::Walked(b, _) => is_place(b),
-        _ => false,
+/// Walked fields, like plain fields, select a part without running user code.
+fn deferred_field(e: &TExpr) -> bool {
+    let mut root = e.field_root();
+    while let TK::Walked(base, _) = &root.kind {
+        root = base.field_root();
     }
+    matches!(root.kind, TK::Var(_))
 }

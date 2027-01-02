@@ -389,10 +389,7 @@ impl Lw<'_> {
         if self.rows[g].top || self.f.remapped(&v).is_some() {
             return self.var(v);
         }
-        let mut source = init;
-        while let TK::Field(base, _) = &source.kind {
-            source = base;
-        }
+        let source = init.field_root();
         if matches!(&source.kind, TK::Var(x) if self.f.remapped(x).is_some())
             && !init.ty.copied(&cpl_items::fields::fields(self.items))
         {
