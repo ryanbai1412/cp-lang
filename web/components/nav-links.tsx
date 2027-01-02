@@ -13,6 +13,8 @@ export function NavLinks() {
         <Link
           key={l.url}
           href={l.url}
+          // The Playground pulls in the editor bundle even on a static page.
+          prefetch={l.url === '/play' ? false : null}
           data-active={path === l.url || path.startsWith(`${l.url}/`)}
           className="text-fd-muted-foreground transition-colors hover:text-fd-accent-foreground data-[active=true]:text-fd-primary"
         >

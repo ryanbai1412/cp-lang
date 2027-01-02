@@ -183,7 +183,7 @@ export default async function Home() {
               <LearnLink />
             </Button>
             <Button size="lg" variant="outline" asChild>
-              <Link href="/play">Open the playground</Link>
+              <Link href="/play" prefetch={false}>Open the playground</Link>
             </Button>
           </div>
         </div>
