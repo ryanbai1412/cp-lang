@@ -7,6 +7,16 @@ check.error-sites = { value = 69, direction = "down" }
 check.infer-fields = { value = 37, direction = "down" }
 check.no-error-count = { value = 2, direction = "down" }
 check.why-unsaid = { value = 4, direction = "down" }
+diag-rule.advises-todo = { value = 156, direction = "down" }
+diag-rule.error-outside-the-file = { value = 5, direction = "down" }
+diag-rule.first-error-no-help = { value = 560, direction = "down" }
+diag-rule.several-errors-one-line = { value = 395, direction = "down" }
+diag-rule.several-errors-one-mistake = { value = 601, direction = "down" }
+diag-rule.shows-error-type = { value = 7, direction = "down" }
+diag-rule.shows-internal-code = { value = 0, direction = "down" }
+diag-rule.shows-internal-name = { value = 1, direction = "down" }
+diag-rule.shows-placeholder = { value = 14, direction = "down" }
+diag-rule.shows-type-variable = { value = 0, direction = "down" }
 forms-gaps = { value = 0, direction = "down" }
 old-pipeline-lines = { value = 0, direction = "down" }
 recover.missing-typed.prefix.0 = { value = 7, direction = "down" }

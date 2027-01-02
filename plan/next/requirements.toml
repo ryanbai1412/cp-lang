@@ -57,6 +57,22 @@ check = "metric.diag-first-line"
 component = "check"
 
 [[req]]
+id = "diag.meets-the-rules"
+source = "handbook/guidelines/errors-checklist.md"
+need = "Every diagnostic a broken program shows meets the checklist's countable rules: no `<error>`, type variable, `_` placeholder, undocumented std name or E9999 shown; the first error has help or a fix; no advice to declare a name as `todo`; one error per mistake; no error placed outside the user's file. Over every recovery mutant, habit program and catalogue trigger."
+proof = "test"
+check = "diag.rules"
+component = "diagnostics"
+
+[[req]]
+id = "diag.one-change-one-error"
+source = "handbook/guidelines/errors-checklist.md"
+need = "A working program with one seeded change shows one error, on the changed token; with two independent changes, one each. Over every subset of each table's changes."
+proof = "test"
+check = "diag.seeded"
+component = "diagnostics"
+
+[[req]]
 id = "diag.names-place-rule-fix"
 source = "handbook/product/vision.md#V2; handbook/product/cli/fix.md"
 need = "Every diagnostic has a registered code, a span, the rule it cites and, where one exists, a structured fix."

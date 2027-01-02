@@ -2049,3 +2049,28 @@ oracle = "every spec coercion rule has one COERCIONS row and a case; no two rows
 # guard takes and fails on two rows that meet unless OVERLAPS lists them, earlier row first.
 built = true
 run = "cargo xtask check --candidate"
+
+[[check]]
+id = "diag.rules"
+step = "p2.1"
+tier = "blocking"
+oracle = "every rule of the table in tests/diag_rules.rs (errors-checklist R1, R3, R6, R7, R8, R13) over every diagnostic of the sampled recovery mutants, the habit programs and the catalogue's triggers; each rule's count of outputs that break it ratchets down to 0"
+# One table of rules, one collector of outputs. The run prints the score and each rule's
+# failures grouped by cause (target/diag-rules.txt); `diag-rule.NAME` in tests/metrics.toml is
+# each rule's count, and a count above its number fails. The mutants are drawn by the frozen
+# seed, so a count moves only when a diagnostic does. The editor's cards (hover, completion
+# detail, signature) join as output families.
+built = true
+run = "python3 scripts/test_map.py --ci main"
+tests = "every_diagnostic_meets_the_rules, every_rule_faults_the_output_made_to_break_it"
+
+[[check]]
+id = "diag.seeded"
+step = "p2.1"
+tier = "blocking"
+oracle = "each table under cpl-cases-bin's tests/seeded is a working program and named changes; every subset of the changes gives one error per change, the first on the first change's token, and none elsewhere (100%)"
+# tests/diag_rules.rs. A cell that fails is named in the `diag-seeded` row of tests/debt.toml
+# and must still fail.
+built = true
+run = "python3 scripts/test_map.py --ci main"
+tests = "seeded_tables_give_one_error_per_change"

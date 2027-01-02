@@ -26,7 +26,7 @@ driver = ["cpl-driver"]
 
 [rust]
 recovery = 'binary_id(=cpl-cases-bin::recovery_mutants)'
-catalogue = 'binary_id(=cpl-cases-bin::catalogue) or binary_id(=cpl-cases-bin::editor_sweep)'
+catalogue = 'binary_id(=cpl-cases-bin::catalogue) or binary_id(=cpl-cases-bin::editor_sweep) or binary_id(=cpl-cases-bin::diag_rules)'
 ports = 'binary_id(=cpl-cases-bin::corpus_ports)'
 editor = 'binary_id(=cpl-cases-bin::diag_spans)'
 # Runs alongside the representative C++ cases on the cxx runner.

@@ -127,3 +127,10 @@ reason = "@grader and extern fn now check, so its C++ build runs; that build sti
 opened = "2027-01-01"
 expires = "2027-01-15"
 renewals = 0
+
+[[debt]]
+item = "diag-seeded: match-arm-comma/comma, match-arm-comma/comma+no-fallback, chain-range/second-dot"
+reason = "Ryan's reports r/2Ht7qrQMa2 and r/cSQUr8XWhQ as seeded tables (tests/diag_rules.rs): a comma after a match arm inside a call argument is reported on the next arm as E0103 `expected )`, with or without a fallback arm; a second dot typed into a chain reads as a range and gives three errors (E0302, E0606, E0303), none on the dots"
+opened = "2027-01-01"
+expires = "2027-01-15"
+renewals = 0
