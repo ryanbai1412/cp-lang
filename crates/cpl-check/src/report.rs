@@ -87,6 +87,18 @@ impl Infer<'_> {
             span,
         }
     }
+    pub(super) fn discard_as_value(&mut self, span: Span) -> TExpr {
+        let msg = &cpl_diag::msgs::check::DISCARD_AS_VALUE;
+        let cause = self.fail_help(
+            span,
+            Msg::verdict(msg.code(), msg.say(&[])),
+            Some(
+                "write a value here, or use `_ => ...` for a lambda that ignores its argument"
+                    .into(),
+            ),
+        );
+        Self::error_said(span, cause)
+    }
     pub(super) fn misplaced_cpp(&mut self, span: Span) -> TExpr {
         let msg = &cpl_diag::msgs::check::CPP_FN_S_WHOLE;
         let cause = self.fail(span, Msg::verdict(msg.code(), msg.say(&[])));

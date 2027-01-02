@@ -89,6 +89,12 @@ print(size_at(v => adj[v], 0))
 pub(super) fn examples() -> Vec<Case> {
     [
         ("syntax/range-equals", "print((1..=|5|).len)\n", "=5"),
+        ("syntax/discard", "print(|1|)\n", "_"),
+        (
+            "syntax/lambda-arrow",
+            "print([1, 2].map(|_ =>| 1).sum())\n",
+            "_ >",
+        ),
         (
             "wrong-tuple/field-count",
             "use std.algebra.FromOp

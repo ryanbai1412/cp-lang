@@ -328,6 +328,7 @@ super::msgs! {
     OUTSIDE_RANGE_TYPE_2 = RANGE_STORE_CONST, "`{}` is {}, outside the range type `{}`";
     VALUES_ARE_LOWERCASE_WOULD = VALUE_NAME_CASE, "`{} {}`: values are lowercase; `{}` would read as a type";
     READ_NEEDS_TYPE_ANNOTATION = INFERENCE_NEEDS_ANNOTATION, "`read()` needs a type annotation to know what to read";
+    DISCARD_AS_VALUE = EXPECTED_EXPR, "`_` discards a value; it cannot stand for one here";
     BARE_MEANS_ALL_DIMENSION = EXPECTED_EXPR, "a bare `..` means all of a dimension, so it only goes inside `[...]`";
     HAS_TYPE_BOOL_WHICH = MISSING_IMPL, "`{}` has type `Bool`, which does not implement `Show`; write `{{yes({})}}`";
     HAS_TYPE_BOOL_WHICH_2 = MISSING_IMPL, "`{}` has type `Bool`, which does not implement `Show`; use `print(yes({}))`";

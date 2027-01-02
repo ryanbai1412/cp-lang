@@ -1,0 +1,21 @@
+cell: syntax/lambda-arrow
+target: 17..20 (bytes)
+--- program ---
+print([1, 2].map(_ > 1).sum())
+--- shown ---
+error[E0102]: `_` discards a value; it cannot stand for one here
+  --> case.cp:1:18
+  |
+1 | print([1, 2].map(_ > 1).sum())
+  |                  ^
+  = help: write a value here, or use `_ => ...` for a lambda that ignores its argument
+
+case.cp: 1 error
+--- intended ---
+print([1, 2].map(_ => 1).sum())
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

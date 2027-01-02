@@ -554,9 +554,8 @@ impl<'a> Infer<'a> {
             next::Expr::Continue(c) => self.leaving(next::Stmt::Continue(c.clone()), want, span),
             next::Expr::Missing(m) => self.missing_value(span, m.syntax().id()),
             next::Expr::Intrinsic(body) if body.is_cpp() => self.misplaced_cpp(span),
-            next::Expr::Hole(_) | next::Expr::Intrinsic(_) | next::Expr::Mut(_) => {
-                self.unbuilt_expr(e, span)
-            }
+            next::Expr::Hole(_) => self.discard_as_value(span),
+            next::Expr::Intrinsic(_) | next::Expr::Mut(_) => self.unbuilt_expr(e, span),
         }
     }
     /// E0410 for each leave under `node` from inside a part of a value (R01.7.6), once each

@@ -1,0 +1,21 @@
+cell: syntax/discard
+target: 6..7 (bytes)
+--- program ---
+print(_)
+--- shown ---
+error[E0102]: `_` discards a value; it cannot stand for one here
+  --> case.cp:1:7
+  |
+1 | print(_)
+  |       ^
+  = help: write a value here, or use `_ => ...` for a lambda that ignores its argument
+
+case.cp: 1 error
+--- intended ---
+print(1)
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

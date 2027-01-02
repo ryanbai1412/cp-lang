@@ -22,11 +22,11 @@ diag-quality.typing = { value = 414, direction = "down" }
 diag-quality.warnings = { value = 2, direction = "down" }
 diag-rule.advises-todo = { value = 0, direction = "down" }
 diag-rule.error-outside-the-file = { value = 5, direction = "down" }
-diag-rule.first-error-no-help = { value = 560, direction = "down" }
+diag-rule.first-error-no-help = { value = 558, direction = "down" }
 diag-rule.identical-mismatch = { value = 0, direction = "down" }
 diag-rule.invalid-range = { value = 0, direction = "down" }
-diag-rule.several-errors-one-line = { value = 395, direction = "down" }
-diag-rule.several-errors-one-mistake = { value = 601, direction = "down" }
+diag-rule.several-errors-one-line = { value = 394, direction = "down" }
+diag-rule.several-errors-one-mistake = { value = 595, direction = "down" }
 diag-rule.shows-error-type = { value = 7, direction = "down" }
 diag-rule.shows-internal-code = { value = 0, direction = "down" }
 diag-rule.shows-internal-name = { value = 1, direction = "down" }
