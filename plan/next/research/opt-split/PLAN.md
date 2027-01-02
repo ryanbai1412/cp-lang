@@ -159,7 +159,7 @@ is needed.
 
 | Step | What | Estimate | State |
 |---|---|---|---|
-| O0 | Safety and gates: faults as diagnostics, proof accounting, the loan-live rule, fire counters, `opt_preserves`, baselines, ratchets | 2 weeks | in progress, `steps/O0.md` |
+| O0 | Safety and gates: faults as diagnostics, proof accounting, the loan-live rule, fire counters, `opt_preserves`, baselines, ratchets | 2 weeks | done, `steps/O0.md` |
 | O1 | Analysis layer; the six shared passes ported onto it | 3 weeks | ready to page, `steps/O1.md` is a draft |
 | O2 | Summaries as a query; the six analyses become projections | 2 weeks | needs research: the shape shared with the ownership plan's lend summary |
 | O3 | General passes move to the mid-end, one per landing | 3 weeks | needs research per pass |

@@ -143,7 +143,7 @@ canonical form the backends read all stay.
 
 | Step | What | Estimate | State |
 |---|---|---|---|
-| L0 | Gates: ratchets, `paths_agree`, `std_instances_shared`, baselines | 2 days | ready, `steps/L0.md` |
+| L0 | Gates: ratchets, `paths_agree`, repeated std instances, baselines | 2 days | done, `steps/L0.md` |
 | L1 | One pipeline | 1 week | draft page, `steps/L1.md`; the entry-module test needs declarations S1 |
 | L2 | Job-free keys: `InstId`, no `LinkCtx` or home, `DomFacts`, `global_set`, `ImplRef` | 2 weeks | blocked on declarations S4b and S5 |
 | L3 | Symbolic references, `Numbering`, `repr_key`, assemble clones no body | 2 weeks | needs research: every backend and verifier entry that takes a `Program` |
