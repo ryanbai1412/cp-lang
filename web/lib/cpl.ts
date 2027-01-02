@@ -66,8 +66,9 @@ export function warmRunner() {
   void shim?.then((s) => s.warm?.());
 }
 
-/** How long a run may take in the browser before it is stopped as a timeout (web.md 4). */
-export const RUN_MS = 10_000;
+/** How long a run may take in the browser before it is stopped as a timeout (web.md 4).
+ * This includes WASM startup, which shares CPU with Cargo in local previews. */
+export const RUN_MS = process.env.NEXT_PUBLIC_PLAY_PREVIEW ? 60_000 : 10_000;
 let running: { cancel(): void } | null = null;
 
 /**
@@ -95,8 +96,9 @@ async function settle<T>(r: { result: Promise<T>; cancel(): void }, ms?: number)
   const timeout = new Promise<never>((_, reject) => {
     if (ms === undefined) return;
     timer = setTimeout(() => {
-      r.cancel();
+      // The worker rejects synchronously on cancel. Settle the timeout first.
       reject(Object.assign(new Error(`cpl: the program ran for over ${ms / 1000} s in the browser and was stopped`), { kind: 'timeout' }));
+      r.cancel();
     }, ms);
   });
   try {

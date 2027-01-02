@@ -9,6 +9,8 @@ import { playInputs } from './prebuild/stages.mjs';
 import { files } from './browser-build.mjs';
 import { playServer, snapshot } from './play-server.mjs';
 
+// Allow a cold worker or Next compile to share CPU with local Rust builds.
+const probeTimeout = 60_000;
 const port = process.env.PORT || '3000';
 const origin = `http://127.0.0.1:${port}`;
 const next = join(web, 'node_modules/.bin/next');
@@ -89,9 +91,9 @@ async function verify(candidate) {
   // or a missing dependency must never produce a ready link.
   state.candidate = candidate;
   let response;
-  for (let attempt = 0; attempt < 100; attempt++) {
+  for (let attempt = 0; attempt < probeTimeout / 150; attempt++) {
     try {
-      response = await fetch(origin + '/play/', { headers: { 'x-play-probe': '1' }, signal: AbortSignal.timeout(60000) });
+      response = await fetch(origin + '/play/', { headers: { 'x-play-probe': '1' }, signal: AbortSignal.timeout(probeTimeout) });
       break;
     } catch (error) {
       if (error.cause?.code !== 'ECONNREFUSED') throw error;
@@ -104,12 +106,12 @@ async function verify(candidate) {
   if (candidate.build === state.current.build) return;
   const dir = join(root, candidate.build);
   for (const file of files) {
-    const result = await fetch(`${origin}/wasm/${candidate.build}/${file}`, { signal: AbortSignal.timeout(10000) });
+    const result = await fetch(`${origin}/wasm/${candidate.build}/${file}`, { signal: AbortSignal.timeout(probeTimeout) });
     if (!result.ok || !readFileSync(join(dir, file)).equals(Buffer.from(await result.arrayBuffer())))
       throw new Error(`Served ${file} differs from the compiler build (HTTP ${result.status})`);
   }
   state.current.progress = 'Checking Format and Run…';
-  const { stdout } = await promisify(execFile)(process.execPath, ['scripts/play-smoke.mjs', dir], { cwd: web, timeout: 30000 });
+  const { stdout } = await promisify(execFile)(process.execPath, ['scripts/play-smoke.mjs', dir], { cwd: web, timeout: probeTimeout });
   process.stdout.write(stdout);
 }
 

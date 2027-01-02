@@ -45,6 +45,7 @@ describe('run', () => {
     vi.stubGlobal('location', { origin: pathToFileURL(`${__dirname}/testing`).href });
   });
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
@@ -98,11 +99,23 @@ describe('run', () => {
     const cpl = await import('./cpl');
     vi.stubGlobal('fakeRun', () => ({ result: Promise.resolve(base), cancel: () => {} }));
     await cpl.run('warm');
-    const cancel = vi.fn();
-    vi.stubGlobal('fakeRun', () => ({ result: new Promise(() => {}), cancel }));
+    const job = Promise.withResolvers<never>();
+    const cancel = vi.fn(() => job.reject({ kind: 'cancelled' }));
+    vi.stubGlobal('fakeRun', () => ({ result: job.promise, cancel }));
     vi.useFakeTimers();
     return { ...cpl, cancel };
   }
+
+  it('allows a slow preview worker to pass the site deadline but still stops a hung run', async () => {
+    vi.stubEnv('NEXT_PUBLIC_PLAY_PREVIEW', '1');
+    const { run, cancel } = await hanging();
+    const seen = expect(run('x')).rejects.toMatchObject({ kind: 'timeout' });
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(cancel).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(30_000);
+    await seen;
+    expect(cancel).toHaveBeenCalledOnce();
+  });
 
   it('stops a run that outlasts the time limit, as a timeout', async () => {
     const { run, RUN_MS, cancel } = await hanging();
