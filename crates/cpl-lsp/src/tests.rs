@@ -225,6 +225,16 @@ fn multitest_spans_follow_case_calls_not_lines() {
 }
 
 #[test]
+fn multitest_spans_survive_tiny_case_bodies() {
+    let mut s = runner();
+    open(&mut s, "@!multitest\nlet n: Int = read()\nprint(n)\n");
+    let r = run(&mut s, "2\n1\n2\n", r#","caseSpans":true"#);
+    let spans = r.at(&["result", "caseSpans"]).as_array().unwrap();
+    assert_eq!(spans.len(), 2);
+    assert_eq!(spans[1].at(&["output"]), &msg("[2,4]"));
+}
+
+#[test]
 fn multitest_spans_handle_unicode_eof_traps_and_truncation() {
     let mut s = runner();
     open(

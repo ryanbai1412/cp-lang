@@ -1160,8 +1160,7 @@ fn cost(b: &[Stmt<CTy>]) -> usize {
                 Stmt::Check { cond, .. } => e(cond),
                 Stmt::Event(cpl_ir::ir::EventPoint { vals: vs, .. }) => vs.iter().map(e).sum(),
                 Stmt::Region { .. } | Stmt::Yield(_) => INLINE_COST,
-                Stmt::LendOut(_) | Stmt::Drop(_) => 0,
-                Stmt::Break | Stmt::Continue => 0,
+                Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Break | Stmt::Continue => 0,
             }
         })
         .sum()
@@ -1173,6 +1172,7 @@ impl<'a> Fc<'a> {
         let g = &self.funcs[f];
         g.region.is_none()
             && f != self.p.main
+            && g.key != FuncKey::Case // Case spans need real entry and return boundaries.
             && !self.inlining.contains(&f)
             && self.inlining.len() < 4
             && cost(&g.body) < INLINE_COST
