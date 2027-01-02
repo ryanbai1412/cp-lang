@@ -19,6 +19,11 @@ pub(super) fn register_fn(
     item: &ItemId,
 ) {
     let fid = push_fn(d, mid, item.clone(), f, FREE);
+    // Only a trait's member may leave its body out (grammar 1.6: `fn_decl`).
+    if matches!(f.body, forms::BodyForm::None) && !f.receiver_getter() {
+        let msg = "a fn needs a body: `:` and a block, or `= expr`".to_string();
+        (d.misdeclared).push((item.at(f.span), cpl_diag::codes::EXPECTED_BLOCK, msg));
+    }
     if mid == d.program && f.receiver_getter() {
         if let Some(first) = getters.insert(f.name, fid) {
             d.join_overloads(first, fid, item, f.span);
