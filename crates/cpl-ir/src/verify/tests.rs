@@ -193,7 +193,16 @@ fn optimized_ir_refuses_a_check_left_out_with_no_proof() {
         kind: CheckKind::Assert,
         site: 0,
     };
-    assert_eq!(accounted(0, &canon, &opt, &[proof]), Vec::<String>::new());
+    let one = std::slice::from_ref(&proof);
+    assert!(accounted(0, &canon, &opt, one).is_empty());
+
+    // Two checks can share a site, especially in generated code (site zero).
+    let mut two = canon.clone();
+    two.body.insert(1, canon.body[1].clone());
+    assert_eq!(accounted(0, &two, &opt, one).len(), 1);
+    assert!(accounted(0, &two, &canon, one).is_empty());
+    assert_eq!(accounted(1, &two, &opt, one).len(), 2);
+    assert!(accounted(0, &two, &opt, &[proof.clone(), proof]).is_empty());
 }
 
 /// After ownership a lent or viewed param is the caller's: its frame never releases it.

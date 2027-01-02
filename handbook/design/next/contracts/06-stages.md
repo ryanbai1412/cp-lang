@@ -29,8 +29,9 @@ struct Shared  { kept: InstanceId, merged: List<InstanceId>, why: IdenticalIr | 
   checked build stops at the same check.
 - **No rewrite changes which error fires first,** or moves an
   observable effect across a check that can fail.
-- A check is removed only with `Proved` facts in a checked build. The
-  removal records the facts.
+- Each removed check in a checked build consumes one `Proved` fact
+  matching its instance, kind and site. Two removals at the same
+  generated site need two facts.
 - Every node keeps its source identity and gains to its origin chain
   when inlined, so an optimized run still reports in source terms.
 - Passes are a registered list. Each declares its stage and what it

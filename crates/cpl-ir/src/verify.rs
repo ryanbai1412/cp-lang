@@ -336,7 +336,7 @@ pub fn fields<'a>(structs: impl IntoIterator<Item = &'a Vec<Ty>>) -> Vec<Msg> {
 }
 
 /// What instance `func` breaks of the optimized contract against its canonical IR: each check
-/// the optional passes left out is named by a `Proved` (contract 6, proof-accounted).
+/// the optional passes left out needs its own `Proved` (contract 6, proof-accounted).
 pub fn accounted(
     func: usize,
     canon: &Func<CTy>,
@@ -344,13 +344,19 @@ pub fn accounted(
     proved: &[Proved],
 ) -> Vec<String> {
     let mut left = walk(opt, Stage::Optimized, &[], usize::MAX).checks;
+    // Each surviving check or proof covers one occurrence, even at a shared site.
+    left.extend(
+        proved
+            .iter()
+            .filter(|p| p.func == func)
+            .map(|p| (p.kind, p.site)),
+    );
     let mut out = Vec::new();
     for c in walk(canon, Stage::Canonical, &[], usize::MAX).checks {
         match left.iter().position(|x| *x == c) {
             Some(i) => {
                 left.swap_remove(i);
             }
-            None if (proved.iter()).any(|p| (p.func, p.kind, p.site) == (func, c.0, c.1)) => {}
             None => out.push(format!(
                 "{}: its {:?} check at site {} left out with no fact proving it [{}]",
                 opt.shown,
