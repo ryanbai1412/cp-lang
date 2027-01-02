@@ -394,11 +394,11 @@ impl Infer<'_> {
         } else {
             (self.checked_place(base.clone()), Vec::new())
         };
-        let key = key.clone();
-        let key = if matches!(key.kind, TK::Var(_) | TK::Int(_) | TK::Bool(_)) {
-            key
-        } else {
-            self.hold(key, "$idx", out)
+        // An argument may change the variable that supplied the key.
+        let key = match key.kind {
+            TK::Int(_) | TK::Bool(_) => key.clone(),
+            TK::Var(v) if self.row(v).fixed => key.clone(),
+            _ => self.hold(key.clone(), "$idx", out),
         };
         levels.push(Level {
             fields: Vec::new(),
@@ -414,10 +414,8 @@ impl Infer<'_> {
         Ok((root, levels))
     }
 
-    /// `g[i].m(args)` as a statement, `m` a method that writes its receiver: the indices, then
-    /// the arguments, are read once; then `g`'s `IndexedMut` lends cell `i` and `m` runs on it
-    /// (R12.4.6). False, with nothing done, for any other statement.
-    pub(super) fn cell_method(&mut self, e: &next::Expr, out: &mut Vec<TStmt>) -> bool {
+    /// A filled receiver needs to insert the default before lending the cell.
+    pub(super) fn filled_method(&mut self, e: &next::Expr, out: &mut Vec<TStmt>) -> bool {
         let next::Expr::Call(c) = e else {
             return false;
         };
@@ -427,91 +425,31 @@ impl Infer<'_> {
         let (Some(base), Some(name)) = (callee.base(), callee.name()) else {
             return false;
         };
-        if let next::Expr::Filled(fill) = unparen(base.clone()) {
-            let (Some(target), Some(value)) = (fill.target(), fill.value()) else {
-                return true;
-            };
-            let (name, name_at, name_id) = (name.text().to_string(), name.span(), Self::tok(&name));
-            let span = self.at(e);
-            let c = c.clone();
-            let then = move |this: &mut Self, out: &mut Vec<TStmt>| -> InCell<'static, Self> {
-                let args = this.held_args(&c, out);
-                Box::new(move |this: &mut Self, place: TExpr, out: &mut Vec<TStmt>| {
-                    let sym = this.syms.get(&name);
-                    let called = Called {
-                        id: Some(name_id),
-                        text: &name,
-                        sym,
-                        span: name_at,
-                    };
-                    let v = this.method_on(place, called, &args, span);
-                    out.push(TStmt::Expr(v));
-                })
-            };
-            let at = self.at(&fill);
-            self.fill_place(&target, &value, at, out, Some(Box::new(then)));
-            return true;
-        }
-        // `s[i].xs.push(x)`: `xs` is a field of the cell `s`'s `IndexedMut` lends.
-        let (ix, n) = match unparen(base.clone()) {
-            next::Expr::Index(ix) => (ix, 0),
-            b => match cell_path(&b) {
-                Some(path) => path,
-                None => return false,
-            },
-        };
-        if ix.indices().next().is_none() {
+        let next::Expr::Filled(fill) = unparen(base) else {
             return false;
-        }
-        let probe = self.probe(|cx| cx.expr_as_typed(&base, None));
-        let fields = match (n, lent_fields(&probe, n)) {
-            (0, _) => Vec::new(),
-            (_, Some(fields)) => fields,
-            (_, None) => return false,
         };
-        let rt = self.shallow_ref(&probe.ty);
-        let writes = match self.member_named(rt, self.syms.get(name.text())) {
-            Some(decls::Member::Method(m, ..)) => {
-                self.items.f(m).self_mode == SelfMode::Mut
-                    || (self.facts.writes_cache(m) && !self.program.cold)
-            }
-            _ => false,
-        };
-        if !writes || self.view_source(&probe).is_some() {
-            return false;
-        }
-        let Ok((root, mut keys)) = self.hoist_indices(&ix, out) else {
+        let (Some(target), Some(value)) = (fill.target(), fill.value()) else {
             return true;
         };
-        if !fields.is_empty() {
-            keys.push(Level {
-                fields,
-                keys: Vec::new(),
-            });
-        }
-        let args = self.held_args(c, out);
         let (name, name_at, name_id) = (name.text().to_string(), name.span(), Self::tok(&name));
         let span = self.at(e);
-        self.through_cell(
-            root,
-            keys,
-            self.at(&ix),
-            out,
-            Box::new(move |this, cell, out| {
-                let v = this.method_on(
-                    cell,
-                    Called {
-                        id: Some(name_id),
-                        text: &name,
-                        sym: this.syms.get(&name),
-                        span: name_at,
-                    },
-                    &args,
-                    span,
-                );
+        let c = c.clone();
+        let then = move |this: &mut Self, out: &mut Vec<TStmt>| -> InCell<'static, Self> {
+            let args = this.held_args(&c, out);
+            Box::new(move |this: &mut Self, place: TExpr, out: &mut Vec<TStmt>| {
+                let sym = this.syms.get(&name);
+                let called = Called {
+                    id: Some(name_id),
+                    text: &name,
+                    sym,
+                    span: name_at,
+                };
+                let v = this.method_on(place, called, &args, span);
                 out.push(TStmt::Expr(v));
-            }),
-        );
+            })
+        };
+        let at = self.at(&fill);
+        self.fill_place(&target, &value, at, out, Some(Box::new(then)));
         true
     }
     /// A call's arguments, each value read once into a temporary before a cell is lent; a

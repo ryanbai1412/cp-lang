@@ -177,3 +177,94 @@ impl CallArg {
         }
     }
 }
+
+impl Infer<'_> {
+    /// Can the call read this argument after setup for the following ones?
+    /// A pure read of a mutable plain value still has to run in order:
+    /// a later argument may replace it. Heap places pass by loan or move.
+    pub(super) fn can_defer_arg(&self, value: &TExpr) -> bool {
+        if !pure(value) {
+            return false;
+        }
+        let TK::Var(v) = value.field_root().kind else {
+            return true;
+        };
+        self.row(v).fixed
+            || !self
+                .zonk(&value.ty)
+                .copied(&cpl_items::fields::fields(self.items))
+    }
+
+    /// Map each parameter to its written argument, leaving defaults empty.
+    pub(super) fn argument_slots(
+        &mut self,
+        args: &[CallArg],
+        formals: &[Formal<'_>],
+        span: Span,
+    ) -> (Vec<Option<usize>>, Option<Cause>) {
+        let mut misbound: Option<Cause> = None;
+        let mut slot: Vec<Option<usize>> = vec![None; formals.len()];
+        let (mut next, mut excess) = (0, false);
+        for (k, a) in args.iter().enumerate() {
+            let at = match &a.label {
+                None => {
+                    while next < formals.len() && formals[next].named_only {
+                        next += 1;
+                    }
+                    next += 1;
+                    excess |= next > formals.len();
+                    (next <= formals.len()).then(|| next - 1)
+                }
+                Some(n) => {
+                    let at = formals.iter().position(|f| f.label == n);
+                    if at.is_none() {
+                        misbound.get_or_insert(self.fail(
+                            a.value_at(),
+                            Msg::verdict(
+                                cpl_diag::codes::UNKNOWN_ARG_NAME,
+                                format!("no parameter named `{n}`"),
+                            ),
+                        ));
+                    }
+                    at
+                }
+            };
+            match at {
+                Some(i) if slot[i].is_none() => slot[i] = Some(k),
+                Some(i) => {
+                    misbound.get_or_insert(self.fail(
+                        a.value_at(),
+                        Msg::verdict(
+                            cpl_diag::codes::WRONG_ARG_COUNT,
+                            format!("`{}` is given twice", formals[i].label),
+                        ),
+                    ));
+                }
+                None => {}
+            }
+        }
+        let missing = (0..formals.len()).any(|i| slot[i].is_none() && formals[i].default.is_none());
+        if excess || (missing && args.iter().all(|a| a.label.is_none())) {
+            let msg = super::super::formal::count_msg(formals, &slot, args);
+            misbound.get_or_insert(self.fail(span, msg));
+        } else if missing {
+            for (i, f) in formals.iter().enumerate() {
+                if slot[i].is_none() && f.default.is_none() {
+                    misbound.get_or_insert(self.fail(
+                        span,
+                        Msg::verdict(
+                            cpl_diag::codes::WRONG_ARG_COUNT,
+                            format!("no argument for `{}`", f.label),
+                        ),
+                    ));
+                }
+            }
+        }
+        // Arguments that do not fit the parameters make the call the error: its bounds are not asked.
+        if misbound.is_some() {
+            let at = self.b.item.at(span);
+            self.b.close.obligations.retain(|o| o.2 != at);
+        }
+        (slot, misbound)
+    }
+}

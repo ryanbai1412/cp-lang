@@ -411,10 +411,10 @@ impl<'a> Infer<'a> {
             self.expr_stmt(e, out);
             return None;
         }
-        // `a[i].push(x)` last in a block that gives no value writes the cell, as the same line
+        // `(a[i] ??= []).push(x)` last in a block that gives no value writes the cell, as the same line
         // anywhere else in the block does.
         let unit = want.is_none_or(|w| self.shallow(w.ty) == Ty::Unit);
-        if unit && self.cell_method(e, out) {
+        if unit && self.filled_method(e, out) {
             return None;
         }
         let v = self.expr_for(e, want);
@@ -1170,7 +1170,7 @@ impl<'a> Infer<'a> {
     }
     /// An expression run for its effects.
     pub(super) fn expr_stmt(&mut self, e: &next::Expr, out: &mut Vec<TStmt>) {
-        if self.dropped_question(e) || self.cell_method(e, out) {
+        if self.dropped_question(e) || self.filled_method(e, out) {
             return;
         }
         // A statement's value is dropped: a statement `match`'s arms need not agree (R01.6.5), and

@@ -14,8 +14,11 @@ use std::collections::BTreeSet;
 
 mod arg;
 mod jagged;
+mod lend;
 mod pack;
 pub(super) use arg::{ArgValue, CallArg};
+pub(super) use lend::Lend;
+use lend::LendTarget;
 
 impl Infer<'_> {
     /// `T(x)` read as `x`'s conversion to `T`, where `T`'s `new` takes nothing.
@@ -292,7 +295,7 @@ impl Infer<'_> {
     /// is hoisted out of the call.
     fn hold_receiver(&mut self, recv: Option<TArg>, pre: &mut Vec<TStmt>) -> Option<TArg> {
         match recv {
-            Some(TArg::Value(_, r)) if !pre.is_empty() && !pure(&r) => {
+            Some(TArg::Value(_, r)) if !pre.is_empty() && !self.can_defer_arg(&r) => {
                 let mut read = r;
                 let receiver = self.hold_in_place("$recv", &mut read);
                 pre.insert(0, receiver);
@@ -678,69 +681,7 @@ impl Infer<'_> {
             None => args,
         };
         let doms = self.call_list_mark();
-        let mut misbound: Option<Cause> = None;
-        let mut slot: Vec<Option<usize>> = vec![None; formals.len()];
-        let (mut next, mut excess) = (0, false);
-        for (k, a) in args.iter().enumerate() {
-            let at = match &a.label {
-                None => {
-                    while next < formals.len() && formals[next].named_only {
-                        next += 1;
-                    }
-                    next += 1;
-                    excess |= next > formals.len();
-                    (next <= formals.len()).then(|| next - 1)
-                }
-                Some(n) => {
-                    let at = formals.iter().position(|f| f.label == n);
-                    if at.is_none() {
-                        misbound.get_or_insert(self.fail(
-                            a.value_at(),
-                            Msg::verdict(
-                                cpl_diag::codes::UNKNOWN_ARG_NAME,
-                                format!("no parameter named `{n}`"),
-                            ),
-                        ));
-                    }
-                    at
-                }
-            };
-            match at {
-                Some(i) if slot[i].is_none() => slot[i] = Some(k),
-                Some(i) => {
-                    misbound.get_or_insert(self.fail(
-                        a.value_at(),
-                        Msg::verdict(
-                            cpl_diag::codes::WRONG_ARG_COUNT,
-                            format!("`{}` is given twice", formals[i].label),
-                        ),
-                    ));
-                }
-                None => {}
-            }
-        }
-        let missing = (0..formals.len()).any(|i| slot[i].is_none() && formals[i].default.is_none());
-        if excess || (missing && args.iter().all(|a| a.label.is_none())) {
-            let msg = super::formal::count_msg(formals, &slot, args);
-            misbound.get_or_insert(self.fail(span, msg));
-        } else if missing {
-            for (i, f) in formals.iter().enumerate() {
-                if slot[i].is_none() && f.default.is_none() {
-                    misbound.get_or_insert(self.fail(
-                        span,
-                        Msg::verdict(
-                            cpl_diag::codes::WRONG_ARG_COUNT,
-                            format!("no argument for `{}`", f.label),
-                        ),
-                    ));
-                }
-            }
-        }
-        // Arguments that do not fit the parameters make the call the error: its bounds are not asked.
-        if misbound.is_some() {
-            let at = self.b.item.at(span);
-            self.b.close.obligations.retain(|o| o.2 != at);
-        }
+        let (slot, mut misbound) = self.argument_slots(args, formals, span);
         // A lambda with unwritten parameter types is checked after the other arguments, whose
         // types and bounds may fix the ones it takes (R06.1.2).
         // So is an integer literal for a parameter bound by `Domain`: the domain the others fix
@@ -786,8 +727,7 @@ impl Infer<'_> {
                                         }
                                     }
                                     let lend = Lend {
-                                        slot: i,
-                                        read: false,
+                                        target: LendTarget::Mut(i),
                                         unwraps,
                                         root,
                                         keys,
@@ -841,17 +781,24 @@ impl Infer<'_> {
                 lent[k] = Some((
                     hoisted,
                     Lend {
-                        slot,
+                        target: LendTarget::Read(slot),
                         root,
                         keys,
                         at,
                         ty,
-                        read: true,
                         unwraps: 0,
                     },
                 ));
             }
         }
+        let mut pre = Vec::new();
+        let receiver = match self.receiver_lend(recv, &mut pre) {
+            Ok(lend) => lend,
+            Err(said) => {
+                misbound.get_or_insert(said);
+                None
+            }
+        };
         // Bound in another order than written, or with a default before a written argument: the
         // written ones that compute something run first, in order.
         let written: Vec<usize> = slot.iter().flatten().copied().collect();
@@ -859,8 +806,8 @@ impl Infer<'_> {
         // A lent index's keys are read where it is written, so the others are kept in order.
         let reordered = written.windows(2).any(|w| w[0] > w[1])
             || last.is_some_and(|l| slot[..l].iter().any(Option::is_none))
+            || receiver.is_some()
             || lent.iter().any(Option::is_some);
-        let mut pre = Vec::new();
         if reordered {
             for (k, t) in typed.iter_mut().enumerate() {
                 if let Some((keys, _)) = &mut lent[k] {
@@ -880,7 +827,7 @@ impl Infer<'_> {
                 }
                 let mut parts = vec![v];
                 while let Some(v) = parts.pop() {
-                    if pure(v) {
+                    if self.can_defer_arg(v) {
                         continue;
                     }
                     let v = match v {
@@ -915,74 +862,12 @@ impl Infer<'_> {
         if formals.iter().any(|f| f.written.is_some()) {
             self.check_jagged(formals, &mut out, &mut pre);
         }
-        let lends = lent.into_iter().flatten().map(|(_, l)| l).collect();
+        let lends = receiver
+            .into_iter()
+            .chain(lent.into_iter().flatten().map(|(_, l)| l))
+            .collect();
         let fault = misbound.or_else(|| self.arg_fault(&out));
         (self.settle_list_doms(doms), pre, out, lends, fault)
-    }
-    /// `f(mut a[i])`: the call runs in the region that lends `a[i]`'s cell through its
-    /// `IndexGet` role (R05.3.3), each lent index's region holding the next, so ownership
-    /// sees every cell the call holds at once (R05.3.4).
-    pub(super) fn lend_args(
-        &mut self,
-        out: &mut Vec<TStmt>,
-        mut lends: Vec<Lend>,
-        call: TExpr,
-    ) -> TExpr {
-        if lends.is_empty() {
-            return call;
-        }
-        let l = lends.remove(0);
-        let (ty, span) = (call.ty.clone(), call.span);
-        let unit = matches!(self.shallow_ref(&ty), Ty::Unit);
-        let tmp = (!unit).then(|| self.temp("$lent", ty.clone()));
-        if let Some(tmp) = tmp {
-            let unset = TExpr {
-                kind: TK::Unset,
-                ty: ty.clone(),
-                span,
-            };
-            out.push(TStmt::Let(tmp, unset));
-        }
-        let inner: super::cell::InCell<'_, Self> = Box::new(move |this, cell, body| {
-            let mut call = call;
-            let cell = this.payloads(cell, l.unwraps);
-            this.unify_said(l.at, &cell.ty, &l.ty);
-            match call_args(&mut call).and_then(|a| a.get_mut(l.slot)) {
-                Some(a) => {
-                    *a = if l.read {
-                        TArg::read(cell)
-                    } else {
-                        TArg::Mut(cell)
-                    }
-                }
-                None => this.err(l.at, Msg::internal("a lent index outside a call")),
-            }
-            let v = this.lend_args(body, lends, call);
-            body.push(match tmp {
-                Some(tmp) => {
-                    let to = TExpr {
-                        kind: TK::Var(tmp),
-                        ty: v.ty.clone(),
-                        span,
-                    };
-                    TStmt::Assign(to, v)
-                }
-                None => TStmt::Expr(v),
-            });
-        });
-        self.through_cell(l.root, l.keys, l.at, out, inner);
-        match tmp {
-            Some(tmp) => TExpr {
-                kind: TK::Var(tmp),
-                ty,
-                span,
-            },
-            None => TExpr {
-                kind: TK::Unit,
-                ty: Ty::Unit,
-                span,
-            },
-        }
     }
     pub(super) fn arg(&mut self, a: &CallArg, pty: &Ty, pmut: bool, why: super::why::Why) -> TArg {
         let x = match &a.value {
@@ -1134,29 +1019,6 @@ impl Infer<'_> {
         })
     }
 }
-/// The arguments of a built call, where a lent index's cell is given.
-fn call_args(call: &mut TExpr) -> Option<&mut Vec<TArg>> {
-    match &mut call.kind {
-        TK::Call { args, .. } | TK::CallValue { args, .. } | TK::CallTrait { args, .. } => {
-            Some(args)
-        }
-        _ => None,
-    }
-}
-
-/// A `mut` parameter's argument written as an index: its cell is lent around the call.
-pub(super) struct Lend {
-    slot: usize,
-    root: TExpr,
-    keys: Vec<super::cell::Level>,
-    at: Span,
-    ty: Ty,
-    /// A cell read by value, not lent to the parameter.
-    read: bool,
-    /// How many `!`s take the payload of the cell: `mut m[i]!` (decision 776).
-    unwraps: usize,
-}
-
 /// Whether `f`'s type parameter `i` is in its result and in no parameter or `self`, nor in
 /// a bound of one that is: only the place its value goes can fix it, as `read`'s `T`
 /// (R01.3.4), where `collect`'s `T` is its `S: Seq<T>`'s. A `@coerce` fn is no written

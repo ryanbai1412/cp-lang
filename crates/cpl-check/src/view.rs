@@ -176,8 +176,14 @@ impl Infer<'_> {
         if self.is_lender(&recv) && matches!(self.items.f(m).region, Some((true, _))) {
             return TArg::Mut(recv);
         }
+        let mutable = self.items.f(m).self_mode == SelfMode::Mut;
+        let cache = !self.program.cold && self.facts.writes_cache(m);
+        // Check the writable place when the call opens the indexed cell.
+        if (mutable || cache) && self.cell_receiver(&recv) {
+            return TArg::Mut(recv);
+        }
         let place = recv.is_receiver_place();
-        if self.items.f(m).self_mode == SelfMode::Mut {
+        if mutable {
             if !place && self.view_source(&recv).is_none() && !self.is_error(&recv.ty) {
                 self.err(
                     span,
@@ -194,7 +200,7 @@ impl Infer<'_> {
                 return TArg::Mut(recv);
             }
             self.mut_recv(recv, span)
-        } else if self.facts.writes_cache(m) && place && !self.program.cold {
+        } else if cache && place {
             TArg::Mut(recv)
         } else {
             TArg::read(recv)
