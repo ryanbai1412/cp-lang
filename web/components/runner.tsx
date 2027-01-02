@@ -12,7 +12,8 @@ import { PlaygroundSplit, SamplePanel, sampleText } from '@/components/sample-pa
 import { useSamples } from '@/components/use-samples';
 import { type Status, StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
-import { Hint, keys } from '@/components/hint';
+import { Hint } from '@/components/hint';
+import { Shortcut } from '@/components/ui/shortcut';
 import { useDraft } from '@/lib/draft';
 import { defaults } from '@/lib/editor-settings';
 import {
@@ -246,7 +247,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => report.current?.()} aria-keyshortcuts="Alt+Shift+R">
               <Bug /> Report editor issue
-              <DropdownMenuShortcut>{keys('Shift+Alt+R')}</DropdownMenuShortcut>
+              <DropdownMenuShortcut><Shortcut combo="Shift+Alt+R" /></DropdownMenuShortcut>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => { panel.select('Tests'); setSource(initial); samples.reset(); }}>
@@ -360,7 +361,7 @@ export function reportOutput(result: Result) {
 export function Output({ result, diff, empty, sample }: { result: Result; diff?: Difference | null; empty?: string; sample?: boolean }) {
   const box = cn('min-h-16 max-h-64 overflow-auto rounded-md bg-muted p-3 whitespace-pre-wrap break-all',
     sample ? sampleText : 'font-mono text-xs');
-  if (result.kind === 'idle') return <pre className={cn(box, 'text-muted-foreground')}>Press Run (Ctrl+Enter).</pre>;
+  if (result.kind === 'idle') return <pre className={cn(box, 'text-muted-foreground')}>Press Run (<Shortcut combo="Mod+Enter" />).</pre>;
   if (result.kind === 'running') return <pre className={cn(box, 'text-muted-foreground')} role="status">Loading the compiler and running…</pre>;
   if (result.kind === 'error') return <pre className={cn(box, 'text-destructive')} role="status">{result.message}</pre>;
   const errors = result.diagnostics.length ? formatDiagnostics(result.diagnostics) : result.stderr;

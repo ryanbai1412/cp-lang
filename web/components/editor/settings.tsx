@@ -5,24 +5,20 @@ import { RotateCcw, Settings as Gear, X } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useRef, useState } from 'react';
 import { Hint } from '@/components/hint';
+import { useShortcut } from '@/components/ui/shortcut';
 import { Button } from '@/components/ui/button';
 import { ChoiceSelect } from '@/components/ui/choice-select';
 import { choices, decodeSettings, defaults, encodeSettings, type Settings, updateSettings, useEditorSettings } from '@/lib/editor-settings';
 
-const labels = {
+const baseLabels = {
   keymap: 'Keymap', fontSize: 'Font size', tabWidth: 'Tab width',
   wrap: 'Word wrap', numbers: 'Line numbers', inlayHints: 'Inlay type hints',
   parameterHints: 'Automatic parameter hints',
-  methodParentheses: 'Insert method parentheses', formatOnSave: 'Format on Ctrl/⌘ + S',
+  methodParentheses: 'Insert method parentheses', formatOnSave: 'Format on save',
   lineWidth: 'Format line width',
   widthGuide: 'Show format width guide',
 } satisfies Record<keyof Settings, string>;
 
-const shortcuts: Partial<Record<keyof Settings, string>> = {
-  keymap: 'Shift+F1 for documentation at the caret · Esc to return',
-  parameterHints: 'Ctrl+Shift+Space to show on demand',
-  lineWidth: 'Columns Format (Shift+Alt+F) breaks long lines at',
-};
 
 const openEvent = 'cp-open-editor-settings';
 export function SettingsButton() {
@@ -37,6 +33,12 @@ export function SettingsButton() {
 }
 
 export function EditorSettings() {
+  const labels = { ...baseLabels, formatOnSave: `Format on ${useShortcut('Mod+S')}` };
+  const shortcuts: Partial<Record<keyof Settings, string>> = {
+    keymap: 'Shift+F1 for documentation at the caret · Esc to return',
+    parameterHints: 'Ctrl+Shift+Space to show on demand',
+    lineWidth: `Columns Format (${useShortcut('Shift+Alt+F')}) breaks long lines at`,
+  };
   const [open, setOpen] = useState(false);
   const [incoming, setIncoming] = useState<Settings>();
   const [note, setNote] = useState('');

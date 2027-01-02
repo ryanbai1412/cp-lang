@@ -3,6 +3,7 @@
 import { Check, Loader2, Play, Plus, Trash2, X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Hint } from '@/components/hint';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { Textarea } from '@/components/ui/textarea';
 import type { Samples } from '@/components/use-samples';
@@ -118,8 +119,10 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
         <div className="flex items-center gap-1">
           <label htmlFor="sample-input" className="mr-auto font-medium">Input</label>
           {cases.length > 1 && <>
-            <Button size="xs" variant="ghost" disabled={running !== null || building}
-              title="Ctrl+Shift+Enter" onClick={() => samples.execute(active)}><Play /> Test this case</Button>
+            <Hint label="Test this case" shortcut="Mod+Shift+Enter">
+              <Button size="xs" variant="ghost" disabled={running !== null || building}
+                onClick={() => samples.execute(active)}><Play /> Test this case</Button>
+            </Hint>
             <Button size="xs" variant="ghost" disabled={running !== null} aria-label={confirm ? 'Confirm removal' : 'Remove case'}
               onClick={() => {
                 if (!confirm && (sample.input || sample.expected !== undefined)) return setConfirm(true);

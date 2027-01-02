@@ -7,6 +7,7 @@ import { AfterSolve } from "@/components/learn-progress";
 import { recordSolved, useProgress } from "@/lib/progress";
 import { CodeEditor } from "@/components/editor/code-editor";
 import { SettingsButton } from "@/components/editor/settings";
+import { Shortcut } from "@/components/ui/shortcut";
 import { formatDiagnostics } from "@/components/runner";
 import { DiagnosticText } from "@/components/diagnostic-text";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -169,7 +170,7 @@ function CodeTask({
         <SettingsButton />
         <ReportButton command={report} />
         <span className="text-sm text-muted-foreground">
-          {tests.length} tests · Ctrl+Enter
+          {tests.length} tests · <Shortcut combo="Mod+Enter" />
         </span>
       </div>
       {failure ? <div className="border-t p-3 text-sm text-destructive" role="alert">{failure}</div>
