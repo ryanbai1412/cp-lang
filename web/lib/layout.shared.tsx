@@ -1,6 +1,7 @@
 import type { DocsLayoutProps } from "fumadocs-ui/layouts/notebook";
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
-import type { HomeLayoutProps } from "fumadocs-ui/layouts/home";
+import type { ReactNode } from "react";
+import { HomeLayout } from "fumadocs-ui/layouts/home";
 import { DocsHeader, HomeHeader } from "@/components/site-header";
 import { navLinks, site } from "./site";
 
@@ -10,7 +11,9 @@ function baseOptions(): BaseLayoutProps {
 
 // Both layouts render components/site-header.tsx, so every page has the same
 // header. Docs and Learn keep the links in their sidebar for phones.
-export const homeOptions = (): HomeLayoutProps => ({ ...baseOptions(), slots: { header: HomeHeader } });
+export function SiteLayout({ children }: { children: ReactNode }) {
+  return <HomeLayout {...baseOptions()} slots={{ header: HomeHeader }}>{children}</HomeLayout>;
+}
 
 export const notebookOptions = (): Omit<DocsLayoutProps, "tree"> => ({
   ...baseOptions(),
