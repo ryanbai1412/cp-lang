@@ -2,6 +2,9 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { inputBands, wholeLines, type Multitest } from '@/lib/multitest';
 import { cn } from '@/lib/utils';
 
+// The input, its highlight layer and the output must use the same metrics.
+export const sampleText = 'font-mono text-base md:text-xs';
+
 // The textarea sits above its mirror. Let the browser hit-test wrapped text
 // without replacing the native caret or measuring thousands of spans.
 export function inputTest(field: HTMLTextAreaElement, x: number, y: number) {
@@ -77,8 +80,8 @@ export function revealTest(pane: HTMLElement, test: number) {
 }
 
 /** A noninteractive paint layer. The native textarea still owns editing, IME, selection and undo. */
-export function InputBands({ field, batch, test, value, typography }: {
-  field: RefObject<HTMLTextAreaElement | null>; batch: Multitest; test: number; value: string; typography: string;
+export function InputBands({ field, batch, test, value }: {
+  field: RefObject<HTMLTextAreaElement | null>; batch: Multitest; test: number; value: string;
 }) {
   const mirror = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -111,7 +114,7 @@ export function InputBands({ field, batch, test, value, typography }: {
       className={bandStyle(i, test, wholeLines(value, start, end))}>{value.slice(start, end)}</span>);
     pos = end;
   }
-  return <div aria-hidden="true" ref={mirror} className={cn(typography,
+  return <div aria-hidden="true" ref={mirror} className={cn(sampleText,
     'absolute top-px left-px overflow-hidden px-3 py-2 whitespace-pre-wrap text-transparent [overflow-wrap:break-word] forced-colors:hidden')}>
     {parts}{value.slice(pos)}{'\u200b'}
   </div>;

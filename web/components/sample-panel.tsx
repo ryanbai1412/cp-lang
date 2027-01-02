@@ -18,7 +18,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Samples } from '@/components/use-samples';
 import { MAX_CASES } from '@/lib/cases';
 import { cn } from '@/lib/utils';
-import { HoverNumber, InputBands, inputTest, revealTest, useTestHover } from './test-bands';
+import { HoverNumber, InputBands, inputTest, revealTest, sampleText, useTestHover } from './test-bands';
 import { TestPairs } from './test-pairs';
 import { inputBands } from '@/lib/multitest';
 
@@ -85,7 +85,6 @@ export function PlaygroundSplit({ editor, children, fill = false }: { editor: Re
   );
 }
 
-export const sampleText = 'font-mono text-base md:text-xs';
 const inputStyle = cn('mt-1 max-h-36 min-h-16 resize-y text-foreground', sampleText);
 
 export function CaseSummary({ samples }: { samples: Samples }) {
@@ -296,7 +295,7 @@ export function SamplePanel({ samples, children, building, source, tools }: Prop
                 pos >= start && (pos < end || pos === end && end === sample.input.length));
               if (index >= 0 && index !== test) selectTest(index);
             }} />
-          {multi && <InputBands field={input} batch={multi} test={test} value={sample.input} typography={sampleText} />}
+          {multi && <InputBands field={input} batch={multi} test={test} value={sample.input} />}
         </div>
         {alt && <div role="group" aria-label={'Run case ' + (active + 1)}
           className="flex flex-wrap items-center gap-1.5">

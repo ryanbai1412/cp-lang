@@ -1,15 +1,13 @@
 'use client';
 
-import type { JobPhase, Ran } from '@/lib/cpl';
-import { formatDiagnostics } from '@/lib/cpl';
+import { formatDiagnostics, type JobPhase, type Ran } from '@/lib/cpl';
 import type { CaseResult, Difference } from '@/lib/cases';
 import { outputBands, wholeLines } from '@/lib/multitest';
 import { cn } from '@/lib/utils';
 import { Shortcut } from '@/components/ui/shortcut';
 import { CompilerPhase } from './compiler-status';
 import { DiagnosticText } from './diagnostic-text';
-import { sampleText } from './sample-panel';
-import { bandStyle } from './test-bands';
+import { bandStyle, sampleText } from './test-bands';
 import type { Samples } from './use-samples';
 
 type Result = { kind: 'idle' } | { kind: 'running'; phase?: JobPhase } | CaseResult;
