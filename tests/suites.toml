@@ -14,7 +14,9 @@
 # Four hash partitions put the four multi-threaded editor replays on
 # separate runners. With three, the longest three all landed on runner 1.
 harness = 4
-driver = 3
+# With three partitions, three of the four optimizer comparisons shared
+# a runner. Four separates the two longest and the four front-end replays.
+driver = 4
 # The API and catalogue jobs each took over two minutes on four cores.
 # Both recovery partitions together still fit on one runner.
 api = 2
