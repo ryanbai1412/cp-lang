@@ -127,7 +127,17 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   await page.getByRole('dialog').getByRole('button', { name: 'Workspace', exact: true }).click();
   const fast = workspace.getByRole('button', { name: 'fast.cp', exact: true });
   const contestFolder = button('CF 2065');
-  await fast.dragTo(contestFolder);
+  async function dragFile(target) {
+    // Wait for the explorer to enter drag mode before releasing the pointer.
+    await fast.hover();
+    await page.mouse.down();
+    const start = await fast.boundingBox();
+    await page.mouse.move(start.x + 10, start.y + 5, { steps: 4 });
+    await page.getByText('Move to workspace root').waitFor();
+    await target.hover();
+    await page.mouse.up();
+  }
+  await dragFile(contestFolder);
   await page.getByText('Moved fast.cp to CF 2065', { exact: true }).waitFor();
   await page.locator('[data-sonner-toast]').filter({ hasText: 'Moved fast.cp to CF 2065' }).getByRole('button', { name: 'Undo' }).click();
   await button('Actions for fast.cp').click();
@@ -135,13 +145,7 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   const search = page.getByLabel('Find folder');
   await search.fill('2065');
   await search.press('Enter');
-  // The root target only appears once the pointer starts dragging.
-  await fast.hover();
-  await page.mouse.down();
-  const start = await fast.boundingBox();
-  await page.mouse.move(start.x + 10, start.y + 5, { steps: 4 });
-  await page.getByText('Move to workspace root').hover();
-  await page.mouse.up();
+  await dragFile(page.getByText('Move to workspace root'));
   await contestFolder.click();
   await fast.waitFor();
   await contestFolder.click();
