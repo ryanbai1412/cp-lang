@@ -4499,6 +4499,11 @@ core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	canonical	pass
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	cpp	pass	
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	engine	pass	
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	interp	pass	
+core-05/a-generator-started-on-a-lent-field-owns-its-argument.cp	check	next	pass
+core-05/a-generator-started-on-a-lent-field-owns-its-argument.cp	run	canonical	pass
+core-05/a-generator-started-on-a-lent-field-owns-its-argument.cp	run	cpp	pass
+core-05/a-generator-started-on-a-lent-field-owns-its-argument.cp	run	engine	pass
+core-05/a-generator-started-on-a-lent-field-owns-its-argument.cp	run	interp	pass
 core-05/a-generic-body-moves-a-t-like-a-heap-value.cp	check	next	pass	E0608: `x` is used here after it was moved = help: write `x.clone()` where it moved to keep both
 core-05/a-global-copy-passed-to-a-fn-that-writes-it-is-fine.cp	check	next	pass	
 core-05/a-global-copy-passed-to-a-fn-that-writes-it-is-fine.cp	run	canonical	pass	

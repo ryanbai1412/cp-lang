@@ -47,6 +47,23 @@ impl Bindings {
                 self.owned[l] = true;
             }
         }
+        // A closure keeps its captures after this statement, and a move
+        // hands the slot's value away. Both need a value the slot owns.
+        let owned = &mut self.owned;
+        let mut keep = |kind: &EK<Ty>| {
+            if let EK::Copy(place) | EK::Move(place) = kind {
+                if let Some(l) = place.root().local() {
+                    owned[l] = true;
+                }
+            }
+        };
+        cpl_ir::ir::visit_exprs(&f.body, &mut |e| {
+            if let EK::MakeClosure(captures) = &e.kind {
+                captures.iter().for_each(|c| keep(&c.kind));
+            } else if let EK::Move(_) = &e.kind {
+                keep(&e.kind);
+            }
+        });
         // Propagate ownership along reads, including loop back edges.
         // Each slot enters the worklist at most once.
         let mut work: Vec<_> = (0..self.owned.len()).filter(|&l| self.owned[l]).collect();
