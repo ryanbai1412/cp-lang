@@ -10,6 +10,7 @@ super::msgs! {
     BARE_OP_TUPLE = BARE_OP_TUPLE, "`({}, ...)` is not an operation; write `each({}, ...)` or `Semiring(...)`";
     PAREN_STATEMENTS = REMOVED_SYNTAX, "statements in parentheses are written as a block, `{ a; b }`";
     DOUBLED_OPERATOR = EXPECTED_EXPR, "expected a value {}, found {}";
+    IF_OPERAND = EXPECTED_EXPR, "put parentheses around the `if` expression to use it as an operand";
     FIELD_NEEDS_NAME = EXPECTED_EXPR, "a record field needs a name: write `name: value`";
     ELSE_IF = REMOVED_SYNTAX, "use `elif`, not `else if`";
     COLON_ARM = REMOVED_SYNTAX, "a `match` arm takes `=>` after its pattern, not `:`";

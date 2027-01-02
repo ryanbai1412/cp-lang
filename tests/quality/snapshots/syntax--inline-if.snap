@@ -5,26 +5,21 @@ let a = 1
 let b = 2
 print(a + if a < b: -b else: b)
 --- shown ---
-error[E0102]: expected an expression, found `if`
+error[E0102]: put parentheses around the `if` expression to use it as an operand
   --> case.cp:3:11
   |
 3 | print(a + if a < b: -b else: b)
   |           ^^
+  = help: write `(if a < b: -b else: b)`
 
-error[E0103]: expected `)` to close the argument list, found a name
-  --> case.cp:3:14
-  |
-3 | print(a + if a < b: -b else: b)
-  |              ^
-
-case.cp: 2 errors
+case.cp: 1 error
 --- intended ---
 let a = 1
 let b = 2
 print(a + (if a < b: -b else: b))
 --- fixes ---
-none
+E0102: write `(if a < b: -b else: b)` (restores: true, checks: true)
 --- gates ---
 reported: true
 first-on-change: true
-only-error: false
+only-error: true

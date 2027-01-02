@@ -30,11 +30,7 @@ impl Parser<'_> {
     pub(super) fn expr(&mut self) {
         match self.peek() {
             T::If => self.nested(Nest::Expr, |p| {
-                p.if_clauses(NodeKind::IfExpr, |p| {
-                    if p.want(T::Colon, "`:` and the value") {
-                        p.value_body();
-                    }
-                })
+                p.if_value();
             }),
             T::Match => self.nested(Nest::Expr, Self::match_expr),
             _ if self.lambda_ahead() => self.nested(Nest::Expr, Self::lambda),
@@ -179,7 +175,7 @@ impl Parser<'_> {
     }
 
     /// The end of the last token read that is not trivia, or `or` when there is none.
-    fn written_end(&self, or: u32) -> u32 {
+    pub(super) fn written_end(&self, or: u32) -> u32 {
         (self.tokens[..self.pos].iter().rev())
             .find(|t| !t.kind.is_trivia())
             .map_or(or, |t| t.span.end)
@@ -275,6 +271,9 @@ impl Parser<'_> {
     /// A prefix operator and its operand, a range with no low end, or a
     /// postfix expression.
     fn operand(&mut self, min: Level) {
+        if min > Level::Expr && self.at(T::If) {
+            return self.if_operand();
+        }
         // The lexer already diagnosed an unreadable prefix such as the `$` in `$1`.
         if self.at(T::Error) && self.glued(1) && begins_operand(self.nth(1)) {
             self.leaf(NodeKind::Error);

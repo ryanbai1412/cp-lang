@@ -5,6 +5,7 @@
 //! zero-width `Missing` node when it belongs to an enclosing construct, and
 //! each of those carries exactly one diagnostic.
 
+mod choice;
 mod expr;
 mod foreign;
 mod item;

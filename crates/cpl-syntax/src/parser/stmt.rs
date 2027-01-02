@@ -33,7 +33,7 @@ impl Parser<'_> {
                 self.finish();
             }
             _ if self.item_ahead() => self.item(),
-            T::If => self.if_clauses(NodeKind::IfStmt, Self::block),
+            T::If => self.if_stmt(),
             T::While => self.while_stmt(),
             T::For => self.for_stmt(),
             T::Label if self.nth(1) == T::Colon && matches!(self.nth(2), T::For | T::While) => {
@@ -335,7 +335,7 @@ impl Parser<'_> {
     /// whose body is one line too (`for i in xs: if c: yield i`).
     pub(super) fn inline_stmt(&mut self) {
         match self.peek() {
-            T::If => self.if_clauses(NodeKind::IfStmt, Self::block),
+            T::If => self.if_stmt(),
             T::While => self.while_stmt(),
             T::For => self.for_stmt(),
             T::Match => {
@@ -351,9 +351,13 @@ impl Parser<'_> {
         }
     }
 
+    fn if_stmt(&mut self) {
+        self.if_clauses(NodeKind::IfStmt, Self::block);
+    }
+
     /// `if c <body> (elif c <body>)* (else <body>)?`, as a statement with
-    /// blocks or a value with `: expr` bodies.
-    pub(super) fn if_clauses(&mut self, node: NodeKind, body: fn(&mut Self)) {
+    /// blocks or a value with `: expr` bodies. Did this `if` have an `else`?
+    pub(super) fn if_clauses(&mut self, node: NodeKind, body: fn(&mut Self)) -> bool {
         self.start(node);
         self.bump();
         self.eat(T::Const);
@@ -363,7 +367,7 @@ impl Parser<'_> {
         // the parser reads that layout, so the shared lexer stays as the
         // frozen `cpl` reads it.
         let mut indented = false;
-        loop {
+        let has_else = loop {
             let next = match (self.peek(), self.nth(1), self.nth(2)) {
                 (T::Elif | T::Else, _, _) => 0,
                 (T::Newline, T::Elif | T::Else, _) => 1,
@@ -372,7 +376,7 @@ impl Parser<'_> {
                 {
                     2
                 }
-                _ => break,
+                _ => break false,
             };
             for _ in 0..next {
                 self.bump();
@@ -391,9 +395,9 @@ impl Parser<'_> {
             body(self);
             self.finish();
             if !elif {
-                break;
+                break true;
             }
-        }
+        };
         if indented {
             if self.at(T::Newline) && self.nth(1) == T::Dedent {
                 self.bump();
@@ -401,6 +405,7 @@ impl Parser<'_> {
             self.want(T::Dedent, "the end of the indented `elif`/`else` lines");
         }
         self.finish();
+        has_else
     }
 
     /// `c, let p = e, d`.
