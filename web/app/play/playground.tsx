@@ -98,7 +98,7 @@ function PreviewStatus({ warning, progress, details }: { warning?: string; progr
             </Button>
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content aria-label="Preview status" align="start" sideOffset={6} collisionPadding={12}
+            <Popover.Content aria-label="Preview status" tabIndex={0} align="start" sideOffset={6} collisionPadding={12}
               className="z-50 max-h-[var(--radix-popover-content-available-height)] w-[min(28rem,92vw)] overflow-auto rounded-lg border bg-popover p-3 text-sm text-popover-foreground shadow-lg">
               <p className="wrap-anywhere">{message}</p>
               {details && (
