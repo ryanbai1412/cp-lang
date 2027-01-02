@@ -59,9 +59,13 @@ fn id<I: Numbered>(salt: u64, item: &ItemId, at: u32) -> I {
 
 /// Per item and kind, how many declarations it has made: the next one's `at`.
 #[derive(Default)]
-struct Ats(BTreeMap<(ItemId, u8), u32>);
+pub(crate) struct Ats(BTreeMap<(ItemId, u8), u32>);
 
 impl Ats {
+    pub(crate) fn next_struct(&mut self, salt: u64, item: &ItemId) -> StructId {
+        self.next(salt, item, STRUCT)
+    }
+
     fn next<I: Numbered>(&mut self, salt: u64, item: &ItemId, kind: u8) -> I {
         let at = self.0.entry((item.clone(), kind)).or_default();
         *at += 1;
@@ -231,7 +235,7 @@ impl Namer<'_> {
     /// Struct `sd`: the first of a name and an arity is the name's; a `@word` and a
     /// `@memo_table` struct are found by their word too.
     fn name_struct(&self, out: &mut OwnNames, ats: &mut Ats, item: &ItemId, sd: &StructForm) {
-        let s: StructId = ats.next(self.salt, item, STRUCT);
+        let s = ats.next_struct(self.salt, item);
         for _ in &sd.consts {
             ats.next::<ConstId>(self.salt, item, CONST);
         }

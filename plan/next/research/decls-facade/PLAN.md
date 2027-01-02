@@ -111,7 +111,8 @@ methods are an index lookup, not part of its row.
 |---|---|---|
 | Local | Forms, heads, signatures, impl heads and fns, derived-impl forms, item diagnostics | One query per item |
 | Index | "The items with property P for key K" | One mechanism, 2.4 |
-| Fixpoint | Struct set counts, derived-impl availability, coherence | Monotone queries through `Query::bottom`, each with a written lattice and order |
+| Recursive struct fields | Set parameters of function fields | Collapse strongly connected components before counting slots (S3b) |
+| Fixpoint | Derived-impl availability, coherence | Monotone queries through `Query::bottom`, each with a written lattice and order |
 
 Most of the collector's builders are already pure over keyed inputs
 (`SigCx`, `ItemOut`, `TyCx` over `TypeTables`); several late passes
@@ -316,7 +317,7 @@ as the last reader is gone.
 | S1 | `LibId`, `ModRef`, `OrderKey`, delete the test-only declaration builder, retain body groups. S2 removes the placeholder program. | 1 week | `steps/S1.md` |
 | S2 | Module queries keyed by `ModRef`: items, own names, exports, scope; `ItemForms(item)`; `ItemMarks`, `ModIndex` | 1 week | `steps/S2.md` |
 | S3a | Local item queries: heads, signatures, impl heads, inherent fns, derived-impl forms, the late item-local passes | 2 weeks | needs research |
-| S3b | Struct set counts as a fixpoint query | 1 week | needs research |
+| S3b | Struct set layouts from keyed field dependencies | 1 week | `steps/S3b.md` |
 | D | The domain rule (2.7), diagnostic fixes and migration | 2 weeks | `steps/D.md` |
 | S4a | `Lookup` with `OrderKey` and duplicate diagnostics | 1 week | needs research |
 | S4b | `Coherence(mods, trait)`, `ImplRef` | 2 weeks | needs a spike |

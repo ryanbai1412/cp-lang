@@ -422,26 +422,16 @@ fn impl_head(
     let mut said = HeadSaid::default();
     let seen = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {
-        axes: None,
-        names: &*view,
-        env: sc.tables,
-        syms: &io.syms,
-        item: item.clone(),
-        generics: &generics,
-        outer: &generics,
-        args: None,
-        expanding: Vec::new(),
-        doms: super::tyconv::Doms::of(&doms),
-        scoped: &tyconv::unscoped,
-        self_ty: None,
-        self_name: None,
-        rows: None,
-        ret_slots: None,
-        drawn: false,
         next_set: Some(0),
-        top_ranges: None,
-        any_range: None,
         seen: Some(&seen),
+        ..TyCx::new(
+            item,
+            &generics,
+            &*view,
+            sc.tables,
+            &io.syms,
+            tyconv::Doms::of(&doms),
+        )
     };
     let for_ = range_param.map_or_else(
         || conv_form(&mut cx, &form.self_ty, &mut said.errors),

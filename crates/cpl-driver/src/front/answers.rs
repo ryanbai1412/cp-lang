@@ -9,7 +9,9 @@ use cpl_items::scope::{self, Kind, OwnNames};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod impls;
+mod structs;
 pub(crate) use impls::ImplsOf;
+use structs::{ModuleStructs, ProgramStructOf};
 
 /// `item_rows(scope)`: which rows of `decls(scope)` each item declares.
 pub(crate) struct ItemRowsOf;
@@ -432,10 +434,9 @@ impl Query for StructClaimsOf {
             at.is_none_or(|k| l.seen.get(k).copied().unwrap_or(true))
         };
         claims.retain(seen);
-        let salt = db.input::<crate::front::StdKeysSalt>(&())?.unwrap_or(0);
         for key in l.module_map.keys().iter().filter(|k| k.lib != LibId::Std) {
-            let read = db.get::<ModuleForms>(key)?;
-            for (s, c) in cpl_items::sig::struct_claims(&read, salt) {
+            let rows = db.get::<ModuleStructs>(key)?.0;
+            for (s, c) in cpl_items::sig::struct_claims(&rows) {
                 claims.add(s, c);
             }
         }
@@ -526,7 +527,8 @@ impl Query for StructSetsOf {
             let row = sig.structs.iter().find(|(x, _, _)| x == s);
             return Ok(row.map_or(0, |(_, r, _)| r.n_sets));
         }
-        let Some(p) = program_struct(db, scope, *s)? else {
+        let source = db.get::<ProgramStructOf>(&(scope.clone(), *s))?.0;
+        let Some(p) = source.as_ref() else {
             return Ok(0);
         };
         p.with(db, scope, |item, sd, view, items, doms| {
@@ -535,75 +537,6 @@ impl Query for StructSetsOf {
     }
     fn bottom(_: &Self::Key) -> Option<usize> {
         Some(0)
-    }
-}
-
-/// A program struct: its module, its item and its form.
-struct ProgramStruct {
-    module: ModRef,
-    last: bool,
-    item: ItemId,
-    form: cpl_items::sig::StructForm,
-}
-
-/// Program struct `s`, when one of the program's own modules declares it.
-fn program_struct(
-    db: &Db,
-    scope: &Scope,
-    s: cpl_ty::ty::StructId,
-) -> Result<Option<ProgramStruct>, DbError> {
-    let Scope::Program(root) = scope else {
-        return Ok(None);
-    };
-    let l = crate::front::load(db, root);
-    let salt = db.input::<crate::front::StdKeysSalt>(&())?.unwrap_or(0);
-    for (m, key) in l.module_map.keys().iter().enumerate() {
-        if key.lib == LibId::Std {
-            continue;
-        }
-        let read = db.get::<ModuleForms>(key)?;
-        let (_, forms) = cpl_items::sig::struct_forms(&read, salt);
-        if let Some((_, item, form)) = forms.into_iter().find(|(x, _, _)| *x == s) {
-            let last = m + 1 == l.modules.len();
-            return Ok(Some(ProgramStruct {
-                module: key.clone(),
-                last,
-                item,
-                form,
-            }));
-        }
-    }
-    Ok(None)
-}
-
-impl ProgramStruct {
-    /// `f` of the struct, its module's view, the tables and the domains its types may name.
-    fn with<T>(
-        &self,
-        db: &Db,
-        scope: &Scope,
-        f: impl FnOnce(
-            &ItemId,
-            &cpl_items::sig::StructForm,
-            &cpl_items::decls::View,
-            &crate::db_items::DbItems,
-            cpl_items::decls::Doms,
-        ) -> T,
-    ) -> Result<T, DbError> {
-        let view = db
-            .get::<ScopeOf>(&(scope.clone(), self.module.clone()))?
-            .0
-            .view
-            .clone();
-        let items = crate::db_items::DbItems::new(db, scope);
-        let none = Default::default();
-        let doms = cpl_items::decls::Doms {
-            own: &none,
-            top: self
-                .last
-                .then_some(&items as &dyn cpl_items::views::DomFacts),
-        };
-        Ok(f(&self.item, &self.form, &view, &items, doms))
     }
 }
 
@@ -624,7 +557,8 @@ impl Query for StructDefaultsOf {
                 row.and_then(|(_, _, f)| f.defaults.clone()),
             )));
         }
-        let Some(p) = program_struct(db, scope, *s)? else {
+        let source = db.get::<ProgramStructOf>(&(scope.clone(), *s))?.0;
+        let Some(p) = source.as_ref() else {
             return Ok(Shared(Arc::new(None)));
         };
         let got = p.with(db, scope, |item, sd, view, items, doms| {
@@ -654,16 +588,9 @@ impl Query for StructHeadOf {
         if let Some(item) = db.get::<RowOwnersOf>(&Scope::Std)?.0.of_struct(*s) {
             return row(&Scope::Std, item);
         }
-        if let Scope::Program(root) = scope {
-            let l = crate::front::load(db, root);
-            let salt = db.input::<crate::front::StdKeysSalt>(&())?.unwrap_or(0);
-            for key in l.module_map.keys().iter().filter(|k| k.lib != LibId::Std) {
-                let read = db.get::<ModuleForms>(key)?;
-                let heads = cpl_items::sig::struct_heads(&read, salt);
-                if let Some((_, h)) = heads.into_iter().find(|(x, _)| x == s) {
-                    return Ok(Shared(Arc::new(Some(h))));
-                }
-            }
+        let source = db.get::<ProgramStructOf>(&(scope.clone(), *s))?.0;
+        if let Some(p) = source.as_ref() {
+            return Ok(Shared(Arc::new(Some(p.written.head.clone()))));
         }
         match db.get::<RowOwnersOf>(scope)?.0.of_struct(*s) {
             Some(item) => row(scope, item),

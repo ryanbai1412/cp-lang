@@ -2,6 +2,42 @@
 
 use super::*;
 
+impl<'a> TyCx<'a> {
+    /// Start a conversion at the written item's scope. Callers that allocate
+    /// set parameters or record source bindings supply their own cursors.
+    pub(in crate::decls) fn new(
+        item: &ItemId,
+        generics: &'a [Sym],
+        names: &'a dyn Scope,
+        env: &'a dyn TypeTables,
+        syms: &'a dyn crate::sym::SymLookup,
+        doms: Doms<'a>,
+    ) -> Self {
+        Self {
+            names,
+            env,
+            syms,
+            item: item.clone(),
+            generics,
+            outer: generics,
+            args: None,
+            expanding: Vec::new(),
+            doms,
+            scoped: &unscoped,
+            self_ty: None,
+            self_name: None,
+            rows: None,
+            ret_slots: None,
+            drawn: false,
+            next_set: None,
+            axes: None,
+            top_ranges: None,
+            any_range: None,
+            seen: None,
+        }
+    }
+}
+
 /// What a type written in a body is read against: its module's names, the body's type
 /// parameters, and the domains it has in scope.
 pub struct BodyScope<'a> {
@@ -45,25 +81,17 @@ impl BodyScope<'_> {
         );
         let mut cx = TyCx {
             axes,
-            names: &names,
-            env: self.tables,
-            syms: self.syms,
-            item: self.item.clone(),
-            generics: self.generics,
-            outer: self.generics,
-            args: None,
-            expanding: Vec::new(),
-            doms: self.doms,
             scoped: self.scoped,
-            self_ty: None,
-            self_name: None,
-            rows: None,
-            ret_slots: None,
             drawn: self.drawn,
-            next_set: None,
-            top_ranges: None,
-            any_range: None,
             seen: self.seen.then_some(&seen),
+            ..TyCx::new(
+                &self.item,
+                self.generics,
+                &names,
+                self.tables,
+                self.syms,
+                self.doms,
+            )
         };
         let r = f(&mut cx, &mut errors);
         ((r, errors), seen.take())
@@ -173,28 +201,20 @@ pub(in crate::decls) fn see_aliases(d: &mut Decls, from: usize) {
     for id in ids {
         let decl = d.alias(id);
         let doms = d.cx().scope.doms(decl.module);
+        let names = |n: Sym| decl.names.get(&n).copied();
         let seen = std::cell::RefCell::new(Vec::new());
         let mut cx = TyCx {
-            axes: None,
-            names: &|n: Sym| decl.names.get(&n).copied(),
-            env: &*d,
-            syms: &d.syms,
-            item: decl.at.item.clone(),
-            generics: &decl.generics,
-            outer: &decl.generics,
-            args: None,
             expanding: vec![id],
-            doms: Doms::of(&doms),
-            scoped: &unscoped,
-            self_ty: None,
-            self_name: None,
-            rows: None,
-            ret_slots: None,
-            drawn: false,
             next_set: Some(0),
-            top_ranges: None,
-            any_range: None,
             seen: Some(&seen),
+            ..TyCx::new(
+                &decl.at.item,
+                &decl.generics,
+                &names,
+                &*d,
+                &d.syms,
+                Doms::of(&doms),
+            )
         };
         // What is wrong in it is said at its uses, and as E0323 for a cycle.
         if let Some(ty) = d

@@ -23,32 +23,29 @@ pub(in crate::decls) fn alias(
     let mut expanding = cx.expanding.clone();
     expanding.push(id);
     let none = Default::default();
+    let names = |n: Sym| decl.names.get(&n).copied();
     let mut inner = TyCx {
-        axes: None,
-        names: &|n: Sym| decl.names.get(&n).copied(),
-        env,
-        syms: cx.syms,
-        // What is wrong in the alias's own type is said there, not at each use of it.
-        item: decl.at.item.clone(),
-        generics: &decl.generics,
         outer: cx.outer,
         args: Some(&a),
         expanding,
-        doms: if decl.program {
-            cx.doms
-        } else {
-            Doms::of(&none)
-        },
         scoped: if decl.program { cx.scoped } else { &unscoped },
-        self_ty: None,
-        self_name: None,
         rows: cx.rows,
         ret_slots: cx.ret_slots,
         drawn: cx.drawn,
         next_set: cx.next_set,
         top_ranges: cx.top_ranges.as_deref_mut(),
-        any_range: None,
-        seen: None,
+        ..TyCx::new(
+            &decl.at.item,
+            &decl.generics,
+            &names,
+            env,
+            cx.syms,
+            if decl.program {
+                cx.doms
+            } else {
+                Doms::of(&none)
+            },
+        )
     };
     let Some(ty) = crate::syntax_ref::cast(env.node(&decl.ty)) else {
         return Ty::Error(items_said(&decl.at.item, 0));

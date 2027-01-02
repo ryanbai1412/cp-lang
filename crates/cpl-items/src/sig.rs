@@ -7,7 +7,7 @@ pub use crate::decls::forms::StructForm;
 use crate::decls::read::ModuleRead;
 use crate::sym::{Sym, Syms};
 use crate::ty::{StructId, Ty};
-use cpl_base::ids::{ItemId, ItemKey, ItemNo, NodeRef, Numbered};
+use cpl_base::ids::{ItemId, NodeRef};
 use cpl_ty::ty::DomId;
 
 /// A struct's head.
@@ -56,72 +56,91 @@ impl StructHead {
     }
 }
 
-/// Each struct module `read` declares, an enum's own before its variants', with its head.
-pub fn struct_heads(read: &ModuleRead, salt: u64) -> Vec<(StructId, StructHead)> {
+/// Inputs to field conversion, available before any signature is checked.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WrittenStruct {
+    pub item: ItemId,
+    pub form: StructForm,
+    pub head: StructHead,
+}
+
+impl cpl_base::show::Show for WrittenStruct {
+    fn show(&self, names: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        self.head.show(names, out);
+    }
+}
+
+/// Use the same order and item-local ordinals as own_names. Several
+/// local structs and literal unions can all belong to one item.
+pub fn written_structs(read: &ModuleRead, salt: u64) -> Vec<(StructId, WrittenStruct)> {
     let mut syms = Syms::default();
-    let (forms, _) = read.joined(&mut syms);
+    read.join_names(&mut syms);
+    let mut ats = crate::scope::Ats::default();
     let mut out = Vec::new();
-    for (item, f) in &forms {
-        match f {
-            Form::Struct(sd) => out.push((id(salt, item, 0), head(&syms, item, sd))),
-            Form::Enum(e) => {
-                let structs = crate::synth::enum_structs(e, &mut syms);
-                let ids: Vec<StructId> = (0..structs.len() as u32)
-                    .map(|k| id(salt, item, k))
+    for (item, form) in read.forms() {
+        if let Form::Struct(sd) = form {
+            out.push((
+                ats.next_struct(salt, item),
+                WrittenStruct {
+                    item: item.clone(),
+                    form: sd.clone(),
+                    head: head(&syms, item, sd),
+                },
+            ));
+        }
+    }
+    for (item, form) in read.forms() {
+        let Form::Enum(e) = form else { continue };
+        let structs = crate::synth::enum_structs(e, &mut syms);
+        let ids: Vec<_> = structs
+            .iter()
+            .map(|_| ats.next_struct(salt, item))
+            .collect();
+        for (k, form) in structs.into_iter().enumerate() {
+            let mut head = head(&syms, item, &form);
+            if k == 0 {
+                head.variants = e
+                    .variants
+                    .iter()
+                    .zip(&ids[1..])
+                    .map(|(v, s)| (v.name, *s))
                     .collect();
-                for (k, sd) in structs.iter().enumerate() {
-                    let mut h = head(&syms, item, sd);
-                    if k == 0 {
-                        h.variants = (e.variants.iter().zip(&ids[1..]))
-                            .map(|(v, s)| (v.name, *s))
-                            .collect();
-                        h.values = (0..e.variants.len() as i64).collect();
-                    }
-                    out.push((ids[k], h));
-                }
+                head.values = (0..e.variants.len() as i64).collect();
             }
-            Form::Fn(_)
-            | Form::Trait(_)
-            | Form::Impl(_)
-            | Form::Alias(_)
-            | Form::Const { .. }
-            | Form::Context { .. }
-            | Form::Domain(_)
-            | Form::Use(_)
-            | Form::Stmt(_)
-            | Form::Other(_) => {}
+            out.push((
+                ids[k],
+                WrittenStruct {
+                    item: item.clone(),
+                    form,
+                    head,
+                },
+            ));
         }
     }
     siblings(&mut out);
     out
 }
 
-/// The first struct of each name learns its siblings: each later one of a count no earlier one
-/// has (one of the same count is a duplicate, said where it is declared).
-fn siblings(heads: &mut [(StructId, StructHead)]) {
-    let mut first: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
-    for k in 0..heads.len() {
-        let n = heads[k].1.generics.len();
-        let Some(&f) = first.get(&heads[k].1.name) else {
-            first.insert(heads[k].1.name.clone(), k);
+/// The first struct of a name learns the first declaration of each arity.
+fn siblings(rows: &mut [(StructId, WrittenStruct)]) {
+    let mut first = std::collections::BTreeMap::<String, usize>::new();
+    for k in 0..rows.len() {
+        let h = &rows[k].1.head;
+        let Some(&f) = first.get(&h.name) else {
+            first.insert(h.name.clone(), k);
             continue;
         };
-        let (fid, fn_) = (heads[f].0, heads[f].1.generics.len());
-        let id = heads[k].0;
-        let arity = heads[f].1.arity.get_or_insert_with(|| vec![(fid, fn_)]);
+        let n = h.generics.len();
+        let id = rows[k].0;
+        let (first_id, row) = &mut rows[f];
+        let arity = row
+            .head
+            .arity
+            .get_or_insert_with(|| vec![(*first_id, row.head.generics.len())]);
         if !arity.iter().any(|(_, c)| *c == n) {
             arity.push((id, n));
         }
     }
-}
-
-/// The `at`-th struct `item` declares.
-fn id(salt: u64, item: &ItemId, at: u32) -> StructId {
-    let key = ItemKey {
-        item: item.clone(),
-        at,
-    };
-    StructId::of(ItemNo::of_key(salt, &key))
 }
 
 fn head(syms: &Syms, item: &ItemId, sd: &StructForm) -> StructHead {
@@ -159,34 +178,6 @@ fn head(syms: &Syms, item: &ItemId, sd: &StructForm) -> StructHead {
     }
 }
 
-/// Each struct module `read` declares, as its form, with the names the forms are read against:
-/// what `struct_sets(s)` converts.
-pub fn struct_forms(read: &ModuleRead, salt: u64) -> (Syms, Vec<(StructId, ItemId, StructForm)>) {
-    let mut syms = Syms::default();
-    let (forms, _) = read.joined(&mut syms);
-    let mut out = Vec::new();
-    for (item, f) in &forms {
-        let structs = match f {
-            Form::Struct(sd) => vec![sd.clone()],
-            Form::Enum(e) => crate::synth::enum_structs(e, &mut syms),
-            Form::Fn(_)
-            | Form::Trait(_)
-            | Form::Impl(_)
-            | Form::Alias(_)
-            | Form::Const { .. }
-            | Form::Context { .. }
-            | Form::Domain(_)
-            | Form::Use(_)
-            | Form::Stmt(_)
-            | Form::Other(_) => Vec::new(),
-        };
-        for (k, sd) in structs.into_iter().enumerate() {
-            out.push((id(salt, item, k as u32), item.clone(), sd));
-        }
-    }
-    (syms, out)
-}
-
 impl cpl_base::show::Show for StructHead {
     fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
         out.field("name", cpl_base::log::Val::Text(self.name.clone()));
@@ -222,11 +213,12 @@ const STRUCT_ROLES: [cpl_ty::roles::Role; 11] = {
 };
 
 /// Each claim module `read`'s structs make, in the order they are written.
-pub fn struct_claims(read: &ModuleRead, salt: u64) -> Vec<(StructId, Claim)> {
+pub fn struct_claims(rows: &[(StructId, std::sync::Arc<WrittenStruct>)]) -> Vec<(StructId, Claim)> {
     use cpl_ty::roles::Role;
-    let (_, forms) = struct_forms(read, salt);
     let mut out = Vec::new();
-    for (s, _, sf) in forms {
+    for (s, row) in rows {
+        let s = *s;
+        let sf = &row.form;
         for x in sf.attrs.iter().filter(|x| x.attr == Decorator::Role) {
             match crate::decls::attr_rules::form_role(x) {
                 Some(Role::Tuple) => out.push((s, Claim::Tuple(sf.fields.len()))),

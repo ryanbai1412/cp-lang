@@ -491,27 +491,22 @@ pub(super) fn add_fn(
     let (binders, fresh) = result::fresh_doms(io, f, &fname);
     let (rows, seen) = Default::default();
     let mut top_ranges = (io.doms, Vec::new());
+    let offered = tyconv::Offering(&named, || tyconv::Scope::every(&*names));
     let mut cx = TyCx {
-        axes: None,
-        names: &tyconv::Offering(&named, || tyconv::Scope::every(&*names)),
-        env: scope.tables,
-        syms: &io.syms,
-        item: item.clone(),
-        generics: &generics,
-        outer: &generics,
-        args: None,
-        expanding: Vec::new(),
-        doms: tyconv::Doms::of(&doms),
-        scoped: &tyconv::unscoped,
         self_ty: outer_self.clone(),
         self_name,
         rows: Some(&rows),
-        ret_slots: None,
-        drawn: false,
         next_set: Some(outer_sets),
         top_ranges: Some(&mut top_ranges),
-        any_range: None,
         seen: Some(&seen),
+        ..TyCx::new(
+            &item,
+            &generics,
+            &offered,
+            scope.tables,
+            &io.syms,
+            tyconv::Doms::of(&doms),
+        )
     };
     let mut errors = Vec::new();
     let mut self_mode = SelfMode::None;

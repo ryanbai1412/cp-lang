@@ -37,26 +37,8 @@ pub fn sets_of(
     doms: Doms<'_>,
 ) -> usize {
     let mut cx = TyCx {
-        axes: None,
-        names,
-        env,
-        syms,
-        item: item.clone(),
-        generics: &sd.generics,
-        outer: &sd.generics,
-        args: None,
-        expanding: Vec::new(),
-        doms,
-        scoped: &tyconv::unscoped,
-        self_ty: None,
-        self_name: None,
-        rows: None,
-        ret_slots: None,
-        drawn: false,
         next_set: Some(0),
-        top_ranges: None,
-        any_range: None,
-        seen: None,
+        ..TyCx::new(item, &sd.generics, names, env, syms, doms)
     };
     let mut errors = Vec::new();
     for f in &sd.fields {
@@ -94,28 +76,7 @@ pub fn defaults_of(
     if sd.generic_defaults.iter().all(Option::is_none) {
         return None;
     }
-    let mut cx = TyCx {
-        axes: None,
-        names,
-        env,
-        syms,
-        item: item.clone(),
-        generics: &sd.generics,
-        outer: &sd.generics,
-        args: None,
-        expanding: Vec::new(),
-        doms,
-        scoped: &tyconv::unscoped,
-        self_ty: None,
-        self_name: None,
-        rows: None,
-        ret_slots: None,
-        drawn: false,
-        next_set: None,
-        top_ranges: None,
-        any_range: None,
-        seen: None,
-    };
+    let mut cx = TyCx::new(item, &sd.generics, names, env, syms, doms);
     let mut errors = Vec::new();
     let tys = (sd.generic_defaults.iter())
         .map(|t| t.as_ref().map(|t| conv_form(&mut cx, t, &mut errors)))
@@ -197,26 +158,16 @@ fn struct_head(
     let view = sc.scope.view(mid);
     let seen = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {
-        axes: None,
-        names: &*view,
-        env: sc.tables,
-        syms: sc.syms,
-        item: item.clone(),
-        generics: &sd.generics,
-        outer: &sd.generics,
-        args: None,
-        expanding: Vec::new(),
-        doms: super::tyconv::Doms::of(&doms),
-        scoped: &tyconv::unscoped,
-        self_ty: None,
-        self_name: None,
-        rows: None,
-        ret_slots: None,
-        drawn: false,
         next_set: Some(0),
-        top_ranges: None,
-        any_range: None,
         seen: Some(&seen),
+        ..TyCx::new(
+            item,
+            &sd.generics,
+            &*view,
+            sc.tables,
+            sc.syms,
+            tyconv::Doms::of(&doms),
+        )
     };
     let mut errors = Vec::new();
     let fields = (sd.fields.iter())
@@ -433,26 +384,15 @@ fn trait_head(
     let doms = sc.scope.doms(mid);
     let view = sc.scope.view(mid);
     let mut cx = TyCx {
-        axes: None,
-        names: &*view,
-        env: sc.tables,
-        syms: &io.syms,
-        item: item.clone(),
-        generics: &tgen,
-        outer: &tgen,
-        args: None,
-        expanding: Vec::new(),
-        doms: super::tyconv::Doms::of(&doms),
-        scoped: &tyconv::unscoped,
         self_ty: Some(Ty::Param(0)),
-        self_name: None,
-        rows: None,
-        ret_slots: None,
-        drawn: false,
-        next_set: None,
-        top_ranges: None,
-        any_range: None,
-        seen: None,
+        ..TyCx::new(
+            item,
+            &tgen,
+            &*view,
+            sc.tables,
+            &io.syms,
+            tyconv::Doms::of(&doms),
+        )
     };
     let mut errors = Vec::new();
     let mut defaults: Vec<Option<Ty>> = (t.generic_defaults.iter())

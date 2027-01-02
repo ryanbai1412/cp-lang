@@ -211,6 +211,10 @@ fn add_union(unions: &mut Vec<(ItemId, Form)>, id: &ItemId, e: &EnumForm) {
 }
 
 impl ModuleRead {
+    pub(crate) fn forms(&self) -> &[(ItemId, Form)] {
+        &self.forms
+    }
+
     /// This read's names interned into `syms`.
     pub(crate) fn join_names(&self, syms: &mut Syms) {
         syms.join(&self.names);

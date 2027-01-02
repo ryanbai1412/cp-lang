@@ -110,6 +110,46 @@ fn domain_slots_follow_signatures_through_long_paths_and_cycles() {
 }
 
 #[test]
+fn an_unrelated_signature_edit_keeps_the_struct_head_cached() {
+    use crate::front::{answers::StructHeadOf, queries::Scope};
+
+    let source = "struct A<T>(x: T)\nstruct B(y: Int)\n";
+    let (db, root) = held(source);
+    let d = db.get::<Declared>(&root).unwrap().0;
+    let a = d
+        .structs
+        .ids()
+        .find(|&s| d.structs[s].module == d.program && d.structs[s].name == "A")
+        .unwrap();
+    let key = (Scope::Program(root.clone()), a);
+    let read = || db.get::<StructHeadOf>(&key).unwrap();
+    let head = read();
+    assert_eq!(head.0.as_ref().as_ref().unwrap().generics, ["T"]);
+    let before = db.computed()[StructHeadOf::NAME];
+    db.set::<Source>(root.clone(), source.replace("Int", "Bool").into())
+        .unwrap();
+    assert_eq!(head, read());
+    assert_eq!(db.computed()[StructHeadOf::NAME], before);
+    db.set::<Source>(root.clone(), source.replace("x: T", "value: T").into())
+        .unwrap();
+    assert_ne!(head, read());
+    db.set::<Source>(root.clone(), format!("{source}struct A(x: Int)\n").into())
+        .unwrap();
+    let siblings = read();
+    let arity = siblings
+        .0
+        .as_ref()
+        .as_ref()
+        .unwrap()
+        .arity
+        .as_ref()
+        .unwrap();
+    assert_eq!(arity.iter().map(|(_, n)| *n).collect::<Vec<_>>(), [1, 0]);
+    db.set::<Source>(root, source.into()).unwrap();
+    assert_eq!(head, read());
+}
+
+#[test]
 fn a_body_edit_leaves_decls_equal() {
     let longer = BASE.replace("x + 1", "x * 10 + (x - 1)");
     assert_eq!(across(&longer), (true, 1), "made once");

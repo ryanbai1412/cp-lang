@@ -1,5 +1,5 @@
 //! `struct_head(s)` made from its item's syntax equals the struct collection made.
-use cpl_items::sig::{struct_heads, StructHead};
+use cpl_items::sig::{written_structs, StructHead};
 
 #[test]
 fn std_struct_heads_are_its_rows() {
@@ -11,7 +11,8 @@ fn std_struct_heads_are_its_rows() {
     let mut wrong = Vec::new();
     let mut n = 0;
     for r in &reads {
-        for (s, h) in struct_heads(r, 0) {
+        for (s, written) in written_structs(r, 0) {
+            let h = written.head;
             n += 1;
             let row = ids
                 .contains(&s)
