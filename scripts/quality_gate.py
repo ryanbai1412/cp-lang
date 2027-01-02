@@ -28,7 +28,7 @@ def limits(path=BUDGETS):
             if statistic not in {"max", "p95"} or unit not in {"ms", "mb"}:
                 raise ValueError(f"unknown budget {clock}.{key}")
             for action, cap in metrics.items():
-                if not isinstance(cap, int) or cap <= 0:
+                if type(cap) is not int or cap <= 0:
                     raise ValueError(f"invalid cap {clock}.{action}")
                 result[clock, action, statistic, unit] = cap
     if not result:
@@ -48,16 +48,31 @@ def measure(samples, statistic):
     return sorted(samples)[math.ceil(0.95 * len(samples)) - 1]
 
 
+def conditions(clock, action):
+    if action == "warm_run":
+        return ("clean",)
+    if clock.startswith(("engine_", "editor_")) and action not in {
+        "ready_to_type_cold", "ready_to_type_warm", "peak_memory",
+    }:
+        return ("clean", "broken")
+    return ("all",)
+
+
 def performance(data, revision, budgets):
-    if data["revision"] != revision or not data["runner"].strip() or data["profile"] != "optimized":
+    if (data["revision"] != revision or not isinstance(data["runner"], str)
+            or not data["runner"].strip() or data["profile"] != "optimized"):
         raise ValueError("performance needs a named runner and optimized build at the candidate revision")
+    if not isinstance(data["series"], list):
+        raise ValueError("expected an array of performance series")
     groups = defaultdict(dict)
     for row in data["series"]:
         key = row["clock"], row["action"], row["unit"]
         if not any((c, a, u) == key for c, a, _, u in budgets):
             raise ValueError(f"unknown metric or unit: {key}")
         cohort = row["fixture"], row["condition"]
-        if not row["fixture"].strip() or cohort in groups[key] or row["condition"] not in {"clean", "broken", "all"}:
+        if row["condition"] not in conditions(row["clock"], row["action"]):
+            raise ValueError(f"wrong condition: {key} {cohort}")
+        if not isinstance(row["fixture"], str) or not row["fixture"].strip() or cohort in groups[key]:
             raise ValueError(f"bad or duplicate cohort: {key} {cohort}")
         groups[key][cohort] = row["samples"]
     errors = []
@@ -81,13 +96,15 @@ def performance(data, revision, budgets):
                 errors.append(f"missing {metric} {lines}-lines fixture")
         if action == "warm_run" and ("200-lines", "clean") not in series:
             errors.append(f"missing {metric} 200-lines/clean")
-        if clock.startswith(("engine_", "editor_")) and action not in {
-            "warm_run", "ready_to_type_cold", "ready_to_type_warm", "peak_memory",
-        }:
-            for fixture in sorted({f for f, _ in series}):
-                for condition in ("clean", "broken"):
-                    if (fixture, condition) not in series:
-                        errors.append(f"missing {metric} {fixture}/{condition}")
+        for fixture in sorted({f for f, _ in series}):
+            for condition in conditions(clock, action):
+                if (fixture, condition) not in series:
+                    errors.append(f"missing {metric} {fixture}/{condition}")
+        if action == "input_stall" and (clock, "key_to_paint", unit) in groups:
+            keys = groups[clock, "key_to_paint", unit]
+            for cohort in sorted(series.keys() | keys.keys()):
+                if len(series.get(cohort, ())) != len(keys.get(cohort, ())):
+                    errors.append(f"{metric} {cohort}: expected one stall sample per key")
         for (fixture, condition), samples in series.items():
             value = measure(samples, statistic)
             if value > cap or (unit == "ms" and value == cap):

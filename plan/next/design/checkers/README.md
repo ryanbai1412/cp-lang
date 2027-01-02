@@ -44,8 +44,11 @@ and revision, not the provenance of a runner or the correctness of its clock.
   One series supplies both max and p95 where applicable. Use the exact clocks,
   sizes, actions and units in [budgets.toml](budgets.toml); engine fixture
   names are `200-lines`, `500-lines` or `2000-lines`. Provide separate `clean`
-  and `broken` slices for interactive queries and input stalls; warm Run needs
-  `200-lines`/`clean`. Use `all` for non-editing measurements. CLI uses
+  and `broken` slices for interactive queries and input stalls. Record the
+  longest input stall per measured key (zero if none), in key-to-paint order
+  for the same client, fixture and condition. Counts must match: sampling
+  only a subset can miss the one stall the maximum is meant to catch.
+  Warm Run needs `200-lines`/`clean`. Use `all` for non-editing measurements. CLI uses
   `corpus`/`all`, one time per ID in `ports` order. Missing measurements are
   blockers; replay frame times do not substitute for latency to visible output.
 

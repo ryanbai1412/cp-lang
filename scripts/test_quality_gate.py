@@ -69,6 +69,10 @@ class Milestone(unittest.TestCase):
                 fixture, samples = "corpus", [1] * len(ports)
             elif clock.startswith(("editor", "engine")):
                 fixture, conditions = "500-lines", ["clean", "broken"]
+                if action in {"peak_memory", "ready_to_type_cold", "ready_to_type_warm"}:
+                    conditions = ["all"]
+                if action == "warm_run":
+                    conditions = ["clean"]
                 if action in ("references", "rename"):
                     fixture = "2000-lines"
                 if action == "warm_run" or (clock == "engine_node_wasm" and action == "full_diagnostics"):
@@ -88,7 +92,7 @@ class Milestone(unittest.TestCase):
     def test_each_action_and_condition_counts_separately(self):
         limits = {("editor_native", "completion", "p95", "ms"): 50}
         row = dict(clock="editor_native", action="completion", unit="ms",
-                   fixture="500 lines", condition="clean", samples=[1] * 100)
+                   fixture="500-lines", condition="clean", samples=[1] * 100)
         data = dict(revision="candidate", runner="machine", profile="optimized", series=[row])
         self.assertIn("broken", gate.performance(data, "candidate", limits)[0])
         data["series"].append(dict(row, condition="broken", samples=[1] * 18 + [50, 100]))
@@ -101,6 +105,28 @@ class Milestone(unittest.TestCase):
         data["series"].append(row)
         with self.assertRaises(ValueError):
             gate.performance(data, "candidate", limits)
+
+    def test_stalls_cover_every_key_in_the_same_client_and_slice(self):
+        budgets = {key: cap for key, cap in gate.limits().items()
+                   if key[1] in {"input_stall", "key_to_paint"}}
+        rows = [dict(clock=c, action=a, unit=u, fixture="500-lines", condition=k, samples=[1] * 20)
+                for c, a, _, u in budgets for k in ("clean", "broken")]
+        data = dict(revision="r", runner="machine", profile="optimized", series=rows)
+        self.assertEqual(gate.performance(data, "r", budgets), [])
+        stall = next(row for row in rows if row["action"] == "input_stall")
+        for change in (dict(samples=[1]), dict(fixture="200-lines"), dict(samples=[1] * 19 + [100])):
+            altered = [row | change if row is stall else row for row in rows]
+            self.assertTrue(gate.performance(dict(data, series=altered), "r", budgets))
+
+    def test_no_pooled_queries_or_partial_nonediting_results(self):
+        for clock, action, condition in [("editor_native", "hover", "all"),
+                                         ("developer", "main_ci", "clean"),
+                                         ("editor_playground", "ready_to_type_cold", "broken")]:
+            row = dict(clock=clock, action=action, condition=condition, fixture="500-lines",
+                       samples=[1] * 20, unit="ms")
+            data = dict(revision="r", runner="machine", profile="optimized", series=[row])
+            with self.assertRaisesRegex(ValueError, "condition"):
+                gate.performance(data, "r", {(clock, action, "max", "ms"): 100})
 
     def test_max_is_not_p95_and_memory_limit_is_inclusive(self):
         row = dict(clock="engine_node_wasm", action="peak_memory", fixture="ports",
