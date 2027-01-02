@@ -7,6 +7,33 @@
 > ([review procedure](snapshots.md)). Empty review history means no approved
 > examples. Sections below describe the target, including editor cards.
 
+## Feedback coverage
+
+[The table](../../../../tests/quality/feedback.tsv) splits the deduplicated
+Nov 23, Dec 30, Dec 31 and Jan 1 written reports and follow-ups into named
+requirements. It paraphrases the technical issue rather than copying private
+notes. IDs in parentheses identify the original shared programs. This is not
+an audit of screenshots or a claim that every historical problem still occurs.
+
+Use a stable `area/scenario` ID and specify both the situation and expected
+behavior. `gap` means the milestone suite has no linked check, **not** that
+the feature is broken or untested elsewhere. To close a gap, add a case or
+identify the existing one and replace `gap` with one of:
+
+- `snapshot:kind/context` for an exact reader snapshot, including traps and
+  warning candidates. The index must agree with the signed-off text and ledger.
+- `key:cell` for all three shared key runners, or `cursor:feature/stem` for a
+  golden cursor case.
+- `group:rule:case` from the two columns in `target/quality/group.seen.tsv`.
+  A failing probe still counts as exercised. Reference the actual scenario, not
+  a related error code. For example, generic insertion between dots does not
+  cover completion on the original `inverse()` receiver.
+
+The total may only grow and gaps may only shrink (`diag-feedback` metrics).
+Run `python3 -m unittest scripts/test_quality_gate.py` and the milestone audit
+in [README](README.md). Review that the case actually checks the requirement:
+the join verifies identity and reach, not equivalence of the two in prose.
+
 ## 1. The claim this document set exists to make
 
 > For every kind of thing in the language, and every kind of mistake, it is written down
@@ -150,14 +177,13 @@ Read [README.md](README.md) "Rules for whoever builds these" first.
 | Index: every kind, its card or "none", approved count | generated into `handbook/design/ux/rubric/README.md` | no |
 | The check that every countable statement cites a rule that exists | a row in `plan/next/checks.toml`, run by `cargo xtask arch` beside `req.linked` | no |
 | Ryan's feedback | the Notion page "CP Lang" and its four feedback sub-pages (read through the Notion tools; screenshots are not readable by text tools, so say when a complaint may live only in an image) | yes |
-| The deduplicated feedback list | the diagnostics lane's `todo.md` holds the mapping in progress; it is not committed, so ask the lane | partly |
+| The deduplicated feedback list | `tests/quality/feedback.tsv` | partly |
 
 ### 8.2 Work items, in order
 
-**R1. The feedback table.** Every feedback item, one row: quote, link, surface, kind
-(catalogue entry or feature kind), and one of: card statement, language or std gap
-(`plan/QUESTIONS.md`), not yet mapped. Commit it as
-`handbook/design/ux/rubric/feedback.md`.
+**R1. The feedback table.** Maintain the single table above. Record any language
+or std decision separately in `plan/QUESTIONS.md` and keep a case for what the
+current implementation says.
 *Done when:* no row is "not yet mapped", or the unmapped ones are listed for Ryan.
 
 **R2. One family end to end: optionals, errors.** Draft the cards, generate the

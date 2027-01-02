@@ -150,11 +150,23 @@ impl Score {
         std::fs::write(out.join(format!("{name}.txt")), report).unwrap();
         let table =
             |keys: &BTreeSet<String>| keys.iter().map(|k| format!("{k}\n")).collect::<String>();
+        std::fs::write(out.join(format!("{name}.seen.tsv")), table(&self.seen)).unwrap();
         let full = cpl_env::RECOVER_ALL.is_set();
         let file = format!("{name}.tsv");
         std::fs::write(out.join(&file), table(&self.bad)).unwrap();
         if full {
             return;
+        }
+        let feedback = std::fs::read_to_string(repo().join("tests/quality/feedback.tsv")).unwrap();
+        let prefix = format!("{name}:");
+        for row in feedback.lines().skip(1) {
+            let (_, case) = row.rsplit_once('\t').expect("missing evidence column");
+            if let Some(id) = case.strip_prefix(&prefix) {
+                assert!(
+                    self.seen.contains(&id.replacen(':', "\t", 1)),
+                    "missing feedback case: {row}"
+                );
+            }
         }
         let metric = format!("diag-quality.{name}");
         let row = format!(
@@ -234,6 +246,12 @@ fn typed_mistakes() {
     let mut ws = Workspace::closed_warm();
     let file = FileId::new("typed.cp");
     let mut score = Score::default();
+    let counter = "var counts = Counter<Int>()\ncounts.add(1, +1)\nprint(counts[1])\n";
+    let diags = check(&mut ws, &file, counter);
+    assert!(diags.is_empty(), "{diags:?}");
+    score.record("clean", "syntax/counter", diags.is_empty(), || {
+        format!("{diags:?}")
+    });
     for case in catalogue::matrix()
         .into_iter()
         .chain(catalogue::solutions())

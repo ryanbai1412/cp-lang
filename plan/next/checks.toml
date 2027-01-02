@@ -2113,7 +2113,7 @@ run = "pnpm --dir web test && node web/tests/editor-parity.mjs --keys-only && np
 id = "diag.milestone"
 step = "p2.1"
 tier = "local"
-oracle = "Require a clean candidate, fresh regression and three editor key runs, zero diagnostic debt or inventory gaps, reviewed representatives, full corpus edit results and optimized timing evidence for that revision."
+oracle = "Require a clean candidate, fresh regression, cursor and three editor key runs, exercised feedback cases, zero diagnostic debt or inventory gaps, reviewed representatives, full corpus edit results and optimized timing evidence for that revision."
 built = true
 run = "python3 scripts/quality_gate.py"
 
@@ -2133,7 +2133,7 @@ tier = "blocking"
 oracle = "Compare the exact rendered answer, intended program, edits and mechanical checks to named snapshots. A verdict requires a matching fingerprint, reviewer and reason. Each kind maps to one card."
 built = true
 run = "python3 scripts/test_map.py --ci main"
-tests = "exact_diagnostic_snapshots, verdicts_belong_to_the_exact_text_read, target_is_the_damaged_chain_not_the_domain, numeric_plus_in_a_counter_update_is_legal"
+tests = "exact_diagnostic_snapshots, verdicts_belong_to_the_exact_text_read, target_is_the_damaged_chain_not_the_domain, typed_mistakes"
 
 [[check]]
 id = "diag.sessions"
@@ -2142,13 +2142,13 @@ tier = "blocking"
 oracle = "A repaired or restored buffer agrees with a fresh open across diagnostics, hover, signature, completion and highlights. Track prefix noise, retention of a known mistake and interference from unrelated broken bodies by session and position."
 built = true
 run = "python3 scripts/test_map.py --ci main"
-tests = "typing_contest_solutions, editing_elsewhere_never_hides_a_real_error, local_answers_survive_up_to_three_broken_bodies, undo_hostile_edits_restores_every_surface, distinct_corpus_paths, corpus_edit_sessions"
+tests = "typing_contest_solutions, editing_elsewhere_never_hides_a_real_error, local_answers_survive_up_to_three_broken_bodies, undo_hostile_edits_restores_every_surface, edit_inside_tokens_then_undo_around_a_real_error, distinct_corpus_paths, corpus_edit_sessions"
 
 [[check]]
 id = "diag.session-sweep"
 step = "p2.1"
 tier = "nightly"
-oracle = "Each distinct corpus edit path converges to a fresh open across five answers. Revisited buffers and cursors yield identical answers. Independent planted type errors must surface on clean controls."
+oracle = "Every distinct state on each corpus path agrees with a fresh open across five answers. Revisited buffers and cursors yield identical answers. Independent planted type errors must surface on the exact tokens on clean controls."
 built = true
 run = "CPL_RECOVER_ALL=1 cargo test --profile ci -p cpl-cases-bin --test diag_rules quality::sessions::paths -- --nocapture --test-threads=1"
 

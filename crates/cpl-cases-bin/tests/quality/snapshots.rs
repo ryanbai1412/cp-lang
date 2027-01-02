@@ -86,22 +86,13 @@ fn warnings(ws: &mut Workspace, file: &FileId) -> Vec<(String, String)> {
         let hit = after.iter().any(|d| warning(d) && intersects(d.span, &at));
         score.record("warning-on-target", &id, hit, || format!("{after:?}"));
         let shown = cpl_api::render_diagnostics(&after, "case.cp", &broken);
-        let text = format!("cell: {id}\nfrom: feedback (candidate warning, not a spec violation)\n--- program ---\n{broken}--- shown ---\n{shown}--- control ---\n{good}--- gates ---\nwarning-on-target: {hit}\n");
+        let text = format!(
+            "cell: {id}\nfrom: feedback (candidate warning, not a spec violation)\n--- program ---\n{broken}--- shown ---\n{shown}--- control ---\n{good}--- gates ---\nwarning-on-target: {hit}\n"
+        );
         rows.push((id, text));
     }
     score.finish("warnings");
     rows
-}
-
-#[test]
-fn numeric_plus_in_a_counter_update_is_legal() {
-    let src = "var counts = Counter<Int>()\ncounts.add(1, +1)\nprint(counts[1])\n";
-    let diags = check(
-        &mut Workspace::closed_warm(),
-        &FileId::new("counter.cp"),
-        src,
-    );
-    assert!(diags.is_empty(), "{diags:?}");
 }
 
 fn runtime(ws: &mut Workspace, file: &FileId) -> Vec<(String, String)> {

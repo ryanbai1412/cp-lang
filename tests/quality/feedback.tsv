@@ -1,0 +1,89 @@
+id	surface	requirement	evidence
+member/runs	completion	Offer members after runs(...).	gap
+member/optional	completion	Offer members after a?.	gap
+member/expression	completion	Offer members after (a - n)?.	gap
+member/maximum	completion	Offer MAX after Int.	gap
+member/cuts	completion	Find I.cuts on an index domain.	gap
+member/subset	completion	Offer subset membership on the subset receiver.	gap
+chain/middle	completion	Offer the next member between dots, not just at EOF.	damage:top-five:chain/0
+chain/damaged	completion	Keep the target between dots with three independent errors.	damage:top-five:chain/3
+chain/prefix	completion	Accept a partial method name without duplicating the prefix or dropping the suffix.	damage:accept:prefix/0
+chain/inverse	completion	Offer an insertion before .adjacent.map in the original inverse() chain (cSQUr8XWhQ).	gap
+declarations/multitest	completion	Complete @!multitest.	gap
+declarations/struct	completion	Expand str to struct in declaration position.	gap
+declarations/trait	completion	Complete impl Fold to Folds.	gap
+declarations/methods	completion	Offer the remaining required methods inside an impl.	gap
+imports/path	completion	Complete modules and symbols along a use path.	cursor:complete/use-path
+imports/unimported	completion	Offer odd_cycle with Add import before it is in scope.	gap
+imports/single	completion	Import one item as std.rand.Rng without braces.	gap
+accept/arguments	keys	Insert method parentheses and leave the caret at the first argument.	gap
+accept/skip	keys	Typing the paired closer moves past it instead of duplicating it.	key:call/nested/skip
+accept/enter	keys	Enter after swaps: Bool starts a new line rather than accepting Bool again.	gap
+hover/concrete	hover	Use the inferred type rather than T0.	gap
+hover/shapes	hover	Explain [n], Gen, Prefix, GridRow and SortedCursor.	gap
+hover/traits	hover	Show applicable traits.	gap
+hover/sorted	hover	Show the element type remaining after sorting rows.	gap
+hover/pipeline	hover	Show a pipeline's element before the fully substituted type.	gap
+hover/domain	hover	Explain how to index by a domain, not just its bounds.	outputs:domain-index-guide:domain:27
+usage/dijkstra	hover	Explain Dijkstra result fields with examples and related algorithms.	gap
+usage/access	hover	Distinguish fields, getters and calls and show access cost.	gap
+usage/caching	hover	Explain whether sorted(by:) caches keys.	gap
+cards/prose	hover	Break up prose, style code and render math.	gap
+cards/links	hover	Follow return types, FromOp, Residue and two_color; allow Back.	gap
+cards/targets	hover	Underline navigation targets on Cmd-hover.	gap
+signature/sort	signature	Show both by: and cmp: options for sort.	gap
+signature/scan	signature	Explain from=None on scan.	gap
+signature/reroot	signature	Show the expected callback after lift: in a multiline reroot.	gap
+popup/position	keys	Keep the preceding argument visible.	gap
+popup/lambda	keys	Hide the outer signature inside a lambda.	gap
+popup/dismiss	keys	Escape dismisses the active popup.	gap
+indent/arm	keys	Indent a new line after =>.	key:enter/nested-arm
+indent/reroot	keys	Indent continued arguments in reroot(...).	gap
+indent/manual	keys	Respect a deliberate dedent.	gap
+indent/tag	keys	Keep @tag indented within an enum.	gap
+editing/selection	keys	Wrap selected text with parentheses.	gap
+editing/comment	keys	Advance after Cmd+/.	gap
+editing/find	keys	Keep Cmd+F results readable.	gap
+editing/format	keys	Expose Format and break up long chains (8OJ2T61mpf).	gap
+reading/contrast	editor	Keep the caret visible in dark mode and the gutter legible.	gap
+reading/fold	editor	Fold function bodies.	gap
+reading/interpolation	editor	Highlight expressions inside interpolated strings.	gap
+reading/settings	editor	Allow configurable inlay hints and keep keybindings consistent across the site.	gap
+reporting/capture	editor	Capture transient popup and editor state with one shortcut.	gap
+reporting/link	editor	Show the shortcut on hover and copy a short report link.	gap
+unfinished/range	diagnostic	Do not explain a range, callback arity and Seq for one extra dot (cSQUr8XWhQ).	snapshot:chain-range/second-dot
+location/match	diagnostic	Blame the comma in the first match arm rather than the next arrow (2Ht7qrQMa2).	snapshot:match-arm-comma/comma
+location/library	diagnostic	Blame the argument in the solution rather than std.tree (D3dAr3l0Ma).	gap
+types/range	diagnostic	Use a recognizable element type instead of List<int range>.	gap
+types/trait	diagnostic	Do not expose Monoid<<error>> in a trait explanation.	gap
+types/tuple	diagnostic	Explain a one-field versus two-field tuple mismatch.	gap
+types/same	diagnostic	Disambiguate distinct types both displayed as K.	gap
+operation/dist	diagnostic	Explain that .dist is [V]?Int and should be indexed.	gap
+operation/adjacent	diagnostic	Explain why .adjacent is not callable.	gap
+operation/rooted	diagnostic	Show how to supply the graph representation required by Rooted.	gap
+inference/lift	diagnostic	Explain a lift failure even when hover can type x.	gap
+inference/none	diagnostic	Identify which untyped None binding needs an annotation.	snapshot:inference/none
+inference/later	diagnostic	Explain why later min= does not infer the type of None.	gap
+inference/lambda	diagnostic	Identify the annotation needed in each and finish.	gap
+inference/comb	diagnostic	Do not suggest an arbitrary Int for Comb().	gap
+optional/argument	diagnostic	Explain why abs cannot consume an optional Int directly.	snapshot:optional-argument/assignment
+optional/member	diagnostic	Explain (cl - i)?.abs on a non-optional difference.	gap
+optional/subtraction	diagnostic	Compare ?Int - Int with Int - ?Int.	gap
+optional/drop	diagnostic	Track the disputed extent of propagation in debug(a?.abs), R02.4.7.	snapshot:optional-drop/debug
+optional/search	diagnostic	Explain the result of first_ge.	gap
+optional/position	diagnostic	Distinguish a key from zs[key] before offering a cast.	gap
+domains/subset	diagnostic	Explain why Subset<k> needs a domain.	gap
+domains/type	diagnostic	Explain why domain versus type changes the meaning of &.	gap
+domains/bounds	diagnostic	Identify the two distinct domains even if their bounds agree.	snapshot:domain/index
+domains/traits	diagnostic	Show how to satisfy Finite and Random.	gap
+domains/seq	diagnostic	Explain the missing Seq implementation after collect().	gap
+syntax/plus	diagnostic	Accept counter.add(x, +1) without a diagnostic.	typed:clean:syntax/counter
+syntax/sort	diagnostic	Distinguish a comparator from the key callback in sort(by:).	gap
+syntax/xor	diagnostic	Explain Boolean ^ versus xor.	gap
+syntax/true	diagnostic	Show the repair for True.	snapshot:syntax/true
+syntax/if	diagnostic	Offer missing parentheses around inline if as an edit.	gap
+warnings/reads	diagnostic	Flag reads of n and k before the per-test inputs are read.	snapshot:warning/read-order
+warnings/cost	diagnostic	Flag surprising repeated string append cost for ans += char.	snapshot:warning/append
+presentation/more	editor	Keep More readable as short paragraphs even at six lines.	gap
+presentation/fix	diagnostic	Applying a suggested edit restores the intended program.	typed:fix-restores:swapped-arguments/assignment/0/0
+runtime/range	runtime	Show the operation and location for a value outside its range.	snapshot:runtime/R0201

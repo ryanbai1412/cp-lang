@@ -20,7 +20,10 @@ clean checkout on the milestone runner. Install web and extension dependencies,
 ensure the pinned mutation commit is available, and serve the same candidate's
 playground (`pnpm dev:play`, `BASE=http://localhost:3000` for Next dev).
 Use Playwright Chromium or `CDP` and a display for VS Code. The command
-reruns the Rust sample and all shared key cases in each of the three runners.
+reruns the Rust sample, golden cursor fixtures and all shared key cases in each
+of the three key runners. [Written reports](../../../../tests/quality/feedback.tsv)
+must each have a named case in this run. A link means exercised, **not** passing:
+the corresponding check, snapshot review and debt rules still apply.
 It requires zero diagnostic rule, quality, registry and seed debt, no missing
 or failing inventory cells, an approved representative per snapshot kind,
 and no current rejection. This gate covers the diagnostics lane, not every

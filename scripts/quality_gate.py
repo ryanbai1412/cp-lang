@@ -6,6 +6,7 @@ import csv
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tomllib
@@ -13,6 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import answer_inventory
+import reader_batch
 from answer_inventory import OUT, ROOT
 
 BUDGETS = ROOT / "plan/next/design/checkers/budgets.toml"
@@ -158,13 +160,18 @@ def revision(clean=True):
     return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=ROOT).strip()
 
 
+def key_ids():
+    ids = json.loads(subprocess.check_output(
+        ["node", "-p", "JSON.stringify(require('./tests/keys/cases.cjs').cases().map(c => c.cell))"], cwd=ROOT,
+    ))
+    if not ids or len(set(ids)) != len(ids):
+        raise ValueError("empty or duplicate key suite")
+    return ids
+
+
 def keys():
     env = dict(os.environ, CP_TEST="shared key")
-    count = int(subprocess.check_output(
-        ["node", "-p", "require('./tests/keys/cases.cjs').cases().length"], cwd=ROOT,
-    ))
-    if not count:
-        raise ValueError("empty key suite")
+    count = len(key_ids())
     results = OUT / "keys.json"
     results.unlink(missing_ok=True)
     commands = [
@@ -187,6 +194,57 @@ def keys():
     return errors
 
 
+def feedback(rows, evidence):
+    seen, gaps = set(), []
+    for name, surface, requirement, case in rows:
+        if not re.fullmatch(r"[a-z-]+/[a-z-]+", name) or name in seen or not requirement.strip():
+            raise ValueError(f"invalid or duplicate feedback: {name}")
+        if surface not in {"diagnostic", "hover", "completion", "signature", "keys", "editor", "runtime"}:
+            raise ValueError(f"unknown feedback surface: {surface}")
+        seen.add(name)
+        if case == "gap":
+            gaps.append(f"{name}: {requirement}")
+        elif case not in evidence:
+            raise ValueError(f"{name}: missing feedback case {case}")
+    if not seen:
+        raise ValueError("empty feedback table")
+    return gaps
+
+
+def feedback_rows():
+    with (ROOT / "tests/quality/feedback.tsv").open() as stream:
+        rows = csv.reader(stream, delimiter="\t")
+        if next(rows, None) != ["id", "surface", "requirement", "evidence"]:
+            raise ValueError("unexpected feedback schema")
+        entries = list(rows)
+    metrics = tomllib.loads((ROOT / "tests/metrics.toml").read_text())["diag-feedback"]
+    totals = {"total": len(entries), "unmapped": sum(row[-1:] == ["gap"] for row in entries)}
+    for metric, count in totals.items():
+        if metrics[metric]["value"] != count:
+            raise ValueError(f"check measured diag-feedback.{metric}: {count}")
+    return entries
+
+
+def feedback_evidence(index):
+    cases = reader_batch.catalogue()
+    ledger = reader_batch.validate(cases, reader_batch.rows(reader_batch.ROOT / "reviews.tsv"))
+    expected = {(name, case["fingerprint"], ledger.get(name, "unreviewed"), case["family"])
+                for name, case in cases.items()}
+    if len(index) != len(expected) or set(map(tuple, index)) != expected:
+        raise ValueError("review index disagrees with snapshots or verdicts")
+    evidence = {f"snapshot:{name}" for name in cases}
+    evidence.update(f"key:{cell}" for cell in key_ids())
+    for feature in ("complete", "hover", "signature", "type"):
+        for path in (ROOT / "tests/editor" / feature).glob("*.cp"):
+            evidence.add(f"cursor:{feature}/{path.stem}")
+    for path in OUT.glob("*.seen.tsv"):
+        group = path.name.removesuffix(".seen.tsv")
+        with path.open() as stream:
+            for rule, case in csv.reader(stream, delimiter="\t"):
+                evidence.add(f"{group}:{rule}:{case}")
+    return evidence
+
+
 def full_paths(directory, sha):
     if (directory / "paths-revision.txt").read_text().strip() != sha:
         raise ValueError("wrong replay revision")
@@ -197,12 +255,14 @@ def full_paths(directory, sha):
 def audit(directory, sha):
     summary = answer_inventory.build()
     with (OUT / "review.tsv").open() as stream:
-        blockers = {
-            "regression debt": debt(),
-            "reader": reviews(csv.reader(stream, delimiter="\t")),
-            "inventory": [f"{state}: {n}" for state, n in sorted(summary.items()) if state != "passing" and n],
-        }
+        index = list(csv.reader(stream, delimiter="\t"))
+    blockers = {
+        "regression debt": debt(),
+        "reader": reviews(index),
+        "inventory": [f"{state}: {n}" for state, n in sorted(summary.items()) if state != "passing" and n],
+    }
     for name, check in [
+        ("feedback", lambda: feedback(feedback_rows(), feedback_evidence(index))),
         ("full replay", lambda: full_paths(directory, sha)),
         ("performance", lambda: performance(json.loads((directory / "performance.json").read_text()), sha, limits())),
     ]:
@@ -225,8 +285,12 @@ def main():
     if not args.report_only:
         for artifact in ("observations.tsv", "review.tsv", "path-manifest.tsv"):
             (OUT / artifact).unlink(missing_ok=True)
-        env = {k: v for k, v in os.environ.items() if k not in {"CPL_RECOVER_ALL", "CPL_NEXT_ONLY", "CPL_NEXT_SHARD"}}
-        subprocess.run(["cargo", "test", "-p", "cpl-cases-bin", "--test", "diag_rules"], cwd=ROOT, env=env, check=True)
+        for observed in OUT.glob("*.seen.tsv"):
+            observed.unlink()
+        env = {k: v for k, v in os.environ.items()
+               if k not in {"CPL_RECOVER_ALL", "CPL_NEXT_ONLY", "CPL_NEXT_SHARD", "CPL_BLESS"}}
+        subprocess.run(["cargo", "test", "-p", "cpl-cases-bin", "--test", "diag_rules", "--test", "editor_cursor"],
+                       cwd=ROOT, env=env, check=True)
     blockers = audit(args.evidence, sha)
     if args.report_only:
         blockers["execution"] = ["report only: regression and key runners not verified"]

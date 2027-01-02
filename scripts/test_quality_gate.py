@@ -7,6 +7,40 @@ import quality_gate as gate
 
 
 class Milestone(unittest.TestCase):
+    def test_feedback_requires_real_evidence_not_just_a_reference(self):
+        case = ("member/tail", "completion", "Offer map after a dot.", "damage:top-five:chain/0")
+        gap = ("member/first", "completion", "Offer MAX on Int.", "gap")
+        proof = {case[-1]}
+        self.assertEqual(gate.feedback([case, gap], proof), ["member/first: Offer MAX on Int."])
+        for rows in ([], [case, case], [case[:3] + ("damage:top-five:chain/1",)],
+                     [("bad name", *case[1:])], [(case[0], "other", *case[2:])], [case[:2] + ("", case[-1])]):
+            with self.assertRaises(ValueError):
+                gate.feedback(rows, proof)
+
+    def test_review_index_cannot_invent_approval_or_drop_a_snapshot(self):
+        reader = gate.reader_batch
+        cases = reader.catalogue()
+        ledger = reader.validate(cases, reader.rows(reader.ROOT / "reviews.tsv"))
+        index = [[name, case["fingerprint"], ledger.get(name, "unreviewed"), case["family"]]
+                 for name, case in cases.items()]
+        for invalid in (index[:-1], index + index[:1], [index[0][:2] + ["forged", index[0][3]]] + index[1:]):
+            with self.assertRaisesRegex(ValueError, "review index"):
+                gate.feedback_evidence(invalid)
+
+    def test_feedback_denominator_and_snapshot_links(self):
+        rows = gate.feedback_rows()
+        cases = gate.reader_batch.catalogue()
+        self.assertEqual(len(set(row[0] for row in rows)), len(rows))
+        for _, _, _, case in rows:
+            group, _, name = case.partition(":")
+            if group == "snapshot":
+                self.assertIn(name, cases)
+            elif group == "cursor":
+                self.assertTrue((gate.ROOT / f"tests/editor/{name}.cp").is_file())
+            else:
+                self.assertIn(group, {"gap", "key", "typed", "damage", "outputs", "editing",
+                                      "typing", "pairs", "warnings"})
+
     def test_all_clocks_with_the_real_budget_file(self):
         budgets = gate.limits()
         ports = sorted(p.parent.name for p in (gate.ROOT / "corpus/problems").glob("*/port.cp"))
