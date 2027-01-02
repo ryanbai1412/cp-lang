@@ -267,7 +267,7 @@ Each step lands green on its own and has a gate that is a number.
 | Step | Change | Gate |
 |---|---|---|
 | P0 | Copy counter names the compiler temporary behind each copy (done) | attribution table above |
-| P1 | Shared IR visitor in `cpl-own`; mutable visitor in the checker | byte-identical C++ on 224 workloads |
+| P1 | Shared IR visitor in `cpl-own` (checker visitor deferred to its first use in P2) | byte-identical C++ on 869 ports |
 | P2 | Typed tree: place or value, one helper, three argument modes (D1, D2) | byte-identical C++; nine tests become one |
 | P3 | Hoists of places become lends; `x?` and tag reads use the place | hoist-family sites at 0 in the counter; 0 corpus ports rejected |
 | P4 | One ownership analysis replaces the three walks (D3). No shadow run in the compiler: builds before and after are compared offline | empty diff of diagnostics and of the ownership decision log on 869 ports and the conformance cases |
@@ -285,12 +285,13 @@ P4 to P6 cannot remove their copies: lowering cannot lend a temporary
 the checker declared as owning. Their direct yield is bounded by the
 measurement above, about 409 of 2,742. The bulk falls at P5 and P6.
 
-P7 comes after P6 because nothing before it depends on it. Its design
-(decided 2027-01-01: lent and owned leave types; a representation
-travels beside the type and joins the instance key) is in RUNBOOK.md.
-At P5 the single analysis already produces what P7 needs: what each
-function's result borrows from, and the representation each call asks
-for.
+P5 resolves reads per return edge. P6 must carry an ownership flag
+across a call when both a borrowed and a fresh result can reach its
+caller (research/R1.md). The result ABI therefore needs a design at
+R4. P4 through P6 use the existing marking facts for loans stored in
+values (research/R2.md). P7 takes over production of the lend summary
+and call representations as it removes marking. Representation travels
+beside the type and joins the instance key (RUNBOOK.md).
 
 P9 to P12 are the ownership debts that cause no copies. With them, no
 debt found in the read of `cpl-own` is left. The checker items under

@@ -220,7 +220,10 @@ What `lower_one` keeps, per instance:
 - dropping ownership operations at types that turned out plain;
 - pointer slots for views stored in structs (layout);
 - placing releases from the moved-state the check recorded;
-- the ownership flag for `Mixed` locals.
+- the ownership flag for `Mixed` locals and results. For a result, each
+  return supplies its own decision. Compile-time guards can leave only
+  one kind. If both remain, the caller must receive the discriminator
+  and propagate it on forwarding (research/R1.md).
 
 What it loses: every decision about whether a read is a view or a move.
 Its signature drops the `lends: bool` parameter and the callee lookups that
@@ -239,8 +242,8 @@ exist to re-derive those.
   read plain, `View`, `Move` and a clone call become `Copy`. Link keys some instances by lent shape (`FuncKey::Lent`, `FnRef.lent`,
   hidden struct layout arguments), about 1,600 lines in `lend.rs` and its
   submodules. During the migration link keeps that key and carries resolved
-  reads through it. Removing the key is the last step, because it needs an
-  answer to how an aggregate that holds lends is represented (open).
+  reads through it. At P7 the representation moves beside the semantic
+  type and the new summaries replace marking (research/R2.md).
 
 ## 7. Backends
 

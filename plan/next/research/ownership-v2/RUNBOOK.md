@@ -106,7 +106,7 @@ lands.
 
 | Research | Before | Done when the note says |
 |---|---|---|
-| R1: prototype deciding every read before link, on generators and closures | P2 | it holds, or the exact cases where it breaks and what the design does about each |
+| R1: prototype deciding every read before link, on generators and closures | P2 | done: `research/R1.md`. Keep decisions per return edge. Check parameter modes at fn conversion and loans across suspension |
 | R2: read `link-plan.md` and the link code it touches | P2 | done: `research/R2.md`. The check reads the lend marks, so R3 covers stored loans, and the lend summary is produced at P7, not P5 |
 | R3: design the single analysis: state, join, every current error mapped onto it | P4 | `steps/P4.md` at the level of type definitions |
 | R4: design resolved reads and moves out of fields and payloads | P5 | `steps/P5.md`, with Ryan's answers to the open questions in `tech-debt.md` |
@@ -121,7 +121,7 @@ change shape.
 | Step | State | Commits |
 |---|---|---|
 | P0 | landed | 22add4620b |
-| P1 | done | 7753bc7242, 24038626cd, 4859a2011f, 0e61e81c75, 9186bf5b9f; what stays hand-written and why is in `steps/P1.md` |
+| P1 | done | 7753bc7242, 24038626cd, 844ea46135, 81b3b77c70, 03161810ca; what stays hand-written and why is in `steps/P1.md` |
 | P2 | not started | `steps/P2.md` |
 | P3 | not started | `steps/P3.md` |
 | P4 to P6 | not started | page written when the step before it lands |
@@ -129,8 +129,21 @@ change shape.
 
 ## Next action
 
-R1: the throwaway prototype of deciding every read before link, on
-generators and closures. Write `research/R1.md`, then start P2.
+P2: inventory place tests, temporary bindings and argument constructors
+in `steps/P2.md`, then unify place classification. R1 and R2 are complete.
+
+Carry the R1 counterexamples into the following gates:
+
+- R3 models a suspended walk as a loan live across the caller's loop body.
+  Include global roots and their projections. Compare with the verifier's
+  coverage of local loans.
+- R4 checks modes on conversion to a fn value. The result of a call
+  may be either owned or lent. Preserve each return's decision under
+  its guard and specify how a caller consumes both alternatives.
+- P5/P6 test guarded and runtime-mixed returns, direct and multi-member
+  calls, and stable versus replaced sources across suspension. Require
+  source diagnostics for conflicts, no internal errors and no hidden
+  snapshots. R5 must cover representation of mixed results.
 
 ## Decisions needed from Ryan before P5
 
