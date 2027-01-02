@@ -2,6 +2,7 @@
 // edits as VS Code does by default. One row per behaviour a learner reaches for.
 import AxeBuilder from "@axe-core/playwright";
 import { base, done, open, until } from "./browser.mjs";
+import fixtures from "../../tests/keys/cases.cjs";
 
 const { page, errors } = await open();
 const fails = [];
@@ -22,6 +23,43 @@ const row = async (name, source, keys, want) => {
   if (got !== want) fails.push(`${name}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
 };
 const selectAll = () => page.keyboard.press("ControlOrMeta+A");
+
+// Read the real browser selection, not a guessed caret at the end of trimmed text.
+const cases = fixtures.cases();
+for (const c of cases) {
+  await reset(c.start.text);
+  for (const _ of c.start.text.slice(c.start.at)) await page.keyboard.press("ArrowLeft");
+  for (const key of c.keys) {
+    if (key.length === 1) await page.keyboard.type(key);
+    else await page.keyboard.press(key);
+  }
+  const at = await editor.evaluate(root => {
+    const selection = root.ownerDocument.getSelection();
+    if (!root.matches(":focus") || !selection?.isCollapsed || !root.contains(selection.focusNode)) return -1;
+    let offset = 0;
+    for (const line of root.querySelectorAll(".cm-line")) {
+      if (line.contains(selection.focusNode)) {
+        const range = root.ownerDocument.createRange();
+        range.setStart(line, 0);
+        range.setEnd(selection.focusNode, selection.focusOffset);
+        return offset + range.toString().length;
+      }
+      offset += line.textContent.length + 1;
+    }
+    return -1;
+  });
+  const got = { text: await text(), at };
+  if (got.text !== c.then.text || at !== c.then.at) {
+    fails.push(`${c.cell}: got ${JSON.stringify(got)}, want ${JSON.stringify(c.then)}`);
+  }
+  if (await page.locator(".cm-tooltip-autocomplete:visible").count()) fails.push(`${c.cell}: unexpected completion`);
+}
+console.log(`Playground keys: ${cases.length - new Set(fails.map(f => f.split(":")[0])).size}/${cases.length}`);
+if (process.argv.includes("--keys-only")) {
+  for (const failure of [...fails, ...errors]) console.error(failure);
+  await page.close();
+  done(fails.length || errors.length ? 1 : 0);
+}
 // One move: polling with hover() restarts CodeMirror's hover timer.
 async function showError(word) {
   const mark = editor.locator(".cm-lintRange-error").filter({ hasText: word }).first();

@@ -374,7 +374,7 @@ tier = "S"
 budget_s = 120
 reqs = []
 cmd = "pnpm --dir web test"
-files = ["web/lib/*.test.ts", "web/scripts/*.test.mjs", "web/worker/*.test.ts", "web/tests/run.test.mjs"]
+files = ["web/lib/*.test.ts", "web/scripts/*.test.mjs", "web/worker/*.test.ts", "web/tests/run.test.mjs", "web/components/editor/*.test.ts", "tests/keys/*.keys", "tests/keys/*.cjs"]
 
 [[suite]]
 id = "site.browser"

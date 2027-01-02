@@ -65,6 +65,14 @@ check = "diag.rules"
 component = "diagnostics"
 
 [[req]]
+id = "editor.key-parity"
+source = "plan/next/design/checkers/keys.md"
+need = "Enter, Backspace and delimiter pairing must leave the intended text and caret in the editor, including nested pairs, Unicode and mid-line edits."
+proof = "test"
+check = "editor.shared-keys"
+component = "site"
+
+[[req]]
 id = "diag.edit-session"
 source = "plan/next/design/checkers/sessions.md"
 need = "While typing a correct contest program avoid noise. While editing elsewhere preserve real errors and local answers under zero to three unrelated mistakes. Undoing even hostile edits restores fresh answers."

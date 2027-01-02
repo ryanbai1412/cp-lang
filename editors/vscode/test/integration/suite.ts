@@ -44,6 +44,42 @@ function hoverText(hovers: vscode.Hover[]): string {
 type Provider = 'cpl.exec' | 'cpl.import' | 'typeDefinitionProvider' | 'codeLensProvider' | 'callHierarchyProvider';
 const tests: [string, () => Promise<void>, Provider?][] = [
     [
+        'the shared key cases agree on text and caret',
+        async () => {
+            const fixtures = require(path.resolve(__dirname, '../../../../../tests/keys/cases.cjs'));
+            const command = vscode.commands.executeCommand;
+            const differences: string[] = [];
+            const rows = fixtures.cases();
+            const position = ({ text, at }: { text: string; at: number }) => {
+                const lines = text.slice(0, at).split('\n');
+                return new vscode.Position(lines.length - 1, lines[lines.length - 1].length);
+            };
+            for (const row of rows) {
+                const document = await vscode.workspace.openTextDocument({ language: 'cp', content: row.start.text });
+                const editor = await vscode.window.showTextDocument(document);
+                editor.options = { tabSize: 4, insertSpaces: true };
+                const at = position(row.start);
+                editor.selection = new vscode.Selection(at, at);
+                for (const key of row.keys) {
+                    if (key === 'Backspace') await command('deleteLeft');
+                    else await command('type', { text: key === 'Enter' ? '\n' : key });
+                }
+                await until(row.cell, () =>
+                    document.getText().replaceAll('\r\n', '\n') === row.then.text &&
+                    vscode.window.activeTextEditor === editor &&
+                    editor.selection.isEmpty && editor.selection.active.isEqual(position(row.then))
+                        ? true : undefined, 1000,
+                ).catch(() => {
+                    const got = { text: document.getText(), at: document.offsetAt(editor.selection.active) };
+                    differences.push(`${row.cell}: ${JSON.stringify(got)} vs ${JSON.stringify(row.then)}`);
+                });
+                await command('workbench.action.revertAndCloseActiveEditor');
+            }
+            console.log(`VS Code keys: ${rows.length - differences.length}/${rows.length}`);
+            assert.deepEqual(differences, []);
+        },
+    ],
+    [
         'a .cp file is a cp document and starts the server',
         async () => {
             const document = await open('d.cp');

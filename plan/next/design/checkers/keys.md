@@ -1,9 +1,30 @@
 # Key cases: design
 
-> Status: design accepted in outline by Ryan on 2027-01-01 ("I like the format"); not
-> built as case files. Part of [README.md](README.md). The target behaviour of each key is
+> Status: first shared fixtures and runners below. Part of [README.md](README.md).
+> The target behaviour of each key is
 > `handbook/design/ux/editor-editing.md`; this document is how that behaviour is tested.
 > Sections 1 to 8 are the design; section 9 is the guide for building it.
+
+## Running the shared suite
+
+`tests/keys/edit.keys` holds short named cases. Separate them with blank lines. Start and
+then blocks must each have exactly one caret. The parser in `tests/keys/cases.cjs`
+removes exactly four spaces from each content line, not indentation from the source.
+It also expands the pair rules across delimiter, context and operation. Write
+expectations from the editing handbook; do not regenerate them from editor output.
+
+1. Run `pnpm --dir web exec vitest run components/editor/keys.test.ts --coverage.enabled=false`
+   for the parser round trip, rejection probes and actual CodeMirror state commands.
+2. Run the site suite's `editor-parity` shard for real keystrokes (or, against
+   the running site, `node web/tests/editor-parity.mjs --keys-only`). It checks text,
+   selection and unexpected completion popups in the playground. Keep the older rows
+   covering selections, undo and multicursor that the simple file format cannot express.
+3. Run `CP_TEST='shared key' npm --prefix editors/vscode run test:integration` in a desktop environment
+   for extension-host commands against the same expectations. This verifies resulting
+   text and caret, not OS key bindings or visible popup state.
+
+The grammar currently accepts Enter, Backspace and single-character keys with
+`popup: none`. Features below beyond those are design targets, not claimed coverage.
 
 ## 1. The claim this checker exists to make
 

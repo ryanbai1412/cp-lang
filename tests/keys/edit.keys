@@ -1,0 +1,82 @@
+# One blank line separates cases. Four spaces are the format, not the editor's indent.
+cell: enter/function
+rule: indent.block
+start:
+    fn solve(n: Int):‸
+keys: Enter
+then:
+    fn solve(n: Int):
+        ‸
+popup: none
+
+cell: enter/after-return
+rule: indent.exit
+start:
+    if ready:
+        return result‸
+keys: Enter
+then:
+    if ready:
+        return result
+    ‸
+popup: none
+
+cell: enter/nested-arm
+rule: indent.block
+start:
+    match x:
+        0 =>‸
+keys: Enter
+then:
+    match x:
+        0 =>
+            ‸
+popup: none
+
+cell: enter/comment
+rule: indent.not-code
+start:
+    // if ready:‸
+keys: Enter
+then:
+    // if ready:
+    ‸
+popup: none
+
+cell: enter/quoted-colon
+rule: indent.not-code
+start:
+    print(":")‸
+keys: Enter
+then:
+    print(":")
+    ‸
+popup: none
+
+cell: enter/mid-line
+rule: indent.block
+start:
+    if ok:‸print(1)
+keys: Enter
+then:
+    if ok:
+        ‸print(1)
+popup: none
+
+cell: delete/middle
+rule: delete.left
+start:
+    a.b().‸.c()
+keys: Backspace
+then:
+    a.b()‸.c()
+popup: none
+
+cell: delete/unicode
+rule: delete.left
+start:
+    print("λ‸")
+keys: Backspace
+then:
+    print("‸")
+popup: none
