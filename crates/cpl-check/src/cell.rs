@@ -492,6 +492,12 @@ impl Infer<'_> {
         let recv = self.recv_arg(m, recv, span);
         self.call_method(f, recv, None, Some(args), span, None)
     }
+    pub(super) fn save_keys(&mut self, levels: &mut [Level], out: &mut Vec<TStmt>) {
+        for key in levels.iter_mut().flat_map(|level| &mut level.keys) {
+            self.save_name(key, "$idx", false, out);
+        }
+    }
+
     /// The root of `target`, checked as a place, and each level's keys, outer first, each read
     /// once into a temporary before any cell is lent, so `p[r] = p[p[r]]` reads `p` before
     /// writing it (R12.4.6). The cause when `target` is an error and nothing more is to be done.
@@ -540,10 +546,30 @@ impl Infer<'_> {
                 }
             }
         };
+        let mut setup = Vec::new();
+        let level = self.level_keys(&root, &mut keys, &idx, span, &mut setup)?;
+        if !setup.is_empty() {
+            self.save_keys(&mut keys, out);
+            out.extend(setup);
+        }
+        keys.push(Level {
+            fields,
+            keys: level,
+        });
+        Ok((root, keys))
+    }
+
+    fn level_keys(
+        &mut self,
+        root: &TExpr,
+        keys: &mut Vec<Level>,
+        mut idx: &[next::Expr],
+        span: Span,
+        out: &mut Vec<TStmt>,
+    ) -> Result<Vec<TExpr>, Cause> {
         // The root's own key is made and fitted to it before it is held: a tuple written in
         // place (R04.2.10), or the parts of a struct key (decision 409).
         let root_level = keys.is_empty() && !self.mentions_error(&root.ty);
-        let mut idx = idx.as_slice();
         let mut base = &root.ty;
         let mut cell;
         if root_level {
@@ -559,7 +585,7 @@ impl Infer<'_> {
                 idx = &idx[n..];
             }
         }
-        let level = match idx {
+        Ok(match idx {
             [i] if root_level && matches!(unparen(i.clone()), next::Expr::Tuple(_)) => {
                 let v = self.expr(i, Some(&Ty::Int));
                 let v = self.index_arg(base, v);
@@ -573,15 +599,11 @@ impl Infer<'_> {
             _ => (idx.iter())
                 .map(|i| self.hoist(i, (super::index::key_hint(i), false), "$idx", out))
                 .collect(),
-        };
-        keys.push(Level {
-            fields,
-            keys: level,
-        });
-        Ok((root, keys))
+        })
     }
+
     /// `e` read once into a temporary; with `copy`, a copy of its own, so it borrows no place a
-    /// later write changes. A name or a literal reads the same later, so it is read where used.
+    /// later write changes. The caller saves a name before any later setup.
     pub(super) fn hoist(
         &mut self,
         e: &next::Expr,

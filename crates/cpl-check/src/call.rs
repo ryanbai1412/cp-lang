@@ -1,5 +1,5 @@
 //! A call of a name: a fn, a type's constructor, a conversion, or an alias of a type (R02.6.3).
-use super::expr::{block, pure};
+use super::expr::block;
 use super::formal::Formal;
 use super::pair::lent_index;
 use super::test_form::tests_form;
@@ -295,7 +295,7 @@ impl Infer<'_> {
     /// is hoisted out of the call.
     fn hold_receiver(&mut self, recv: Option<TArg>, pre: &mut Vec<TStmt>) -> Option<TArg> {
         match recv {
-            Some(TArg::Value(_, r)) if !pre.is_empty() && !self.can_defer_arg(&r) => {
+            Some(TArg::Value(_, r)) if !pre.is_empty() && !self.can_defer_read(&r) => {
                 let mut read = r;
                 let receiver = self.hold_in_place("$recv", &mut read);
                 pre.insert(0, receiver);
@@ -699,7 +699,7 @@ impl Infer<'_> {
             .collect();
         let fresh_at = self.sticky.fresh_eq.len();
         let mut typed: Vec<Option<TArg>> = (0..args.len()).map(|_| None).collect();
-        let mut lent: Vec<Option<(Vec<TStmt>, Lend)>> = (0..args.len()).map(|_| None).collect();
+        let mut lent: Vec<Option<arg::CellArg>> = (0..args.len()).map(|_| None).collect();
         for pass in [false, true] {
             if pass {
                 self.solve();
@@ -809,40 +809,7 @@ impl Infer<'_> {
             || receiver.is_some()
             || lent.iter().any(Option::is_some);
         if reordered {
-            for (k, t) in typed.iter_mut().enumerate() {
-                if let Some((keys, _)) = &mut lent[k] {
-                    pre.append(keys);
-                    continue;
-                }
-                // A built struct's parts are read one by one, so a name in it (a variadic
-                // pack's) stays the name the struct reads where it is made, not a value moved
-                // into a temp.
-                let Some(TArg::Value(_, v)) = t else { continue };
-                // A read of what the call lends a cell of is read inside the lend, where
-                // ownership sees the two together (R10).
-                let mut used = BTreeSet::new();
-                super::free::free_vars(v, false, &mut used, &mut BTreeSet::new());
-                if !used.is_disjoint(&lent_roots) {
-                    continue;
-                }
-                let mut parts = vec![v];
-                while let Some(v) = parts.pop() {
-                    if self.can_defer_arg(v) {
-                        continue;
-                    }
-                    let v = match v {
-                        TExpr {
-                            kind: TK::Struct(fs),
-                            ..
-                        } => {
-                            parts.extend(fs.iter_mut().rev());
-                            continue;
-                        }
-                        v => v,
-                    };
-                    pre.push(self.hold_in_place("$arg", v));
-                }
-            }
+            self.stage_arguments(&mut typed, &mut lent, &lent_roots, &mut pre);
         }
         let mut out = Vec::with_capacity(formals.len());
         for (i, f) in formals.iter().enumerate() {

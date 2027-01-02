@@ -3,6 +3,31 @@
 use super::*;
 
 #[test]
+fn an_indexed_store_transfers_its_value_before_the_key() {
+    let src = "fn run():
+    var b = [7]
+    var xs = [[1]]
+    fn key() -> Int:
+        0
+    xs[key()] = b
+    print(xs[0].len)
+run()
+";
+    let opened = Opened::new(src);
+    // Before inlining, the region that lends the cell can still copy
+    // into the destination. The earlier binding must already transfer.
+    let made = opened.built().made(true).unwrap();
+    assert!(
+        !made
+            .iter()
+            .any(|(name, copy)| name == "run" && copy.temp == "$rhs"),
+        "{made:?}"
+    );
+    let made = opened.built().made(false).unwrap();
+    assert!(!made.iter().any(|(name, _)| name == "run"), "{made:?}");
+}
+
+#[test]
 fn widening_a_constructor_keeps_its_fresh_lists() {
     let src = "domain I = 0..5
 var tree = SegTree<I, Int, Int>(max, fill: 0, act: add)

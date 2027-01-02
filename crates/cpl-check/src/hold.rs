@@ -3,6 +3,16 @@
 use super::*;
 
 impl TExpr {
+    /// Bind this operand at its evaluation point and leave a read in its place.
+    fn bind_to(&mut self, var: VarRef) -> TStmt {
+        let read = Self {
+            kind: TK::Var(var),
+            ty: self.ty.clone(),
+            span: self.span,
+        };
+        TStmt::Let(var, std::mem::replace(self, read))
+    }
+
     /// Take a snapshot before a later write can change the source (R01.6.4).
     pub(super) fn owned(self) -> Self {
         Self {
@@ -14,11 +24,33 @@ impl TExpr {
 }
 
 impl Infer<'_> {
+    /// Save a name left in place by hoist before a later operand can
+    /// overwrite it. A store consumes its RHS here, like a source `let`.
+    /// A temporary would delay the move until after calls in the index.
+    pub(super) fn save_name(
+        &mut self,
+        value: &mut TExpr,
+        role: &str,
+        consume: bool,
+        out: &mut Vec<TStmt>,
+    ) {
+        let TK::Var(v) = value.kind else { return };
+        if self.row(v).fixed || self.row(v).temp {
+            return;
+        }
+        let saved = self.synthetic(role, value.ty.clone(), !consume);
+        out.push(value.bind_to(saved));
+    }
+
     /// A binding the checker makes for its own use: no suggestion or fix names it.
     pub(super) fn temp(&mut self, role: &str, ty: Ty) -> VarRef {
+        self.synthetic(role, ty, true)
+    }
+
+    fn synthetic(&mut self, role: &str, ty: Ty, temp: bool) -> VarRef {
         let v = self.bind(role, ty);
         if let Some(row) = self.row_mut(v) {
-            (row.synthetic, row.temp) = (true, true);
+            (row.synthetic, row.temp) = (true, temp);
         }
         v
     }
@@ -27,12 +59,7 @@ impl Infer<'_> {
     /// before the arguments, in a conditional branch, or at the current point.
     pub(super) fn hold_in_place(&mut self, name: &str, operand: &mut TExpr) -> TStmt {
         let var = self.temp(name, operand.ty.clone());
-        let read = TExpr {
-            kind: TK::Var(var),
-            ty: operand.ty.clone(),
-            span: operand.span,
-        };
-        TStmt::Let(var, std::mem::replace(operand, read))
+        operand.bind_to(var)
     }
 
     /// Some callers also record the binding itself, e.g. in a capture list.

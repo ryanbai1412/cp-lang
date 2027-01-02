@@ -178,12 +178,15 @@ impl CallArg {
     }
 }
 
+/// Statements evaluating the keys, and the loan that consumes them.
+pub(super) type CellArg = (Vec<TStmt>, Lend);
+
 impl Infer<'_> {
-    /// Can the call read this argument after setup for the following ones?
+    /// Can this read wait until after setup for the following operands?
     /// A pure read of a mutable plain value still has to run in order:
-    /// a later argument may replace it. Heap places pass by loan or move.
-    pub(super) fn can_defer_arg(&self, value: &TExpr) -> bool {
-        if !pure(value) {
+    /// a later operand may replace it. Heap places pass by loan or move.
+    pub(super) fn can_defer_read(&self, value: &TExpr) -> bool {
+        if !super::super::expr::pure(value) {
             return false;
         }
         let TK::Var(v) = value.field_root().kind else {
@@ -193,6 +196,61 @@ impl Infer<'_> {
             || !self
                 .zonk(&value.ty)
                 .copied(&cpl_items::fields::fields(self.items))
+    }
+
+    /// Run the written arguments in order before opening the loans. Preserve
+    /// key names after the last effect so R10 can still use facts like i != j.
+    pub(super) fn stage_arguments(
+        &mut self,
+        typed: &mut [Option<TArg>],
+        lent: &mut [Option<CellArg>],
+        lent_roots: &BTreeSet<VarRef>,
+        pre: &mut Vec<TStmt>,
+    ) {
+        let last_effect = typed
+            .iter()
+            .zip(lent.iter())
+            .rposition(|(arg, loan)| match loan {
+                Some((keys, _)) => !keys.is_empty(),
+                None => matches!(arg, Some(TArg::Value(_, e)) if !super::super::expr::pure(e)),
+            });
+        for (k, t) in typed.iter_mut().enumerate() {
+            if let Some((keys, loan)) = &mut lent[k] {
+                pre.append(keys);
+                if last_effect.is_some_and(|last| k < last) {
+                    self.save_keys(&mut loan.keys, pre);
+                }
+                continue;
+            }
+            // A built struct's parts are read one by one, so a name in it (a variadic
+            // pack's) stays the name the struct reads where it is made, not a value moved
+            // into a temp.
+            let Some(TArg::Value(_, v)) = t else { continue };
+            // A read of what the call lends a cell of is read inside the lend, where
+            // ownership sees the two together (R10).
+            let mut used = BTreeSet::new();
+            super::super::free::free_vars(v, false, &mut used, &mut BTreeSet::new());
+            if !used.is_disjoint(lent_roots) {
+                continue;
+            }
+            let mut parts = vec![v];
+            while let Some(v) = parts.pop() {
+                if self.can_defer_read(v) {
+                    continue;
+                }
+                let v = match v {
+                    TExpr {
+                        kind: TK::Struct(fs),
+                        ..
+                    } => {
+                        parts.extend(fs.iter_mut().rev());
+                        continue;
+                    }
+                    v => v,
+                };
+                pre.push(self.hold_in_place("$arg", v));
+            }
+        }
     }
 
     /// Map each parameter to its written argument, leaving defaults empty.

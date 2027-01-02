@@ -129,8 +129,7 @@ change shape.
 
 ## Next action
 
-P3: check R11 for explicit `mut` arguments and assignment keys. Then
-remove the remaining receiver trials (place pairs and `for` walks). The 119
+P3: remove the remaining receiver trials (place pairs and `for` walks). The 119
 remaining sites are classified in `steps/P3.md`. Run every conformance chapter before landing, not only
 `core-05`. See `steps/P3.md`.
 R1 and R2 are complete. R3 follows P3.

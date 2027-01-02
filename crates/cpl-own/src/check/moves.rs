@@ -3,7 +3,7 @@
 use super::{is_compound, moves_whole, named, parts, root, whole, Var};
 use crate::generic::Bodies;
 use cpl_base::msg::Msg;
-use cpl_ir::ir::{Arg, Expr, Func, Hands, Mode, Passed, Place, Stmt, EK};
+use cpl_ir::ir::{Arg, Expr, Func, Hands, Mode, Passed, Place, Stmt, Target, EK};
 use cpl_ty::ty::{ByValue, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -36,13 +36,11 @@ impl Taken {
         fields.len() != before
     }
 
-    fn conflict(&self, b: &Bodies, place: &Place<Ty>) -> Option<u32> {
+    fn conflict(&self, path: impl FnOnce() -> Vec<usize>) -> Option<u32> {
         match self {
             Taken::Whole(at) => Some(*at),
             Taken::Fields(fields) => {
-                let read = field_path(b, place)
-                    .map(|(_, path)| path)
-                    .unwrap_or_default();
+                let read = path();
                 fields.iter().find_map(|(path, &at)| {
                     (path.starts_with(&read) || read.starts_with(path)).then_some(at)
                 })
@@ -251,6 +249,7 @@ impl<'a> Moves<'a> {
                 for a in args {
                     self.arg(a, *site);
                 }
+                self.call_globals(Some(target), None, *site);
                 // A lender's cell, a `yields lends` walk's item and a steered one are lent:
                 // using one moves nothing.
                 let walk = (self.b.decl_of(target)).filter(|f| self.b.d.generator(*f));
@@ -469,7 +468,27 @@ impl<'a> Moves<'a> {
                 Arg::Value(_) | Arg::View(_) | Arg::Lend(_) => self.arg(a, e.site),
             }
         }
+        if let EK::Call(target, ..) = &e.kind {
+            self.call_globals(Some(target), None, e.site);
+        } else if let EK::CallValue(value, ..) = &e.kind {
+            self.call_globals(None, Some(value), e.site);
+        }
     }
+
+    /// Only the file body can move a global. A callee borrows any global
+    /// it touches, even through another function (R05.11.1).
+    fn call_globals(&mut self, target: Option<&Target<Ty>>, value: Option<&Expr<Ty>>, site: u32) {
+        if !self.main || self.moved.range(Var::Global(0)..).next().is_none() {
+            return;
+        }
+        let touch = self.fx.callee_touch(target, value);
+        for place in touch.reads.iter().chain(&touch.writes) {
+            if matches!(place.var, Var::Global(_)) {
+                self.check_moved(place.var, site, || place.fields().collect());
+            }
+        }
+    }
+
     /// A wrapper built only for a loan lends its contents too (R05.7.2).
     fn lent(&mut self, x: &Expr<Ty>) {
         let wraps = matches!(
@@ -517,6 +536,11 @@ impl<'a> Moves<'a> {
             return;
         }
         for (_, v, at) in hit {
+            // As in check_moved, diagnose a move once. Calling the closure
+            // also visits the globals it reaches, including this capture.
+            if matches!(self.moved.get(&v), Some(Taken::Whole(site)) if *site == at) {
+                self.moved.remove(&v);
+            }
             let (n, bn) = (
                 super::var_name(self.b, self.f, v),
                 super::var_name(self.b, self.f, c),
@@ -554,11 +578,14 @@ impl<'a> Moves<'a> {
             return;
         };
         self.used(v, site);
-        let Some(moved_at) = self
-            .moved
-            .get(&v)
-            .and_then(|taken| taken.conflict(self.b, p))
-        else {
+        let b = self.b;
+        self.check_moved(v, site, || {
+            field_path(b, p).map(|(_, path)| path).unwrap_or_default()
+        });
+    }
+
+    fn check_moved(&mut self, v: Var, site: u32, path: impl FnOnce() -> Vec<usize>) {
+        let Some(moved_at) = self.moved.get(&v).and_then(|taken| taken.conflict(path)) else {
             return;
         };
         self.moved.remove(&v);

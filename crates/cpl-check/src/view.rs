@@ -238,7 +238,7 @@ impl Infer<'_> {
     }
 
     /// A search hit on a named indexed source designates its original cell
-    /// (R07.9.11). Hold just the key before evaluating the RHS, as for `a[i]`.
+    /// (R07.9.11). As for `a[i]`, read the key once after the RHS.
     pub(super) fn hit_path(
         &mut self,
         target: &next::Expr,

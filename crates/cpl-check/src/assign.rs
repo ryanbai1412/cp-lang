@@ -177,7 +177,9 @@ impl<'a> Infer<'a> {
         let v = super::cell::cell_path(target).map(|_| {
             let probe = self.probe_ty(target);
             let want = self.assignment_hint(&op, &probe, value);
-            self.hoist(value, (want, true), "$rhs", out)
+            let mut v = self.hoist(value, (want, true), "$rhs", out);
+            self.save_name(&mut v, "$rhs", matches!(op, next::AssignOp::Set), out);
+            v
         });
         let bare = matches!(op, next::AssignOp::Set)
             && matches!(super::index::unparen(target.clone()), next::Expr::Name(_));
@@ -207,8 +209,8 @@ impl<'a> Infer<'a> {
             })
         })
     }
-    /// `p = v`, `p op= v` and `(a, b) = (b, a)` (R01.6.4): the indices, then the value, are
-    /// read once, before the place is written.
+    /// `p = v`, `p op= v` and `(a, b) = (b, a)` (R01.6.4): evaluate the value, then
+    /// the indices, then lend the place to write it (R05.8, R11).
     pub(super) fn assign(&mut self, a: &next::AssignStmt, out: &mut Vec<TStmt>) {
         let span = self.at(a);
         let (Some(target), Some(op), Some(value)) = (a.target(), a.op(), a.value()) else {
@@ -221,6 +223,9 @@ impl<'a> Infer<'a> {
         if matches!(op, next::AssignOp::Op(BinOp::Coalesce)) {
             return self.fill_place(&target, &value, span, out, None);
         }
+        // Check the target first for the operand's type hint, but emit its
+        // setup after the operand. An index can write a variable the RHS reads.
+        let mut setup = Vec::new();
         let indexed = match super::index::unparen(target.clone()) {
             next::Expr::Tuple(t) if matches!(op, next::AssignOp::Set) => {
                 return self.assign_parts(&t, &value, span, out);
@@ -230,7 +235,7 @@ impl<'a> Infer<'a> {
                     out.push(TStmt::Expr(write));
                     return;
                 }
-                match self.hoist_indices(&ix, out) {
+                match self.hoist_indices(&ix, &mut setup) {
                     Ok(path) => Some(path),
                     Err(_) => return,
                 }
@@ -241,7 +246,7 @@ impl<'a> Infer<'a> {
                     Some(next::Expr::Call(_) | next::Expr::Field(_))
                 ) =>
             {
-                self.hit_path(&target, out)
+                self.hit_path(&target, &mut setup)
             }
             _ => None,
         };
@@ -258,7 +263,11 @@ impl<'a> Infer<'a> {
         let want = cell
             .as_ref()
             .and_then(|t| self.assignment_hint(&op, t, &value));
-        let v = self.hoist(&value, (want, true), "$rhs", out);
+        let mut v = self.hoist(&value, (want, true), "$rhs", out);
+        if !setup.is_empty() {
+            self.save_name(&mut v, "$rhs", matches!(op, next::AssignOp::Set), out);
+            out.extend(setup);
+        }
         self.cell_set(root, keys, (op, v, self.at(&target)), span, out)
     }
     /// `place ??= init` (decision 1.10): `init` runs only when the place holds nothing, the
@@ -602,7 +611,9 @@ impl<'a> Infer<'a> {
             || super::cell::cell_path(target).is_some();
         let held = in_cell.then(|| {
             let want = self.probe_ty(target);
-            self.hoist(value, (Some(&want), true), "$rhs", &mut out)
+            let mut v = self.hoist(value, (Some(&want), true), "$rhs", &mut out);
+            self.save_name(&mut v, "$rhs", false, &mut out);
+            v
         });
         let mode = Mode {
             kept: Some(t),

@@ -321,15 +321,21 @@ impl<'a> Conflicts<'a> {
             }
         }
     }
+    /// What the callee reaches in addition to its explicit arguments.
+    pub(super) fn callee_touch(&self, t: Option<&Target<Ty>>, g: Option<&Expr<Ty>>) -> Touch {
+        let mut touch = self.direct_touch(t);
+        if let Some(g) = g {
+            touch.add(&self.value(g));
+        }
+        touch
+    }
+
     /// R10 for what closures bring: the called fn's captures, a called value's, and each
     /// closure argument's, against the call's other arguments and the lends it runs inside.
     fn call(&mut self, site: u32, t: Option<&Target<Ty>>, g: Option<&Expr<Ty>>, args: &[Arg<Ty>]) {
         self.twice_in_call(site, args);
         let parts: Vec<Part> = args.iter().map(|a| self.part(a)).collect();
-        let mut callee = self.direct_touch(t);
-        if let Some(g) = g {
-            callee.add(&self.value(g));
-        }
+        let callee = self.callee_touch(t, g);
         // R06.1.7. Follow the same transitive calls as the lend check. Passing
         // a closure alone does not call it, so inspect only the callee here.
         let pending = |p: &&Pl| matches!(p.var, Var::Global(g) if self.pending.contains(&g));
@@ -779,11 +785,7 @@ pub(super) fn call_touch(
 ) -> Touch {
     let mut c = Conflicts::new(b, i);
     c.vals = vals.clone();
-    let mut touch = c.direct_touch(t);
-    if let Some(g) = g {
-        touch.add(&c.value(g));
-    }
-    touch
+    c.callee_touch(t, g)
 }
 
 pub(super) fn uses_args<'e>(args: &'e [Arg<Ty>], out: &mut Vec<Use<'e>>) {
