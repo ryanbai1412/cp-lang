@@ -32,7 +32,7 @@ if xs[l] != 'A' or xs[r] != 'B': return print("No")
 enum Side:
     X
     Y
-let text = [Side] s => if s == X: xs else: ys
+let text: [Side]Str = [xs, ys]
 let count_b = [Side] s => prefix([Int(c == 'B') for c in text[s]])
 
 // Positions at, at + d, ..., end of a string.

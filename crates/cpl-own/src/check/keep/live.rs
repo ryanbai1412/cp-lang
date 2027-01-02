@@ -62,6 +62,7 @@ pub(super) struct Wrote {
 /// borrowed values have not been used since, and whether the path has returned.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub(super) struct Flow {
+    missing: super::missing::Missing,
     unequal: BTreeSet<(Var, Var)>,
     uninitialized: BTreeSet<usize>,
     loans: BTreeMap<Var, Loan>,
@@ -75,6 +76,7 @@ pub(super) struct Flow {
 impl Flow {
     fn end_turn(&mut self, scoped: &[Var]) {
         for v in scoped {
+            self.missing.reset(*v);
             self.pending.remove(v);
             self.loans.remove(v);
             self.fn_vals.remove(v);
@@ -91,6 +93,7 @@ impl Flow {
             return self;
         }
         let mut f = self;
+        f.missing.join(o.missing);
         f.unequal.retain(|pair| o.unequal.contains(pair));
         f.uninitialized.extend(o.uninitialized);
         for (v, loan) in o.loans {
@@ -196,6 +199,7 @@ fn src_var(s: &Src) -> Option<Var> {
 impl Keep<'_> {
     pub(super) fn flow(&mut self) -> Flow {
         Flow {
+            missing: std::mem::take(&mut self.missing),
             loans: std::mem::take(&mut self.loans),
             unequal: std::mem::take(&mut self.conflicts.ne),
             uninitialized: std::mem::take(&mut self.conflicts.pending),
@@ -207,6 +211,7 @@ impl Keep<'_> {
         }
     }
     pub(super) fn set_flow(&mut self, f: Flow) {
+        self.missing = f.missing;
         self.loans = f.loans;
         self.conflicts.ne = f.unequal;
         self.conflicts.pending = f.uninitialized;
@@ -218,7 +223,13 @@ impl Keep<'_> {
     }
     /// Keep each loop exit separate until its destination. A lend may be
     /// handed on across several iterations before a write reaches a read.
-    pub(super) fn turns(&mut self, scoped: &[Var], body: &[Stmt<Ty>], step: &[Stmt<Ty>]) {
+    pub(super) fn turns(
+        &mut self,
+        scoped: &[Var],
+        body: &[Stmt<Ty>],
+        step: &[Stmt<Ty>],
+        item: Option<Var>,
+    ) {
         let mut head = self.flow();
         loop {
             self.loops.push(Default::default());
@@ -230,6 +241,10 @@ impl Keep<'_> {
             let exits = self.loops.pop().unwrap_or_default();
             let mut back = self.flow();
             back.end_turn(scoped);
+            // Each yield provides a new item, even when the last one moved.
+            if let Some(item) = item {
+                back.missing.reset(item);
+            }
             let next = head.clone().join(back);
             if next == head {
                 if let Some(mut end) = exits.breaks {

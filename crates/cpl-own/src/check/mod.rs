@@ -3,12 +3,11 @@
 //! is a heap value unless bound `Copy` (R05.2.4), so a generic body's errors are its own.
 use crate::generic::Bodies;
 use cpl_base::msg::Msg;
-use cpl_ir::ir::{Arg, Exits, Expr, Func, Place, Stmt, EK};
+use cpl_ir::ir::{Exits, Expr, Func, Place, EK};
 use cpl_ty::ty::Ty;
 
 mod conflicts;
 mod keep;
-mod moves;
 mod place;
 mod reach;
 mod unequal;
@@ -18,11 +17,9 @@ pub(crate) use reach::{reach, takes_fn, Reach};
 /// The ownership errors of body `i` of `b`.
 pub(crate) fn body(b: &Bodies, i: usize) -> Vec<Msg> {
     b.enter(i);
-    let mut w = moves::Moves::new(b, i);
-    w.run();
     let mut k = keep::Keep::new(b, i);
     k.run();
-    w.errors
+    k.move_errors
         .into_iter()
         .chain(k.errors)
         .chain(k.conflicts.errors)
@@ -127,50 +124,6 @@ fn named(e: &Expr<Ty>) -> Vec<&Place<Ty>> {
         | EK::Intr(..)
         | EK::Call(..) => Vec::new(),
     }
-}
-
-/// The sub-expressions an expression moves into its value, and the arguments it passes. A
-/// closure's captures are read here, except a `move` closure's, which it takes over (R05.10.15).
-fn parts(e: &Expr<Ty>) -> (Vec<&Expr<Ty>>, &[Arg<Ty>]) {
-    match &e.kind {
-        EK::WalkBuild { each, .. } => (vec![&**each], &[]),
-        EK::MakeStruct(xs) => (xs.iter().collect(), &[]),
-        EK::MakeClosure(xs) => (
-            xs.iter()
-                .filter(|x| matches!(x.kind, EK::Move(_)))
-                .collect(),
-            &[],
-        ),
-        EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => (vec![&**x], &[]),
-        EK::Intr(_, args, _) | EK::Call(_, args, _) => (Vec::new(), args),
-        EK::CallValue(_, args, _) => (Vec::new(), args),
-        EK::Int(_)
-        | EK::TypeValue(_)
-        | EK::F64(_)
-        | EK::Bool(_)
-        | EK::Kept(..)
-        | EK::Unit
-        | EK::Text(_)
-        | EK::DomLen(_)
-        | EK::DomLo(_)
-        | EK::DomHeld(_)
-        | EK::DomCounted(_)
-        | EK::HasBound(..)
-        | EK::Copy(_)
-        | EK::Move(_)
-        | EK::Pass(..)
-        | EK::AddrOf(_)
-        | EK::Lent(_)
-        | EK::Tag(_) => (Vec::new(), &[]),
-    }
-}
-
-/// Statements a walk enters: the blocks of a compound statement.
-fn is_compound(s: &Stmt<Ty>) -> bool {
-    matches!(
-        s,
-        Stmt::If(..) | Stmt::Loop(..) | Stmt::Switch(..) | Stmt::Region { .. }
-    )
 }
 
 /// The variable evaluating `e` moves, when `e` is one whole: `x`, not `x.f` or a view of `x`.

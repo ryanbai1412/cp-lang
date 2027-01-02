@@ -35,7 +35,6 @@ pub(crate) struct Bodies<'a> {
     index: BTreeMap<FuncKey, usize>,
     globals: Vec<Ty>,
     rows: Vec<cpl_ir::ir::GlobalRow>,
-    main: usize,
     /// The type parameters plain in the body being walked (`Cx::copy_params`, R05.2.4).
     copy: std::cell::RefCell<BTreeSet<usize>>,
     /// What the scope's other bodies do, as their items' facts say.
@@ -78,7 +77,6 @@ impl<'a> Bodies<'a> {
         for (i, f) in funcs.iter().enumerate() {
             index.entry(f.key.clone()).or_insert(i);
         }
-        let main = (funcs.iter().position(|f| f.key == FuncKey::Main)).unwrap_or(usize::MAX);
         Bodies {
             d,
             log,
@@ -86,7 +84,6 @@ impl<'a> Bodies<'a> {
             index,
             globals: globals.iter().map(|g| g.ty.clone()).collect(),
             rows: globals.iter().map(|g| g.row.clone()).collect(),
-            main,
             copy: Default::default(),
             ext,
             cache: Default::default(),
@@ -282,9 +279,6 @@ impl<'a> Bodies<'a> {
 impl Bodies<'_> {
     pub(crate) fn get(&self, i: usize) -> Option<&Func<Ty>> {
         self.funcs.get(i).copied()
-    }
-    pub(crate) fn main(&self) -> usize {
-        self.main
     }
     pub(crate) fn global(&self, g: usize) -> Option<&Ty> {
         self.globals.get(g)

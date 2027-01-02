@@ -16,6 +16,8 @@ mod fn_lends;
 pub(crate) use fn_lends::globals_named;
 mod holds;
 mod live;
+mod missing;
+mod operand;
 mod region;
 use live::Loan;
 
@@ -86,6 +88,10 @@ pub(super) struct Keep<'a> {
     via: BTreeMap<Var, BTreeSet<Var>>,
     /// The sites whose write to a variable is a move out of it.
     moves: BTreeSet<u32>,
+    missing: missing::Missing,
+    nonowning: BTreeSet<usize>,
+    case_globals: BTreeSet<usize>,
+    pub(super) move_errors: Vec<Msg>,
     /// How often each variable is named or bound in the body.
     seen: BTreeMap<Var, usize>,
     loops: Vec<super::Exits<live::Flow>>,
@@ -111,7 +117,17 @@ impl<'a> Keep<'a> {
             | FuncKey::Lambda(_)
             | FuncKey::Const(_) => BTreeSet::new(),
         };
+        let conflicts = super::conflicts::Conflicts::new(b, i);
+        let case_globals = if f.key == FuncKey::Case {
+            conflicts.pending.clone()
+        } else {
+            BTreeSet::new()
+        };
         let mut k = Keep {
+            case_globals,
+            nonowning: BTreeSet::new(),
+            move_errors: Vec::new(),
+            missing: Default::default(),
             b,
             f,
             main: matches!(f.key, FuncKey::Main | FuncKey::Case),
@@ -124,7 +140,7 @@ impl<'a> Keep<'a> {
             near: 0,
             pending: BTreeMap::new(),
             walks: Vec::new(),
-            conflicts: super::conflicts::Conflicts::new(b, i),
+            conflicts,
             via_fn: false,
             read_at: BTreeMap::new(),
             relent: BTreeSet::new(),
@@ -138,6 +154,9 @@ impl<'a> Keep<'a> {
         };
         for (n, &(l, m)) in f.params.iter().enumerate() {
             k.life.insert(Var::Local(l), Life { depth: 0 });
+            if n < f.n_captures || m != Mode::Own {
+                k.nonowning.insert(l);
+            }
             if n < f.n_captures || m == Mode::Read {
                 k.loans.insert(Var::Local(l), Loan::caller(l));
             }
@@ -166,9 +185,10 @@ impl<'a> Keep<'a> {
         let uses = self.live(s);
         match s {
             // A walk reads as a loop over its fields (check.md 5.3a).
-            Stmt::Walk { body, .. } => self.turns(&self.scoped(&[body]), body, &[]),
+            Stmt::Walk { body, .. } => self.turns(&self.scoped(&[body]), body, &[], None),
             Stmt::Let(l, e) => {
                 self.expr(e);
+                self.bind_move(Var::Local(*l), e);
                 self.conflicts.hoist(*l, e);
                 self.conflicts.bound(Var::Local(*l), e);
                 self.born(Var::Local(*l), self.depth);
@@ -176,6 +196,7 @@ impl<'a> Keep<'a> {
             }
             Stmt::Assign(p, e) => {
                 self.expr(e);
+                self.refill(p, e);
                 let dest = root(self.b, p);
                 if let (true, Some(Var::Global(g))) = (self.main, dest) {
                     self.born(Var::Global(g), self.depth);
@@ -188,8 +209,12 @@ impl<'a> Keep<'a> {
             }
             Stmt::Return(Some(e)) => {
                 let srcs = self.returned(e);
+                self.transfer(e);
                 self.ret(srcs, e.site);
                 self.gone = true;
+            }
+            Stmt::Yield(e) if matches!(self.f.region, Some((cpl_ir::ir::Hands::Lent, _))) => {
+                self.operand(e, true)
             }
             Stmt::Yield(e) | Stmt::Expr(e) | Stmt::Fact(e) => self.expr(e),
             Stmt::If(c, a, b) => {
@@ -203,7 +228,7 @@ impl<'a> Keep<'a> {
             }
             Stmt::Loop(body, step, _) => {
                 let scoped = self.scoped(&[body, step]);
-                self.turns(&scoped, body, step);
+                self.turns(&scoped, body, step, None);
             }
             Stmt::Region {
                 target,
@@ -413,59 +438,6 @@ impl<'a> Keep<'a> {
         };
         self.err(site, m);
     }
-    fn expr(&mut self, e: &Expr<Ty>) {
-        if e.site != 0 {
-            self.near = e.site;
-        }
-        match &e.kind {
-            EK::WalkBuild { each, .. } => self.expr(each),
-            EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| self.expr(x)),
-            EK::Inject(x) | EK::Widen(x) => {
-                self.expr(x);
-                self.owned_slot(x, &e.ty, e.site);
-            }
-            EK::MakeUnion(_, x) => self.expr(x),
-            EK::Call(t, args, site) => {
-                // A closure given to a plain-typed result is still held by it (R06.2).
-                let made = (args.iter())
-                    .any(|a| matches!(a, Arg::Value(Passed(_, x)) if caps::makes_closure(x)));
-                self.args(args, made || !self.b.plain(&e.ty));
-                self.conflicts.invocation(*site, Some(t), None, args);
-                if let Target::Fn(f) = t {
-                    let params = self.b.d.param_tys(f.decl);
-                    self.cell_writes(f, args, &params, e.site);
-                    self.owned_args(args, &params);
-                }
-            }
-            EK::Intr(_, args, site) => {
-                self.args(args, false);
-                self.conflicts.invocation(*site, None, None, args);
-            }
-            EK::CallValue(g, args, site) => {
-                self.expr(g);
-                self.args(args, false);
-                self.conflicts.invocation(*site, None, Some(g), args);
-            }
-            EK::Int(_)
-            | EK::TypeValue(_)
-            | EK::F64(_)
-            | EK::Bool(_)
-            | EK::Kept(..)
-            | EK::Unit
-            | EK::Text(_)
-            | EK::DomLen(_)
-            | EK::DomLo(_)
-            | EK::DomHeld(_)
-            | EK::DomCounted(_)
-            | EK::HasBound(..)
-            | EK::Tag(_)
-            | EK::Copy(_)
-            | EK::Move(_)
-            | EK::Pass(..)
-            | EK::AddrOf(_)
-            | EK::Lent(_) => {}
-        }
-    }
     /// What the owned argument `x` brings with it.
     fn given(&self, x: &Expr<Ty>) -> Srcs {
         match &x.kind {
@@ -500,14 +472,24 @@ impl<'a> Keep<'a> {
         }
     }
     /// The arguments of a call whose result can hold what its `var` arguments borrow when `ret`.
-    fn args(&mut self, args: &[Arg<Ty>], ret: bool) {
+    fn args(&mut self, call: &Expr<Ty>, args: &[Arg<Ty>], ret: bool) {
         for a in args {
-            let Arg::Value(Passed(mode, x)) = a else {
-                continue;
+            let x = match a {
+                Arg::View(p) | Arg::Lend(p) => {
+                    self.available(p, call.site);
+                    continue;
+                }
+                Arg::Value(Passed(ByValue::Read, x)) => {
+                    self.operand(x, !matches!(call.kind, EK::CallValue(..)));
+                    continue;
+                }
+                Arg::Value(Passed(ByValue::Own, x)) => x,
             };
             self.expr(x);
-            if *mode != ByValue::Own {
-                continue;
+            if let EK::Pass(p, true, _) = &x.kind {
+                self.take_whole(super::whole(self.b, p), x.site);
+            } else {
+                self.transfer(x);
             }
             self.moved_out(x, x.site);
             let srcs = self.given(x);
@@ -737,13 +719,13 @@ impl<'a> Keep<'a> {
             writes,
         }
     }
-    fn walk_body(&mut self, w: live::Walk, body: &Vec<Stmt<Ty>>) {
+    fn walk_body(&mut self, w: live::Walk, body: &Vec<Stmt<Ty>>, item: Var) {
         let cell = w.cell;
         self.walks.push(w);
         if cell {
             self.inner(body);
         } else {
-            self.turns(&self.scoped(&[body]), body, &[]);
+            self.turns(&self.scoped(&[body]), body, &[], Some(item));
         }
         self.walks.pop();
     }

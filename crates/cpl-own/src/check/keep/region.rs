@@ -76,11 +76,18 @@ impl Keep<'_> {
         self.near = site;
         // The region itself holds these loans until the walk ends.
         for arg in args {
-            if let Arg::Value(Passed(_, x)) = arg {
-                self.expr(x);
+            match arg {
+                Arg::Value(Passed(_, x)) => self.expr(x),
+                Arg::View(p) | Arg::Lend(p) => self.available(p, site),
             }
         }
+        self.call_globals(Some(target), None, site);
         let v = Var::Local(var);
+        self.missing.reset(v);
+        let walk = self.b.decl_of(target).filter(|f| self.b.d.generator(*f));
+        if lend || walk.is_some_and(|f| self.b.d.declares_lends(f) || self.b.d.steers(f)) {
+            self.nonowning.insert(var);
+        }
         self.born(v, self.depth + 1);
         // A plain item is a copy: it borrows nothing (R05.9.2).
         let ty = &self.f.locals[var];
@@ -113,7 +120,7 @@ impl Keep<'_> {
         }
         let sole = lend && !bound;
         let cells = self.conflicts.open_region(site, target, args, bound, sole);
-        self.walk_body(w, body);
+        self.walk_body(w, body, v);
         self.conflicts.close_region(cells, sole);
         self.cells.remove(&v);
     }
