@@ -101,23 +101,19 @@ jobs:
           overwrite: true
           retention-days: 1
 
-  # Both jobs consume the same generated reference and compiler artifacts.
-  # Browser shards wait for both, and only the build produces the site.
-  site-build:
-    name: site ${{ matrix.task }}
+  # The docs tests and the site build read the same generated reference and
+  # compiler artifacts. Browser shards wait only for the build that made the
+  # site they test.
+  site-tests:
+    name: site tests
     needs: prebuild
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        task: [build, tests]
     env:
       CPL: ${{ github.workspace }}/target/release/cpl
     steps:
       - uses: actions/checkout@v4
-      - if: matrix.task == 'tests'
-        uses: ./.github/actions/setup-rust
+      - uses: ./.github/actions/setup-rust
         with:
           shared-key: ci-site-docs
           minimal: true
@@ -131,34 +127,52 @@ jobs:
       - *node
       - uses: astral-sh/setup-uv@v6
       - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v4
+      - &prebuilt
+        uses: actions/download-artifact@v4
         with:
           pattern: prebuild-*
           merge-multiple: true
       # The normal prebuild rechecks both input and output hashes, rerunning
       # any mismatched stage before Next sees its results.
-      - run: tar -xf gen-ref.tar && tar -xf gate.tar
+      - &unpack
+        run: tar -xf gen-ref.tar && tar -xf gate.tar
       # Recreate the other generated docs read by docs_tests. The LSP
       # parity test uses dist/wasm directly, so neither needs Next.
-      - if: matrix.task == 'tests'
-        run: |
+      - run: |
           node web/scripts/prebuild.mjs releases practice gen-tools
           cargo test --release -p cpl-fmt --lib docs_tests
           pnpm --dir web test
+
+  site-build:
+    name: site build
+    needs: prebuild
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CPL: ${{ github.workspace }}/target/release/cpl
+    steps:
+      - uses: actions/checkout@v4
+      - *native
+      - run: chmod +x "$CPL"
+      - uses: actions/download-artifact@v4
+        with: *wasm
+      - uses: pnpm/action-setup@v4
+      - *node
+      - uses: astral-sh/setup-uv@v6
+      - run: pnpm install --frozen-lockfile
+      - *prebuilt
+      - *unpack
       # Turbopack's build cache: modules whose inputs are unchanged are not
       # compiled again (65 s to about 1 s on an unchanged tree, 01-01).
-      - if: matrix.task == 'build'
-        uses: actions/cache@v4
+      - uses: actions/cache@v4
         with:
           path: web/.next/cache
           key: next-build-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: next-build-${{ hashFiles('pnpm-lock.yaml') }}-
-      - if: matrix.task == 'build'
-        run: |
+      - run: |
           pnpm --filter cp-lang-web build
           node web/tests/search-quality.mjs
-      - if: matrix.task == 'build'
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: site
           path: web/out
