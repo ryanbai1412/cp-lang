@@ -27,6 +27,16 @@ await expect(mac.getByText('Press Run (⌘Enter).')).toBeVisible();
 await mac.getByRole('button', { name: 'Editor settings' }).first().click();
 await expect(mac.getByRole('checkbox', { name: 'Format on ⌘S' })).toBeVisible();
 await expect(mac.getByRole('checkbox', { name: 'Automatic parameter hints' })).toHaveAccessibleDescription('Ctrl+Shift+Space to show on demand');
+await mac.getByRole('button', { name: 'Close settings' }).click();
+const macEditor = mac.locator('.cm-content').first();
+await macEditor.focus();
+await macEditor.evaluate(el => getSelection().selectAllChildren(el));
+await mac.keyboard.insertText('let   x=1');
+await expect(macEditor).toHaveText('let   x=1');
+assert.ok(await macEditor.evaluate(el => !el.dispatchEvent(new KeyboardEvent('keydown', {
+  key: 'Ï', code: 'KeyF', shiftKey: true, altKey: true, bubbles: true, cancelable: true,
+}))), 'Option+Shift+F should prevent character insertion');
+await expect(macEditor).toHaveText('let x = 1');
 await mac.close();
 await page.goto(`${base}/play/`, { waitUntil: 'networkidle' });
 const mod = await page.evaluate(() => /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? '⌘' : 'Ctrl+');

@@ -493,6 +493,15 @@ export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: Edit
     tokens.field,
     tokenPlugin,
     typeHints(lsp),
+    // Option can turn F into Ï on macOS. Match the physical key before text insertion.
+    lsp.editable ? EditorView.domEventHandlers({
+      keydown(event, view) {
+        if (event.code !== "KeyF" || !event.altKey || !event.shiftKey || event.metaKey ||
+            event.ctrlKey || event.isComposing || event.defaultPrevented) return false;
+        if (!event.repeat) void format(view);
+        return true;
+      },
+    }) : [],
     lsp.editable ? EditorState.allowMultipleSelections.of(true) : [],
     lsp.editable
       ? ViewPlugin.define((view) => {
