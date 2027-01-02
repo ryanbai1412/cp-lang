@@ -54,13 +54,17 @@ const editorChoices = (channels: Channels) => [
     name: "VS Code",
     body: (
       <>
-        <a href="/cp-lang.vsix" download className={downloadClass}>
-          <Download className="size-3.5" />
-          Download cp-lang.vsix
-        </a>
+        {process.env.NEXT_PUBLIC_PLAY_PREVIEW ? (
+          <p>Run <code>pnpm --dir web package:editor</code> to build <code>web/public/cp-lang.vsix</code> locally.</p>
+        ) : (
+          <a href="/cp-lang.vsix" download className={downloadClass}>
+            <Download className="size-3.5" />
+            Download cp-lang.vsix
+          </a>
+        )}
         <p className="mt-3">
           In VS Code, Cursor, Windsurf or VSCodium, open Extensions → ⋯ →
-          Install from VSIX… and select the downloaded file.
+          Install from VSIX… and select the VSIX file.
         </p>
         <p className="mt-3">
           Open a saved <code>.cp</code> file in a trusted folder. Click the play
