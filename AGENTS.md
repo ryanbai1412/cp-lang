@@ -70,7 +70,7 @@ The goals, the design rules and how every agent works are in
 - Compile speed beats exotic analysis.
 - Writable from the docs.
 
-How every agent works: Evidence or it isn't true; Goals, commitments and hypotheses stay separate; Read before you write; Fix the cause, not the symptom; Every fix lands with its test; Main stays green; Build it to last; Leave it better; Ask what the maximal version is; Own ordinary decisions; Report crisply; Nothing sensitive in the repo.
+How every agent works: Evidence or it isn't true; Goals, commitments and hypotheses stay separate; Read before you write; Fix the cause, not the symptom; Every fix lands with its test; Main stays green; Build it to last; Break freely, for now (no users yet: change names and syntax in place, no shims or migrations); Leave it better; Ask what the maximal version is; Own ordinary decisions; Report crisply; Nothing sensitive in the repo.
 
 Process never costs more than 10% of your time: if it does, skip it and add
 `Skipped: <process>, <reason>` to the commit

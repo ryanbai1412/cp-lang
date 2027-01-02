@@ -189,6 +189,12 @@ These decide design questions.
   path left in "for now". A temporary step is allowed only on a written
   route to the end state, naming what removes it, with a test or check that
   keeps it from spreading.
+- **Break freely, for now.** CP Lang has no users yet (Ryan, 2027-01-01), so
+  nothing has to stay compatible. When a name, a syntax or a file format
+  gets better, change it in place in the same commit across the spec, std,
+  docs, ports and tools, and delete the old form. No alias, deprecation
+  path, shim or `cpl migrate` rule is written for it. Goal 6's pins and
+  codemods start when Ryan says there are users to keep working.
 - **Leave it better.** If something you touch is confusing, fix it or log it;
   don't route around it.
 - **Ask what the maximal version is.** For whatever you are building, ask
@@ -207,3 +213,4 @@ These decide design questions.
 ## Changes
 
 - 2026-11-23: moved here from `AGENTS.md`.
+- 2027-01-01: added Break freely, for now.
