@@ -46,17 +46,30 @@ fn straight(f: &mut Func<CTy>) -> bool {
         })
 }
 
-/// Which instances build their result from their arguments alone.
-fn constructors(fs: &mut [Func<CTy>], p: &Program, stack: &Stack) -> Vec<bool> {
-    let order = cpl_ir::run::CallOrder::new(p, fs).postorder;
-    let mut fixed = vec![false; fs.len()];
-    for i in order {
-        fixed[i] = !stack.checked(i)
-            && p.stores(&fs[i].ret)
-            && invariant::closed(&mut fs[i], &fixed, p)
-            && straight(&mut fs[i]);
+/// What a caller knows of each instance.
+struct Insts {
+    /// It builds its result from its arguments alone.
+    fixed: Vec<bool>,
+    /// It never returns: every run of it stops the program.
+    never: Vec<bool>,
+}
+
+impl Insts {
+    fn new(fs: &mut [Func<CTy>], p: &Program, stack: &Stack) -> Insts {
+        let order = cpl_ir::run::CallOrder::new(p, fs).postorder;
+        let mut insts = Insts {
+            fixed: vec![false; fs.len()],
+            never: vec![false; fs.len()],
+        };
+        for i in order {
+            insts.fixed[i] = !stack.checked(i)
+                && p.stores(&fs[i].ret)
+                && invariant::closed(&mut fs[i], &insts.fixed, p)
+                && straight(&mut fs[i]);
+            insts.never[i] = halts(&fs[i].body, &insts.never);
+        }
+        insts
     }
-    fixed
 }
 
 type Key = (usize, Vec<Operand>);
@@ -69,25 +82,67 @@ fn key(value: &Expr<CTy>, fixed: &[bool]) -> Option<Key> {
     fixed[*i].then_some((*i, operands))
 }
 
-/// The locals `b` binds outside every loop: once, if `b` runs once.
-fn bound_once(b: &[Stmt<CTy>], once: &mut BTreeSet<usize>) {
+/// Whether the program stops in `b` whenever `b` runs to its end.
+fn halts(b: &[Stmt<CTy>], never: &[bool]) -> bool {
+    b.iter().any(|s| stops(s, never))
+}
+
+/// Whether the program stops at `s`; `never` marks the instances that
+/// never return.
+fn stops(s: &Stmt<CTy>, never: &[bool]) -> bool {
+    match s {
+        Stmt::Check { cond, .. } => matches!(cond.kind, EK::Bool(false)),
+        Stmt::Let(_, e) | Stmt::Expr(e) => {
+            matches!(&e.kind, EK::Intr(Intr::Fail, ..))
+                || matches!(&e.kind, EK::Call(Target::Inst(i), ..) if never[*i])
+        }
+        Stmt::If(_, x, y) => halts(x, never) && halts(y, never),
+        Stmt::Assign(..)
+        | Stmt::Loop(..)
+        | Stmt::Switch(..)
+        | Stmt::Break
+        | Stmt::Continue
+        | Stmt::Return(_)
+        | Stmt::Region { .. }
+        | Stmt::Yield(_)
+        | Stmt::LendOut(_)
+        | Stmt::Drop(_)
+        | Stmt::Event(_)
+        | Stmt::Fact(_)
+        | Stmt::Walk { .. } => false,
+    }
+}
+
+/// The locals `b` binds at most once in a run: outside every loop, in a
+/// block that runs `once` or that stops the program.
+fn built_once(b: &[Stmt<CTy>], once: bool, never: &[bool], found: &mut BTreeSet<usize>) {
+    let once = once || halts(b, never);
     for s in b {
-        if let Stmt::Let(l, _) = s {
-            once.insert(*l);
+        if let (Stmt::Let(l, _), true) = (s, once) {
+            found.insert(*l);
         }
         if let Stmt::If(_, x, y) = s {
-            bound_once(x, once);
-            bound_once(y, once);
+            built_once(x, once, never, found);
+            built_once(y, once, never, found);
         }
         if let Stmt::Switch(_, arms) = s {
-            arms.iter().for_each(|arm| bound_once(arm, once));
+            arms.iter()
+                .for_each(|arm| built_once(arm, once, never, found));
+        }
+        if let Stmt::Loop(x, y, _) = s {
+            built_once(x, false, never, found);
+            built_once(y, false, never, found);
+        }
+        if let Stmt::Region { body, .. } = s {
+            built_once(body, false, never, found);
         }
     }
 }
 
 /// The locals of `f` that hold one literal value and are only viewed.
-/// One that `main` builds once already is as cheap where it is.
-fn shared(f: &mut Func<CTy>, fixed: &[bool], main: bool) -> BTreeMap<usize, Expr<CTy>> {
+/// One the run builds at most once already is as cheap where it is.
+fn shared(f: &mut Func<CTy>, insts: &Insts, main: bool) -> BTreeMap<usize, Expr<CTy>> {
+    let fixed = &insts.fixed;
     let mut built: BTreeMap<usize, Vec<Expr<CTy>>> = BTreeMap::new();
     let mut other = vec![0usize; f.locals.len()];
     borrow::any_stmt(&f.body, &mut |s| {
@@ -120,9 +175,7 @@ fn shared(f: &mut Func<CTy>, fixed: &[bool], main: bool) -> BTreeMap<usize, Expr
         return found;
     }
     let mut once = BTreeSet::new();
-    if main {
-        bound_once(&f.body, &mut once);
-    }
+    built_once(&f.body, main, &insts.never, &mut once);
     let private = copies::private_locals(f);
     let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
     found.retain(|l, _| private[*l] && uses[*l] == other[*l] + 1 && !once.contains(l));
@@ -152,16 +205,16 @@ fn plan(
     p: &Program,
     stack: &Stack,
 ) -> (Vec<Expr<CTy>>, BTreeMap<usize, Plan>) {
-    let fixed = constructors(fs, p, stack);
+    let insts = Insts::new(fs, p, stack);
     let mut slots: BTreeMap<Key, usize> = BTreeMap::new();
     let mut made = Vec::new();
     let mut plans = BTreeMap::new();
     for i in cpl_ir::run::CallOrder::new(p, fs).postorder {
-        let plan: Plan = shared(&mut fs[i], &fixed, i == p.main)
+        let plan: Plan = shared(&mut fs[i], &insts, i == p.main)
             .into_iter()
             .filter_map(|(l, value)| {
                 let next = p.globals.len() + made.len();
-                let g = *slots.entry(key(&value, &fixed)?).or_insert(next);
+                let g = *slots.entry(key(&value, &insts.fixed)?).or_insert(next);
                 if g == next {
                     made.push(unsited(value));
                 }
@@ -294,26 +347,42 @@ mod tests {
         Stmt::Expr(e(EK::Call(Target::Inst(1), vec![arg], 0)))
     }
 
+    fn insts(fixed: bool) -> Insts {
+        Insts {
+            fixed: vec![fixed, false, false],
+            never: vec![false, false, true],
+        }
+    }
+
     fn pooled(body: Vec<Stmt<CTy>>, fixed: bool) -> Vec<usize> {
         let mut f = func(body);
         f.locals = vec![CTy::Int; 2];
-        shared(&mut f, &[fixed, false], false).into_keys().collect()
+        shared(&mut f, &insts(fixed), false).into_keys().collect()
     }
 
     #[test]
-    fn main_keeps_a_literal_it_builds_once() {
+    fn keep_a_literal_the_run_builds_once() {
         let t = Place::Local(0);
         let view = reads(Arg::View(t));
         let turn = vec![Stmt::Let(0, literal()), view];
         let branch = Stmt::If(e(EK::Bool(true)), turn.clone(), vec![]);
-        let repeat = Stmt::Loop(turn, vec![], 0);
+        let repeat = Stmt::Loop(turn.clone(), vec![], 0);
+        let fail = Stmt::Expr(e(EK::Intr(Intr::Fail, vec![], 0)));
+        let gives_up = Stmt::Let(1, e(EK::Call(Target::Inst(2), vec![], 0)));
+        let either = Stmt::If(e(EK::Bool(true)), vec![fail], vec![gives_up]);
+        let mut failing = turn.clone();
+        failing.push(either);
+        let failing = Stmt::If(e(EK::Bool(true)), failing, vec![]);
         for (stmt, main, pools) in [
             (branch.clone(), true, false),
             (branch, false, true),
-            (repeat, true, true),
+            (repeat.clone(), true, true),
+            (repeat, false, true),
+            (failing, false, false),
         ] {
             let mut f = func(vec![stmt]);
-            let found = shared(&mut f, &[true, false], main);
+            f.locals = vec![CTy::Int; 2];
+            let found = shared(&mut f, &insts(true), main);
             assert_eq!(!found.is_empty(), pools);
         }
     }
