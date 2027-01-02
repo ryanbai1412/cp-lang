@@ -1,14 +1,42 @@
+import json
 from pathlib import Path
 import sys
 import tempfile
 import tomllib
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import quality_gate as gate
 
 
 class Milestone(unittest.TestCase):
+    def test_key_counts_cannot_hide_skips_or_repeated_cases(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(gate, "OUT", Path(tmp)),
+            patch.object(gate, "key_ids", return_value=["a", "b"]),
+            patch.object(gate.subprocess, "run") as run,
+        ):
+            run.return_value.returncode = 0
+
+            def execute(cmd, **kwargs):
+                if "vitest" in cmd:
+                    (gate.OUT / "keys.json").write_text(report)
+                return run.return_value
+
+            run.side_effect = execute
+            for second in ["b", "a", "other"]:
+                cells = ["a", second]
+                tests = [dict(title=f"pair.skip: {cell}", status="passed") for cell in cells]
+                report = json.dumps({
+                    "testResults": [{"assertionResults": tests}], "numPassedTests": 3,
+                })
+                run.return_value.stdout = "".join(
+                    f"{name} keys: 2/2\n{name} cells {json.dumps(cells)}\n"
+                    for name in ["Playground", "VS Code"])
+                self.assertEqual(len(gate.keys()), 0 if second == "b" else 3)
+
     def test_feedback_requires_real_evidence_not_just_a_reference(self):
         case = ("member/tail", "completion", "Offer map after a dot.", "damage:top-five:chain/0")
         gap = ("member/first", "completion", "Offer MAX on Int.", "gap")

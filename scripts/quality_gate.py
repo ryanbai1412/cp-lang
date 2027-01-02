@@ -186,14 +186,27 @@ def key_ids():
     return ids
 
 
+def passed_keys(runner, output):
+    if runner == "CodeMirror":
+        return [test["title"].split(": ", 1)[1]
+                for suite in json.loads(output)["testResults"]
+                for test in suite["assertionResults"]
+                if test["status"] == "passed" and ": " in test["title"]]
+    prefix = f"{runner} cells "
+    reports = [line.removeprefix(prefix) for line in output.splitlines() if line.startswith(prefix)]
+    if len(reports) != 1:
+        return []
+    return json.loads(reports[0])
+
+
 def keys():
     env = dict(os.environ, CP_TEST="shared key")
-    count = len(key_ids())
+    expected = sorted(key_ids())
     results = OUT / "keys.json"
     results.unlink(missing_ok=True)
     commands = [
         (["pnpm", "--dir", "web", "exec", "vitest", "run", "components/editor/keys.test.ts",
-          "--coverage.enabled=false", "--reporter=json", f"--outputFile={results}"], None),
+          "--coverage.enabled=false", "--reporter=json", f"--outputFile={results}"], "CodeMirror"),
         (["node", "web/tests/editor-parity.mjs", "--keys-only"], "Playground"),
         (["npm", "--prefix", "editors/vscode", "run", "test:integration"], "VS Code"),
     ]
@@ -203,11 +216,10 @@ def keys():
         if run.returncode:
             print(run.stdout, file=sys.stderr)
             errors.append(f"failed: {' '.join(cmd)}")
-        elif runner is None:
-            if json.loads(results.read_text())["numPassedTests"] != count + 1:  # parser and one test per case
-                errors.append("CodeMirror did not run every key case")
-        elif f"{runner} keys: {count}/{count}" not in run.stdout:
-            errors.append(f"{runner} did not run every key case")
+            continue
+        output = results.read_text() if runner == "CodeMirror" else run.stdout
+        if sorted(passed_keys(runner, output)) != expected:
+            errors.append(f"{runner} did not pass each expected key case exactly once")
     return errors
 
 

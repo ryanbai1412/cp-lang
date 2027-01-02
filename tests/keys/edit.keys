@@ -1,4 +1,16 @@
 # One blank line separates cases. Four spaces are the format, not the editor's indent.
+cell: enter/struct-field
+rule: indent.same
+start:
+    struct State:
+        swaps: Bool‸
+keys: Enter
+then:
+    struct State:
+        swaps: Bool
+        ‸
+popup: none
+
 cell: enter/function
 rule: indent.block
 start:

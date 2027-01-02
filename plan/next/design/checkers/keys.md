@@ -10,7 +10,12 @@
 `tests/keys/edit.keys` holds short named cases. Separate them with blank lines. Start and
 then blocks must each have exactly one caret. The parser in `tests/keys/cases.cjs`
 removes exactly four spaces from each content line, not indentation from the source.
-It also expands the pair rules across delimiter, context and operation. Write
+It also expands the pair rules across delimiter, context and operation.
+For Enter, `corpusCases()` selects adjacent lines in three solutions. Each
+block opener has an end-of-line case, a split before the existing body and
+a commented-out control. A missing header or changed indentation fails
+generation. The milestone gate compares the exact list of passing cell IDs
+from each runner, including duplicates, with the fixture list. Write
 expectations from the editing handbook; do not regenerate them from editor output.
 
 1. Run `pnpm --dir web exec vitest run components/editor/keys.test.ts --coverage.enabled=false`

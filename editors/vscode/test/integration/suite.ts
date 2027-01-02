@@ -49,6 +49,7 @@ const tests: [string, () => Promise<void>, Provider?][] = [
             const fixtures = require(path.resolve(__dirname, '../../../../../tests/keys/cases.cjs'));
             const command = vscode.commands.executeCommand;
             const differences: string[] = [];
+            const passed: string[] = [];
             const rows = fixtures.cases();
             const position = ({ text, at }: { text: string; at: number }) => {
                 const lines = text.slice(0, at).split('\n');
@@ -69,13 +70,14 @@ const tests: [string, () => Promise<void>, Provider?][] = [
                     vscode.window.activeTextEditor === editor &&
                     editor.selection.isEmpty && editor.selection.active.isEqual(position(row.then))
                         ? true : undefined, 1000,
-                ).catch(() => {
+                ).then(() => passed.push(row.cell), () => {
                     const got = { text: document.getText(), at: document.offsetAt(editor.selection.active) };
                     differences.push(`${row.cell}: ${JSON.stringify(got)} vs ${JSON.stringify(row.then)}`);
                 });
                 await command('workbench.action.revertAndCloseActiveEditor');
             }
             console.log(`VS Code keys: ${rows.length - differences.length}/${rows.length}`);
+            console.log("VS Code cells " + JSON.stringify(passed));
             assert.deepEqual(differences, []);
         },
     ],

@@ -18,10 +18,12 @@ const cases = fixtures.cases();
 
 it('round trips key cases with all whitespace, rejecting ambiguous expectations', () => {
   expect(fixtures.parse(fixtures.serialize(cases))).toEqual(cases);
-  const row = fixtures.serialize([cases[0]]);
-  expect(fixtures.parse(row.replaceAll('\n', '\r\n'))).toEqual([cases[0]]);
+  const example = cases.find(c => c.cell === 'enter/function')!;
+  const row = fixtures.serialize([example]);
+  expect(fixtures.parse(row.replaceAll('\n', '\r\n'))).toEqual([example]);
   for (const invalid of [
-    '', row + row, row.replace('‸', ''), row.replace('‸', '‸‸'),
+    '', row + row, row + row.replace('enter/function', 'enter/copy'),
+    row.replace('‸', ''), row.replace('‸', '‸‸'),
     row.replace('Enter', 'Entor'), row.replace('none', 'unknown'),
     row.replace('indent.block', ' '), row.replace('enter/function', '/'), `${row}junk`,
   ]) {

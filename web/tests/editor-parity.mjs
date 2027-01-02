@@ -26,7 +26,9 @@ const selectAll = () => page.keyboard.press("ControlOrMeta+A");
 
 // Read the real browser selection, not a guessed caret at the end of trimmed text.
 const cases = fixtures.cases();
+const passed = [];
 for (const c of cases) {
+  const prior = fails.length;
   await reset(c.start.text);
   for (const _ of c.start.text.slice(c.start.at)) await page.keyboard.press("ArrowLeft");
   for (const key of c.keys) {
@@ -53,9 +55,11 @@ for (const c of cases) {
     fails.push(`${c.cell}: got ${JSON.stringify(got)}, want ${JSON.stringify(c.then)}`);
   }
   if (await page.locator(".cm-tooltip-autocomplete:visible").count()) fails.push(`${c.cell}: unexpected completion`);
+  if (fails.length === prior) passed.push(c.cell);
 }
-console.log(`Playground keys: ${cases.length - new Set(fails.map(f => f.split(":")[0])).size}/${cases.length}`);
+console.log(`Playground keys: ${passed.length}/${cases.length}`);
 if (process.argv.includes("--keys-only")) {
+  console.log("Playground cells " + JSON.stringify(passed));
   for (const failure of [...fails, ...errors]) console.error(failure);
   await page.close();
   done(fails.length || errors.length ? 1 : 0);

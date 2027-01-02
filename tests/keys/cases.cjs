@@ -44,6 +44,12 @@ function parse(source) {
   if (!cases.length || new Set(cases.map(c => c.cell)).size !== cases.length) {
     throw Error("empty suite or duplicate cell");
   }
+  const inputs = new Map();
+  for (const { cell, start, keys } of cases) {
+    const input = JSON.stringify([start, keys]);
+    if (inputs.has(input)) throw Error(`${cell} repeats the input of ${inputs.get(input)}`);
+    inputs.set(input, cell);
+  }
   return cases;
 }
 
@@ -56,8 +62,45 @@ function serialize(cases) {
   ).join("\n");
 }
 
+// Derive indentation from adjacent lines in a finished solution. Keep both
+// sides of a mid-line split so a runner cannot lose the existing body.
+function corpusCases() {
+  const rows = [];
+  for (const [context, port, header] of [
+    ["function", "ccc19s3", /^fn read_cell\(\).*:$/],
+    ["while", "ccc19s3", /^ +while changed:$/],
+    ["match", "ccc19s3", / = match .*:$/],
+    ["arm", "ccc19s3", / =>$/],
+    ["loop", "atcoder_dp_e", /^for .*:$/],
+    ["nested-loop", "atcoder_dp_e", /^ +for .*:$/],
+    ["reroot", "cf1984e", /\.reroot\($/],
+    ["monoid", "cf1984e", /^ +Monoid\($/],
+  ]) {
+    const lines = readFileSync(join(__dirname, "../../corpus/problems", port, "port.cp"), "utf8").split(/\r?\n/);
+    const index = lines.findIndex(line => header.test(line));
+    const left = lines[index];
+    const body = lines[index + 1];
+    const base = left?.match(/^ */)?.[0];
+    const indent = base + "    ";
+    if (!left || !body?.startsWith(indent) || !/^\S/.test(body.slice(indent.length))) {
+      throw Error(`${port}/${context}: expected a header and its indented body`);
+    }
+    for (const [position, suffix] of [["end", ""], ["split", body.slice(indent.length)]]) {
+      rows.push({ cell: `enter/${context}/${position}`, rule: "indent.block",
+        start: marked(left + "‸" + suffix), keys: ["Enter"],
+        then: marked(left + "\n" + indent + "‸" + suffix), popup: "none" });
+    }
+    const comment = base + "// " + left.trimStart();
+    rows.push({ cell: `enter/${context}/comment`, rule: "indent.not-code",
+      start: marked(comment + "‸"), keys: ["Enter"],
+      then: marked(comment + "\n" + base + "‸"), popup: "none" });
+  }
+  return rows;
+}
+
 function cases() {
   const rows = parse(readFileSync(join(__dirname, "edit.keys"), "utf8"));
+  rows.push(...corpusCases());
   for (const [name, open, close] of [
     ["call", "(", ")"], ["list", "[", "]"], ["brace", "{", "}"],
     ["string", '"', '"'], ["character", "'", "'"],

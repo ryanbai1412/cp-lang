@@ -38,7 +38,7 @@ popup/position	keys	Keep the preceding argument visible.	gap
 popup/lambda	keys	Hide the outer signature inside a lambda.	gap
 popup/dismiss	keys	Escape dismisses the active popup.	gap
 indent/arm	keys	Indent a new line after =>.	key:enter/nested-arm
-indent/reroot	keys	Indent continued arguments in reroot(...).	gap
+indent/reroot	keys	Indent continued arguments in reroot(...).	key:enter/reroot/split
 indent/manual	keys	Respect a deliberate dedent.	gap
 indent/tag	keys	Keep @tag indented within an enum.	gap
 editing/selection	keys	Wrap selected text with parentheses.	gap
