@@ -19,21 +19,21 @@ imports/single	completion	Import one item as std.rand.Rng without braces.	insert
 accept/arguments	keys	Insert method parentheses and leave the caret at the first argument.	gap
 accept/skip	keys	Typing the paired closer moves past it instead of duplicating it.	key:call/nested/skip
 accept/enter	keys	Enter after swaps: Bool starts a new line rather than accepting Bool again.	gap
-hover/concrete	hover	Use the inferred type rather than T0.	gap
+hover/concrete	hover	Use the inferred type rather than T0.	answers:instantiated:max
 hover/shapes	hover	Explain [n], Gen, Prefix, GridRow and SortedCursor.	gap
 hover/traits	hover	Show applicable traits.	gap
-hover/sorted	hover	Show the element type remaining after sorting rows.	gap
-hover/pipeline	hover	Show a pipeline's element before the fully substituted type.	gap
+hover/sorted	hover	Show the element type remaining after sorting rows.	answers:row-element:sorted
+hover/pipeline	hover	Show a pipeline's element before the fully substituted type.	answers:element-first:pipeline
 hover/domain	hover	Explain how to index by a domain, not just its bounds.	outputs:domain-index-guide:domain:27
-usage/dijkstra	hover	Explain Dijkstra result fields with examples and related algorithms.	gap
-usage/access	hover	Distinguish fields, getters and calls and show access cost.	gap
-usage/caching	hover	Explain whether sorted(by:) caches keys.	gap
+usage/dijkstra	hover	Explain Dijkstra result fields with examples and related algorithms.	answers:result-field:dijkstra/dist
+usage/access	hover	Distinguish fields, getters and calls and show access cost.	answers:access-cost:dist
+usage/caching	hover	Explain whether sorted(by:) caches keys.	answers:key-evaluation:sort-key
 cards/prose	hover	Break up prose, style code and render math.	gap
 cards/links	hover	Follow return types, FromOp, Residue and two_color; allow Back.	gap
 cards/targets	hover	Underline navigation targets on Cmd-hover.	gap
-signature/sort	signature	Show both by: and cmp: options for sort.	gap
-signature/scan	signature	Explain from=None on scan.	gap
-signature/reroot	signature	Show the expected callback after lift: in a multiline reroot.	gap
+signature/sort	signature	Show both by: and cmp: options for sort.	answers:sort-options:sort/prefix
+signature/scan	signature	Explain from=None on scan.	answers:scan-identity:scan/prefix
+signature/reroot	signature	Show the expected callback after lift: in a multiline reroot.	answers:lift-callback:reroot/prefix
 popup/position	keys	Keep the preceding argument visible.	gap
 popup/lambda	keys	Hide the outer signature inside a lambda.	gap
 popup/dismiss	keys	Escape dismisses the active popup.	gap

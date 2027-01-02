@@ -34,6 +34,21 @@ Run `python3 -m unittest scripts/test_quality_gate.py` and the milestone audit
 in [README](README.md). Review that the case actually checks the requirement:
 the join verifies identity and reach, not equivalence of the two in prose.
 
+### Cursor answers
+
+`cargo test -p cpl-cases-bin --test diag_rules quality::answers -- --nocapture`
+checks specific questions at `‸` in an otherwise valid program. Signature
+cases ask twice: once in the whole file and once with everything after the
+cursor removed. An overload in the list is not proof that the labelled
+argument selects it. Check the active parameter in the active signature.
+
+For hover, test a declaration and a use separately when both matter. The
+`dist` field can have the correct type in `dijkstra`'s Returns table but
+an unsolved type on `p.dist`. Keep distinct checks for the access form,
+the cost and the concrete type. Presence of words such as “identity” or
+“cached” is a wording signal, not proof the explanation is correct. These
+probes check the API's card contents, not popup layout or visibility.
+
 ## 1. The claim this document set exists to make
 
 > For every kind of thing in the language, and every kind of mistake, it is written down
