@@ -100,7 +100,7 @@ at the foot of docs pages and on search misses. It feeds the polish ledger.
 | Loading a page | skeleton matching the layout (nav, title bar, text lines), never a blank or a spinner alone |
 | Loading the compiler | progress in the Run button and a thin line atop the editor |
 | JavaScript off | docs fully readable; playground says it needs JavaScript |
-| Very wide screen | content stays at reading width; the outline and nav take the margins |
+| Very wide screen | content stays at reading width; the outline and nav take the margins. The playground is a tool, not prose: it takes the full width, and its full screen button takes the whole window |
 | Reduced motion | no slide or fade |
 | Print | content only, links shown, code not cut |
 

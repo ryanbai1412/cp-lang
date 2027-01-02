@@ -54,7 +54,7 @@ export function Playground({ examples, generator }: { examples: Example[]; gener
     return () => pending.abort();
   }, [examples]);
   return (
-    <main className="container mx-auto max-w-6xl px-4 py-3 sm:py-6">
+    <main className="w-full px-4 py-3 sm:px-6 sm:py-6 2xl:px-8">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-4 sm:items-end">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Playground</h1>

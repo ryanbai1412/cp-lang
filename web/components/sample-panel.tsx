@@ -48,7 +48,7 @@ export function PlaygroundPlaceholder() {
   );
 }
 
-export function PlaygroundSplit({ editor, children }: { editor: ReactNode; children: ReactNode }) {
+export function PlaygroundSplit({ editor, children, fill = false }: { editor: ReactNode; children: ReactNode; fill?: boolean }) {
   const [wide, setWide] = useState(() => matchMedia('(min-width: 64rem)').matches);
   const [width] = useState(savedWidth);
   useEffect(() => {
@@ -58,7 +58,7 @@ export function PlaygroundSplit({ editor, children }: { editor: ReactNode; child
     return () => query.removeEventListener('change', update);
   }, []);
   return (
-    <div className={workspaceHeight}>
+    <div className={fill ? 'min-h-0 flex-1' : workspaceHeight}>
       <ResizablePanelGroup orientation={wide ? 'horizontal' : 'vertical'}
         onLayoutChanged={(layout, meta) => {
           if (!wide || !meta.isUserInteraction) return;

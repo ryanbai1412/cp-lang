@@ -1,6 +1,6 @@
 'use client';
 
-import { AlignLeft, Check, Copy, Loader2, Play, RotateCcw, Share2, Square } from 'lucide-react';
+import { AlignLeft, Check, Copy, Loader2, Maximize2, Minimize2, Play, RotateCcw, Share2, Square } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import type { Recording } from './debug-panel';
 import { DiagnosticText } from './diagnostic-text';
@@ -68,6 +68,23 @@ export function formatDiagnostics(diagnostics: LspDiagnostic[]): string {
   return diagnostics
     .map((d) => `${severity(d)}[${d.code}]: ${d.message.replace(/\n/g, '\n  ')}\n  --> line ${d.range.start.line + 1}`)
     .join('\n\n');
+}
+
+// The playground over the whole window, and the whole screen where the browser allows.
+// Esc leaves the browser's full screen but keeps the layout, so Vim's Esc costs nothing.
+function useFullScreen() {
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!full) return;
+    const root = document.documentElement;
+    root.classList.add('overflow-hidden');
+    root.requestFullscreen?.().catch(() => {});
+    return () => {
+      root.classList.remove('overflow-hidden');
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+  }, [full]);
+  return [full, () => setFull(!full)] as const;
 }
 
 export function Runner(props: RunnerProps) {
@@ -167,6 +184,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
   const share = !playgroundLink || typeof window === 'undefined' ? '' : encodeShare(program, stdin);
   const format = useRef<(() => boolean) | null>(null);
   const report = useRef<(() => void) | null>(null);
+  const [full, toggleFull] = useFullScreen();
   const editor = <CodeEditor value={source} onChange={setSource} onRun={run} minHeight={editorHeight}
     recorded={panel.panel === 'Debug' && recording?.source === program ? line : undefined}
     selectionRef={selection} reportRef={report} reportContext={{
@@ -177,7 +195,8 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
     className={cases ? 'h-full' : 'border-b'} checkOnLoad={checkOnLoad} prefix={setup} formatRef={format} />;
 
   return (
-    <div className={cn('not-prose overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm', className)}
+    <div className={cn('not-prose overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm', className,
+      full && 'fixed inset-0 z-50 flex flex-col rounded-none border-0 shadow-none')}
       onKeyDownCapture={(e) => {
         if (!cases) return;
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
@@ -221,6 +240,12 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
         </Button>
         <SettingsButton />
         <ReportButton command={report} />
+        {cases && (
+          <Button size="icon-sm" variant="ghost" onClick={toggleFull} aria-pressed={full}
+            aria-label={full ? 'Exit full screen' : 'Full screen'} title={full ? 'Exit full screen' : 'Full screen'}>
+            {full ? <Minimize2 /> : <Maximize2 />}
+          </Button>
+        )}
         <div className="ml-auto flex items-center gap-2">
           {status && <StatusBadge status={status} />}
           {shareMenu && <ShareMenu source={program} stdin={stdin} cases={cases && samples.cases} />}
@@ -239,7 +264,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
         </details>
       )}
       {cases ? (
-        <PlaygroundSplit editor={editor}>
+        <PlaygroundSplit editor={editor} fill={full}>
           <div className="flex h-full flex-col">
             <div role="group" aria-label="Playground tools" className="flex items-center gap-1 border-b px-2 py-1">
               {(['Tests', 'Stress', 'Debug'] as const).map(name =>
