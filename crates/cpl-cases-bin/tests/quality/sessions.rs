@@ -18,21 +18,69 @@ struct State {
 fn observe(ws: &mut Workspace, src: &str, at: usize) -> State {
     assert!(src.is_char_boundary(at));
     let file = FileId::new("session.cp");
-    let diagnostics = check(ws, &file, src);
-    let snap = ws.snapshot();
+    let mut snap = ws.snapshot();
+    if snap
+        .file(&file)
+        .is_none_or(|api| api.text().as_ref() != src)
+    {
+        ws.apply(vec![Change::SetText {
+            file: file.clone(),
+            text: src.into(),
+        }]);
+        snap = ws.snapshot();
+    }
     let api = snap.file(&file).unwrap();
+    assert_eq!(api.text().as_ref(), src);
+    let diagnostics = api.diagnostics(Depth::Full).unwrap();
     let at = at as u32;
     let mut hover = api.hover(at).unwrap();
     if let Some(decl) = hover.as_mut().and_then(|h| h.decl.as_mut()) {
         assert_eq!(decl.revision, snap.revision());
         decl.revision = 0; // identity across snapshots excludes the freshness stamp
     }
-    State {
+    let state = State {
         diagnostics,
         completions: api.complete(at).unwrap(),
         hover,
         signature: api.signature_at(at).unwrap(),
         highlights: api.highlights().unwrap(),
+    };
+    state.check_ranges(src);
+    state
+}
+
+impl State {
+    fn check_ranges(&self, src: &str) {
+        let valid = |s: Span| {
+            assert!(
+                src.get(s.start as usize..s.end as usize).is_some(),
+                "invalid UTF-8 range {s:?} in {src:?}"
+            );
+        };
+        for d in &self.diagnostics {
+            assert_ne!(d.code, cpl_diag::codes::INTERNAL, "{d:?}: {src:?}");
+            valid(d.span);
+            for label in &d.labels {
+                valid(label.span);
+            }
+            for fix in &d.fixes {
+                for (span, _) in &fix.edits {
+                    valid(*span);
+                }
+            }
+        }
+        for item in &self.completions.items {
+            valid(item.insert.0);
+            for (span, _) in &item.edits {
+                valid(*span);
+            }
+        }
+        if let Some(h) = &self.hover {
+            valid(h.range);
+        }
+        for h in &self.highlights {
+            valid(h.range);
+        }
     }
 }
 
@@ -124,6 +172,14 @@ fn clean(state: &State) -> bool {
         .diagnostics
         .iter()
         .any(|d| d.severity == Severity::Error)
+}
+
+fn has_mismatch_at(state: &State, target: &Range<usize>) -> bool {
+    state.diagnostics.iter().any(|d| {
+        d.severity == Severity::Error
+            && d.code == cpl_diag::codes::TYPE_MISMATCH
+            && d.span == Span::new(target.start as u32, target.end as u32)
+    })
 }
 
 #[test]
@@ -221,22 +277,35 @@ fn local_answers_survive_up_to_three_broken_bodies() {
                 score.record("top-five", &id, rank.is_some_and(|r| r < 5), || {
                     format!("{want}: {rank:?}")
                 });
+                if name != "chain" {
+                    assert!(rank.is_some(), "{id} stopped offering {want}");
+                }
                 if let Some(item) = rank.map(|r| &current.completions.items[r]) {
                     let ((a, b), replacement) = (
                         (item.insert.0.start as usize, item.insert.0.end as usize),
                         &item.insert.1,
                     );
                     assert!(a <= at && at <= b && text.get(a..b).is_some(), "{id}");
-                    let mut accepted = text.clone();
-                    accepted.replace_range(a..b, replacement);
+                    let mut edits = item.edits.clone();
+                    edits.push(item.insert.clone());
+                    let accepted = cpl_diag::splice(&text, edits).unwrap();
                     let token = if name == "prefix" { at - 2 } else { at };
                     let intended = format!("{}{want}{}", &text[..token], &text[at..]);
                     score.record(
                         "accept",
                         &id,
                         accepted == intended && item.edits.is_empty(),
-                        || accepted,
+                        || accepted.clone(),
                     );
+                    if item.edits.is_empty() {
+                        let end = a + replacement.len();
+                        assert_eq!(
+                            observe(&mut ws, &accepted, end),
+                            observe(&mut Workspace::closed_warm(), &intended, token + want.len()),
+                            "after accepting {want} in {id}"
+                        );
+                        assert_eq!(current, observe(&mut ws, &text, at), "undo accept {id}");
+                    }
                 }
             }
             score.record(
@@ -276,9 +345,17 @@ fn local_answers_survive_up_to_three_broken_bodies() {
                 .filter(|d| d.severity == Severity::Error);
             let (here, away): (Vec<_>, Vec<_>) =
                 errors.partition(|d| d.span.start < source.len() as u32);
-            score.record("background-count", &id, away.len() == n, || {
-                format!("{away:?}")
-            });
+            let planted: Vec<_> = text
+                .match_indices("false")
+                .map(|(i, s)| i..i + s.len())
+                .collect();
+            assert_eq!(planted.len(), n);
+            score.record(
+                "background-count",
+                &id,
+                away.len() == n && planted.iter().all(|span| has_mismatch_at(&current, span)),
+                || format!("{away:?}"),
+            );
             score.record("at-most-one-local", &id, here.len() <= 1, || {
                 format!("{here:?}")
             });
@@ -320,16 +397,83 @@ fn undo_hostile_edits_restores_every_surface() {
                 .char_indices()
                 .nth(damaged.chars().count() / 2)
                 .map_or(0, |p| p.0);
-            for cursor in [0, mid, damaged.len()] {
-                assert_eq!(fresh, observe(&mut ws, &good, at));
-                let _ = observe(&mut ws, damaged, cursor);
-                assert_eq!(
-                    fresh,
-                    observe(&mut ws, &good, at),
-                    "undo {damaged:?} at {cursor}"
-                );
-            }
+            assert_eq!(fresh, observe(&mut ws, &good, at));
+            compare_cursors(&mut ws, damaged, &[0, mid, damaged.len(), 0]);
+            assert_eq!(fresh, observe(&mut ws, &good, at), "undo {damaged:?}");
         }
         breaks.truncate(breaks.len() - table.seeds.len());
+    }
+}
+
+fn compare_cursors(ws: &mut Workspace, text: &str, cursors: &[usize]) {
+    let mut fresh = Workspace::closed_warm();
+    let mut expected = BTreeMap::new();
+    for &at in cursors.iter().rev() {
+        expected
+            .entry(at)
+            .or_insert_with(|| observe(&mut fresh, text, at));
+    }
+    let first = &expected[&cursors[0]];
+    let mut revision = None;
+    for &at in cursors {
+        let current = observe(ws, text, at);
+        let now = ws.snapshot().revision();
+        assert_eq!(
+            now,
+            *revision.get_or_insert(now),
+            "cursor move changed revision"
+        );
+        assert_eq!(expected[&at], current, "cursor {at} in {text:?}");
+        assert_eq!(
+            first.diagnostics, current.diagnostics,
+            "cursor changed full check"
+        );
+        assert_eq!(
+            first.highlights, current.highlights,
+            "cursor changed highlights"
+        );
+    }
+}
+
+#[test]
+fn edit_inside_tokens_then_undo_around_a_real_error() {
+    let mut ws = Workspace::closed_warm();
+    let prefix = "fn broken() -> Int:\n    false\n";
+    for (marked, insert) in [
+        ("let total = 1\nprint(to‸tal)", "t"),
+        ("print(\"ca‸fe\")", "λ"),
+        ("print(\"e‸\")", "\u{301}"),
+        ("print(\"an‸swer\")", "\""),
+        ("// com‸ment\nprint(1)", "\r\n// "),
+        ("print(1)\r‸\nprint(2)", "\r"),
+        ("print(abs(‸1))", "false, "),
+        ("print([1, 2].ma‸p(x => x))", "."),
+    ] {
+        let before = format!("{prefix}{}\n", marked.replace('‸', ""));
+        let start = prefix.len() + marked.find('‸').unwrap();
+        let original = observe(&mut ws, &before, start);
+        let errors: Vec<_> = original
+            .diagnostics
+            .iter()
+            .filter(|d| d.severity == Severity::Error)
+            .collect();
+        assert_eq!(errors.len(), 1, "{before:?}: {errors:?}");
+        assert_eq!(errors[0].code, cpl_diag::codes::TYPE_MISMATCH);
+        let mut edited = before.clone();
+        edited.insert_str(start, insert);
+        let end = start + insert.len();
+        let anchor = prefix.find("false").unwrap();
+        compare_cursors(&mut ws, &edited, &[end, anchor, start, edited.len(), end]);
+        let after = observe(&mut ws, &edited, end);
+        assert!(
+            after.diagnostics.contains(errors[0]),
+            "{edited:?}: {after:?}"
+        );
+        assert_eq!(
+            original,
+            observe(&mut ws, &before, start),
+            "undo {edited:?}"
+        );
+        assert_eq!(after, observe(&mut ws, &edited, end), "redo {edited:?}");
     }
 }

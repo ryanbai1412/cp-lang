@@ -18,16 +18,18 @@ Every port contributes forward and outside-in writing, duplicate-line paste with
 undo/redo, mid-file backspace, a name replacement, and deleting/restoring a line
 with one, two or three independently broken functions. The anchor is the middle
 identifier, not a random offset. All five answers are read at each checkpoint.
-All paths, even on already broken files, must converge and reproduce answers
-when revisiting an exact state. Only clean starting programs are oracles for
-the planted errors. A name replacement can be a legal rename, not a known error.
+Each distinct state, even halfway through a broken edit, must agree with a
+fresh open on all five answers. Revisiting it must reproduce them. Only clean
+starting programs are oracles for the planted errors, which must be type
+mismatches at the exact planted tokens. A rename may be legal, not a known error.
 These are synthetic **bulk edit** paths, not recordings or character-wise typing.
 
 The `target/quality/path-manifest.tsv` fingerprint covers ordered UTF-8 buffers
 and byte cursors, excluding names. It counts generated paths, never passes.
 `paths-full-all.tsv` contains rows only for paths actually completed, with clean
-or broken control, lines, wall time (first path pays the fresh control) and
-per-frame microseconds for applying the edit and querying all answers. This is
+or broken control, lines, wall time (includes fresh comparisons; first path pays
+the final control) and per-frame microseconds for applying the edit, querying
+all answers and checking ranges, excluding the independent open. This is
 not a key-to-paint measurement. Compare only artifacts from the same revision.
 
 `cargo test -p cpl-cases-bin --test diag_rules quality::sessions -- --nocapture`
@@ -46,9 +48,13 @@ the scenario and edit/damage index. The positions are UTF-8 boundaries, not LSP 
 - Background damage: hold the same declarations in scope for both runs, varying only
   the unrelated bodies. Changing the declaration list instead would legitimately
   change completion. Query even when there's code to the right of the cursor.
-- Hostile edits: query inside the damage before restoring. Compare diagnostics,
-  completion, hover, highlights and signature help to a fresh open. Check the hover
-  revision before excluding that stamp (not the declaration) from equality.
+  Splice the offered edit, compare the resulting state with an independently
+  written token, and undo. A missing candidate cannot count as an acceptance.
+- Hostile edits: move the cursor without resubmitting text. Query a fresh file in
+  reverse cursor order, comparing diagnostics, completion, hover, highlights and
+  signature help while damaged. Check UTF-8 ranges and the hover revision before
+  excluding that stamp (not the declaration) from equality. In-token edits also
+  exercise undo/redo and preserve an unrelated error above the edit.
 
 The remaining sections describe the target. No recording, cursor-dependent diagnostic
 suppression or change to production editor behaviour is implied by this test.

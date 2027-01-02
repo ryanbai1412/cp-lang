@@ -179,16 +179,19 @@ fn replay(id: &str, path: &Path, expected: &State) -> Vec<u128> {
         let now = Instant::now();
         let state = observe(&mut ws, src, *at);
         times.push(now.elapsed().as_micros());
-        if index == path.frames.len() - 1 {
+        if frame == path.frames.last().unwrap() {
             assert_eq!(state, *expected, "fresh open: {id}");
+        } else if !earlier.contains_key(frame) {
+            assert_eq!(
+                state,
+                observe(&mut Workspace::closed_warm(), src, *at),
+                "fresh open: {id} at frame {index}"
+            );
         }
         if index == 1 && clean(expected) {
             for target in &path.mistakes {
                 assert!(
-                    state
-                        .diagnostics
-                        .iter()
-                        .any(|d| d.severity == Severity::Error && intersects(d.span, target)),
+                    has_mismatch_at(&state, target),
                     "{id}: missed independent error at {target:?}: {state:?}"
                 );
             }
