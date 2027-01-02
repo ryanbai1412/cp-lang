@@ -1,11 +1,3 @@
-advises-todo	unknown-name/argument
-advises-todo	unknown-name/assignment
-advises-todo	unknown-name/index
-advises-todo	unknown-name/lambda
-advises-todo	unknown-name/match
-advises-todo	unknown-name/nested
-advises-todo	unknown-name/operator
-advises-todo	unknown-name/return
 first-error-no-help	extra-argument/argument
 first-error-no-help	extra-argument/assignment
 first-error-no-help	extra-argument/corpus/problems/yac7p4/port.cp:1957

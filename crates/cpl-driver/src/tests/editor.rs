@@ -312,6 +312,20 @@ fn an_unknown_std_name_offers_its_use_line() {
 }
 
 #[test]
+fn an_unknown_name_without_a_candidate_never_invents_a_value() {
+    for source in ["print(missing)\n", "print(missing(1))\n"] {
+        let errors = Opened::new(source).program().err().expect("refused");
+        let error = &errors[0];
+        assert_eq!(error.code(), Some(cpl_diag::codes::UNRESOLVED_NAME.0));
+        assert_eq!(
+            error.help.as_deref(),
+            Some("check the spelling of `missing` or declare it before this use")
+        );
+        assert!(error.fixes.is_empty(), "{source}: {error:?}");
+    }
+}
+
+#[test]
 fn an_unknown_name_offers_the_closest_in_scope() {
     let src = "let total = 1\nprint(totl)\n";
     let s = Opened::new(src);

@@ -93,7 +93,7 @@ core-01/assert-holds.cp	run	canonical	pass
 core-01/assert-holds.cp	run	cpp	pass	
 core-01/assert-holds.cp	run	engine	pass	
 core-01/assert-holds.cp	run	interp	pass	
-core-01/assert-message-hole-is-checked.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: declare it first: `let nope = todo`
+core-01/assert-message-hole-is-checked.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: check the spelling of `nope` or declare it before this use
 core-01/assert-message-shows-its-holes.cp	check	next	pass	
 core-01/assert-message-shows-its-holes.cp	run	canonical	pass	
 core-01/assert-message-shows-its-holes.cp	run	cpp	pass	
@@ -605,7 +605,7 @@ core-01/left-to-right.cp	run	canonical	pass
 core-01/left-to-right.cp	run	cpp	pass	
 core-01/left-to-right.cp	run	engine	pass	
 core-01/left-to-right.cp	run	interp	pass	
-core-01/let-else-binding-not-in-else.cp	check	next	pass	E0201: no `v` in scope = help: declare it first: `let v = todo`
+core-01/let-else-binding-not-in-else.cp	check	next	pass	E0201: no `v` in scope = help: check the spelling of `v` or declare it before this use
 core-01/let-else-falls-through.cp	check	next	pass	E0112: this `else` block can reach its end; end it with `return`, `break`, `continue` or a trap
 core-01/let-else-generic-std-return.cp	check	next	pass	
 core-01/let-else-generic-std-return.cp	run	canonical	pass	
@@ -880,7 +880,7 @@ core-01/range-looser-than-additive.cp	run	canonical	pass
 core-01/range-looser-than-additive.cp	run	cpp	pass	
 core-01/range-looser-than-additive.cp	run	engine	pass	
 core-01/range-looser-than-additive.cp	run	interp	pass	
-core-01/range-with-an-unknown-end-says-only-the-name.cp	check	next	pass	E0201: no `missing_name` in scope, and not in the stdlib (yet) = help: declare it first: `let missing_name = todo`
+core-01/range-with-an-unknown-end-says-only-the-name.cp	check	next	pass	E0201: no `missing_name` in scope, and not in the stdlib (yet) = help: check the spelling of `missing_name` or declare it before this use
 core-01/rb1-q09-lends-needs-arrow.cp	check	next	pass	E0503: a lent result follows `->`: `-> lends T`
 core-01/rb1-q29-floor-div-mod.cp	check	next	pass	
 core-01/rb1-q29-floor-div-mod.cp	run	canonical	pass	
@@ -5246,7 +5246,7 @@ core-05/int-of-a-list-of-lists-is-not-lent.cp	run	cpp	pass
 core-05/int-of-a-list-of-lists-is-not-lent.cp	run	engine	pass	
 core-05/int-of-a-list-of-lists-is-not-lent.cp	run	interp	pass	
 core-05/lambda-break-cannot-leave-the-loop.cp	check	next	pass	E0501: no loop around this `break` in its fn; a lambda can't leave the loop around it, so `return` from the lambda (R05.10.7)
-core-05/lambda-name-not-hoisted.cp	check	next	pass	E0201: no `h` in scope = help: declare it first: `let h = todo`
+core-05/lambda-name-not-hoisted.cp	check	next	pass	E0201: no `h` in scope = help: check the spelling of `h` or declare it before this use
 core-05/lambda-plain-param-is-read-only.cp	check	next	pass	E0401: `x` is a parameter and cannot be assigned; declare it `mut x` or `var x`
 core-05/lambda-return-is-local.cp	check	next	pass	
 core-05/lambda-return-is-local.cp	run	canonical	pass	
@@ -9218,7 +9218,7 @@ core-08/method-bound-met.cp	run	engine	pass
 core-08/method-bound-met.cp	run	interp	pass	
 core-08/method-generic-bound-unmet.cp	check	next	pass	E0606: `NoTags` does not implement `Tag` = help: `apply`'s parameter `g` is `G`, where `G: Tag`
 core-08/method-impl-bound-unmet.cp	check	next	pass	E0606: `NoTags` does not implement `Tag` = help: `apply`'s parameter `f` is `F`, where `F: Tag`
-core-08/method-on-a-cell-of-an-unknown-says-only-the-name.cp	check	next	pass	E0201: no `missing_name` in scope, and not in the stdlib (yet) = help: declare it first: `let missing_name = todo`
+core-08/method-on-a-cell-of-an-unknown-says-only-the-name.cp	check	next	pass	E0201: no `missing_name` in scope, and not in the stdlib (yet) = help: check the spelling of `missing_name` or declare it before this use
 core-08/method-returning-a-deeper-instance.cp	check	next	pass
 core-08/method-returning-a-deeper-instance.cp	run	canonical	pass
 core-08/method-returning-a-deeper-instance.cp	run	cpp	pass
@@ -13645,18 +13645,18 @@ next/n_by_on_walk.cp	run	cpp	pass
 next/n_by_on_walk.cp	run	engine	pass	
 next/n_by_on_walk.cp	run	interp	pass	
 next/n_cascade_01_member_of_an_error.cp	check	next	pass	E0203: `List<Int>` has no member `nosuch` = help: its methods are `add`, `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `buckets`, `
-next/n_cascade_02_method_of_an_error.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: declare it first: `let nope = todo`
+next/n_cascade_02_method_of_an_error.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: check the spelling of `nope` or declare it before this use
 next/n_cascade_03_type_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
-next/n_cascade_04_index_by_an_error.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: declare it first: `let nope = todo`
+next/n_cascade_04_index_by_an_error.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: check the spelling of `nope` or declare it before this use
 next/n_cascade_05_result_of_a_failed_bound.cp	check	next	pass	E0606: `Int` does not implement `Seq`
 next/n_cascade_06_index_of_a_type_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
-next/n_cascade_07_domain_bound_from_an_error.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: declare it first: `let nope = todo`
+next/n_cascade_07_domain_bound_from_an_error.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: check the spelling of `nope` or declare it before this use
 next/n_cascade_08_print_a_value_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
 next/n_cascade_09_call_its_arguments_do_not_fit.cp	check	next	pass	E0303: this call takes 1 argument by position (x), not 2
 next/n_cascade_10_cell_of_a_place_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
 next/n_cascade_11_optional_forms_on_a_type_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
-next/n_cascade_12_getter_on_a_list_built_from_an_error.cp	check	next	pass	E0201: no `oops` in scope, and not in the stdlib (yet) = help: declare it first: `let oops = todo`
-next/n_cascade_13_domain_bound_from_an_error.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: declare it first: `let nope = todo`
+next/n_cascade_12_getter_on_a_list_built_from_an_error.cp	check	next	pass	E0201: no `oops` in scope, and not in the stdlib (yet) = help: check the spelling of `oops` or declare it before this use
+next/n_cascade_13_domain_bound_from_an_error.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: check the spelling of `nope` or declare it before this use
 next/n_cascade_14_call_whose_bound_is_unmet.cp	check	next	pass	E0606: `(V, V)` does not implement `(to:, e:, ..without u, v)`
 next/n_cell_01_indexed_mut_bound.cp	check	next	pass	
 next/n_cell_01_indexed_mut_bound.cp	run	canonical	pass	
@@ -23859,7 +23859,7 @@ tools-bundle/vendor-copies-pinned-libraries.cp	check	next	unbuilt	`cpl vendor {c
 tools-cli/check-json-error.cp	check	next	pass
 tools-cli/check-json-shape.cp	check	next	pass
 tools-cli/exit-0-no-errors.cp	check	next	pass	
-tools-cli/exit-1-on-errors.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: declare it first: `let nope = todo`
+tools-cli/exit-1-on-errors.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: check the spelling of `nope` or declare it before this use
 tools-cli/exit-2-usage.cp	check	next	pass
 tools-cli/exit-3-trap.cp	check	next	pass	
 tools-cli/exit-3-trap.cp	run	canonical	pass	
