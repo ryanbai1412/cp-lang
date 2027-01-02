@@ -4,6 +4,10 @@ use crate::linked::Scope;
 use cpl_base::log::Topic;
 use cpl_base::show::{Names, Show, Shown};
 use cpl_db::db::{Computing, DbError, Query, Shared};
+use cpl_items::decls::TopValue;
+use cpl_items::sym::SymMap;
+use cpl_ty::ty::TopValueId;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// The program's top-level values, in `decls`' order.
@@ -16,17 +20,40 @@ impl Show for TopValuesOf {
     }
 }
 
+/// Top-level checking allocates every slot in source order. Body checks
+/// select the slots they read, including shadowed bindings of the same name.
+#[derive(Default, PartialEq)]
+pub(crate) struct Slots {
+    pub(super) values: Vec<TopValue>,
+    names: SymMap<Vec<usize>>,
+    ids: BTreeMap<TopValueId, usize>,
+}
+
+impl Show for Slots {
+    fn show(&self, _: &dyn Names, out: &mut Shown) {
+        out.count("top_values", self.values.len());
+    }
+}
+
 /// `decl_top_values(scope)`: `decls`' top-level values, cut off by value, apart from
 /// `decl_basics` so a check that reads only domains stands through an added `let` (items.md I4c).
 pub(crate) struct TopValues;
 impl Query for TopValues {
     type Key = Scope;
-    type Value = Shared<TopValuesOf>;
+    type Value = Shared<Slots>;
     const NAME: &'static str = "decl_top_values";
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, scope: &Scope) -> Result<Self::Value, DbError> {
         let d = crate::front::queries::declared(db, scope)?;
-        Ok(Shared(Arc::new(TopValuesOf(d.top_values.to_vec()))))
+        let mut slots = Slots {
+            values: d.top_values.to_vec(),
+            ..Slots::default()
+        };
+        for (i, value) in slots.values.iter().enumerate() {
+            slots.names.entry(value.name).or_default().push(i);
+            slots.ids.entry(value.id).or_insert(i);
+        }
+        Ok(Shared(Arc::new(slots)))
     }
 }
 
@@ -60,10 +87,11 @@ impl Query for TopValueRead {
         let values = db.get::<TopValues>(scope)?.0;
         Ok(TopValuesOf(
             values
-                .0
-                .iter()
-                .filter(|v| v.name == name.0)
-                .cloned()
+                .names
+                .get(&name.0)
+                .into_iter()
+                .flatten()
+                .map(|&i| values.values[i].clone())
                 .collect(),
         ))
     }
@@ -90,7 +118,7 @@ impl Query for TopValueAt {
     fn compute(db: &Computing<Self>, (scope, at): &Self::Key) -> Result<TopValueNamed, DbError> {
         let values = db.get::<TopValues>(scope)?.0;
         Ok(TopValueNamed(
-            values.0.iter().find(|v| v.id == at.0).cloned(),
+            values.ids.get(&at.0).map(|&i| values.values[i].clone()),
         ))
     }
 }

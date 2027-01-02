@@ -48,9 +48,9 @@ pub(crate) fn top_checker<'a>(
     cx: crate::CheckCx<'a, DbItems<'_>>,
     build: crate::Build,
 ) -> Result<cpl_check::Checker<'a>, DbError> {
-    let values = db.get::<super::tops::TopValues>(scope)?.0;
+    let slots = db.get::<super::tops::TopValues>(scope)?.0;
     let doms = db.get::<DomKeys>(scope)?.0;
-    let mut c = cpl_check::Checker::new(&cx, build, &values.0);
+    let mut c = cpl_check::Checker::new(&cx, build, &slots.values);
     for k in &doms.dom_keys {
         c.declared_dom(k.clone());
     }
