@@ -85,16 +85,42 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   await editor().click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText('print(912)');
-  await button('Run').click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await editor().locator('.cm-line').first().click({ button: 'right', position: { x: 14, y: 8 } });
+  await menu('Rename symbol').waitFor();
+  if (!await menu('Copy').isEnabled()) fail('right-click lost selected code');
+  // Keep the system clipboard untouched during the cut/paste round trip.
+  await page.evaluate(() => {
+    let content = '';
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async text => { content = text; },
+      readText: async () => content,
+    } });
+  });
+  await menu('Cut').click();
+  await page.waitForFunction(() => !document.querySelector('.cm-content').textContent);
+  await editor().press('Shift+F10');
+  await menu('Paste').click();
+  await page.waitForFunction(() => document.querySelector('.cm-content').textContent === 'print(912)');
+  await page.evaluate(() => Reflect.deleteProperty(navigator, 'clipboard'));
+  await editor().press('Shift+F10');
+  await menu('Run').click();
   await page.locator('pre[role=status]').filter({ hasText: '912' }).waitFor();
   if (await fileList() !== count) fail('opening or editing an example added a file');
+  await page.evaluate(() => localStorage.setItem('cp-editor-settings', JSON.stringify({ version: 1, formatOnSave: true })));
   await page.reload();
   await button('Contest').waitFor();
   if (await fileList() !== count || (await text()).includes('912')) fail('temporary example persisted');
   await button('Load an example').click();
   await menu('No sentinels').click();
-  await button('Save to workspace').click();
+  await button('Save to workspace').waitFor();
+  await editor().click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText('let x=1');
+  await page.keyboard.press('ControlOrMeta+s');
   await page.getByText('Saved locally', { exact: true }).waitFor();
+  if (!await until(async () => (await text()).trim() === 'let x = 1')) fail('format on save did not run');
+  await page.evaluate(() => localStorage.removeItem('cp-editor-settings'));
   await page.reload();
   await button('Contest').waitFor();
   if (await fileList() !== count + 1) fail('explicitly saved example missing');

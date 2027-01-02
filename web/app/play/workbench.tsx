@@ -65,13 +65,16 @@ export function Workbench({ ws, wide, sidebar, toggle, children }: {
   }
 
   const onShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (event.defaultPrevented || event.isComposing || event.getModifierState('AltGraph')) return;
+    if (event.isComposing || event.getModifierState('AltGraph')) return;
     if (document.querySelector('[role="dialog"]:not([data-workspace-drawer]), [role="menu"], [role="listbox"]')) return;
     if (event.target instanceof HTMLInputElement && !event.ctrlKey && !event.metaKey) return;
     const combo = [
       (event.metaKey || event.ctrlKey) && 'Mod', event.altKey && 'Alt', event.shiftKey && 'Shift',
       event.code === 'BracketLeft' ? '[' : event.code === 'BracketRight' ? ']' : event.code.replace(/^Key/, ''),
     ].filter(Boolean).join('+');
+    // CodeMirror's Format on Save consumes Mod+S before the workspace sees it.
+    const editorSave = combo === 'Mod+S' && event.target instanceof Element && event.target.closest('.cm-content');
+    if (event.defaultPrevented && !editorSave) return;
     if (combo === 'F1' || combo === 'Mod+Shift+P') {
       event.preventDefault();
       show({ title: 'Command palette' });

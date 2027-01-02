@@ -240,15 +240,19 @@ function decorations() {
   return { set, field };
 }
 
-/** The extensions, and `link` for a Ctrl+click to try before going to a definition. */
-// Each editable view's format command, for a toolbar's Format button.
-const formatters = new WeakMap<EditorView, () => void>();
+// Toolbar and context menu share the language actions bound to this editor.
+type LanguageCommand = 'format' | 'rename' | 'references' | 'codeActions';
+const commands = new WeakMap<EditorView, Record<LanguageCommand, () => void>>();
+
+export function runLanguageCommand(view: EditorView, name: LanguageCommand): boolean {
+  const command = commands.get(view)?.[name];
+  command?.();
+  return !!command;
+}
 
 /** Formats `view`'s document as Shift-Alt-F does; false when it has no language server. */
 export function formatDocument(view: EditorView): boolean {
-  const f = formatters.get(view);
-  f?.();
-  return !!f;
+  return runLanguageCommand(view, 'format');
 }
 
 export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: EditorView, placed: Placed[]) => Placed[] } {
@@ -380,7 +384,7 @@ export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: Edit
     const width = view.state.facet(lineWidth);
     const options = width === undefined ? FORMAT : { ...FORMAT, "cpl.lineWidth": width };
     const edits = await lsp.request<TextEdit[]>(view, "textDocument/formatting", { options });
-    if (view.state.doc !== doc || !formatters.has(view)) return;
+    if (view.state.doc !== doc || !commands.has(view)) return;
     apply(lsp, view, edits ?? [], { userEvent: "format", annotations: isolateHistory.of("full") });
   }
 
@@ -490,8 +494,13 @@ export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: Edit
     lsp.editable ? EditorState.allowMultipleSelections.of(true) : [],
     lsp.editable
       ? ViewPlugin.define((view) => {
-          formatters.set(view, () => void format(view));
-          return { destroy: () => formatters.delete(view) };
+          commands.set(view, {
+            format: () => void format(view),
+            rename: () => void rename(view),
+            references: () => void references(view),
+            codeActions: () => void codeActions(view),
+          });
+          return { destroy: () => commands.delete(view) };
         })
       : [],
     keymap.of([

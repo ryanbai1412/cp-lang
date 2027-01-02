@@ -3,6 +3,7 @@
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyField, historyKeymap, indentWithTab, toggleComment } from '@codemirror/commands';
 import { bracketMatching, foldedRanges, indentOnInput, syntaxHighlighting, unfoldEffect } from '@codemirror/language';
+import { editorMenuHandlers, EditorMenu, type MenuPoint } from './editor-menu';
 import { findPanel } from './find';
 import { blockIndent, typedIndent } from './indent';
 import { diagnosticCard, diagnosticCardTheme } from './diagnostic-card';
@@ -182,6 +183,7 @@ const externalValue = Annotation.define<boolean>();
 export function CodeEditor({ value, onChange, onRun, readOnly, live = true, className, minHeight, checkOnLoad = false, prefix = '', label, formatRef, recorded, navigateRef, reportRef, reportContext }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
+  const [menu, setMenu] = useState<MenuPoint>();
   const { values } = useEditorSettings();
   const draft = useContext(DraftContext);
   const session = formatRef ? draft?.session : undefined;
@@ -196,6 +198,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
     const config = {
       extensions: [
         presentation.of(display(values)),
+        !readOnly && draft ? editorMenuHandlers(setMenu) : [],
         recordedLine,
         bindings.of([]),
         highlightActiveLineGutter(),
@@ -322,6 +325,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
       <button type="button" className="underline" onClick={() => setRetry((n) => n + 1)}>Retry</button>
     </p>}
     <div ref={host} className={cn('overflow-auto', className)} />
+    {menu && menu.view === view.current && <EditorMenu point={menu} close={() => setMenu(undefined)} live={live} run={onRun} />}
     {find}
     {report && <ReportDialog snapshot={report} close={() => setReport(undefined)} restore={() => view.current?.focus()} />}
   </>;
