@@ -1,13 +1,34 @@
 use crate::front::StdComponents;
 use cpl_items::decls::*;
+use cpl_items::modules::Module;
+use std::sync::OnceLock;
+
+// Build the two independent references once. The round trips below only
+// read them, and each test still makes its own encoding and loaded answers.
+fn whole_std() -> &'static (Prepared, Vec<Module>) {
+    static WHOLE: OnceLock<(Prepared, Vec<Module>)> = OnceLock::new();
+    WHOLE.get_or_init(|| {
+        let db = crate::tests::warm();
+        let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
+        let whole = read::prepare_read(&mods, &reads, &records, 0);
+        (whole, mods)
+    })
+}
+
+fn grouped_std() -> &'static Prepared {
+    static GROUPED: OnceLock<Prepared> = OnceLock::new();
+    GROUPED.get_or_init(|| {
+        let db = crate::tests::warm();
+        prepare_by_groups(&crate::front::DbStd(&db)).unwrap()
+    })
+}
 
 #[test]
 fn std_made_by_groups_is_std_made_whole() {
     let db = crate::tests::warm();
-    let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
     let groups = db.get::<StdComponents>(&()).unwrap();
-    let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
-    let made = cpl_items::decls::prepare_by_groups(&crate::front::DbStd(&db)).unwrap();
+    let (whole, _) = whole_std();
+    let made = grouped_std();
     assert!(groups.len() > 1);
     // What each declares, apart from the row it was built at.
     let impls = |d: &Decls| -> Vec<String> {
@@ -90,8 +111,7 @@ fn a_module_naming_no_trait_gets_no_edge_to_it() {
             std.names[m]
         );
     }
-    let made = cpl_items::decls::prepare_by_groups(&crate::front::DbStd(&db)).unwrap();
-    let d = &made.d;
+    let d = &grouped_std().d;
     assert!((d.impls.iter()).any(|im| {
         d.traits[im.trait_.tr].name == "Random" && im.derived && blind.contains(&im.module.0)
     }));
@@ -115,9 +135,7 @@ fn an_item_path_use_reads_its_module() {
 /// `Option`'s, which no group of std.tree's makes.
 #[test]
 fn a_derive_waiting_on_std_derived_is_made_after_the_merge() {
-    let db = crate::tests::warm();
-    let made = cpl_items::decls::prepare_by_groups(&crate::front::DbStd(&db)).unwrap();
-    let d = &made.d;
+    let d = &grouped_std().d;
     assert!(d.impls.iter().any(|im| {
         d.traits[im.trait_.tr].name == "Random"
             && im.derived
@@ -162,9 +180,7 @@ fn every_std_row_reads_back_as_written() {
         }
         n
     }
-    let db = crate::tests::warm();
-    let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
-    let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
+    let (whole, _) = whole_std();
     let d = &whole.d;
     assert!(trip(d.fns.iter().cloned()) > 1000);
     assert!(trip(d.structs.iter().cloned()) > 100);
@@ -181,9 +197,7 @@ fn every_std_row_reads_back_as_written() {
 /// Every std item's signature reads back as written, and together they hold every row.
 #[test]
 fn every_std_signature_reads_back_as_written() {
-    let db = crate::tests::warm();
-    let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
-    let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
+    let (whole, _) = whole_std();
     let d = &whole.d;
     let rows = cpl_items::decls::ItemRows::of(d);
     let (mut fns, mut structs, mut impls, mut names) = (0, 0, 0, 0);
@@ -213,9 +227,7 @@ fn every_std_signature_reads_back_as_written() {
 /// Every std module's answer reads back as written.
 #[test]
 fn every_std_module_answer_reads_back_as_written() {
-    let db = crate::tests::warm();
-    let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
-    let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
+    let (whole, _) = whole_std();
     let d = &whole.d;
     assert!(d.module_names.len() > 30);
     for m in 0..d.module_names.len() {
@@ -231,9 +243,7 @@ fn every_std_module_answer_reads_back_as_written() {
 /// Std's library facts read back as written.
 #[test]
 fn std_facts_read_back_as_written() {
-    let db = crate::tests::warm();
-    let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
-    let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
+    let (whole, _) = whole_std();
     let facts = LibFacts::of(&whole.d);
     assert!(facts.names.len() > 1000);
     let bytes = cpl_persist::single(facts.clone()).expect("encodes");
@@ -245,9 +255,7 @@ fn std_facts_read_back_as_written() {
 #[test]
 fn std_rebuilt_from_its_answers_is_std() {
     use cpl_items::decls::{Answers, Decls, ItemRows};
-    let db = crate::tests::warm();
-    let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
-    let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
+    let (whole, _) = whole_std();
     let d = &whole.d;
     let rows = ItemRows::of(d);
     let items: Vec<_> = (rows.items())
@@ -295,9 +303,7 @@ fn std_loaded_from_its_written_answers_is_std() {
             .expect("decodes")
             .expect("holds it")
     }
-    let db = crate::tests::warm();
-    let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
-    let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
+    let (whole, mods) = whole_std();
     let d = &whole.d;
     let rows = ItemRows::of(d);
     let items: Vec<_> = (rows.items())
@@ -307,7 +313,7 @@ fn std_loaded_from_its_written_answers_is_std() {
         .map(|m| trip(&ModuleAnswer::of(d, ModId(m))))
         .collect();
     let facts = trip(&LibFacts::of(d));
-    let layer = trip(&LayerFacts::of(&whole, &mods));
+    let layer = trip(&LayerFacts::of(whole, mods));
     let answers = Answers {
         syntax: trip(&d.syntax),
         items: &items,
@@ -316,7 +322,7 @@ fn std_loaded_from_its_written_answers_is_std() {
     };
     let loaded = Prepared::rebuilt(answers, &layer).expect("rebuilds");
     assert!(loaded.d == *d);
-    assert!(loaded == whole);
+    assert!(loaded == *whole);
 }
 
 /// A database that preloads std's answers, exported from one that computed them, makes std's
