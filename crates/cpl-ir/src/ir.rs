@@ -11,7 +11,7 @@ mod places;
 mod targets;
 mod walk;
 pub use flow::Exits;
-pub use places::visit_places;
+pub use places::{read_places, read_places_in, visit_places};
 pub use targets::{visit_calls, visit_targets};
 pub use walk::{visit_exprs, visit_types, Walk};
 
@@ -569,6 +569,18 @@ impl<T: IrStage> Place<T> {
         }
     }
     /// The variable a place is part of.
+    pub fn root(&self) -> &Place<T> {
+        match self {
+            Place::Field(b, _)
+            | Place::Variant(b, _)
+            | Place::Deref(b)
+            | Place::Slot(b, _)
+            | Place::Walked(_, b, _)
+            | Place::Through(b) => b.root(),
+            p => p,
+        }
+    }
+    /// The variable a place is part of, to replace it.
     pub fn root_mut(&mut self) -> &mut Place<T> {
         match self {
             Place::Field(b, _)

@@ -283,43 +283,28 @@ fn moves(b: &[Stmt<CTy>], l: usize) -> bool {
     )
 }
 
+/// Asks `is` of each expression until one answers yes.
+struct Any<'a> {
+    is: &'a mut dyn FnMut(&Expr<CTy>) -> bool,
+    found: bool,
+}
+impl<'f> Walk<'f, CTy> for Any<'_> {
+    fn expression(&mut self, e: &'f Expr<CTy>) {
+        self.found = self.found || (self.is)(e);
+    }
+}
+
 /// Whether `is` holds of an expression of `b`, at any depth.
 pub(crate) fn any_expr(b: &[Stmt<CTy>], is: &mut dyn FnMut(&Expr<CTy>) -> bool) -> bool {
-    b.iter().any(|s| match s {
-        Stmt::Walk { gen, .. } => match *gen {},
-        Stmt::Let(_, x) | Stmt::Assign(_, x) | Stmt::Expr(x) | Stmt::Yield(x) | Stmt::Fact(x) => {
-            any_in(x, is)
-        }
-        Stmt::Return(x) => x.as_ref().is_some_and(|e| any_in(e, is)),
-        Stmt::If(c, x, y) => any_in(c, is) || any_expr(x, is) || any_expr(y, is),
-        Stmt::Loop(x, y, _) => any_expr(x, is) || any_expr(y, is),
-        Stmt::Switch(c, arms) => any_in(c, is) || arms.iter().any(|a| any_expr(a, is)),
-        Stmt::Check { cond, .. } => any_in(cond, is),
-        Stmt::Event(EventPoint { vals, .. }) => vals.iter().any(|e| any_in(e, is)),
-        Stmt::Region { args, body, .. } => any_arg(args, is) || any_expr(body, is),
-        Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Break | Stmt::Continue => false,
-    })
+    let mut any = Any { is, found: false };
+    any.block(b);
+    any.found
 }
+/// Whether `is` holds of `e` or of a part of it.
 pub(crate) fn any_in(e: &Expr<CTy>, is: &mut dyn FnMut(&Expr<CTy>) -> bool) -> bool {
-    is(e)
-        || match &e.kind {
-            EK::WalkBuild { gen, .. } => match *gen {},
-            EK::Kept(gen, ..) => match *gen {},
-            EK::Intr(_, xs, _) | EK::Call(_, xs, _) => any_arg(xs, is),
-            EK::CallValue(f, xs, _) => any_in(f, is) || any_arg(xs, is),
-            EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().any(|x| any_in(x, is)),
-            EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => any_in(x, is),
-            EK::Int(_) | EK::TypeValue(_) | EK::F64(_) | EK::Bool(_) | EK::Unit | EK::Copy(_) => {
-                false
-            }
-            EK::Move(_) | EK::Pass(..) | EK::AddrOf(_) | EK::Lent(_) | EK::Text(_) => false,
-            EK::Tag(_) | EK::DomLen(_) | EK::DomLo(_) | EK::DomHeld(_) | EK::DomCounted(_) => false,
-            EK::HasBound(..) => false,
-        }
-}
-fn any_arg(xs: &[Arg<CTy>], is: &mut dyn FnMut(&Expr<CTy>) -> bool) -> bool {
-    xs.iter()
-        .any(|a| matches!(a, Arg::Value(v) if any_in(v, is)))
+    let mut any = Any { is, found: false };
+    any.expr(e);
+    any.found
 }
 
 #[cfg(test)]

@@ -67,3 +67,48 @@ fn a_walks_callable_is_read_from_its_places() {
     visit_places(&mut b, &mut |p| seen.push(p.clone()));
     assert_eq!(seen, [Place::Global(3), Place::Local(0)]);
 }
+
+/// A read of a block's places sees what the rewriting visit sees, in the same order.
+#[test]
+fn reading_places_sees_what_visiting_them_sees() {
+    let e = |kind| Expr {
+        kind,
+        ty: Ty::Param(0),
+        site: Site::default(),
+    };
+    let slot = Place::Slot(Box::new(Place::Field(Box::new(Place::Local(1)), 0)), 2);
+    let call = EK::<Ty>::Call(
+        Target::Value(Box::new(e(EK::Copy(Place::Global(3))))),
+        vec![
+            Arg::View(slot.clone()),
+            Arg::Lend(Place::Local(4)),
+            Arg::Value(e(EK::Move(Place::Local(5)))),
+        ],
+        Site::default(),
+    );
+    let mut b = vec![
+        Stmt::Let(0, e(call)),
+        Stmt::Assign(slot.clone(), e(EK::Tag(Place::Local(6)))),
+        Stmt::If(
+            e(EK::Lent(Place::Local(7))),
+            vec![Stmt::Drop(Place::Local(8))],
+            vec![Stmt::LendOut(Place::Local(9))],
+        ),
+        Stmt::Region {
+            target: Target::Value(Box::new(e(EK::Copy(Place::Global(10))))),
+            args: vec![Arg::View(Place::Local(11))],
+            var: 12,
+            lend: false,
+            bound: false,
+            body: vec![Stmt::Return(Some(e(EK::AddrOf(slot))))],
+            site: Site::default(),
+            body_site: Site::default(),
+        },
+    ];
+    let mut read = Vec::new();
+    read_places(&b, &mut |p| read.push(p.clone()));
+    let mut visited = Vec::new();
+    visit_places(&mut b, &mut |p| visited.push(p.clone()));
+    assert_eq!(read, visited);
+    assert_eq!(read.len(), 17);
+}

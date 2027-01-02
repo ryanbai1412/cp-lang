@@ -155,7 +155,7 @@ pub(crate) fn group(owner: BodyOf, copy: u64) -> FuncKey {
 fn names_top(r: &Reached) -> bool {
     let mut named = false;
     for f in &r.funcs {
-        cpl_ir::ir::visit_places(&mut f.body.clone(), &mut |p| {
+        cpl_ir::ir::read_places(&f.body, &mut |p| {
             named |= matches!(
                 p,
                 Place::Global(_) | Place::Named(cpl_ir::whole::Named::Top(_))

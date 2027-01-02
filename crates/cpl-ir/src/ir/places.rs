@@ -1,6 +1,40 @@
 //! Visiting every place a block names, to rename or count them.
 use super::*;
 
+/// Calls `f` on what [`visit_places`] visits, in its order, to read a block without owning it.
+pub fn read_places<T: IrStage>(b: &[Stmt<T>], f: &mut impl FnMut(&Place<T>)) {
+    Read(f).block(b);
+}
+/// [`read_places`] of one expression.
+pub fn read_places_in<T: IrStage>(e: &Expr<T>, f: &mut impl FnMut(&Place<T>)) {
+    Read(f).expr(e);
+}
+
+struct Read<F>(F);
+impl<'f, T: IrStage + 'f, F: FnMut(&Place<T>)> Walk<'f, T> for Read<F> {
+    fn place(&mut self, p: &'f Place<T>) {
+        (self.0)(p);
+        let mut at = p;
+        loop {
+            at = match at {
+                Place::Slot(b, i) => {
+                    (self.0)(&Place::Local(*i));
+                    b
+                }
+                Place::Field(b, _)
+                | Place::Variant(b, _)
+                | Place::Deref(b)
+                | Place::Through(b)
+                | Place::Walked(_, b, _) => b,
+                Place::Local(_) | Place::Global(_) | Place::Named(_) => break,
+            };
+        }
+    }
+    fn binds(&mut self, l: usize) {
+        (self.0)(&Place::Local(l));
+    }
+}
+
 pub fn visit_places<T: IrStage>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place<T>)) {
     for s in b {
         match s {

@@ -196,8 +196,7 @@ fn binds<T: IrStage>(b: &[Stmt<T>], n: &mut Lets) {
 
 /// How many places in `b` each local is part of.
 fn uses<T: IrStage + Clone>(b: &[Stmt<T>], n: &mut BTreeMap<usize, usize>) {
-    let mut b = b.to_vec();
-    crate::ir::visit_places(&mut b, &mut |p| {
+    read_places(b, &mut |p| {
         if let Some(l) = p.local() {
             *n.entry(l).or_default() += 1;
         }

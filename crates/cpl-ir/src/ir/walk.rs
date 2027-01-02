@@ -49,6 +49,10 @@ pub trait Walk<'f, T: IrStage + 'f> {
     fn expression(&mut self, _: &'f Expr<T>) {}
     /// Every region statement's call, before its target, arguments and body.
     fn region(&mut self, _: &'f Target<T>, _: &'f [Arg<T>]) {}
+    /// Every place an expression, an argument or a statement names, read or written.
+    fn place(&mut self, _: &'f Place<T>) {}
+    /// Every local a statement binds: a `let`'s and a region's.
+    fn binds(&mut self, _: usize) {}
 
     fn target(&mut self, t: &'f Target<T>) {
         match t {
@@ -71,8 +75,9 @@ pub trait Walk<'f, T: IrStage + 'f> {
     }
     fn args(&mut self, xs: &'f [Arg<T>]) {
         for a in xs {
-            if let Arg::Value(e) = a {
-                self.expr(e);
+            match a {
+                Arg::Value(e) => self.expr(e),
+                Arg::View(p) | Arg::Lend(p) => self.place(p),
             }
         }
     }
@@ -104,29 +109,29 @@ pub trait Walk<'f, T: IrStage + 'f> {
                 self.expr(g);
                 self.args(xs);
             }
-            EK::Int(_)
-            | EK::F64(_)
-            | EK::Bool(_)
-            | EK::Kept(..)
-            | EK::Unit
-            | EK::Copy(_)
-            | EK::Move(_)
-            | EK::Pass(..)
-            | EK::AddrOf(_)
-            | EK::Lent(_)
-            | EK::Text(_)
-            | EK::Tag(_) => {}
+            EK::Copy(p)
+            | EK::Move(p)
+            | EK::Pass(p, ..)
+            | EK::AddrOf(p)
+            | EK::Lent(p)
+            | EK::Tag(p) => self.place(p),
+            EK::Int(_) | EK::F64(_) | EK::Bool(_) | EK::Kept(..) | EK::Unit | EK::Text(_) => {}
         }
     }
     fn block(&mut self, b: &'f [Stmt<T>]) {
         for s in b {
             match s {
-                Stmt::Let(_, e)
-                | Stmt::Assign(_, e)
-                | Stmt::Expr(e)
-                | Stmt::Yield(e)
-                | Stmt::Fact(e)
-                | Stmt::Check { cond: e, .. } => self.expr(e),
+                Stmt::Let(l, e) => {
+                    self.binds(*l);
+                    self.expr(e);
+                }
+                Stmt::Assign(p, e) => {
+                    self.place(p);
+                    self.expr(e);
+                }
+                Stmt::Expr(e) | Stmt::Yield(e) | Stmt::Fact(e) | Stmt::Check { cond: e, .. } => {
+                    self.expr(e)
+                }
                 Stmt::Return(e) => e.iter().for_each(|e| self.expr(e)),
                 Stmt::If(c, x, y) => {
                     self.expr(c);
@@ -146,15 +151,21 @@ pub trait Walk<'f, T: IrStage + 'f> {
                     arms.iter().for_each(|a| self.block(a));
                 }
                 Stmt::Region {
-                    target, args, body, ..
+                    target,
+                    args,
+                    var,
+                    body,
+                    ..
                 } => {
                     self.region(target, args);
                     self.target(target);
                     self.args(args);
+                    self.binds(*var);
                     self.block(body);
                 }
                 Stmt::Event(EventPoint { vals, .. }) => vals.iter().for_each(|x| self.expr(x)),
-                Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Break | Stmt::Continue => {}
+                Stmt::LendOut(p) | Stmt::Drop(p) => self.place(p),
+                Stmt::Break | Stmt::Continue => {}
             }
         }
     }

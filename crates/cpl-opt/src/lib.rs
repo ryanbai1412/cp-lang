@@ -52,8 +52,8 @@ impl Shared {
 /// Global slots a body mentions, in its own numbering.
 pub fn named_globals(f: &Func<CTy>) -> BTreeSet<usize> {
     let mut names = BTreeSet::new();
-    visit_places(&mut f.body.clone(), &mut |p| {
-        if let Place::Global(g) = p.root_mut() {
+    read_places(&f.body, &mut |p| {
+        if let Place::Global(g) = p.root() {
             names.insert(*g);
         }
     });

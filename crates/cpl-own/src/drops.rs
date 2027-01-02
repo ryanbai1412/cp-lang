@@ -3,7 +3,7 @@
 //! discarded value and the value an overwrite replaces.
 
 use crate::lower::Types;
-use cpl_ir::ir::{addressed, pure, visit_places, Arg, Expr, Func, Place, Stmt, Target, EK};
+use cpl_ir::ir::{addressed, pure, read_places_in, Arg, Expr, Func, Place, Stmt, Target, EK};
 use cpl_ir::prog::{stores, CTy, InstKey, Program};
 
 /// Places instance `f`'s releases; `params` gives each callee's params: whether it views
@@ -407,9 +407,7 @@ fn spills(g: &Expr<CTy>, xs: &[Arg<CTy>]) -> bool {
 /// Whether `e` names local `l` in any place it reads, writes or lends.
 fn reads(e: &Expr<CTy>, l: usize) -> bool {
     let mut named = false;
-    visit_places(&mut [Stmt::Expr(e.clone())], &mut |p| {
-        named |= matches!(p.root_mut(), Place::Local(x) if *x == l);
-    });
+    read_places_in(e, &mut |p| named |= p.local() == Some(l));
     named
 }
 

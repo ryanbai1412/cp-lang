@@ -237,22 +237,22 @@ fn remove_empty_drops(block: &mut Vec<Stmt<CTy>>, fresh: &mut [bool]) {
         if matches!(s, Stmt::Drop(Place::Local(l)) if fresh[*l]) {
             return false;
         }
-        let mut touch = |p: &mut Place| {
+        let mut touch = |p: &Place| {
             if let Some(l) = p.local() {
                 fresh[l] = false;
             }
         };
         if let Stmt::If(test, yes, no) = s {
-            visit_places(&mut [Stmt::Expr(test.clone())], &mut touch);
+            read_places_in(test, &mut touch);
             remove_empty_drops(yes, fresh);
             remove_empty_drops(no, fresh);
         } else if let Stmt::Switch(test, arms) = s {
-            visit_places(&mut [Stmt::Expr(test.clone())], &mut touch);
+            read_places_in(test, &mut touch);
             for arm in arms {
                 remove_empty_drops(arm, fresh);
             }
         } else {
-            visit_places(std::slice::from_mut(s), &mut touch);
+            read_places(std::slice::from_ref(s), &mut touch);
         }
         true
     });

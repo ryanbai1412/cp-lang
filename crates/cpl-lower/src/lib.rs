@@ -282,7 +282,7 @@ impl Lowered {
     pub fn reads_top(&self, fresh: &dyn Fn(&DomId) -> bool) -> bool {
         self.funcs.iter().any(|f| {
             let mut read = false;
-            visit_places(&mut f.body.clone(), &mut |p| {
+            read_places(&f.body, &mut |p| {
                 read |= matches!(
                     p,
                     Place::Global(_) | Place::Named(cpl_ty::ty::Named::Top(_))

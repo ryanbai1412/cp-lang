@@ -8,7 +8,7 @@
 //! `a[p][j]`) is lent while nothing writes, moves or releases its source.
 use crate::lower::{plain, Types};
 use cpl_ir::ir::{
-    addressed, visit_exprs, visit_places, writes, Arg, Expr, Func, Mode, Place, Stmt, Target, EK,
+    addressed, read_places, visit_exprs, writes, Arg, Expr, Func, Mode, Place, Stmt, Target, EK,
 };
 use cpl_ir::prog::CTy;
 use cpl_ty::intr::Intr;
@@ -132,13 +132,12 @@ fn lent_from(
 /// How many places each local roots in `b`, not counting its releases.
 fn uses(b: &[Stmt<CTy>]) -> BTreeMap<usize, usize> {
     let mut n: BTreeMap<usize, usize> = BTreeMap::new();
-    let mut b = b.to_vec();
-    visit_places(&mut b, &mut |q| {
+    read_places(b, &mut |q| {
         if let Some(l) = q.local() {
             *n.entry(l).or_default() += 1;
         }
     });
-    scan(&b, &mut |s| {
+    scan(b, &mut |s| {
         if let Stmt::Drop(Place::Local(l)) = s {
             n.entry(*l).and_modify(|c| *c -= 1);
         }
