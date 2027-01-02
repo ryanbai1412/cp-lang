@@ -18,8 +18,9 @@ read, and how closely, is in `read.md`.
    inflate it again from a loaded library; `LibFacts` and `LayerFacts`
    mirror it for saving; `Decls::merged` (`collect/merge.rs`, 612
    lines) joins std groups field by field. A new field is four edits.
-   The groups path is `#[cfg(test)]` only: production collects std in
-   one pass (`StdCollected`).
+   Only tests build declarations by group. Production collects std in
+   one pass (`StdCollected`) and groups bodies by import cycles when
+   reporting diagnostics (`StdComponents` in `std_said.rs`).
 3. **Per-item answers are projections of the whole.** Std is collected
    whole, projected per item (`StdSignature`, `StdModuleAnswer`), and
    rebuilt whole (`StdDecls`). A program's `SignatureOf` is the same
@@ -312,7 +313,7 @@ as the last reader is gone.
 | Step | What | Estimate | State |
 |---|---|---|---|
 | S0 | Gates: ratchets, `items_equal`, exact early-cutoff tests, baselines | 2 days | in progress, `steps/S0.md` |
-| S1 | `LibId`, `ModRef`, `OrderKey`; no `PROGRAM` module; delete the test-only groups path | 1 week | ready, `steps/S1.md` |
+| S1 | `LibId`, `ModRef`, `OrderKey`, delete the test-only declaration builder, retain body groups. S2 removes the placeholder program. | 1 week | `steps/S1.md` |
 | S2 | Module queries keyed by `ModRef`: items, own names, exports, scope; `ItemForms(item)`; `ItemMarks`, `ModIndex` | 1 week | needs research |
 | S3a | Local item queries: heads, signatures, impl heads, inherent fns, derived-impl forms, the late item-local passes | 2 weeks | needs research |
 | S3b | Struct set counts as a fixpoint query | 1 week | needs research |
@@ -345,17 +346,20 @@ only after a week of S5 green with the ratchets at 0.
 - Cold `print(1)`, cold and warm std check and a one-line recheck are
   within their baselines.
 
-## 5. Smaller findings to fold into the step that touches them
+- Each finding in sections 1 and 5 has a verified resolution. Record the
+  regression check in the step page. For a retained design, record which
+  required behavior depends on it and the evidence. Flag any deferral
+  to Ryan before closing the migration.
 
-- Five structural matchers in `impls.rs` (`bind`, `could_fit`,
-  `Meet::unify`, `agree`, `fit_nested`), each over a different subset
-  of `Ty`.
-- Recursion caps of 4, 8 and 32 that answer "no" silently: one budget
-  and a diagnostic.
-- Three syntax-level alias walkers (`tyconv`, `rests.rs`,
-  `cycles.rs`).
-- `TyCx` is built by hand at six sites with 20 fields.
-- `laws.rs` matches traits by name, not by resolved id.
-- `scope.rs::own_names` and `decls/names.rs` both implement naming.
-- `StdOwnNames(m)` reads the whole-std answers to learn the core's
-  first item.
+## 5. Additional exit checks from the audit
+
+| Step | What to verify |
+|---|---|
+| S2 | One definition of own names serves scope and declarations. Editing a different std module leaves the core's first item and unrelated modules' names cached. |
+| S3a | Alias conversion, rest parameters and cycle detection agree on the same reference edges, including imported and cyclic aliases. Centralize construction of the 20-field `TyCx` by purpose. |
+| S3a | Exercise four and five optional mutable parameters. `add_shapes` currently stops at four. Check omitted and supplied arguments against R05.4.5, including writes to the caller's place. |
+| D | Test domain discovery through types and supertraits either side of depth eight, and through a cycle. Today `keys` and `is_domain` can miss a signature dependency beyond eight. |
+| S4a | Check that law generation uses the resolved trait with two modules declaring the same spelling. |
+| S4b | Compare the type constructors and binding semantics handled by `bind`, `could_fit`, `Meet::unify`, `agree` and `fit_nested`. Share common logic and test each intentional distinction. |
+| S4b | At depth four `may_hold_in` conservatively assumes a bound might hold. Test a real overlap and a provably disjoint pair beyond four, plus a later impl that enables overlap (R08.1.2). |
+| S4b | At depth 32 derived bounds and impl lookup can fail silently. Exercise deep finite and cyclic obligations separately. Distinguish exhausted resources from an unmet bound and verify the diagnostic site. |

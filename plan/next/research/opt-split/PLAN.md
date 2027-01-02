@@ -210,3 +210,11 @@ worse; the loan-live rule and `opt_preserves` pass.
   so.
 - No assertion in the pipeline; one proof per check; the differential
   test is standing.
+- Account for each section 1 finding in the step pages. O1 and O2
+  identify which analysis replaced each local proof and summary. O3 and
+  O4 account for every bounded statement window and recovery rewrite,
+  including shapes seen only in storage tests. O5 compares stacks, traps
+  and event locations across the inlining boundary. O6 and O7 measure
+  function merging at both IR and token level and test pass ordering.
+- Each retained special case needs a reason and a regression test or
+  measurement. Flag any deferral to Ryan before closing the migration.

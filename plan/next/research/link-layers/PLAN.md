@@ -179,3 +179,11 @@ reached for it is input to that plan, not work here:
 - Job assembly clones no body.
 - Every user-reachable link failure is a coded diagnostic with an
   instantiation chain.
+- Verify every section 1 finding in the step pages. For L2 and L3,
+  reverse job order and discovery order, covering hidden sizes, library
+  constants, representation sharing and impl dispatch. Compare complete
+  answers and count reused instances and cloned bodies. For L5, check
+  both reached and unreached erroneous library items with declarations
+  S6. Verify the ownership handoff against P7 and P10 on main.
+- Give a retained design's rationale and test or measurement. Flag any
+  deferral to Ryan before closing the migration.
