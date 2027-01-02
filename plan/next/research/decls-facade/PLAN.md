@@ -1,0 +1,299 @@
+# Declarations and the driver facade: plan
+
+Scope: `cpl-items` (about 24,700 lines), the items side of `cpl-driver`
+(`front*`, `db_items*`, `std_said.rs`, about 4,800 lines), and the
+places the rest of the driver reads the whole declaration set.
+Designed from the code at main `c00fe744f3`. `RUNBOOK.md` says where
+the work stands; this file says what is being built and why. What was
+read, and how closely, is in `read.md`.
+
+## 1. What is wrong today
+
+1. **One value holds everything.** `Decls` has about 80 fields: rows,
+   names, visibility, method and impl indexes, roles, struct facts,
+   diagnostics. Any signature edit changes it, so every reader depends
+   on every declaration.
+2. **Every field is written by several hand-kept paths.**
+   `collect::layer` builds it; `Decls::rebuilt` and `Prepared::rebuilt`
+   inflate it again from a loaded library; `LibFacts` and `LayerFacts`
+   mirror it for saving; `Decls::merged` (`collect/merge.rs`, 612
+   lines) joins std groups field by field. A new field is four edits.
+   The groups path is `#[cfg(test)]` only: production collects std in
+   one pass (`StdCollected`).
+3. **Per-item answers are projections of the whole.** Std is collected
+   whole, projected per item (`StdSignature`, `StdModuleAnswer`), and
+   rebuilt whole (`StdDecls`). A program's `SignatureOf` is the same
+   projection of `Declared`. Nothing builds a signature from its item.
+4. **Items are not closed.** A program writes rows into std's items:
+   impls of std traits, core derives and records for the program's
+   shapes, `impl T:` blocks into a struct's method table, a `replaced`
+   flag on a std-derived impl. So `SignatureOf` is keyed
+   `(Scope, ItemId)`, `ProgramSignatureItems` exists to find the
+   leak, and `Layer<T>` exists to make "copy std's row and change it"
+   cheap.
+5. **Std is a special case, twice over.** `Scope::{Program, Std}` keys
+   nearly every query, each query body is "std's answer, then fold the
+   program's items on top", and about 27 `Std*` queries mirror the
+   program ones. Module ids are positions in one list.
+6. **The driver facade is a second dependency tracker.** `DbItems`
+   implements about 125 methods over 17 view traits. Most record a small
+   read for the dependency and take the value from `whole()`. A view
+   that forgets its read is a silent staleness bug; `get_covered`
+   exists only for this. Index answers are whole-scope values, so each
+   consumer read needs a hand-written by-value wrapper
+   (`db_items/module_read.rs`, `tops.rs`).
+7. **Collection reads bodies.** Domain and ordered parameters, value
+   parameters and fresh results are inferred from fn bodies, and domain
+   parameters then spread across the scope in a loop with depth caps.
+   Record shapes come from a walk of every body before anything is
+   declared.
+8. **Semantics depend on row order** in at least six places (marks,
+   overload groups, role claims, coherence errors, ranked impls), and
+   the order is "module place, then the order the collector built
+   things". Duplicate coercions, views, patterns and role claims are
+   resolved by first-wins with no diagnostic.
+9. **Library diagnostics are hidden four ways** (`of_program`
+   branches, `Named::Refused`, parked `item_errors`,
+   `module_or_program_errors`), which is why `cpl check std/x.cp`
+   cannot work.
+10. **Everything after declarations takes the whole set.** Lowering,
+    ownership checking, reach, const evaluation, host and the editor
+    index read `Declared` directly (23 sites at the time of the read).
+
+The cause behind all ten: declarations are a table per program.
+
+## 2. Target design
+
+### 2.1 Identity
+
+Already stable, and kept:
+
+- `Sym`: SipHash of the name's text (decision 730).
+- `ItemId`: module path, name, which item of that name.
+- Row ids: a hash of `(salt, ItemId, ordinal within the item)`
+  (`ItemNo::of_key`); the salt exists so tests can renumber.
+- Record items: named by their field names under the core's first item
+  (`records::record_item`).
+
+New:
+
+- `LibId`: a library. Std is one. A program is one with an entry
+  module. A `[libs]` directory is one (the `Libraries` input exists).
+- `ModRef { lib, path }` replaces positional `ModId` in every key and
+  persisted value. There is no `PROGRAM` module; the entry module is a
+  property of the job.
+- `ImplRef`: the impl's item and its ordinal, or for a generated impl
+  its content key (`(record shape, trait)`, `(struct, derived trait)`).
+  Replaces row positions (`ImplIdx::Row`). Link's plan depends on it.
+- `OrderKey = (library order, module place, item's source ordinal,
+  ordinal within the item)`. Every fold that can observe order uses it
+  and nothing else. Decision 735 (order by place) is kept and extended
+  to within a module. Nothing positional is persisted.
+
+### 2.2 Closed items
+
+A signature is the answer of one query keyed by `ItemId` alone, built
+from that item's syntax plus keyed reads of other items' heads. Rows
+are owned by the item that causes them: an impl by its impl item, a
+derived impl by the deriving struct's item, a record's struct and
+impls by the content-named record item. No item's answer depends on
+which program loaded it, so std's are shared by every program and are
+what is saved. `(Scope, ItemId)` keys, `ProgramSignatureItems`,
+`holds_rows_of` and `Layer<T>` go.
+
+A struct's head (generics, fields, bounds) is the struct item's. Its
+methods are an index lookup, not part of its row.
+
+### 2.3 Three classes of answer
+
+| Class | What | Shape |
+|---|---|---|
+| Local | Forms, heads, signatures, impl heads and fns, derived-impl forms, item diagnostics | One query per item |
+| Index | "The items with property P for key K" | One mechanism, 2.4 |
+| Fixpoint | Struct set counts, derived-impl availability, coherence | Monotone queries through `Query::bottom`, each with a written lattice and order |
+
+Most of the collector's builders are already pure over keyed inputs
+(`SigCx`, `ItemOut`, `TyCx` over `TypeTables`); several late passes
+run late only because of collection order. The design effort is in the
+index and fixpoint classes.
+
+### 2.4 One index mechanism
+
+Each item publishes `ItemMarks(item)`: a small list of `(kind, key)`
+rows (impl of `(trait, head)`, member name, inherent method of
+`(struct, name)`, coercion, view, index fn, operator, literal, role
+claim, memo word, free form, overload name). `ModIndex(module, kind,
+key)` folds a module's items; `Lookup(mods, kind, key)` folds the
+visible modules in `OrderKey` order. `mods` is the interned, sorted
+module closure of the job's entry module; impl visibility depends on
+the modules loaded, so a set of libraries is too coarse.
+
+It replaces `MarkIndex`, both impl indexes, `method_index`,
+`memo_homes`, the operator table, `by_arity`, `StructClaims`,
+`RoleTable`, `Roles` and `Sugar` (about 60 hand-listed fields, joined
+first-wins), and the struct method tables. A bucket changes only when
+an item with that key changes, so no consumer is handed a whole-scope
+value and the by-value wrappers go.
+
+Duplicate coercions, views, patterns and role claims become
+diagnostics (decided 2027-01-01). Where first-wins stays, it is first
+in `OrderKey`.
+
+### 2.5 Coherence
+
+`Coherence(mods, trait)` reads that trait's impl heads from the index
+and returns the live impls in rank order, the replaced set and the
+diagnostics. "Written beats derived" is part of its answer, never a
+write to another item's row. Generated impls (derived, record) are
+ordinary candidates. The bound-never-holds rule asks whether the
+bound's trait has a fitting impl: a dependency on another trait's
+bucket, through the db fixpoint for cycles. The later impl in
+`OrderKey` gets the error. Coherence across separately checked
+libraries stays as it is today (decided 2027-01-01).
+
+Status: designed from a full read of the impl code, not yet proven.
+It needs a spike compared against today's answers (RUNBOOK, S4b).
+
+### 2.6 Records on demand
+
+A record's identity is already a pure function of its field names.
+`RecordStruct(shape)`, `RowTrait(row)` and `WithoutTrait(form)` are
+each built from one shape, row or form. Every record impl is generated
+from the shape alone (product `Domain` and `Order`) or from a
+`(form, shape)` pair (`without`). So:
+
+- The three are queries keyed by content, asked when a type names the
+  shape. A call to a variadic fn makes its shape when it is checked,
+  so the by-name pre-walk of call sites and the library-wide
+  `variadics` list go.
+- Impl lookup for a record head generates its candidates from the
+  shape and the forms and positions role in scope.
+- The whole-scope shape set, `Records::past`, `ShapeWriters`,
+  `unseen_records` and `retain_claims` go if nothing needs to
+  enumerate shapes. If something does (to be settled by reading how
+  check and link consume record impls), the set is a fold of a
+  per-item `ItemWrites(item)`, cut off by value.
+
+To confirm before S4c: how a row trait is met (`synth.rs`), and that
+rows over 26 fields, dropped silently today, get a diagnostic.
+
+### 2.7 Domain and constant parameters
+
+Decided by Ryan, 2027-01-01: a fn's own body never makes a parameter a
+domain parameter, and there are no implied bounds. A type parameter is
+a domain parameter only if the fn's own signature writes the bound.
+Nothing comes from a body, a struct's declaration or a trait's.
+
+So the local signature query reads the fn's written bounds and nothing
+else for this fact. `decls/domains.rs`' body scan, `by_struct`,
+`place_domains` and the loop over bounds are deleted, and no
+declaration answer reads an ordinary fn body for it.
+
+Open with Ryan (asked 2027-01-01, unanswered):
+
+- whether a fn or impl may still use a type parameter it does not
+  declare (`fn a(g: G<V>)`, `impl Show for Mod<P>`), which has nowhere
+  to write a bound;
+- whether constant parameters follow the same rule
+  (`fn inv<const P: Int>(x: Mod<P>)`).
+
+This is a language change: handbook and spec text, an RFC, a
+`decisions.md` entry, a diagnostic with a fix, and a migration of std,
+the corpus and the docs. Order: measure what relies on inference;
+land as a warning with the fix; migrate; make it an error in the
+change that deletes the inference.
+
+### 2.8 Diagnostics and constants
+
+A diagnostic is part of the answer of the query that found it. The
+report step picks which items to show. The four hiding mechanisms go,
+which with `LibId` is what makes `cpl check std/x.cp` work.
+
+Impl matching compares constant type arguments by value when the
+caller passes a reader and by spelling when it does not, and a second
+coherence pass catches what the first missed. One `ConstValue(source)`
+query feeds every caller; a constant still generic is an opaque
+identity.
+
+### 2.9 Std is a library
+
+Std is `LibId(std)` and answers the same queries as any library. Its
+module list, core and prelude are `LibManifest(lib)`. The `Std*`
+mirror queries and `Scope` go. The saved artifact is the library's
+per-item and per-module answers plus the manifest, as
+`std_artifact.rs` already intends ("until A3a keys them by library").
+`LibFacts`, `LayerFacts`, `rebuilt.rs` and `loaded.rs` go when
+nothing inflates a `Decls`.
+
+### 2.10 One consumer contract
+
+One trait, `items::Cx`, replaces the 17 view traits. Every method
+returns an `Arc` row and is answered by exactly one `Db::get`, so the
+dependency and the value cannot differ. The checker makes on the order
+of 10 million declaration reads for std, so the driver keeps a
+per-check map from id to `Arc` row and asks the db on a miss: a cache
+of query answers, not a second source.
+
+### 2.11 Non-goals
+
+No change to what the checker decides, apart from 2.7 and the new
+duplicate diagnostics in 2.4. No change to the artifact's purpose.
+
+## 3. Steps
+
+Rule: no permanent dual system. New queries are built beside the
+collector and proven equal to it by a differential test. Consumers
+switch one family at a time. The collector is deleted at the end.
+Each step lands green on its own and deletes what it replaced as soon
+as the last reader is gone.
+
+| Step | What | Estimate | State |
+|---|---|---|---|
+| S0 | Gates: ratchets, `items_equal`, exact early-cutoff tests, baselines | 2 days | ready, `steps/S0.md` |
+| S1 | `LibId`, `ModRef`, `OrderKey`; no `PROGRAM` module; delete the test-only groups path | 1 week | ready, `steps/S1.md` |
+| S2 | Module queries keyed by `ModRef`: items, own names, exports, scope; `ItemForms(item)`; `ItemMarks`, `ModIndex` | 1 week | needs research |
+| S3a | Local item queries: heads, signatures, impl heads, inherent fns, derived-impl forms, the late item-local passes | 2 weeks | needs research |
+| S3b | Struct set counts as a fixpoint query | 1 week | needs research |
+| D | The domain rule (2.7): measure, warn with fix, migrate, error | 2 weeks | blocked on Ryan |
+| S4a | `Lookup` with `OrderKey` and duplicate diagnostics | 1 week | needs research |
+| S4b | `Coherence(mods, trait)`, `ImplRef` | 2 weeks | needs a spike |
+| S4c | Records on demand, `ConstValue` | 1 week | needs research |
+| S5 | `items::Cx`; move check, lower, own, link, ide; replace direct `Declared` reads | 2 weeks | needs research |
+| S6 | Delete `Decls`, `Prepared`, the collector, `Layer`, `rebuilt`, `loaded`, `Std*`, `Scope`, `get_covered`; artifact by library | 1 week | blocked on S5 |
+
+The estimates are untested. What each "needs research" has to answer
+is in `RUNBOOK.md`.
+
+Dependencies: S0 to S6 in order; D any time after S0 and before S3a
+lands the local signature query. Link's stable impl references need
+S4b. Link's per-item inputs need S5. The optimizer plan does not
+depend on this one.
+
+Rollback: through S4 the collector still answers everything, so a new
+query reverts alone. In S5 each trait family is one commit. S6 lands
+only after a week of S5 green with the ratchets at 0.
+
+## 4. Done means
+
+- `Decls`, `Scope`, `get_covered`, `Layer` and the `Std*` mirrors do
+  not exist, and an arch check keeps them out.
+- Every `items::Cx` method is one `Db::get`.
+- Each std file checks clean alone.
+- The exact early-cutoff tests pass.
+- Cold `print(1)`, cold and warm std check and a one-line recheck are
+  within their baselines.
+
+## 5. Smaller findings to fold into the step that touches them
+
+- Five structural matchers in `impls.rs` (`bind`, `could_fit`,
+  `Meet::unify`, `agree`, `fit_nested`), each over a different subset
+  of `Ty`.
+- Recursion caps of 4, 8 and 32 that answer "no" silently: one budget
+  and a diagnostic.
+- Three syntax-level alias walkers (`tyconv`, `rests.rs`,
+  `cycles.rs`).
+- `TyCx` is built by hand at six sites with 20 fields.
+- `laws.rs` matches traits by name, not by resolved id.
+- `scope.rs::own_names` and `decls/names.rs` both implement naming.
+- `StdOwnNames(m)` reads the whole-std answers to learn the core's
+  first item.
