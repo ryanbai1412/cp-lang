@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { LibraryStore, cloud } from '@/lib/library-store';
 import { importDraft, type Seed } from '@/lib/migrate-draft';
-import { checkpoint, merge, place, revisions, stamp, type Entry, type Library, type Snapshot, type Solution } from '@/lib/workspace';
+import { ancestors, checkpoint, merge, place, revisions, solution, stamp, type Entry, type Library, type Snapshot, type Solution } from '@/lib/workspace';
 import type { FileDraft } from '@/lib/draft';
 
 const lastKey = (account: string) => 'cp-play-last:' + account;
@@ -26,20 +26,33 @@ export function useLibrary(seed: Seed | null) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const store = storage.current;
   const account = store?.meta.account ?? '';
-  const active = items[selected];
+  // Example tabs stay outside the library so backup, sync and account switches
+  // only see files the user has explicitly kept.
+  const [examples, setExamples] = useState<Record<string, Solution>>({});
+  const active = examples[selected] ?? items[selected];
   const file = active?.kind === 'file' && !active.trashed ? active : undefined;
 
-  function open(id: string) {
+  function open(id: string, temporary = false) {
     select(id);
     setTabs(prev => prev.includes(id) ? prev : [...prev, id]);
-    remember(storage.current?.meta.account ?? '', id);
+    if (!temporary && !examples[id]) remember(storage.current?.meta.account ?? '', id);
   }
 
-  function close(id: string) {
-    const next = tabs.filter(t => t !== id && !data.current[t]?.trashed);
+  function close(...ids: string[]) {
+    const removed = new Set(ids);
+    const next = tabs.filter(t => !removed.has(t) && !data.current[t]?.trashed);
     setTabs(next);
-    sessions.current.delete(id);
-    if (selected === id) select(next.at(-1) ?? '');
+    if (ids.some(id => examples[id])) {
+      const remaining = { ...examples };
+      for (const id of ids) delete remaining[id];
+      setExamples(remaining);
+    }
+    for (const id of removed) sessions.current.delete(id);
+    if (removed.has(selected)) {
+      const neighbor = next[tabs.indexOf(selected)] ?? next.at(-1) ?? '';
+      select(neighbor);
+      if (!examples[neighbor]) remember(account, neighbor);
+    }
   }
 
   function publish(next: Library) {
@@ -95,6 +108,23 @@ export function useLibrary(seed: Seed | null) {
     void flush();
   }
 
+  function move(id: string, parent: string) {
+    const current = data.current[id];
+    if (!current || !('parent' in current) || current.trashed) throw Error('This item is no longer available.');
+    if (current.parent === parent) return;
+    const target = ancestors(data.current, parent).map(f => f.name).join(' / ') || 'Workspace';
+    save(place(data.current, current, parent, current.name));
+    toast('Moved ' + current.name + ' to ' + target, {
+      action: { label: 'Undo', onClick: () => {
+        // Undo only the location. Keep any edits made since the move.
+        const latest = data.current[id];
+        if (!latest || !('parent' in latest) || latest.trashed || latest.parent !== parent) return;
+        try { save(place(data.current, latest, current.parent, latest.name)); }
+        catch (e) { toast.error((e as Error).message); }
+      } },
+    });
+  }
+
   async function sync() {
     const db = storage.current;
     if (!db?.meta.account || syncing.current || writing.current || pending.current.size) return;
@@ -125,7 +155,8 @@ export function useLibrary(seed: Seed | null) {
       }
       setStatus(db.dirty || pending.current.size ? 'Sync pending' : 'Synced');
     } catch (e) {
-      setStatus(navigator.onLine ? (e as Error).message : 'Offline · sync pending');
+      const message = e instanceof TypeError ? 'Could not connect · sync pending' : (e as Error).message;
+      setStatus(navigator.onLine ? message : 'Offline · sync pending');
     } finally {
       syncing.current = false;
     }
@@ -140,17 +171,18 @@ export function useLibrary(seed: Seed | null) {
       storage.current = db;
       const local = db?.items ?? {};
       const shared = !!location.hash || location.pathname.startsWith('/p/');
-      const starter = importDraft(initial, shared ? 'Shared.cp' : initial.example ? initial.example + '.cp' : 'main.cp');
+      const starter = importDraft(initial, shared ? 'Shared.cp' : 'main.cp');
       let last = '';
       try { last = localStorage.getItem(lastKey(db?.meta.account ?? '')) ?? ''; } catch { /* Optional */ }
       const files = Object.values(local).filter((e): e is Solution => e.kind === 'file' && !e.trashed);
-      const existing = shared || initial.example ? files.find(f => f.origin === starter.origin)
+      const existing = shared ? files.find(f => f.origin === starter.origin)
         : files.find(f => f.id === last) ?? files.sort((a,b) => b.updated - a.updated)[0];
       publish(local);
       if (db) setStatus('Saved locally');
       else setError('Storage unavailable. Export your work before leaving.');
-      if (existing) open(existing.id);
-      else if (shared || initial.example || !Object.keys(local).length) {
+      if (initial.example) example(initial, initial.example + '.cp');
+      else if (existing) open(existing.id);
+      else if (shared || !Object.keys(local).length) {
         save(place(local, starter, '', starter.name, true));
         open(starter.id);
       }
@@ -165,6 +197,10 @@ export function useLibrary(seed: Seed | null) {
     channel.onmessage = () => location.reload();
     const interval = setInterval(() => { if (document.visibilityState === 'visible') void sync(); }, 60000);
     window.addEventListener('beforeunload', unload);
+    const offline = () => {
+      if (storage.current?.meta.account) setStatus('Offline · sync pending');
+    };
+    window.addEventListener('offline', offline);
     window.addEventListener('online', sync);
     window.addEventListener('focus', sync);
     return () => {
@@ -173,16 +209,21 @@ export function useLibrary(seed: Seed | null) {
       channel.close();
       clearInterval(interval);
       window.removeEventListener('beforeunload', unload);
+      window.removeEventListener('offline', offline);
       window.removeEventListener('online', sync);
       window.removeEventListener('focus', sync);
     };
   }, [seed]);
 
   function edit(patch: Partial<Snapshot>) {
+    if (examples[selected]) {
+      setExamples(prev => prev[selected] ? { ...prev, [selected]: { ...prev[selected], ...patch } } : prev);
+      return;
+    }
     const current = data.current[selected];
     if (current?.kind !== 'file' || current.trashed) return;
     const latest = current.history[0];
-    const record = patch.source !== undefined && current.source && (!latest || Date.now() - latest.time > 300000);
+    const record = !latest || Date.now() - latest.time >= 5 * 60_000;
     const updated = { ...(record ? checkpoint(current, 'Autosave') : current), ...patch };
     const p = data.current[current.problem];
     if (p?.kind === 'problem' && p.progress === 'To do' && patch.source !== undefined)
@@ -191,17 +232,28 @@ export function useLibrary(seed: Seed | null) {
   }
 
   function example(initial: Seed, name: string) {
-    const imported = importDraft(initial, name);
-    imported.origin = 'example:' + name;
-    const existing = Object.values(data.current).find(e => e.kind === 'file' && !e.trashed && e.origin === imported.origin);
+    const existing = Object.values(examples).find(e => e.name === name);
     if (existing) return open(existing.id);
-    save(place(data.current, imported, '', name, true));
-    open(imported.id);
+    const tab = solution(name, '', { source: initial.src, cases: initial.cases ?? [{ input: initial.in }], brute: '' });
+    setExamples(prev => ({ ...prev, [tab.id]: tab }));
+    open(tab.id, true);
+  }
+
+  function keepExample() {
+    const tab = examples[selected];
+    if (!tab) return;
+    const kept = place(data.current, tab, '', tab.name, true);
+    save(kept);
+    const remaining = { ...examples };
+    delete remaining[selected];
+    setExamples(remaining);
+    remember(account, selected);
+    toast.success('Saved ' + kept.name + ' to your workspace');
   }
 
   if (file && !sessions.current.has(file.id)) sessions.current.set(file.id, {});
   const draft = file && { file, edit, session: sessions.current.get(file.id)! };
-  return { items, file, tabs, open, close, save, example, draft, ready, status, error, flush, sync, account, store,
+  return { items, file, tabs, open, close, save, move, example, examples, keepExample, draft, ready, status, error, flush, sync, account, store,
     busy: () => writing.current || syncing.current || !!pending.current.size };
 }
 export type Workspace = ReturnType<typeof useLibrary>;

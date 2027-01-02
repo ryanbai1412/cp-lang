@@ -1,15 +1,19 @@
+import { EditorInput } from '@/components/ui/editor-input';
 import { useRef, useState, type DragEvent } from 'react';
-import { Bookmark, Check, ChevronDown, ChevronRight, FileCode2, FilePlus2, FolderClosed, FolderOpen, FolderPlus, MoreHorizontal, Pin, Plus, Search, Trash2 } from 'lucide-react';
+import { Dialog } from 'radix-ui';
+import { Bookmark, Check, Circle, Download, FolderInput, Upload, Trophy, X, ChevronDown, ChevronRight, FileCode2, FilePlus2, FolderClosed, FolderOpen, FolderPlus, MoreHorizontal, Pin, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Hint } from '@/components/hint';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ancestors, backup, blank, merge, place, readBackup, solution, type Entry, type Folder, type Problem, type Solution } from '@/lib/workspace';
 import type { Workspace } from './use-library';
 import type { Action } from './library-dialog';
 
 type Node = Solution | Folder;
-type Props = { ws: Workspace; show: (action: Action) => void; hide: () => void };
-const row = 'flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left hover:bg-muted';
+type Props = { ws: Workspace; wide: boolean; sidebar: boolean; show: (action: Action) => void; hide: () => void };
+const rowLayout = 'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left lg:py-1.5';
+const row = rowLayout + ' hover:bg-muted';
 const muted = 'text-xs text-muted-foreground';
 
 function download(name: string, data: string) {
@@ -33,12 +37,15 @@ function matches(p: Problem, attempts: Solution[], query: string) {
   });
 }
 
-export function Explorer({ ws, show, hide }: Props) {
+export function Explorer({ ws, wide, sidebar, show, hide }: Props) {
   const { items, file, save } = ws;
   const [mode, setMode] = useState<'Files' | 'Problems' | 'Trash'>('Files');
   const [query, setQuery] = useState('');
   const [closed, collapse] = useState<Set<string>>(new Set());
+  const [dragging, setDragging] = useState('');
+  const [destination, setDestination] = useState<string>();
   const input = useRef<HTMLInputElement>(null);
+  if (!sidebar) return null;
   const all = Object.values(items);
   const live = all.filter(e => !e.trashed);
   const nodes = live.filter((e): e is Node => 'parent' in e)
@@ -51,7 +58,7 @@ export function Explorer({ ws, show, hide }: Props) {
     list.push(f);
     attempts.set(f.problem, list);
   }
-  const results = problems.filter(p => matches(p, attempts.get(p.id) ?? [], query))
+  const results = mode !== 'Problems' ? [] : problems.filter(p => matches(p, attempts.get(p.id) ?? [], query))
     .sort((a,b) => Math.max(b.updated, attempts.get(b.id)?.[0]?.updated ?? 0) - Math.max(a.updated, attempts.get(a.id)?.[0]?.updated ?? 0));
   const open = (id: string) => { ws.open(id); hide(); };
   const add = (parent = '') => show({ title: 'New file', parent });
@@ -60,22 +67,49 @@ export function Explorer({ ws, show, hide }: Props) {
   function trash(node: Node) {
     const group = [node, ...descendants(node)];
     save(...group.map(e => ({ ...e, trashed: true })));
-    group.forEach(e => ws.close(e.id));
+    ws.close(...group.map(e => e.id));
     toast('Moved to Trash', { action: { label: 'Undo', onClick: () => save(...group) } });
   }
 
   function restore(node: Node) {
     const parent = items[node.parent]?.trashed ? '' : node.parent;
     const group = all.filter((e): e is Node => e.trashed && 'parent' in e && ancestors(items, e.parent).some(a => a.id === node.id));
-    save(place(items, node, parent, node.name, true), ...group.map(e => ({ ...e, trashed: false })));
+    const restored = place(items, node, parent, node.name, true);
+    save(restored, ...group.map(e => ({ ...e, trashed: false })));
+    toast.success('Restored ' + restored.name);
   }
 
-  function drop(event: DragEvent, parent: string) {
-    event.preventDefault();
-    event.stopPropagation();
-    const node = items[event.dataTransfer.getData('application/x-cpl-entry')];
-    if (!node || !('parent' in node)) return;
-    try { save(place(items, node, parent, node.name)); } catch (e) { toast.error((e as Error).message); }
+  function reveal(parent: string) {
+    const path = ancestors(items, parent);
+    collapse(prev => {
+      const next = new Set(prev);
+      for (const dir of path) next.delete(dir.id);
+      return next;
+    });
+  }
+
+  function dropTarget(parent: string) {
+    return {
+      'data-target': destination === parent,
+      onDragOver(event: DragEvent) {
+        if (!dragging) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.dataTransfer.dropEffect = 'move';
+        setDestination(parent);
+      },
+      onDrop(event: DragEvent) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!dragging) return;
+        try {
+          ws.move(dragging, parent);
+          reveal(parent);
+        } catch (e) { toast.error((e as Error).message); }
+        setDragging('');
+        setDestination(undefined);
+      },
+    };
   }
 
   async function upload(list: File[]) {
@@ -103,35 +137,61 @@ export function Explorer({ ws, show, hide }: Props) {
     } catch { toast.error('Could not read these files. Choose .cp files or a workspace backup.'); }
   }
 
+  const progress = new Map<string, Set<string>>();
+  for (const f of files) {
+    if (!f.problem) continue;
+    for (const dir of ancestors(items, f.parent)) {
+      const ids = progress.get(dir.id) ?? new Set<string>();
+      ids.add(f.problem);
+      progress.set(dir.id, ids);
+    }
+  }
+
   function tree(parent: string, depth = 0): React.ReactNode {
     return nodes.filter(n => n.parent === parent).map(n => {
       const folder = n.kind === 'folder';
       const expanded = !closed.has(n.id);
-      const p = !folder && items[n.problem];
+      const linked = !folder && items[n.problem];
+      const p = linked && linked.kind === 'problem' ? linked : undefined;
+      const members = progress.get(n.id);
+      const solved = members && [...members].filter(id => {
+        const item = items[id];
+        return item?.kind === 'problem' && item.progress === 'Solved';
+      }).length;
       return <div key={n.id}>
-        <div className={'flex items-center rounded-md ' + (file?.id === n.id ? 'bg-accent font-medium text-accent-foreground' : '')}
+        <div className={'flex items-center rounded-md ' + (folder ? 'data-[target=true]:bg-blue-500/15 data-[target=true]:ring-1 data-[target=true]:ring-inset data-[target=true]:ring-blue-500 ' : '') + (file?.id === n.id ? 'bg-blue-500/10 font-medium text-blue-700 dark:text-blue-300' : 'hover:bg-muted focus-within:bg-muted')}
           style={{ paddingLeft: Math.min(depth, 6) * 12 }} draggable
-          onDragStart={e => e.dataTransfer.setData('application/x-cpl-entry', n.id)}
-          onDragOver={e => e.preventDefault()} onDrop={e => drop(e, folder ? n.id : parent)}>
-          <button className={row} title={n.name} aria-expanded={folder ? expanded : undefined} onClick={() => {
+          onDragStart={e => {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('application/x-cpl-entry', n.id);
+            setDragging(n.id);
+          }}
+          onDragEnd={() => { setDragging(''); setDestination(undefined); }}
+          {...dropTarget(folder ? n.id : parent)}>
+          <button className={rowLayout} aria-current={file?.id === n.id} title={p ? n.name + ' · ' + p.title + ' · ' + p.progress : n.name} aria-expanded={folder ? expanded : undefined} onClick={() => {
             if (!folder) return open(n.id);
             const next = new Set(closed);
             if (expanded) next.add(n.id); else next.delete(n.id);
             collapse(next);
           }}>
             {folder ? expanded ? <><ChevronDown size={12} /><FolderOpen size={15} /></> : <><ChevronRight size={12} /><FolderClosed size={15} /></>
-              : p && p.kind === 'problem' && p.progress === 'Solved' ? <Check size={15} className="text-emerald-600" /> : <FileCode2 size={15} className="text-muted-foreground" />}
+              : p?.progress === 'Solved' ? <Check size={15} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+              : <FileCode2 size={15} className="shrink-0 text-muted-foreground" />}
             <span className="truncate">{n.name}</span>
+            {members && <span aria-hidden className="ml-auto text-xs tabular-nums text-muted-foreground">{solved}/{members.size}</span>}
+            {p?.queued && <Bookmark size={13} fill="currentColor" className="ml-auto shrink-0 text-blue-600 dark:text-blue-400" />}
+            {p?.progress === 'Tried' && !p.queued && <Circle size={7} fill="currentColor" className="ml-auto shrink-0 text-amber-500" />}
             {n.pinned && <Pin size={12} />}
             {!folder && n.template && <span className={muted}>Template</span>}
           </button>
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-xs" aria-label={'Actions for ' + n.name}><MoreHorizontal /></Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:bg-transparent" aria-label={'Actions for ' + n.name}><MoreHorizontal /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               {folder && <DropdownMenuItem onSelect={() => add(n.id)}>New file here</DropdownMenuItem>}
               {folder && <DropdownMenuItem onSelect={() => show({ title: 'New folder', parent: n.id })}>New subfolder</DropdownMenuItem>}
               {!folder && <DropdownMenuItem onSelect={() => show({ title: 'File details', node: n })}>File details</DropdownMenuItem>}
-              <DropdownMenuItem onSelect={() => show({ title: 'Rename or move', node: n })}>Rename or move</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => show({ title: 'Rename', node: n })}>Rename</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => show({ title: 'Move to', node: n, reveal })}><FolderInput />Move to…</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => save({ ...n, pinned: !n.pinned })}>{n.pinned ? 'Unpin' : 'Pin'}</DropdownMenuItem>
               {!folder && <DropdownMenuItem onSelect={() => show({ title: 'Duplicate', node: n })}>Duplicate</DropdownMenuItem>}
               {!folder && <DropdownMenuItem onSelect={() => download(n.name, n.source)}>Download .cp</DropdownMenuItem>}
@@ -150,26 +210,49 @@ export function Explorer({ ws, show, hide }: Props) {
     });
   }
 
-  return <aside aria-label="Workspace" className="flex max-h-[76dvh] min-h-72 min-w-0 flex-col gap-2 rounded-xl border bg-card p-2 text-[13px] lg:max-h-[max(28rem,calc(100dvh-12rem))]">
-    <div className="flex items-center gap-1 border-b pb-2">
-      {(['Files','Problems'] as const).map(v => <Button key={v} variant={mode === v ? 'secondary' : 'ghost'} size="sm" aria-pressed={mode === v} onClick={() => setMode(v)}>{v}</Button>)}
-      <Button size="icon-sm" className="ml-auto" variant="ghost" title="Quick open (Ctrl/⌘ + P)" aria-label="Quick open" onClick={() => show({ title: 'Quick open' })}><Search /></Button>
+  const explorer = <aside aria-label="Workspace" className="flex h-full min-h-0 min-w-0 flex-col gap-2 bg-sidebar p-2 text-[13px] lg:absolute lg:inset-0 lg:rounded-xl lg:border">
+    <div className="flex items-center gap-1">
+      <div className="flex flex-1 rounded-lg bg-muted p-0.5">
+        {(['Files','Problems'] as const).map(v =>
+          <Button key={v} variant="segment" size="sm" aria-pressed={mode === v} onClick={() => setMode(v)}
+            className="flex-1 px-2 text-[13px]">{v}</Button>)}
+      </div>
+      <Hint label="Quick open" shortcut="Mod+P">
+        <Button size="icon-sm" variant="ghost" aria-label="Quick open" onClick={() => show({ title: 'Quick open' })}><Search /></Button>
+      </Hint>
+      <input hidden ref={input} multiple type="file" accept=".cp,.json" onChange={e => { void upload(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+      <DropdownMenu>
+        <Hint label="Workspace actions">
+          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label="Workspace actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
+        </Hint>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => input.current?.click()}><Upload />Import .cp or backup</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => download('cp-workspace.json', backup(items))}><Download />Export workspace</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setMode('Trash')}><Trash2 />Trash</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {!wide && <Dialog.Close asChild><Button variant="ghost" size="icon-sm" aria-label="Close workspace"><X /></Button></Dialog.Close>}
     </div>
     {mode === 'Files' && <>
-      <div className="flex items-center gap-1" onDragOver={e => e.preventDefault()} onDrop={e => drop(e, '')}>
-        <span className="mr-auto pl-2 text-xs font-medium text-muted-foreground">Workspace</span>
-        <Button size="icon-xs" variant="ghost" title="New file" aria-label="New file" onClick={() => add()}><FilePlus2 /></Button>
-        <Button size="icon-xs" variant="ghost" title="New folder" aria-label="New folder" onClick={() => show({ title: 'New folder' })}><FolderPlus /></Button>
+      <div className="relative flex items-center gap-1 border-b pb-2">
+        <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => add()}><FilePlus2 />New file</Button>
+        <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => show({ title: 'New contest' })}><Trophy />Contest</Button>
+        <Hint label="New folder"><Button size="icon-sm" variant="ghost" aria-label="New folder" onClick={() => show({ title: 'New folder' })}><FolderPlus /></Button></Hint>
+        {dragging && <div {...dropTarget('')} className="absolute inset-0 bottom-2 grid place-items-center rounded-md border border-dashed bg-sidebar text-center text-xs data-[target=true]:border-blue-500 data-[target=true]:text-blue-600">Move to workspace root</div>}
       </div>
-      <div tabIndex={0} className="min-h-24 flex-1 overflow-auto" onDragOver={e => e.preventDefault()} onDrop={e => drop(e, '')}>
+      <div tabIndex={0} className="min-h-24 flex-1 overflow-auto" {...dropTarget('')}>
         {tree('')}
         {!nodes.length && <button className={row} onClick={() => add()}>Create a file</button>}
       </div>
     </>}
     {mode === 'Problems' && <>
-      <input className="w-full rounded-md border bg-background p-2" aria-label="Filter problems" placeholder="Tag, judge, 1600-1900, month…" value={query} onChange={e => setQuery(e.target.value)} />
-      <div className="flex flex-wrap gap-1">
-        {['All', 'Upsolve', 'Revisit', 'Solved'].map(q => <Button key={q} size="xs" variant={(query || 'All') === q ? 'secondary' : 'ghost'} onClick={() => setQuery(q === 'All' ? '' : q)}>{q}</Button>)}
+      <div className="relative">
+        <EditorInput type="search" className="w-full rounded-md border bg-background p-2 text-base lg:text-sm" aria-label="Filter problems"
+          placeholder="Title, tag or rating range" value={query} onChange={e => setQuery(e.target.value)} />
+      </div>
+      <div tabIndex={0} className="flex max-h-32 shrink-0 flex-wrap items-center gap-1 overflow-auto p-1">
+        {['All', 'Upsolve', 'Revisit', 'Solved'].map(q => <Button key={q} size="xs" aria-pressed={(query || 'All') === q} className="px-1.5 max-lg:h-9 aria-pressed:bg-blue-500/10 aria-pressed:text-blue-700 dark:aria-pressed:text-blue-300" variant="ghost" onClick={() => setQuery(q === 'All' ? '' : q)}>{q}</Button>)}
         {live.map(e => e.kind === 'view' && <div key={e.id} className="flex max-w-full items-center rounded-md border">
           <button className="truncate px-2 py-1" title={e.query} onClick={() => setQuery(e.query)}>{e.name}</button>
           <Button size="icon-xs" variant="ghost" aria-label={'Remove search ' + e.name} onClick={() => save({ ...e, trashed: true })}><Trash2 /></Button>
@@ -177,22 +260,31 @@ export function Explorer({ ws, show, hide }: Props) {
         {query && <Button size="xs" variant="ghost" onClick={() => show({ title: 'Save search', query })}>Save search</Button>}
       </div>
       <div tabIndex={0} className="min-h-24 flex-1 overflow-auto">
+        <div className="flex items-center justify-between border-b px-2 py-1 text-xs text-muted-foreground">
+          <span>{results.length} {results.length === 1 ? 'problem' : 'problems'}</span>
+          {query && <button className="py-1 hover:underline" onClick={() => setQuery('')}>Clear filter</button>}
+        </div>
         {results.map(p => {
           const list = attempts.get(p.id) ?? [];
           const start = () => show({ title: 'New file', problem: p });
-          return <div key={p.id} className="border-b py-2">
+          return <div key={p.id} className="border-b py-1 last:border-0">
             <button className={row + ' font-medium'} onClick={() => list.length ? open(list[0].id) : start()}>
               <span className="truncate">{p.title}</span>{p.queued && <Bookmark size={14} fill="currentColor" />}
             </button>
-            <button className={row + ' ' + muted} onClick={() => show({ title: 'Edit problem', problem: p })}>
-              {[p.progress, p.rating, p.tags].filter(Boolean).join(' · ')}
+            <button title="Edit problem" className={row + ' lg:py-1 ' + muted} onClick={() => show({ title: 'Edit problem', problem: p })}>
+              <span className="truncate">{[p.progress, p.rating, p.tags].filter(Boolean).join(' · ')}</span>
+              <span className="ml-auto underline">Edit</span>
             </button>
-            {list.map(f => <button className={row} key={f.id} onClick={() => open(f.id)}><FileCode2 size={13} /><span className="truncate">{f.name}</span></button>)}
-            <Button variant="ghost" size="xs" onClick={start}><Plus />Attempt</Button>
-            <Button variant="ghost" size="xs" onClick={() => save({ ...p, queued: !p.queued })}>{p.queued ? 'Unqueue' : p.progress === 'Solved' ? 'Revisit' : 'Upsolve'}</Button>
+            {list.map(f => <button aria-current={file?.id === f.id} className={row + ' aria-current:bg-muted'} key={f.id} onClick={() => open(f.id)}><FileCode2 size={13} /><span className="truncate">{f.name}</span></button>)}
+            <div className="flex items-center gap-1">
+              <Button variant="ghost" size="xs" className="max-lg:h-9" onClick={start}><Plus />Attempt</Button>
+              <Button variant="ghost" size="xs" className="max-lg:h-9" aria-pressed={p.queued} onClick={() => save({ ...p, queued: !p.queued })}>
+                <Bookmark fill={p.queued ? 'currentColor' : 'none'} />{p.queued ? 'Unqueue' : p.progress === 'Solved' ? 'Revisit' : 'Upsolve'}
+              </Button>
+            </div>
           </div>;
         })}
-        {!results.length && <p className="p-2 text-muted-foreground">{query ? 'No matching problems.' : 'Save a problem URL or link a file to start tracking progress.'}</p>}
+        {!results.length && <p className="p-2 text-muted-foreground">{query ? 'No matches. Try a tag, “tried month” for the last 30 days, or “unsolved 1600-1900”.' : 'Save a problem URL or link a file to start tracking progress.'}</p>}
       </div>
       <Button variant="outline" size="sm" onClick={() => show({ title: 'Save problem' })}><Plus />Save problem</Button>
     </>}
@@ -203,17 +295,15 @@ export function Explorer({ ws, show, hide }: Props) {
           <Button size="xs" variant="outline" onClick={() => restore(n)}>Restore</Button></div>)}
       {!all.some(e => e.trashed && 'parent' in e) && <p className="p-2 text-muted-foreground">Trash is empty.</p>}
     </div>}
-    <div className="flex items-center gap-1 border-t pt-2">
-      <Button variant="ghost" size="xs" onClick={() => show({ title: 'New contest' })}><Plus />Contest</Button>
-      <Button variant="ghost" size="icon-xs" title="Trash" aria-label="Trash" onClick={() => setMode('Trash')}><Trash2 /></Button>
-      <input hidden ref={input} multiple type="file" accept=".cp,.json" onChange={e => { void upload(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild><Button className="ml-auto" variant="ghost" size="icon-xs" aria-label="Workspace actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
-        <DropdownMenuContent>
-          <DropdownMenuItem onSelect={() => input.current?.click()}>Import .cp or backup</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => download('cp-workspace.json', backup(items))}>Export workspace</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
   </aside>;
+  if (wide) return <div className="relative min-h-80">{explorer}</div>;
+  return <Dialog.Root open={sidebar} onOpenChange={value => { if (!value) hide(); }}>
+    <Dialog.Portal>
+      <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
+      <Dialog.Content data-workspace-drawer="" aria-describedby={undefined} className="fixed inset-y-0 left-0 z-40 w-[min(22rem,94vw)] shadow-xl">
+        <Dialog.Title className="sr-only">Workspace</Dialog.Title>
+        {explorer}
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backup, contest, folder, linkProblem, mark, merge, place, readBackup, revisions, solution } from './workspace';
+import { backup, checkpoint, contest, folder, linkedContest, linkProblem, mark, merge, place, readBackup, revisions, solution } from './workspace';
 
 describe('contest workspace', () => {
   it('groups attempts across both CF URLs and keeps the accepted source after a move', () => {
@@ -15,6 +15,19 @@ describe('contest workspace', () => {
     expect(solved.accepted?.source).toBe('print(42)');
     expect(solved.queued).toBe(false);
     expect(contest({ [p.id]: solved }, '2065', 'C1 C2').filter(e => e.kind === 'problem')).toHaveLength(1);
+  });
+  it('creates a mixed-judge contest and reuses linked problems', () => {
+    const url = 'https://cses.fi/problemset/task/1068/';
+    const p = linkProblem(url);
+    expect(p.title).toBe('CSES 1068');
+    const tasks = linkedContest({ [p.id]: p }, 'Practice', url + '\nhttps://atcoder.jp/contests/abc350/tasks/abc350_a');
+    expect(tasks).toMatchObject([
+      { kind: 'folder', name: 'Practice' },
+      { kind: 'file', name: 'A.cp', problem: p.id },
+      { kind: 'problem', title: 'AtCoder abc350_a' },
+      { kind: 'file', name: 'B.cp', problem: tasks[2].id },
+    ]);
+    expect(() => linkedContest({}, 'Round', url + '\n' + url)).toThrow();
   });
   it('rejects collisions, cycles and invalid backups', () => {
     const a = folder('A');
@@ -64,4 +77,11 @@ describe('contest workspace', () => {
     expect(readBackup(backup(items))).toEqual(items);
     expect(merge(items, remote, revisions(remote)).conflicts).toEqual([]);
   });
+});
+
+it('keeps explicit checkpoints when rolling over autosaves', () => {
+  let file = checkpoint({ ...solution('A.cp'), brute: 'print(1)' }, 'Checkpoint');
+  for (let i = 0; i < 40; i++) file = checkpoint({ ...file, brute: String(i) }, 'Autosave');
+  expect(file.history).toHaveLength(31);
+  expect(file.history.at(-1)?.brute).toBe('print(1)');
 });

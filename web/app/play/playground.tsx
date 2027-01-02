@@ -3,7 +3,7 @@
 import { Account } from './account';
 import { Workbench } from './workbench';
 import { useLibrary } from './use-library';
-import { ChevronDown, Loader2, PanelLeft, TriangleAlert } from 'lucide-react';
+import { BookOpen, ChevronDown, Loader2, PanelLeft, TriangleAlert } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { useEffect, useState } from 'react';
 import { preload, preloadModule } from 'react-dom';
@@ -125,10 +125,20 @@ export function Playground({ examples, preview }: { examples: Example[]; preview
   const [openingExamples] = useState(examples);
   const [initial, setInitial] = useState<Seed | null>(null);
   const ws = useLibrary(initial);
+  const [wide, setWide] = useState(false);
   const [sidebar, toggle] = useState(false);
+  useEffect(() => {
+    const screen = matchMedia('(min-width: 64rem)');
+    const update = () => {
+      setWide(screen.matches);
+      toggle(screen.matches);
+    };
+    update();
+    screen.addEventListener('change', update);
+    return () => screen.removeEventListener('change', update);
+  }, []);
   const [notice, setNotice] = useState('');
   useEffect(() => {
-    toggle(matchMedia('(min-width: 1024px)').matches);
     const idParam = new URLSearchParams(location.search).get('example');
     const demo = openingExamples.find(item => item.id === idParam);
     const start = demo ?? openingExamples[0];
@@ -154,19 +164,27 @@ export function Playground({ examples, preview }: { examples: Example[]; preview
     return () => pending.abort();
   }, [openingExamples]);
   return (
-    <main className="mx-auto w-full max-w-[112rem] px-2 py-3 sm:px-5">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="mr-auto flex items-center gap-2">
-          <Button size="sm" variant="outline" aria-label="Toggle workspace" title="Files and problems" aria-expanded={sidebar} onClick={() => toggle(!sidebar)}><PanelLeft /><span className="lg:hidden">Workspace</span></Button>
-          <h1 className="sr-only text-base font-semibold tracking-tight sm:not-sr-only sm:text-lg">Playground</h1>
-          {preview && <PreviewStatus warning={warning} progress={current?.progress} details={current?.details} />}
+    <main className="mx-auto w-full max-w-[112rem] px-2 py-2 sm:px-4">
+      <div className="mb-2 flex items-center gap-1 sm:gap-2">
+        <Button size="sm" variant="ghost" aria-label="Toggle workspace" title="Files and problems"
+          aria-expanded={sidebar} onClick={() => toggle(!sidebar)}>
+          <PanelLeft /><span className="lg:hidden">Workspace</span>
+        </Button>
+        <h1 className="sr-only text-base font-semibold tracking-tight lg:not-sr-only">Playground</h1>
+        {preview && <PreviewStatus warning={warning} progress={current?.build ? undefined : current?.progress} details={current?.details} />}
+        <div className="ml-auto min-w-0">
+          {ws.file && ws.examples[ws.file.id] ? <span className="block truncate text-xs text-muted-foreground" title="Edits last until you close this example or reload">
+            <span className="hidden sm:inline">Temporary example · </span>Unsaved
+          </span> : ws.ready && <span title={ws.status} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className={'size-1.5 shrink-0 rounded-full ' + (ws.error ? 'bg-destructive' :
+              ws.status === 'Synced' || ws.status === 'Saved locally' ? 'bg-emerald-500' : 'bg-amber-500')} />
+            <span className="truncate">{ws.error ? 'Unsaved' : ws.status}</span>
+          </span>}
         </div>
-        {ws.ready && <span className="ml-auto text-xs text-muted-foreground">{ws.status}</span>}
-        {ws.ready && <Account ws={ws} />}
         <DropdownMenu>
           <DropdownMenuTrigger asChild disabled={!initial || !picker.length || !ws.ready}>
-            <Button variant="outline" size="sm" data-examples={picker.length}>
-              Load an example <ChevronDown />
+            <Button variant="ghost" size="sm" data-examples={picker.length} aria-label="Load an example" title="Load an example">
+              <BookOpen /><span className="hidden sm:inline">Examples</span><ChevronDown className="hidden sm:block" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -183,11 +201,12 @@ export function Playground({ examples, preview }: { examples: Example[]; preview
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+        {ws.ready && <Account ws={ws} />}
       </div>
       {notice && <p className="mb-3 text-sm text-muted-foreground">{notice}</p>}
       {ws.error && <p role="alert" className="mb-2 text-sm text-destructive">{ws.error} <button className="underline" onClick={ws.flush}>Retry</button></p>}
-      {ws.ready ? <Workbench ws={ws} sidebar={sidebar} toggle={toggle}>
-        {ws.file && <Runner key={ws.file.id} source={ws.file.starter?.source ?? ''} cases={ws.file.starter?.cases ?? [{ input: '' }]}
+      {ws.ready ? <Workbench ws={ws} wide={wide} sidebar={sidebar} toggle={toggle}>
+        {ws.file && <Runner key={ws.file.id} className="rounded-t-none" source={ws.file.starter?.source ?? ''} cases={ws.file.starter?.cases ?? [{ input: '' }]}
           compilerPending={pending} playgroundLink={false} shareMenu checkOnLoad build />}
       </Workbench> : <PlaygroundPlaceholder />}
     </main>

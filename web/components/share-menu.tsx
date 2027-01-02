@@ -73,7 +73,11 @@ export function ShareMenu({ source, stdin, cases }: { source: string; stdin: str
             <Share2 /><span className="max-sm:sr-only">Share</span>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" className="w-72 max-w-[94vw]">
+          <div className="mb-1 border-b px-2 py-2">
+            <p className="text-sm font-medium">Share a snapshot</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">Anyone with the link can see this file’s current code and tests. Later edits stay private.</p>
+          </div>
           <DropdownMenuItem disabled={busy} className="flex-col items-start gap-0.5" onSelect={() => copy(fullLink(), 'full')}>
             Copy link
             <span className="text-xs text-muted-foreground">Code and tests stay in the URL.</span>

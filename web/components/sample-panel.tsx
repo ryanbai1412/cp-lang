@@ -1,5 +1,6 @@
 'use client';
 
+import { EditorTextarea } from '@/components/ui/editor-input';
 import { Check, ChevronDown, CircleAlert, Loader2, Play, Plus, X } from 'lucide-react';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -13,7 +14,6 @@ import { DiagnosticText } from './diagnostic-text';
 import { CompilerPhase } from './compiler-status';
 import { Hint } from '@/components/hint';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
-import { Textarea } from '@/components/ui/textarea';
 import type { Samples } from '@/components/use-samples';
 import { MAX_CASES } from '@/lib/cases';
 import { cn } from '@/lib/utils';
@@ -281,7 +281,7 @@ export function SamplePanel({ samples, children, building, source, tools }: Prop
           {multi && <HoverNumber />}
         </div>
         <div className="relative -mt-1">
-          <Textarea ref={input} id="sample-input" aria-label="Input" className={cn(inputStyle, 'relative z-1 mt-0')} placeholder="Standard input"
+          <EditorTextarea ref={input} id="sample-input" aria-label="Input" className={cn(inputStyle, 'relative z-1 mt-0')} placeholder="Standard input"
             spellCheck={false} value={sample.input} onChange={(e) => samples.edit({ ...sample, input: e.target.value })}
             onClick={event => {
               const field = event.currentTarget;
@@ -326,7 +326,7 @@ export function SamplePanel({ samples, children, building, source, tools }: Prop
               Expect empty
             </label>}
           </div>
-          <Textarea id="sample-expected" className={inputStyle} placeholder="Optional · compare by token"
+          <EditorTextarea id="sample-expected" className={inputStyle} placeholder="Optional · compare by token"
             spellCheck={false} value={sample.expected ?? ''}
             onChange={(e) => samples.edit({ ...sample, expected: e.target.value || undefined })} />
         </div>

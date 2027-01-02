@@ -1,5 +1,6 @@
 'use client';
 
+import { EditorInput } from '@/components/ui/editor-input';
 import { Dialog } from 'radix-ui';
 import { RotateCcw, Settings as Gear, X } from 'lucide-react';
 import { useTheme } from 'next-themes';
@@ -132,7 +133,7 @@ export function EditorSettings() {
               <Dialog.Title className="text-lg font-semibold">Editor settings</Dialog.Title>
               <Dialog.Close asChild><Button size="sm" variant="ghost" aria-label="Close settings"><X /></Button></Dialog.Close>
             </div>
-            {!incoming && <input type="search" className={`${select} w-full`} placeholder="Find a setting" aria-label="Find a setting"
+            {!incoming && <EditorInput type="search" className={`${select} w-full`} placeholder="Find a setting" aria-label="Find a setting"
               value={filter} onChange={(e) => {
                 setFilter(e.target.value);
                 e.currentTarget.closest('[role=dialog]')?.scrollTo(0, 0);

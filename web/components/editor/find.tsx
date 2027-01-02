@@ -1,3 +1,4 @@
+import { EditorInput } from '@/components/ui/editor-input';
 import {
   closeSearchPanel, findNext, findPrevious, getSearchQuery, openSearchPanel, replaceAll, replaceNext,
   search, SearchQuery, selectMatches, setSearchQuery,
@@ -105,7 +106,7 @@ function Find({ view, query, expanded, expand }: {
         {!view.state.readOnly && <Action label="Toggle replace" icon={expanded ? ChevronDown : ChevronRight}
           expanded={expanded} click={() => expand(!expanded)} />}
         <div className={group}>
-          <input name="search" main-field="true" autoFocus onFocus={e => e.target.select()} spellCheck={false}
+          <EditorInput name="search" main-field="true" autoFocus onFocus={e => e.target.select()} spellCheck={false}
             className={field} placeholder="Find" aria-label="Find" value={query.search}
             aria-invalid={!!query.search && !query.valid} onChange={e => change({ search: e.target.value })} />
           <Action label="Match case" icon={CaseSensitive} pressed={query.caseSensitive}
@@ -125,7 +126,7 @@ function Find({ view, query, expanded, expand }: {
       </div>
       {expanded && <div className="flex items-center gap-0.5 pl-[26px] pr-[52px]">
         <div className={group}>
-          <input name="replace" className={`${field} h-6`} spellCheck={false} placeholder="Replace"
+          <EditorInput name="replace" className={`${field} h-6`} spellCheck={false} placeholder="Replace"
             aria-label="Replace" value={query.replace} onChange={e => change({ replace: e.target.value })} />
         </div>
         <Action label="Replace next" shortcut="Enter" icon={Replace} click={() => replaceNext(view)} />

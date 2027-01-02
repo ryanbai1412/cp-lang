@@ -1,5 +1,6 @@
 'use client';
 
+import { EditorInput } from '@/components/ui/editor-input';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { ChevronDown, Play, Plus, Square } from 'lucide-react';
 import type { PlayTools } from './use-play-tools';
@@ -280,7 +281,7 @@ export default function StressPanel({ solution, navigate, tools, debug, add, exi
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.75rem),1fr))] gap-2">
         {([[seed, setSeed, 'Seed', 0], [count, setCount, 'Max cases', 1], [seconds, setSeconds, 'Seconds', 1]] as const).map(([value, change, name, min]) =>
           <label key={name} className="grid min-w-0 gap-1 text-xs text-muted-foreground">{name}
-            <input type="number" min={min} max={Number.MAX_SAFE_INTEGER} required={min === 0} disabled={waiting}
+            <EditorInput type="number" min={min} max={Number.MAX_SAFE_INTEGER} required={min === 0} disabled={waiting}
               placeholder={min ? 'Unlimited' : undefined} className="h-8 w-full min-w-0 rounded-md border bg-background px-2 text-sm text-foreground invalid:border-destructive"
               value={value} onChange={e => { if (busy) tools.stop(); change(e.target.value); if (!min) setPreview(undefined); }} />
           </label>)}

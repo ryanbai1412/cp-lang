@@ -35,3 +35,9 @@ describe('scrolling regions take keyboard focus', () => {
     expect(bad).toEqual([]);
   });
 });
+
+it('uses the design system Select or ChoiceSelect for pickers', () => {
+  const native = [...files('app'), ...files('components')]
+    .filter(file => /<select(?:\s|>)/.test(readFileSync(join(web, file), 'utf8')));
+  expect(native).toEqual([]);
+});

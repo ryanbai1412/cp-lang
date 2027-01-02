@@ -43,7 +43,12 @@ export function capture({ source, cases, brute, generator }: Snapshot): Snapshot
 }
 export function checkpoint(file: Solution, label: string): Solution {
   const saved = { ...capture(file), label, time: Date.now() };
-  return { ...file, history: [saved, ...file.history].slice(0, 30) };
+  // Automatic edits must never evict an explicit checkpoint.
+  let automatic = 0;
+  let manual = 0;
+  const history = [saved, ...file.history].filter(v =>
+    v.label === 'Checkpoint' ? ++manual <= 30 : ++automatic <= 30);
+  return { ...file, history };
 }
 export function mark(p: Problem, progress: Problem['progress'], attempt?: Solution): Problem {
   if (progress !== 'Solved') return { ...p, progress, accepted: undefined };
@@ -60,14 +65,18 @@ export function linkProblem(input: string): Problem {
     url = new URL(cf ? 'https://codeforces.com/' : text);
     if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw Error();
   } catch {
-    throw Error('Enter a problem URL or a Codeforces ID like 2065C2.');
+    throw Error('Enter a full problem URL such as https://cses.fi/problemset/task/1068/');
   }
   if (!cf && /^(?:www\.)?codeforces\.com$/i.test(url.hostname)) {
     cf = /^\/(?:contest\/(\d+)\/problem|problemset\/problem\/(\d+))\/([a-z]\d*)\/?$/i.exec(url.pathname);
     if (!cf) throw Error('Use the Codeforces problem URL, including the letter.');
     cf = [cf[0], cf[1] || cf[2], cf[3]];
   }
-  const title = cf ? 'CF ' + cf[1] + cf[2].toUpperCase() : url.hostname + url.pathname;
+  const task = url.hostname === 'atcoder.jp' && /^\/contests\/[^/]+\/tasks\/([^/]+)\/?$/.exec(url.pathname);
+  const cses = url.hostname === 'cses.fi' && /^\/problemset\/task\/(\d+)\/?$/.exec(url.pathname);
+  let title = cf ? 'CF ' + cf[1] + cf[2].toUpperCase() : url.hostname + url.pathname;
+  if (task) title = 'AtCoder ' + task[1];
+  if (cses) title = 'CSES ' + cses[1];
   const href = cf ? 'https://codeforces.com/contest/' + cf[1] + '/problem/' + cf[2].toUpperCase() : url.href;
   return { ...fresh(), id: 'problem:' + href, kind: 'problem', url: href, title, progress: 'To do',
     queued: false, tags: '', notes: '' };
@@ -113,12 +122,22 @@ export function contest(items: Library, input: string, indices: string, template
   const letters = indices.toUpperCase().trim().split(/[,\s]+/);
   if (!id || !letters.every(i => /^[A-Z]\d*$/.test(i)) || new Set(letters).size !== letters.length)
     throw Error('Enter a Codeforces contest ID and unique indices like A B C1 C2.');
-  const dir = folder('CF ' + id);
-  const changes: Entry[] = [place(items, dir, '', dir.name)];
-  for (const index of letters) {
-    const p = linkProblem(id + index);
+  return contestFiles(items, 'CF ' + id, letters.map(index => linkProblem(id + index)), letters, template);
+}
+
+export function linkedContest(items: Library, name: string, input: string, template?: Solution) {
+  const problems = input.trim().split(/\s+/).map(linkProblem);
+  const names = problems.map((_, i) => i < 26 ? String.fromCharCode(65 + i) : String(i + 1));
+  return contestFiles(items, name, problems, names, template);
+}
+
+function contestFiles(items: Library, name: string, problems: Problem[], names: string[], template?: Solution) {
+  if (new Set(problems.map(p => p.id)).size !== problems.length) throw Error('Each problem should appear only once.');
+  const dir = place(items, folder(name), '', name);
+  const changes: Entry[] = [dir];
+  for (const [i, p] of problems.entries()) {
     if (!items[p.id]) changes.push(p);
-    changes.push({ ...solution(index + '.cp', dir.id, template), problem: p.id });
+    changes.push({ ...solution(names[i] + '.cp', dir.id, template), problem: p.id });
   }
   return changes;
 }

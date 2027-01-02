@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, Square } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from './ui/button';
 import { DiagnosticText } from './diagnostic-text';
 import type { PlayTools } from './use-play-tools';
@@ -64,10 +65,11 @@ function EventActions({ selected, filter, jump, choose }: {
   </div>;
 }
 
-function Timeline({ recording, highlight, stale }: {
+function Timeline({ recording, highlight, stale, busy }: {
   recording: Recording;
   highlight: Props['highlight'];
   stale: boolean;
+  busy: boolean;
 }) {
   const { result, source } = recording;
   const { events, truncated } = recording.trace;
@@ -75,18 +77,18 @@ function Timeline({ recording, highlight, stale }: {
   // A long loop can produce thousands of locals. Keep the picker stable
   // while scrubbing through the recording.
   const options = useMemo(() => <>
-    <option value="">All events</option>
-    <optgroup label="Values">
+    <SelectItem value="all">All events</SelectItem>
+    <SelectGroup><SelectLabel>Values</SelectLabel>
       {Array.from(bindings, ([key, group]) => {
         const { event, line } = group[0];
         const scope = event.kind === 'write' ? '' : ` · ${event.func} #${event.frame} · L${line ?? '?'}`;
-        return <option key={key} value={key}>{event.name}{scope} ({group.length})</option>;
+        return <SelectItem key={key} value={key}>{event.name}{scope} ({group.length})</SelectItem>;
       })}
-    </optgroup>
-    <optgroup label="Source lines">
+    </SelectGroup>
+    <SelectGroup><SelectLabel>Source lines</SelectLabel>
       {Array.from(lines).sort(([a], [b]) => a - b).map(([n, group]) =>
-        <option key={n} value={n}>Line {n} ({group.length})</option>)}
-    </optgroup>
+        <SelectItem key={n} value={String(n)}>Line {n} ({group.length})</SelectItem>)}
+    </SelectGroup>
   </>, [bindings, lines]);
   const sourceLines = useMemo(() => source.split('\n'), [source]);
   const [filter, setFilter] = useState('');
@@ -134,10 +136,10 @@ function Timeline({ recording, highlight, stale }: {
     {truncated && <p role="status">Recording limit reached. History ends after {events.length.toLocaleString()} events.</p>}
     {!visits.length ? <p>No calls or writes recorded.</p> : <>
       <label className="flex items-center gap-2 font-medium">History
-        <select value={filter} onChange={e => choose(e.target.value)}
-          className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 font-mono">
-          {options}
-        </select>
+        <Select disabled={busy} value={filter || 'all'} onValueChange={value => choose(value === 'all' ? '' : value)}>
+          <SelectTrigger size="sm" aria-label="History" className="min-w-0 flex-1 font-mono"><SelectValue /></SelectTrigger>
+          <SelectContent position="popper" className="max-w-[94vw]">{options}</SelectContent>
+        </Select>
       </label>
       {rows.length > 1 && <div className="flex items-center gap-2">
         <Button size="icon-sm" variant="outline" aria-label="Previous event" disabled={index <= 0} onClick={() => move(index - 1)}><ChevronLeft /></Button>
@@ -208,7 +210,7 @@ export default function DebugPanel({ recording, error, source, input, number, to
           <p>{recording.version}</p>
           <p>Limits · {recording.limits.steps.toLocaleString()} steps · {recording.limits.outputBytes.toLocaleString()} output bytes · {recording.timeout / 1000} seconds</p>
         </div>}
-        <Timeline recording={recording} stale={!!stale} highlight={highlight} />
+        <Timeline busy={tools.busy} recording={recording} stale={!!stale} highlight={highlight} />
       </>}
     </div>
   </section>;

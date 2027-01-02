@@ -256,7 +256,7 @@ assert.ok(await page.locator('.cm-vim-panel').first().evaluate((p) => {
   const { left, top, width, height } = p.getBoundingClientRect();
   return !!document.elementFromPoint(left + width / 2, top + height / 2)?.closest('[role="dialog"]');
 }), 'the mode bar must not overlap the settings sheet');
-await field('Keymap').selectOption('VS Code');
+await choose('Keymap', 'VS Code');
 await page.locator('.cm-vimMode').waitFor({ state: 'detached' });
 await field('Inlay type hints').check();
 await button('Close settings').click();
@@ -269,7 +269,7 @@ if (process.env.SETTINGS_SHOTS) await page.screenshot({ path: `${process.env.SET
 await gear.click();
 await field('Inlay type hints').uncheck();
 await hints.first().waitFor({ state: 'detached' });
-await field('Keymap').selectOption('Emacs');
+await choose('Keymap', 'Emacs-style');
 await button('Close settings').click();
 await editor.click();
 await page.keyboard.press('ControlOrMeta+End');

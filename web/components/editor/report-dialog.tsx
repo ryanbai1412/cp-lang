@@ -1,10 +1,10 @@
 'use client';
 
+import { EditorInput, EditorTextarea } from '@/components/ui/editor-input';
 import { Dialog } from 'radix-ui';
 import { Bug, X } from 'lucide-react';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { Hint } from '@/components/hint';
 import { hashPattern } from '@/lib/share';
 
@@ -110,9 +110,9 @@ export function ReportDialog({ snapshot, close, restore }: { snapshot: string; c
           </Dialog.Description>
           <form className="flex flex-col gap-3" onChange={() => { setStatus(''); setManual(''); }}
             onSubmit={e => { e.preventDefault(); void copy(); }}>
-            <input ref={description} readOnly={busy} className="rounded-md border px-3 py-2 text-sm" aria-label="What happened?"
+            <EditorInput ref={description} readOnly={busy} className="rounded-md border px-3 py-2 text-sm" aria-label="What happened?"
               placeholder="What happened? (optional)" value={note} onChange={e => setNote(e.target.value)} />
-            <Textarea readOnly={busy} className="h-[36dvh] font-mono text-xs" spellCheck={false}
+            <EditorTextarea readOnly={busy} className="h-[36dvh] font-mono text-xs" spellCheck={false}
               aria-label="Report details" value={details} onChange={e => setDetails(e.target.value)} />
             <div className="flex flex-wrap items-center gap-2">
               <Button type="submit" disabled={busy || !text.trim()}>Copy report link</Button>

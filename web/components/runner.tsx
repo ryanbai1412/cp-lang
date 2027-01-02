@@ -1,5 +1,6 @@
 'use client';
 
+import { EditorTextarea } from '@/components/ui/editor-input';
 import { AlignLeft, Bug, Code, Copy, Ellipsis, Loader2, Maximize2, Minimize2, Play, RotateCcw, Square } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { Cpp, useCopyCpp } from './copy-cpp';
@@ -27,7 +28,6 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Textarea } from '@/components/ui/textarea';
 import { MAX_CASES, type Sample } from '@/lib/cases';
 import { compilerVersion, RUN_MS, run as runProgram, formatDiagnostics } from '@/lib/cpl';
 import { cn } from '@/lib/utils';
@@ -174,7 +174,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
         }
       }}>
       <div className={cn('flex flex-wrap items-center gap-1 border-b p-2 sm:gap-2 sm:px-3',
-        cases && 'max-sm:gap-0.5 max-sm:px-1 max-sm:[&>button]:px-1 max-sm:[&>button[aria-label]]:w-7')}>
+        cases && 'max-sm:gap-0.5 max-sm:px-1 max-sm:[&>button]:px-1 max-sm:[&>button[aria-label]]:w-8 max-sm:[&>button]:h-9')}>
         {runnable && (
           <Hint label={busy ? 'Stop' : samples.cases.length > 1 ? 'Run every case' : 'Run'}
             shortcut={!busy ? 'Mod+Enter' : undefined}>
@@ -255,9 +255,9 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
       {cases ? (
         <PlaygroundSplit editor={editor} fill={expanded}>
           <div className="flex h-full flex-col">
-            <div role="group" aria-label="Playground tools" className="flex items-center gap-1 border-b px-2 py-1">
+            <div role="group" aria-label="Playground tools" className="flex items-center gap-1 border-b bg-muted/40 px-2 py-1">
               {(['Tests', 'Stress', 'Debug'] as const).map(name =>
-                <Button size="sm" key={name} variant={panel.panel === name ? 'secondary' : 'ghost'}
+                <Button size="sm" key={name} variant="segment" className="px-2 text-xs sm:px-3 sm:text-sm"
                   aria-pressed={panel.panel === name} disabled={unavailable && name !== 'Tests'}
                   onClick={() => {
                     if (name === 'Stress') setOpenedStress(true);
@@ -304,7 +304,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
       {compact && initialStdin && (
         <details className="border-b px-3 py-2 text-xs">
           <summary className="cursor-pointer text-muted-foreground">Input ({stdin.trimEnd().split('\n').length} lines)</summary>
-          <Textarea value={stdin} onChange={(e) => setStdin(e.target.value)} className="mt-2 min-h-16 font-mono text-xs" spellCheck={false} />
+          <EditorTextarea value={stdin} onChange={(e) => setStdin(e.target.value)} className="mt-2 min-h-16 font-mono text-xs" spellCheck={false} />
         </details>
       )}
       {cases ? null : compact ? (
@@ -317,7 +317,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
         <div className="grid gap-3 p-3 sm:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
             Input
-            <Textarea value={stdin} onChange={(e) => setStdin(e.target.value)} className="min-h-16 flex-1 font-mono text-xs text-foreground" spellCheck={false} />
+            <EditorTextarea value={stdin} onChange={(e) => setStdin(e.target.value)} className="min-h-16 flex-1 font-mono text-xs text-foreground" spellCheck={false} />
           </label>
           <div className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
             Output
