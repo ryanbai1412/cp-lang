@@ -1,5 +1,6 @@
 //! `Str of "01"` and `Str(len: 1..=n)` (R02.3.2): a string whose characters come from an
 //! alphabet, or whose length is in a range, held to it where a value is stored or read as one.
+use super::call::{ArgValue, CallArg};
 use super::*;
 use cpl_items::decls::Role;
 use cpl_syntax::SyntaxToken;
@@ -88,6 +89,36 @@ impl Infer<'_> {
             self.resolve_label(&ty, &label);
         }
         (ty, s)
+    }
+    /// `gen<Str of "ab">(len: ..)`'s arguments: its alphabet passed as `of:` unless written, so
+    /// the draw gives only its characters (R06.4.3).
+    pub(super) fn drawn(
+        &mut self,
+        t: &next::Type,
+        args: &[CallArg],
+        out: &mut Vec<TStmt>,
+        span: Span,
+    ) -> (Ty, Option<Spelled>, Vec<CallArg>) {
+        let (ty, s) = self.spelled_ty(t, out, true);
+        let args = self.drawn_args(s.as_ref(), args, span);
+        (ty, s, args)
+    }
+    fn drawn_args(&mut self, s: Option<&Spelled>, args: &[CallArg], span: Span) -> Vec<CallArg> {
+        let mut out = args.to_vec();
+        let written = args.iter().any(|a| a.label.as_deref() == Some("of"));
+        if let (Some((alphabet, _)), false) = (s.and_then(|s| s.alphabet.as_ref()), written) {
+            let value = self.text_value(alphabet.clone(), span);
+            out.push(CallArg {
+                label: Some("of".into()),
+                value: ArgValue::Checked(Box::new(value)),
+                mutable: false,
+                at: span,
+                label_at: None,
+                label_id: None,
+                id: None,
+            });
+        }
+        out
     }
     /// `len` of `Str(len: 1..=n)` names the base's `@get` member `len` (R02.3.2).
     fn resolve_label(&mut self, base: &Ty, label: &SyntaxToken) {

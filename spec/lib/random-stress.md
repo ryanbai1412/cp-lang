@@ -39,6 +39,9 @@ are the input spec:
 - `gen<Perm<V>>()` draws a uniformly random permutation through `Perm`'s own `Random` impl:
   `Perm<V>` is a struct over a `[V]V` (decision 702), so `gen<[V]V>()` still draws each element. `gen<Rooted<V>>(shape:)` takes a `TreeShape`, `Random`
   by default; its variants read bare there, as an expected enum's do (R02.7.1).
+- `gen<Str>(len: 1..=10, of: "abc")` draws a length from `len`, then each character uniformly
+  from `of` (`a` to `z` by default). `gen<Str of "ab">(len:)` passes its alphabet as `of:`, so
+  the string it draws already holds to its type.
 - `gen` is ordinary std (decision 702): `gen<T>(..)`, and a `gen()` that takes `T` from where
   its value goes, call `std.rand.Random`'s static `gen`; `gen(x)` calls `std.rand.Gen`'s
   `x.gen()`. No compiler table names it.

@@ -6470,7 +6470,7 @@ core-06/gen-rooted-old-shape-fixes.cp	check	next	unbuilt	diagnostics offer no re
 core-06/gen-rooted-old-shape-names-variant.cp	check	next	pass	E0201: no `star` in scope, and not in the stdlib (yet) = help: declare it first: `let star = todo`
 core-06/gen-rooted-shape.cp	check	next	pass
 core-06/gen-rooted-star.cp	check	next	pass
-core-06/gen-str-of-alphabet.cp	check	next	wrong-output	wanted exit 0, got 1:
+core-06/gen-str-of-alphabet.cp	check	next	pass
 core-06/gen-struct-own-impl.cp	check	next	pass
 core-06/gen-takes-its-type-from-where-it-goes.cp	check	next	pass	
 core-06/gen-takes-its-type-from-where-it-goes.cp	run	canonical	pass	
@@ -20681,7 +20681,7 @@ std-rand/derive-draws-a-user-struct-field-by-field.cp	run	canonical	pass
 std-rand/derive-draws-a-user-struct-field-by-field.cp	run	cpp	pass	
 std-rand/derive-draws-a-user-struct-field-by-field.cp	run	engine	pass	
 std-rand/derive-draws-a-user-struct-field-by-field.cp	run	interp	pass	
-std-rand/derive-field-without-random-is-e0606.cp	check	next	pass	E0606: `S` does not implement `Random` = help: `Random` is derived field by field, and field `name: Str` does not implement it
+std-rand/derive-field-without-random-is-e0606.cp	check	next	pass	E0606: `S` does not implement `Random` = help: `Random` is derived field by field, and field `names: List<Int>` does not implement it
 std-rand/draw-subset.cp	check	next	pass	
 std-rand/draw-subset.cp	run	canonical	pass	
 std-rand/draw-subset.cp	run	cpp	pass	
@@ -26187,6 +26187,11 @@ traits/Random/Rooted--gen.cp	run	canonical	pass
 traits/Random/Rooted--gen.cp	run	cpp	pass
 traits/Random/Rooted--gen.cp	run	engine	pass
 traits/Random/Rooted--gen.cp	run	interp	pass
+traits/Random/Str--gen.cp	check	next	pass
+traits/Random/Str--gen.cp	run	canonical	pass
+traits/Random/Str--gen.cp	run	cpp	pass
+traits/Random/Str--gen.cp	run	engine	pass
+traits/Random/Str--gen.cp	run	interp	pass
 traits/Random/Subset--gen.cp	check	next	pass	
 traits/Random/Subset--gen.cp	run	canonical	pass	
 traits/Random/Subset--gen.cp	run	cpp	pass	

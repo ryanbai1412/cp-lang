@@ -49,6 +49,18 @@ fn drawn<D: Domain>() -> D = D.nth(rand(0, D.count - 1))
 impl<D: Domain, E: Random> Random for [D]E:
     fn gen() -> [D]E = [D] _ => E.gen()
 
+/// `gen<Str>(len: 1..=10, of: "ab")`: a length drawn from `len`, then each character drawn
+/// uniformly from `of`. `gen<Str of "ab">(len:)` draws from its alphabet (R06.4.3).
+///
+/// cost: \(O(n)\) for a drawn length \(n\)
+/// example: `let s = gen<Str>(len: 2..=2, of: "x"); s == "xx"`
+impl Random for Str:
+    fn gen(len: Range<Int> = 1..=10, of: Str = "abcdefghijklmnopqrstuvwxyz") -> Str:
+        let n = len.gen()
+        var out = ""
+        for _ in 0..n: out += of[rand(0, of.len - 1)]
+        out
+
 /// A value a draw is made from: `gen(x)` is `x.gen()` (R06.4.3). `Random` draws a type, `gen<T>()`;
 /// `Gen` draws from a value, `gen(1..=8)`.
 ///
