@@ -18,6 +18,74 @@ tree.reroot(
 )
 ";
 
+// D3dAr3l0Ma combines both edits below. It is not a one-cause snapshot.
+pub(super) fn reroot(ws: &mut Workspace, file: &FileId, score: &mut Score) {
+    use cpl_diag::codes::{INFERENCE_NEEDS_ANNOTATION, LENT_ESCAPES, MISSING_IMPL};
+    let old = "Monoid<(mn: Int, ans: Int)>.of(each(min, +))";
+    let case = Case::new(
+        "reroot/packed-untyped".into(),
+        REROOT,
+        REROOT.find(old).unwrap(),
+        old,
+        "Monoid.of(each((mn: min, ans: +)))",
+    );
+    let diags = check(ws, file, &case.broken);
+    build_locations(ws, file, &case, &diags, score);
+    let at = case.broken.find("val.mn").unwrap();
+    let inference: Vec<_> = diags
+        .iter()
+        .filter(|d| d.severity == Severity::Error)
+        .collect();
+    assert!(
+        matches!(&inference[..], [d] if d.code == INFERENCE_NEEDS_ANNOTATION
+        && d.span.text(&case.broken) == "val" && d.span.start as usize == at
+        && d.help.as_ref().is_some_and(|h| h.contains("`val`"))),
+        "{inference:?}"
+    );
+
+    // Follow the advice: only the independent argument packing error remains.
+    let typed = case
+        .broken
+        .replace("(val, u)", "(val: (mn: Int, ans: Int), u)");
+    let packing = check(ws, file, &typed);
+    let errors: Vec<_> = packing
+        .iter()
+        .filter(|d| d.severity == Severity::Error)
+        .collect();
+    assert!(
+        matches!(&errors[..], [d] if d.code == MISSING_IMPL && d.span.text(&typed).contains("each((mn: min, ans: +))")),
+        "{errors:?}"
+    );
+    let fixed = typed.replace("each((mn: min, ans: +))", "each(min, +)");
+    assert!(!check(ws, file, &fixed)
+        .iter()
+        .any(|d| d.severity == Severity::Error));
+
+    // Keep a real ownership error in the same body as the failed callback.
+    let both = format!(
+        "{}var adj = [[1, 2], [3]]
+fn size_at(f: Int -> List<Int>, v: Int) -> Int = f(v).len
+print(size_at(v => adj[v], 0))
+",
+        case.broken
+    );
+    let after = check(ws, file, &both);
+    assert!(after.contains(inference[0]));
+    let target = "v => adj[v]";
+    let at = both.find(target).unwrap();
+    assert!(
+        retained(&after, &(at..at + target.len()), LENT_ESCAPES.0),
+        "{after:?}"
+    );
+    assert_eq!(
+        after
+            .iter()
+            .filter(|d| d.severity == Severity::Error)
+            .count(),
+        2
+    );
+}
+
 pub(super) fn examples() -> Vec<Case> {
     [
         (

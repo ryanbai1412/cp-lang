@@ -36,14 +36,13 @@ impl<'a> Infer<'a> {
                 ),
             };
             let said = self.fail_help(span, Msg::verdict(code, text), Some(help));
-            return TExpr {
-                kind: TK::Error,
-                ty: Ty::Error(said),
-                span,
-            };
+            return Self::error_said(span, said);
         }
         if let Some(cause) = self.error_cause(rt) {
             return Self::error_said(span, cause);
+        }
+        if let Ty::Var(x) = self.shallow_ref(rt) {
+            return self.open_receiver(*x, base, name.text, span);
         }
         // A fn value implements no trait (R05.10.16): `f.clone()` names a trait method it lacks.
         let traits = name.sym.map(|n| self.methods.traits_declaring(n));
@@ -83,11 +82,22 @@ impl<'a> Infer<'a> {
         let mut msg = Msg::verdict(cpl_diag::codes::UNKNOWN_FIELD, text);
         msg.fixes.extend(fix);
         let said = self.fail_help(span, msg, help);
-        TExpr {
-            kind: TK::Error,
-            ty: Ty::Error(said),
-            span,
-        }
+        Self::error_said(span, said)
+    }
+    /// Lookups on the same open variable share one failure until another
+    /// constraint fixes its type.
+    fn open_receiver(&mut self, x: usize, base: Span, member: &str, span: Span) -> TExpr {
+        let text = format!("cannot infer the type needed to look up `{member}`");
+        let msg = Msg::verdict(cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION, text);
+        let recv = self.text(base);
+        let help = if self.lookup(&recv).is_some() {
+            format!("write the type of `{recv}` where it is declared")
+        } else {
+            "give the value before the dot an explicit type".to_string()
+        };
+        let cause = self.fail_help(base, msg, Some(help));
+        self.fail_var(x, cause.clone());
+        Self::error_said(span, cause)
     }
     fn collection_help(
         &self,

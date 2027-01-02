@@ -148,6 +148,48 @@ fn runtime(ws: &mut Workspace, file: &FileId) -> Vec<(String, String)> {
     rows
 }
 
+// The editor only returns errors in its own file. Ask the compiler as well:
+// a diagnostic on a library default can otherwise disappear from review.
+fn build_locations(
+    ws: &Workspace,
+    file: &FileId,
+    case: &Case,
+    shown: &[Diagnostic],
+    score: &mut Score,
+) {
+    let build = ws.snapshot().build(file, &Build::default()).unwrap();
+    let errors = build.err().unwrap_or_default();
+    let mut built = Vec::new();
+    for d in errors.iter() {
+        let Some(at) = &d.at else {
+            panic!("{}: no location for {}", case.id, d.message);
+        };
+        let span = at.span;
+        assert_eq!(at.file, "program", "{}: {}", case.id, d.message);
+        assert!(
+            case.broken
+                .get(span.start as usize..span.end as usize)
+                .is_some(),
+            "{}: {at:?}",
+            case.id
+        );
+        built.push((span.start, span.end, d.diagnostic().code));
+    }
+    let mut visible: Vec<_> = shown
+        .iter()
+        .filter(|d| d.severity == Severity::Error)
+        .map(|d| (d.span.start, d.span.end, d.code))
+        .collect();
+    built.sort();
+    visible.sort();
+    score.record(
+        "build-locations",
+        &case.id,
+        !built.is_empty() && built == visible,
+        || format!("build: {built:?}, shown: {visible:?}"),
+    );
+}
+
 fn render(ws: &mut Workspace, file: &FileId, case: &Case, score: &mut Score) -> String {
     let before = check(ws, file, &case.good);
     assert!(
@@ -156,6 +198,7 @@ fn render(ws: &mut Workspace, file: &FileId, case: &Case, score: &mut Score) -> 
         case.id
     );
     let diags = check(ws, file, &case.broken);
+    build_locations(ws, file, case, &diags, score);
     let errors: Vec<_> = diags
         .iter()
         .filter(|d| d.severity == Severity::Error)
@@ -350,6 +393,7 @@ fn exact_diagnostic_snapshots() {
     let mut score = Score::default();
     let named = reports();
     feedback::subtraction(&mut ws, &file, &named, &mut score);
+    feedback::reroot(&mut ws, &file, &mut score);
     let diagnostics = catalogue::matrix().into_iter().chain(named).map(|case| {
         let text = render(&mut ws, &file, &case, &mut score);
         (case.id, text)

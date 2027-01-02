@@ -228,6 +228,16 @@ impl<'a> Bodies<'a> {
         self.rows.get(g)
     }
     fn holds(&self, t: &Ty) -> Holds {
+        self.holds_with_error(t, Holds::Address)
+    }
+    /// A failed field is conservatively an address for ownership, but not
+    /// evidence of a borrow by itself. Only discount it for a follow-on
+    /// diagnostic, never for the ownership facts of the program.
+    pub(crate) fn borrow_only_from_error(&self, result: &Ty) -> bool {
+        self.holds(result) == Holds::Address
+            && self.holds_with_error(result, Holds::Nothing) == Holds::Nothing
+    }
+    fn holds_with_error(&self, t: &Ty, error: Holds) -> Holds {
         t.fold_layout(Holds::Storage, |t, visit| {
             let mut most = |ts: &[Ty]| ts.iter().map(&mut *visit).max().unwrap_or(Holds::Nothing);
             match t {
@@ -262,6 +272,7 @@ impl<'a> Bodies<'a> {
                 Ty::Param(k) if self.copy.borrow().contains(k) => Holds::Nothing,
                 // A type parameter is a heap value in its generic body (R05.2.4).
                 Ty::Param(_) | Ty::Walked(..) => Holds::Storage,
+                Ty::Error(cpl_ty::ty::Cause::Said(_)) => error,
                 Ty::Ref(_) | Ty::Lent(_) | Ty::Var(_) | Ty::Error(_) | Ty::Hole => Holds::Address,
             }
         })

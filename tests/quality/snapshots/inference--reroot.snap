@@ -16,25 +16,14 @@ tree.reroot(
     finish: (val, u) => (mn: val.mn, ans: val.ans + Int(arr[u] < val.mn))
 )
 --- shown ---
-error[E0203]: `_` has no member `mn`
+error[E0806]: cannot infer the type needed to look up `mn`
   --> case.cp:13:30
    |
 13 |     finish: (val, u) => (mn: val.mn, ans: val.ans + Int(arr[u] < val.mn))
-   |                              ^^^^^^
+   |                              ^^^
+   = help: write the type of `val` where it is declared
 
-error[E0203]: `_` has no member `ans`
-  --> case.cp:13:43
-   |
-13 |     finish: (val, u) => (mn: val.mn, ans: val.ans + Int(arr[u] < val.mn))
-   |                                           ^^^^^^^
-
-error[E0203]: `_` has no member `mn`
-  --> case.cp:13:66
-   |
-13 |     finish: (val, u) => (mn: val.mn, ans: val.ans + Int(arr[u] < val.mn))
-   |                                                                  ^^^^^^
-
-case.cp: 3 errors
+case.cp: 1 error
 --- intended ---
 @!multitest
 
@@ -55,4 +44,4 @@ none
 --- gates ---
 reported: true
 first-on-change: false
-only-error: false
+only-error: true

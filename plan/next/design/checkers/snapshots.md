@@ -17,8 +17,16 @@ For new feedback controls in `quality/reports.rs`, mark **one** fragment of
 the working program with `|` on each side, then give the replacement that
 breaks it. The first-error check uses the replacement's actual byte range.
 If two changes are needed, isolate them: `wrong-tuple/each` and
-`inference/reroot` use the same valid tree but break different parts. Neither
-is evidence for the originally reported location inside the library.
+`inference/reroot` use the same valid tree but break different parts. Keep the
+original combination separately: `reroot/packed-untyped` checks the location
+and follows the advice before verifying the remaining tuple error. It does
+not count as a one-cause snapshot.
+
+`build-locations` compares the full compiler build with the file's error list
+before any fix changes the workspace. Compare sorted `(start, end, code)`
+triples, preserving duplicates. Reject missing locations, non-program files
+and invalid byte ranges. Comparing the CLI panel with the editor alone is not
+enough: both can omit an error attached to a standard library default.
 
 `tests/quality/reader.tsv` pins every failed mechanical check independently
 of the rendered snapshot. Recording a new snapshot cannot clear failures in
@@ -148,7 +156,8 @@ Computed for every snapshot, whatever its status.
 | Gate | Passes when |
 |---|---|
 | on-the-mistake | the first error's span touches the changed text |
-| only-error | no error lies outside the statement containing the mistake |
+| only-error | there is exactly one error for a single mistake |
+| build-locations | the build and file report the same nonempty set of errors by code and byte range, with the same multiplicities |
 | second-error-kept | for two-mistake cases: after fixing the first, the second is still reported, with the same text as when it is alone |
 | fix-restores | if a fix is offered, applying it gives `meant` exactly |
 | something-reported | for expected-warning cases: there is output |

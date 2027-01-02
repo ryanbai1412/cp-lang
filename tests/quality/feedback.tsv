@@ -53,7 +53,7 @@ reporting/capture	editor	Capture transient popup and editor state with one short
 reporting/link	editor	Show the shortcut on hover and copy a short report link.	gap
 unfinished/range	diagnostic	Do not explain a range, callback arity and Seq for one extra dot (cSQUr8XWhQ).	snapshot:chain-range/second-dot
 location/match	diagnostic	Blame the comma in the first match arm rather than the next arrow (2Ht7qrQMa2).	snapshot:match-arm-comma/comma
-location/library	diagnostic	Blame the argument in the solution rather than std.tree (D3dAr3l0Ma).	gap
+location/library	diagnostic	Blame the argument in the solution rather than std.tree (D3dAr3l0Ma).	reader:build-locations:reroot/packed-untyped
 types/range	diagnostic	Use a recognizable element type instead of List<int range>.	gap
 types/trait	diagnostic	Do not expose Monoid<<error>> in a trait explanation.	gap
 types/tuple	diagnostic	Explain a one-field versus two-field tuple mismatch.	snapshot:wrong-tuple/each

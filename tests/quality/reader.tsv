@@ -28,6 +28,5 @@ fix-restores	optional-value/operator/0/1
 fix-restores	optional-value/return/0/0
 fix-restores	optional-value/return/0/1
 only-error	chain-range/second-dot
-only-error	inference/reroot
 only-error	wrong-argument/rooted
 only-error	wrong-index/position

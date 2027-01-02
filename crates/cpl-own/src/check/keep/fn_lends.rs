@@ -70,6 +70,9 @@ impl Keep<'_> {
         if filled || matches!(**r, Ty::Lends(_)) || self.b.plain(r) || !self.lends_fn(&x.ty) {
             return;
         }
+        if matches!(&x.ty, Ty::Fn(_, result, _) if self.b.borrow_only_from_error(result)) {
+            return;
+        }
         let m = "this fn returns a value that borrows what it uses, but its fn type promises \
                  an owned result; return a `.clone()`, or write the type's result as `lends`";
         let lambda = (self.b.closure(&x.ty))
@@ -82,6 +85,7 @@ impl Keep<'_> {
             Debug,
             "lend.owned_slot",
             lambda = lambda,
+            actual = format!("{:?}", x.ty),
             slot = format!("{slot:?}")
         );
         self.err(site, m.to_string());
