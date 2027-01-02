@@ -84,6 +84,16 @@ impl Workspace {
         WARM.get_or_init(|| warmed(Workspace::disk())).fork()
     }
 
+    /// Like [`Workspace::disk_warm`], with the checks of `cpl-dev --release`.
+    pub fn disk_release_warm() -> Workspace {
+        static WARM: std::sync::OnceLock<Workspace> = std::sync::OnceLock::new();
+        WARM.get_or_init(|| {
+            let config = Config::new(cpl_base::tool::World::Disk).with_checks(Checks::NONE);
+            warmed(Workspace::new(config, StdSource::Embedded))
+        })
+        .fork()
+    }
+
     /// [`Workspace::new`] on a database set up as `setup` asks.
     pub fn with_db(config: Config, std: StdSource, setup: DbSetup) -> Workspace {
         Workspace::on(host::db_with(setup.threads, setup.log), config, std)

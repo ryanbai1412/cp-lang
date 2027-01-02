@@ -368,10 +368,9 @@ fn guarded_rejections_stay_rejected() {
     std::thread::scope(|scope| {
         for _ in 0..threads {
             let (cases, files, next, accepted) = (&cases, &files, &next, &accepted);
-            // A workspace per thread over every case: std is checked once a thread, and a case's
-            // verdict reads only its own file and std.
+            // Each thread forks the same warm std. A verdict reads only its own file and std.
             let ours = move || {
-                let mut ws = Workspace::disk();
+                let mut ws = Workspace::disk_warm();
                 ws.apply(files.clone());
                 let snapshot = ws.snapshot();
                 loop {

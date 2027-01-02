@@ -1,27 +1,45 @@
 //! Deterministic work budgets for generated release C++. Instrument just the
 //! test translation unit, leaving the submission runtime and timed builds alone.
+use cpl_api::dev::Build;
+use cpl_api::{Change, FileId, Workspace};
 use cpl_cases::run::{run_within, storage};
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
+#[cfg(not(target_arch = "wasm32"))]
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
+// Emit the same readable C++ as cpl-dev --release --cpp. Each case gets a
+// separate database, with std checked once for the whole test process.
+fn emit(path: &Path) -> String {
+    let mut ws = Workspace::disk_release_warm();
+    let file = FileId::new(&path.to_string_lossy());
+    ws.apply(vec![Change::SetText {
+        file: file.clone(),
+        text: std::fs::read_to_string(path).unwrap().into(),
+    }]);
+    let program = ws
+        .snapshot()
+        .build(&file, &Build::default())
+        .unwrap()
+        .unwrap_or_else(|errors| panic!("{}: {errors:?}", path.display()));
+    program.cpp_readable().unwrap()
+}
+
 fn build(case: &str) -> PathBuf {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .join(case);
-    let output = Command::new(env!("CARGO_BIN_EXE_cpl-dev"))
-        .arg(path)
-        .args(["--release", "--cpp"])
-        .output()
+    let cpp = std::thread::Builder::new()
+        .stack_size(1 << 30)
+        .spawn(move || emit(&path))
+        .unwrap()
+        .join()
         .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    storage::build(std::str::from_utf8(&output.stdout).unwrap())
-        .expect("g++ builds the instrumented program")
+    storage::build(&cpp).expect("g++ builds the instrumented program")
 }
 
 fn work(bin: &Path, input: &str, expected: &str) -> (usize, usize) {

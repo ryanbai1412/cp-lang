@@ -23,8 +23,7 @@ pub fn main(root: &Path, args: &[String]) -> bool {
     )
 }
 
-// The hook and land run the candidate's own xtask. Reuse compiler work only
-// for the same tree on the same parent. Always recheck history and policy.
+// The hook and land run the candidate's own xtask. Always recheck history and policy.
 fn candidate(root: &Path, land: bool) -> Option<bool> {
     let git = |args: &[&str]| crate::output(root, "git", args).map(|s| s.trim().to_owned());
     let base = git(&["merge-base", "origin/main", "HEAD"])?;
@@ -37,31 +36,24 @@ fn candidate(root: &Path, land: bool) -> Option<bool> {
     if land && (tree != git(&["rev-parse", "HEAD^{tree}"])? || !crate::land::subjects_ok(root)) {
         return Some(false);
     }
-    let signature = format!(
-        "{tree} {parent} {base} {}{}",
+    let environment = format!(
+        "{base} {}{}",
         crate::output(root, "rustc", &["-vV"])?,
         crate::output(root, "cargo", &["nextest", "--version"])?
     );
+    let signature = format!("{tree} {parent} {environment}");
     let receipt = root.join("target/fast-check");
-    let reuse = land && std::fs::read_to_string(&receipt).is_ok_and(|s| s == signature);
-    let changed = crate::output(
-        root,
-        "git",
-        &[
-            "diff",
-            "--cached",
-            "--no-renames",
-            "--name-only",
-            "-z",
-            &base,
-        ],
-    )?;
-    let files = changed.split_terminator('\0').map(String::from).collect();
-    let files = with_includers(root, files);
-    let ok = if reuse {
+    let last = std::fs::read_to_string(&receipt).unwrap_or_default();
+    let ok = if land && last == signature {
         eprintln!("check: reusing staged tests for {tree}");
         policy(root) && crate::arch::check(root, Some(&base), false, false)
     } else {
+        let files = if land {
+            staged_since(root, &base)?
+        } else {
+            unverified(root, &base, &last, &environment)?
+        };
+        let files = with_includers(root, files);
         gate(&Phases::default(), root, &files, Some(&base))
     };
     if !ok
@@ -75,6 +67,32 @@ fn candidate(root: &Path, land: bool) -> Option<bool> {
         crate::artifact::write(receipt, signature).ok()?;
     }
     Some(true)
+}
+
+/// The staged files no earlier hook run has checked: those changed since HEAD when the receipt
+/// is HEAD's own tree on its parent, checked from the same base with the same toolchain, else
+/// every file changed since `base`. An amended, merged, rebased or unhooked HEAD has no receipt.
+fn unverified(root: &Path, base: &str, last: &str, environment: &str) -> Option<BTreeSet<String>> {
+    let head = crate::output(root, "git", &["rev-parse", "HEAD^{tree}", "HEAD^@"])?;
+    let head = head.split_whitespace().collect::<Vec<_>>().join(" ");
+    if last == format!("{head} {environment}") {
+        eprintln!("check: HEAD passed this gate; checking the files staged since");
+        return staged_since(root, "HEAD");
+    }
+    staged_since(root, base)
+}
+
+fn staged_since(root: &Path, from: &str) -> Option<BTreeSet<String>> {
+    let args = [
+        "diff",
+        "--cached",
+        "--no-renames",
+        "--name-only",
+        "-z",
+        from,
+    ];
+    let files = crate::output(root, "git", &args)?;
+    Some(files.split_terminator('\0').map(String::from).collect())
 }
 
 fn policy(root: &Path) -> bool {
@@ -661,6 +679,60 @@ pub fn affected(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
+
+    /// A receipt skips earlier commits' files only when it is for exactly HEAD: the tree the
+    /// hook checked, on the same parent, from the same base, with the same toolchain.
+    #[test]
+    fn only_a_receipt_for_head_narrows_the_gate_to_the_staged_delta() {
+        let dir = std::env::temp_dir().join(format!("xtask-receipt-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let git = |args: &[&str]| {
+            let out = std::process::Command::new("git")
+                .args(["-c", "user.name=t", "-c", "user.email=t@t"])
+                .args(["-c", "commit.gpgsign=false"])
+                .args(args)
+                .current_dir(&dir)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "git {args:?}");
+            String::from_utf8(out.stdout).unwrap().trim().to_owned()
+        };
+        let put = |path: &str, text: &str| {
+            crate::artifact::write(dir.join(path), text).unwrap();
+            git(&["add", path]);
+        };
+        let set = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<BTreeSet<_>>();
+        git(&["init", "-q"]);
+        put("old.rs", "0\n");
+        git(&["commit", "-qm", "base"]);
+        let base = git(&["rev-parse", "HEAD"]);
+        put("compiler.rs", "1\n");
+        let tree = git(&["write-tree"]);
+        git(&["commit", "-qm", "compiler"]);
+        put("notes.md", "2\n");
+        let env = format!("{base} toolchain");
+        let scope = |last: &str, env: &str| super::unverified(&dir, &base, last, env).unwrap();
+        let receipt = format!("{tree} {base} {env}");
+        assert_eq!(scope(&receipt, &env), set(&["notes.md"]));
+        let all = set(&["compiler.rs", "notes.md"]);
+        assert_eq!(scope("", &env), all);
+        // The receipt of the tree about to be committed says nothing about HEAD.
+        let staged = git(&["write-tree"]);
+        assert_eq!(scope(&format!("{staged} {base} {env}"), &env), all);
+        assert_eq!(scope(&receipt, &format!("{base} newer toolchain")), all);
+        assert_eq!(scope(&format!("{tree} {tree} {env}"), &env), all);
+        // An amended HEAD was not checked, though its parent and base are the same.
+        git(&["reset", "-q", "--soft", "HEAD^"]);
+        put("compiler.rs", "3\n");
+        git(&["commit", "-qm", "amended"]);
+        put("later.md", "4\n");
+        assert_eq!(
+            scope(&receipt, &env),
+            set(&["compiler.rs", "later.md", "notes.md"])
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn only_in_place_doc_replacements_skip_std_behavior_tests() {
