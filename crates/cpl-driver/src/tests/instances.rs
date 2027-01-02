@@ -2,6 +2,20 @@
 
 use super::*;
 
+/// A closure passed as X is a type argument of identity, even though
+/// identity never calls it. Its empty capture list makes X plain.
+#[test]
+fn a_closure_type_argument_reads_its_captures() {
+    let src = "fn identity<X>(var x: X) -> X = x\nprint(identity(n => n + 1)(5))\n";
+    let (db, root) = alone(src, &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    let c = crate::compile(&db, &root, false, &build, None).unwrap();
+    let f = c.prog.insts.iter().find(|f| f.name == "identity").unwrap();
+    assert!(matches!(f.locals[0], CTy::Clo(_)));
+    assert!(c.prog.plain(&f.locals[0]));
+    assert!(f.drops.is_empty(), "plain closure dropped by identity");
+}
+
 /// Link refuses a fn given its own domain once and makes no instance after the refusal, so the
 /// growth only a later instance reaches is not reported beside it.
 #[test]

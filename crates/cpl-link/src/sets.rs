@@ -349,21 +349,18 @@ impl Linker<'_> {
     /// instance too: a value of the set may be any of them. They are numbered in the
     /// language's order, never their ids'.
     pub(super) fn intern_members(&mut self, insts: &[Func<CTy>]) {
-        let mut sets = BTreeSet::new();
+        let mut nested = Nested::default();
         for k in &self.table.keys {
-            sets_in_key(k, &mut sets);
+            nested.key(k);
         }
         for f in insts {
-            f.locals.iter().for_each(|t| sets_in(t, &mut sets));
+            f.locals.iter().for_each(|t| nested.ty(t));
         }
-        self.globals
-            .types
-            .iter()
-            .for_each(|t| sets_in(t, &mut sets));
+        self.globals.types.iter().for_each(|t| nested.ty(t));
         for parts in self.cache.shapes.structs.values() {
-            parts.iter().for_each(|t| sets_in(t, &mut sets));
+            parts.iter().for_each(|t| nested.ty(t));
         }
-        let mut held: Vec<InstKey> = sets.into_iter().flatten().collect();
+        let mut held: Vec<InstKey> = nested.sets.into_iter().flatten().cloned().collect();
         cpl_ir::order::sort_in(&mut held, self.v.decls);
         held.dedup();
         held.into_iter().for_each(|k| {
@@ -382,20 +379,46 @@ fn own_key(f: FnId, checks: cpl_base::build::Checks) -> InstKey {
     }
 }
 
-/// Every set in `t`, and in the keys inside it.
-fn sets_in(t: &CTy, out: &mut BTreeSet<CSet>) {
-    match t {
-        CTy::Raw(e) | CTy::Ref(e) | CTy::Lent(e) | CTy::RangeTo(e, ..) => sets_in(e, out),
-        CTy::Struct(_, ts, ss) => {
-            ts.all().iter().for_each(|t| sets_in(t, out));
-            ss.iter().for_each(|s| set_in(s, out));
+/// A concrete closure type names a capture dependency even when it belongs
+/// to no set. Only actual sets take part in set growth and member numbering.
+#[derive(Default)]
+struct Nested<'a> {
+    sets: BTreeSet<&'a CSet>,
+    closures: BTreeSet<&'a InstKey>,
+}
+
+impl<'a> Nested<'a> {
+    fn ty(&mut self, t: &'a CTy) {
+        match t {
+            CTy::Raw(e) | CTy::Ref(e) | CTy::Lent(e) | CTy::RangeTo(e, ..) => self.ty(e),
+            CTy::Struct(_, ts, ss) => {
+                ts.all().iter().for_each(|t| self.ty(t));
+                ss.iter().for_each(|s| self.set(s));
+            }
+            CTy::Fn(ps, r, s) => {
+                ps.iter().chain([&**r]).for_each(|t| self.ty(t));
+                self.set(s);
+            }
+            CTy::Clo(k) => self.closure(k),
+            _ => {}
         }
-        CTy::Fn(ps, r, s) => {
-            ps.iter().chain([&**r]).for_each(|t| sets_in(t, out));
-            set_in(s, out);
+    }
+
+    fn key(&mut self, k: &'a InstKey) {
+        k.targs.iter().for_each(|t| self.ty(t));
+        k.sets.iter().for_each(|s| self.set(s));
+    }
+
+    fn set(&mut self, s: &'a CSet) {
+        if self.sets.insert(s) {
+            s.iter().for_each(|k| self.closure(k));
         }
-        CTy::Clo(k) => sets_in_key(k, out),
-        _ => {}
+    }
+
+    fn closure(&mut self, k: &'a InstKey) {
+        if self.closures.insert(k) {
+            self.key(k);
+        }
     }
 }
 /// How deep closure keys nest in sets: past `DEEPEST`, only a set that holds itself, which
@@ -410,20 +433,9 @@ fn depth(sets: &[CSet]) -> usize {
 /// Whether a key inside `now` holds one of the sets `was` holds: each answer of a set that
 /// holds itself holds the one before it.
 fn holds(now: &[CSet], was: &[CSet]) -> bool {
-    let mut inside = BTreeSet::new();
-    now.iter()
-        .flatten()
-        .for_each(|k| sets_in_key(k, &mut inside));
-    was.iter().any(|w| !w.is_empty() && inside.contains(w))
-}
-fn sets_in_key(k: &InstKey, out: &mut BTreeSet<CSet>) {
-    k.targs.iter().for_each(|t| sets_in(t, out));
-    k.sets.iter().for_each(|s| set_in(s, out));
-}
-fn set_in(s: &CSet, out: &mut BTreeSet<CSet>) {
-    if out.insert(s.clone()) {
-        s.iter().for_each(|k| sets_in_key(k, out));
-    }
+    let mut nested = Nested::default();
+    now.iter().flatten().for_each(|k| nested.key(k));
+    was.iter().any(|w| !w.is_empty() && nested.sets.contains(w))
 }
 
 /// The set parameters numbered `n` or more that `s` holds: its fn's result's.
@@ -446,13 +458,13 @@ fn ret_params(s: &SetTy, n: usize, out: &mut Vec<usize>) {
 impl crate::Made {
     /// The closures whose captures the ownership stage can read, even if it never calls them.
     pub fn members(&self, key: &InstKey) -> BTreeSet<InstKey> {
-        let mut sets = BTreeSet::new();
-        sets_in_key(key, &mut sets);
+        let mut nested = Nested::default();
+        nested.key(key);
         if let Some(i) = &self.inst {
             for t in i.func.locals.iter().chain([&i.func.ret]) {
-                sets_in(t, &mut sets);
+                nested.ty(t);
             }
         }
-        sets.into_iter().flatten().collect()
+        nested.closures.into_iter().cloned().collect()
     }
 }
