@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'nod
 import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { covers, dependencies, hashFiles, repo, scriptClosure, undeclared, web } from './cache.mjs';
+import { covers, dependencies, hashFiles, record, recorded, repo, scriptClosure, undeclared, web } from './cache.mjs';
 import { playInputs, playStages, stages } from './stages.mjs';
 
 let dir, rel;
@@ -18,6 +18,21 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('prebuild cache', () => {
+  it('recovers from an interrupted cache write without replacing a good record on failure', () => {
+    const name = `test-${process.pid}`;
+    const file = join(web, 'node_modules/.cache/prebuild', `${name}.json`);
+    try {
+      record(name, { key: 'first' });
+      writeFileSync(file, '{"key":');
+      expect(recorded(name)).toBeNull();
+      record(name, { key: 'second' });
+      expect(() => record(name, { key: 1n })).toThrow();
+      expect(recorded(name)).toEqual({ key: 'second' });
+    } finally {
+      rmSync(file, { force: true });
+    }
+  });
+
   it('limits loader edits to the browser stage', () => {
     const affected = (file) => playStages.filter((s) => covers(s.inputs, join(repo, file))).map((s) => s.name);
     expect(affected('crates/cpl-wasm/js/cpl.js')).toEqual(['wasm']);

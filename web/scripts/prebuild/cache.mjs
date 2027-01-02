@@ -5,7 +5,7 @@
 // Paths are repo-relative: a directory (`std`), a file, or `dir/**/*.ext`;
 // `!path` excludes.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,8 +14,32 @@ export const web = join(repo, 'web');
 const dir = join(web, 'node_modules/.cache/prebuild');
 const SKIP = new Set(['node_modules', '.git', 'target', '.next']);
 
-const memoFile = join(dir, 'files.json');
-const memo = existsSync(memoFile) ? JSON.parse(readFileSync(memoFile, 'utf8')) : {};
+// The preview and site builds may read each other's cache during a write.
+// Publish a complete record in one rename. Older interrupted writes are misses.
+export function recorded(name) {
+  try {
+    const value = JSON.parse(readFileSync(join(dir, `${name}.json`), 'utf8'));
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+  } catch (error) {
+    if (error.code === 'ENOENT' || error instanceof SyntaxError) return null;
+    throw error;
+  }
+}
+
+export function record(name, value) {
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `${name}.json`);
+  const pending = `${file}.${process.pid}.tmp`;
+  try {
+    writeFileSync(pending, JSON.stringify(value));
+    renameSync(pending, file);
+  } finally {
+    rmSync(pending, { force: true });
+  }
+}
+
+const memo = recorded('files') ?? {};
+export const saveMemo = () => record('files', memo);
 
 function fileHash(path) {
   const st = statSync(path);
@@ -86,17 +110,6 @@ export function stageKey(stage) {
   h.update(hashFiles(stage.inputs));
   for (const v of stage.env ?? []) h.update(`${v}=${process.env[v] ?? ''}\n`);
   return h.digest('hex');
-}
-
-const recordFile = (name) => join(dir, `${name}.json`);
-export const recorded = (name) => (existsSync(recordFile(name)) ? JSON.parse(readFileSync(recordFile(name), 'utf8')) : null);
-export function record(name, value) {
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(recordFile(name), JSON.stringify(value));
-}
-export function saveMemo() {
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(memoFile, JSON.stringify(memo));
 }
 
 // Reads that never make a stage stale: tooling, build caches and the stage's own code.
