@@ -3,6 +3,9 @@
 use super::*;
 use cpl_api::{Completions, Highlight, Hover, SignatureHelp};
 
+#[path = "paths.rs"]
+mod paths;
+
 #[derive(PartialEq, Eq)]
 struct State {
     diagnostics: Vec<Diagnostic>,

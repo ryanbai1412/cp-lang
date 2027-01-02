@@ -8,6 +8,28 @@
 
 ## Executable coverage
 
+Run `cargo test -p cpl-cases-bin --test diag_rules quality::sessions::paths -- --nocapture`
+to enumerate the whole checkout and execute one port per path kind. Set
+`CPL_NEXT_ONLY=ccc20s1/forward` to replay a single exact ID. Nightly runs the
+same tests with `--profile ci` and `CPL_RECOVER_ALL=1`. Use `CPL_NEXT_SHARD=1/128`
+with the latter for a small local slice, never as evidence for the whole sweep.
+
+Every port contributes forward and outside-in writing, duplicate-line paste with
+undo/redo, mid-file backspace, a name replacement, and deleting/restoring a line
+with one, two or three independently broken functions. The anchor is the middle
+identifier, not a random offset. All five answers are read at each checkpoint.
+All paths, even on already broken files, must converge and reproduce answers
+when revisiting an exact state. Only clean starting programs are oracles for
+the planted errors. A name replacement can be a legal rename, not a known error.
+These are synthetic **bulk edit** paths, not recordings or character-wise typing.
+
+The `target/quality/path-manifest.tsv` fingerprint covers ordered UTF-8 buffers
+and byte cursors, excluding names. It counts generated paths, never passes.
+`paths-full-all.tsv` contains rows only for paths actually completed, with clean
+or broken control, lines, wall time (first path pays the fresh control) and
+per-frame microseconds for applying the edit and querying all answers. This is
+not a key-to-paint measurement. Compare only artifacts from the same revision.
+
 `cargo test -p cpl-cases-bin --test diag_rules quality::sessions -- --nocapture`
 exercises the core `Workspace` (not a browser or LSP proxy). `tests/quality/*.tsv`
 names individual failures. A key after the tab is the problem and byte offset, or
