@@ -292,7 +292,11 @@ impl Infer<'_> {
     /// Fn item `f` as a value. A `-> yields T` fn's is the fn that gives the value of a call
     /// held, `(ps) => f(ps)`, so calling it makes a generator value (R07.6.2).
     pub(super) fn fn_item_value(&mut self, f: FnRef, span: Span) -> TExpr {
-        let generator = matches!(self.items.f(f.decl).region, Some((false, _)));
+        let fd = self.items.f(f.decl);
+        if !f.sets.is_empty() && fd.params.iter().any(|p| p.opt_mut) {
+            self.set_call(&f);
+        }
+        let generator = matches!(fd.region, Some((false, _)));
         let (ps, _) = self.clo_sig(&CloRef::Item(f.clone()));
         if !generator
             || self.role_structs.role_struct(Role::Recipe).is_none()

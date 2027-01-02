@@ -1,18 +1,8 @@
-//! `?mut` parameters (R05.4.5, decision 447): a fn with one is copied once for each set of them
-//! a call can pass. In a copy each passed one is a `mut T` param, the caller's place; the fn
-//! itself, called with none passed, holds each as an owned `None`.
+//! Parameter and field type spellings used when building declarations.
 
 use super::*;
 use cpl_syntax::ast::Type;
 use forms::TyForm;
-
-#[derive(Default, Clone, PartialEq)]
-pub struct Shape {
-    /// The fn this copies, and which of its `?mut` params it is passed (bit `k`: the `k`-th).
-    pub of: Option<(FnId, u32)>,
-    /// The copies by the set passed: `twins[m - 1]` is passed set `m`.
-    pub twins: Vec<FnId>,
-}
 
 pub(super) fn opt_mut(t: &Option<TyForm>) -> bool {
     matches!(t, Some(TyForm::Written(Type::Optional(o))) if o.is_mut())
@@ -70,45 +60,6 @@ pub(super) fn param_ty(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty {
         (Some(inner), Some(d)) => Ty::Struct(d, vec![tyconv::conv(cx, &inner, errors)], Vec::new()),
         (None, _) | (_, None) => conv_form(cx, &unspelled(t), errors),
     }
-}
-
-/// `base`'s copies, one per nonempty set of its `?mut` params.
-pub(super) fn add_shapes(d: &mut Decls, base: FnId) {
-    let f = d.fns[base].clone();
-    let opt: Vec<usize> = (f.params.iter().enumerate())
-        .filter(|(_, p)| p.opt_mut)
-        .map(|(k, _)| k)
-        .collect();
-    if opt.is_empty() || opt.len() > 4 {
-        return;
-    }
-    for m in 1..(1u32 << opt.len()) {
-        let mut t = f.clone();
-        for (b, &k) in opt.iter().enumerate() {
-            let p = &mut t.params[k];
-            if m >> b & 1 == 1 {
-                if let Some(t) = optional_inner(&p.ty) {
-                    p.ty = t;
-                }
-                (p.mutable, p.owned) = (true, false);
-            }
-        }
-        let id = d.fns.next_id(&f.item);
-        let fns = d.item_fns.entry(f.item.clone()).or_default();
-        t.at = fns.len() as u32;
-        fns.push(id);
-        t.shape.of = Some((base, m));
-        d.fns.push(&f.item, t);
-        d.fns[base].shape.twins.push(id);
-    }
-}
-
-/// `T` of an optional parameter's `?T`.
-fn optional_inner(t: &Ty) -> Option<Ty> {
-    let Ty::Struct(_, a, _) = t else {
-        return None;
-    };
-    a.first().cloned()
 }
 
 /// A read-only list can constrain each element by earlier parameters.

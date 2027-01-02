@@ -352,8 +352,7 @@ impl Infer<'_> {
         span: Span,
         want: Option<&Ty>,
     ) -> TExpr {
-        let (f, recv) = self.place_form(f, recv, span);
-        let f = self.shaped(f, args);
+        let (mut f, recv) = self.place_form(f, recv, span);
         let fd = self.items.f(f.decl);
         // A call of a fn refused as declared is downstream of that refusal: it is the error.
         if self.facts.refused(f.decl) {
@@ -394,6 +393,7 @@ impl Infer<'_> {
             }
         }
         let mut formals = self.formals(&sub, f.decl, fd);
+        self.shape_call(&mut f, args, &mut formals);
         for p in &mut formals {
             p.ty = self.fresh_sets(&p.ty);
         }

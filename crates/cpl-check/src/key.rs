@@ -46,10 +46,13 @@ pub fn body_key(d: &decls::FnDecl) -> BodyKey {
 /// that wrote it. Include that syntax and its relative sites so a new root
 /// or an edit cannot inherit another setting's locations. The caller and
 /// absolute line numbers play no part. Zero names the generic body.
-pub(super) fn copy_of(key: &BodyKey, frames: &[CtxFrame]) -> u64 {
+pub(super) fn copy_of(key: &BodyKey, frames: &[CtxFrame], passed: &[usize]) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = cpl_base::ids::StableHasher::new(0);
     key.hash(&mut h);
+    if !passed.is_empty() {
+        passed.hash(&mut h);
+    }
     for frame in frames {
         (&frame.item, &frame.value).hash(&mut h);
     }

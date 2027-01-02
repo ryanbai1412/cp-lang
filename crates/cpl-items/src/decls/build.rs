@@ -32,8 +32,8 @@ pub(super) struct SigCx<'a> {
 }
 
 impl Decls {
-    /// Collect's fold of fn `id`'s item-local results into the scope's tables: its row, its marks, its
-    /// shapes, its place among the tests, its errors and the top-level ranges its types name.
+    /// Collect's fold of fn `id`'s item-local results into the scope's tables: its row, its marks,
+    /// its place among the tests, its errors and the top-level ranges its types name.
     pub(super) fn absorb_fn(&mut self, mut out: FnOut) {
         let id = out.id;
         if out.rejected {
@@ -48,7 +48,6 @@ impl Decls {
         self.tool_fns
             .extend(out.tools.into_iter().map(|tool| (id, tool)));
         self.absorb_marks(id, at, out.marks, &mut out.errors);
-        super::shapes::add_shapes(self, id);
         if !out.errors.is_empty() {
             self.item_errors.fns.insert(id, out.errors);
         }
@@ -732,7 +731,6 @@ pub(super) fn add_fn(
         span: item.at(f.span),
         item,
         module: m,
-        shape: Default::default(),
     };
     // A method marked `@test` is no test: `cpl test` runs free fns only.
     let out = FnOut {

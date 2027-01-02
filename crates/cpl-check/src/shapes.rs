@@ -6,29 +6,53 @@ use call::CallArg;
 use stmt::Test;
 
 impl Infer<'_> {
-    /// The copy of `f` passed the `?mut` params `args` give.
-    pub(super) fn shaped(&self, mut f: FnRef, args: &[CallArg]) -> FnRef {
-        let fd = self.items.f(f.decl);
-        if fd.shape.twins.is_empty() {
-            return f;
+    /// Select the body before recording which closures it contributes to each set.
+    pub(super) fn shape_call(
+        &mut self,
+        f: &mut FnRef,
+        args: &[CallArg],
+        formals: &mut [formal::Formal<'_>],
+    ) {
+        let passed = self.passed_args(f.decl, args, formals);
+        if !passed.is_empty() {
+            f.ctx = self.call_copy(f.decl, &passed);
         }
-        let positional = args.iter().filter(|a| a.label.is_none()).count();
-        let passed = |k: usize, p: &decls::Param| {
-            k < positional
-                || args
-                    .iter()
-                    .any(|a| a.label.as_deref() == Some(p.label.as_str()))
-        };
-        let opt = fd.params.iter().enumerate().filter(|(_, p)| p.opt_mut);
-        let m = (opt.enumerate()).fold(0u32, |m, (b, (k, p))| m | (u32::from(passed(k, p)) << b));
-        if let Some(&t) = m
-            .checked_sub(1)
-            .and_then(|i| fd.shape.twins.get(i as usize))
-        {
-            f.decl = t;
+        if !f.sets.is_empty() && self.items.f(f.decl).params.iter().any(|p| p.opt_mut) {
+            self.set_call(f);
         }
-        f
     }
+    /// A supplied optional mutable parameter takes a place of its inner type.
+    /// Request a body only for this combination, sharing the context-copy cache.
+    pub(super) fn passed_args(
+        &mut self,
+        id: FnId,
+        args: &[CallArg],
+        formals: &mut [formal::Formal<'_>],
+    ) -> Vec<usize> {
+        let fd = self.items.f(id);
+        if !fd.params.iter().any(|p| p.opt_mut) {
+            return Vec::new();
+        }
+        let mut next = 0;
+        let mut passed: Vec<_> = args
+            .iter()
+            .filter_map(|a| formal::parameter_slot(formals, &mut next, a))
+            .filter(|&k| fd.params[k].opt_mut)
+            .collect();
+        // Argument order and duplicate labels during recovery cannot change a copy's key.
+        passed.sort_unstable();
+        passed.dedup();
+        for &k in &passed {
+            let formal = &mut formals[k];
+            if let Some(inner) = self.optional_of(&formal.ty) {
+                formal.ty = inner;
+            }
+            formal.mutable = true;
+            formal.owned = false;
+        }
+        passed
+    }
+
     /// `value` names a `?mut` param of the fn being checked: its local, and whether this copy is
     /// passed it.
     pub(super) fn opt_mut_param(&self, value: &next::Expr) -> Option<(LocalId, bool)> {
@@ -36,12 +60,13 @@ impl Infer<'_> {
             return None;
         };
         let name = n.ident()?.text().to_string();
-        let p = (self.items.f(self.b.decl?).params.iter()).find(|p| p.opt_mut && p.name == name)?;
+        let k =
+            (self.items.f(self.b.decl?).params.iter()).position(|p| p.opt_mut && p.name == name)?;
         let (VarRef::Local(l), _) = self.lookup(&name)? else {
             return None;
         };
         let first = self.b.env.locals.iter().position(|x| x.name == name);
-        (first == Some(l)).then_some((l, p.mutable))
+        (first == Some(l)).then_some((l, self.copies.passed.binary_search(&k).is_ok()))
     }
     /// What a read of `name`, which code reads as `v`, names: an alias's own local, a handed-on
     /// name's binder's variable, else `v`.

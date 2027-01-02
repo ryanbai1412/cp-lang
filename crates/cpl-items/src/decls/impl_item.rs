@@ -119,7 +119,6 @@ impl Decls {
         let mut adapter = written.clone();
         adapter.params.clear();
         adapter.body = Body::Synth(crate::SynthBody::WithDefaults(method));
-        adapter.shape = Shape::default();
         adapter.fast = None;
         adapter.intrinsic = None;
         let item = adapter.item.clone();

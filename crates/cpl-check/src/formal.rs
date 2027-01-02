@@ -76,6 +76,24 @@ impl<'d> Formal<'d> {
     }
 }
 
+/// Named arguments do not advance the positional cursor. Both optional
+/// place selection and argument checking must skip named-only parameters.
+pub(super) fn parameter_slot(
+    formals: &[Formal<'_>],
+    next: &mut usize,
+    arg: &CallArg,
+) -> Option<usize> {
+    if let Some(label) = &arg.label {
+        return formals.iter().position(|p| p.label == label);
+    }
+    while formals.get(*next).is_some_and(|p| p.named_only) {
+        *next += 1;
+    }
+    let slot = *next;
+    *next += 1;
+    (slot < formals.len()).then_some(slot)
+}
+
 impl Infer<'_> {
     /// The slot argument `k`, `a`, fills, its mark checked against that parameter.
     pub(super) fn slot_of(

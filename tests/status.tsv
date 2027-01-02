@@ -5745,6 +5745,21 @@ core-05/optional-mut-param-writes-the-callers-place.cp	run	canonical	pass
 core-05/optional-mut-param-writes-the-callers-place.cp	run	cpp	pass	
 core-05/optional-mut-param-writes-the-callers-place.cp	run	engine	pass	
 core-05/optional-mut-param-writes-the-callers-place.cp	run	interp	pass	
+core-05/optional-mut-returns-a-closure.cp	check	next	pass
+core-05/optional-mut-returns-a-closure.cp	run	canonical	pass
+core-05/optional-mut-returns-a-closure.cp	run	cpp	pass
+core-05/optional-mut-returns-a-closure.cp	run	engine	pass
+core-05/optional-mut-returns-a-closure.cp	run	interp	pass
+core-05/optional-mut-sparse.cp	check	next	pass
+core-05/optional-mut-sparse.cp	run	canonical	pass
+core-05/optional-mut-sparse.cp	run	cpp	pass
+core-05/optional-mut-sparse.cp	run	engine	pass
+core-05/optional-mut-sparse.cp	run	interp	pass
+core-05/optional-mut-trait.cp	check	next	pass
+core-05/optional-mut-trait.cp	run	canonical	pass
+core-05/optional-mut-trait.cp	run	cpp	pass
+core-05/optional-mut-trait.cp	run	engine	pass
+core-05/optional-mut-trait.cp	run	interp	pass
 core-05/overlapping-mut-slices-conflict.cp	check	next	pass	E0601: a mutable slice overlaps another argument or their ranges cannot be proved apart
 core-05/own-mut-self-fn-into-walked-row.cp	check	next	pass	E0602: `rows` is lent to the loop this is in; it can't change while the loop walks it
 core-05/own-swap-is-not-the-mutator.cp	check	next	pass	
@@ -17749,9 +17764,9 @@ std-graph/topo-self-loop.cp	run	cpp	pass
 std-graph/topo-self-loop.cp	run	engine	pass	
 std-graph/topo-self-loop.cp	run	interp	pass	
 std-graph/traversals-paths-and-cuts-match-brute.cp	check	next	pass
-std-graph/traversals-paths-and-cuts-match-brute.cp	run	canonical	pass
+std-graph/traversals-paths-and-cuts-match-brute.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
 std-graph/traversals-paths-and-cuts-match-brute.cp	run	cpp	pass
-std-graph/traversals-paths-and-cuts-match-brute.cp	run	engine	pass
+std-graph/traversals-paths-and-cuts-match-brute.cp	run	engine	pass	engine: events uncompared: traced past budget
 std-graph/traversals-paths-and-cuts-match-brute.cp	run	interp	pass
 std-graph/triangles-none-on-square.cp	check	next	pass	
 std-graph/triangles-none-on-square.cp	run	canonical	pass	

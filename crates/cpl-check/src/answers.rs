@@ -29,9 +29,10 @@ impl Checker<'_> {
         let had = cx.sticky.lambdas.keys().copied().collect();
         let before = cx.sticky.domains.clone();
         cx.copies.copy = ask.k;
+        cx.copies.passed = ask.passed.clone();
         cx.sticky.checks_kept = ask.checks.unwrap_or_default();
         let (mut typed, msgs) = cx.said_in(|cx| cx.check_fn(ask.id, ask.frames.clone()));
-        typed.ctx = ask.key.clone();
+        typed.passed = std::mem::take(&mut cx.copies.passed);
         cx.copies.copy = 0;
         cx.answered(typed, msgs, &had, &before)
     }

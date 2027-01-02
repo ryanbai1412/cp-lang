@@ -384,9 +384,8 @@ pub struct TypedFn {
     pub region: Option<(bool, Ty)>,
     /// Direct calls used by reachability and inferred-result cycle checks.
     pub calls: Vec<(SourceId, FnId)>,
-    /// For a context copy: the values it is checked under, by context key and field, in
-    /// that order (R09.1.4); empty for the fn itself.
-    pub ctx: Vec<CtxSetting>,
+    /// Parameter positions lowered as mutable places instead of owned optionals.
+    pub passed: Vec<usize>,
     /// What each name token resolved to, in source order (editor/resolution.md §2).
     pub resolved: Vec<Resolved>,
     /// The scopes its body opened for names, as they closed (editor/resolution.md §5).
@@ -634,7 +633,8 @@ struct Copies {
     /// under; and those still to check.
     /// The context copies this check made, by `FnRef::ctx`.
     ctx_made: HashSet<u64>,
-    ctx_pending: Vec<instances::CtxPending>,
+    ctx_pending: Vec<CopyAsk>,
+    passed: Vec<usize>,
 }
 
 /// The nested fns and lambdas being made around the code being checked (`Env::frames`, 5.2).
@@ -1254,7 +1254,7 @@ impl<'a> Checker<'a> {
             ret: Ty::Unit,
             region: None,
             calls: cx.b.close.calls.clone(),
-            ctx: Vec::new(),
+            passed: Vec::new(),
             resolved: cx.resolved_since(0),
             scopes: cx.scoped_since(0),
         };
@@ -1309,70 +1309,6 @@ impl<'a> Infer<'a> {
             consts: Some(self.values),
         }
     }
-    /// `f`'s body, checked for the impl written at `at_impl` when that impl does not write it.
-    pub(crate) fn body_key(&self, f: FnId, at_impl: Option<SourceId>) -> BodyKey {
-        BodyKey {
-            at_impl,
-            ..body_key(self.items.f(f))
-        }
-    }
-    /// A trait's fn's copy has each impl's checked under the same values; lower pairs them.
-    pub(crate) fn ctx_copy(&mut self, id: FnId) -> u64 {
-        let around: Vec<CtxFrame> = self.b.env.frames.iter().rev().cloned().collect();
-        let k = self.copy_under(id, &around);
-        let f = self.items.f(id);
-        if let (Some(Owner::Trait(t)), true) = (f.owner, k != 0) {
-            for im in live_impls(self.items, t) {
-                if let Some(m) = self.method_in(&im.methods, &f.name) {
-                    self.copy_under(m, &around);
-                }
-            }
-        }
-        k
-    }
-    /// The copy of `id` checked under the innermost of `around` that it `uses`, and under the
-    /// checks kept here where it `uses checks` and they are not the build's, or 0 for none.
-    fn copy_under(&mut self, id: FnId, around: &[CtxFrame]) -> u64 {
-        let f = self.items.f(id);
-        let used: Vec<decls::ContextId> = (f.uses.iter())
-            .filter_map(|n| match self.named(f.module, n) {
-                Some(decls::Named::Context(c)) => Some(c),
-                _ => None,
-            })
-            .collect();
-        let mut seen = HashSet::new();
-        let mut frames: Vec<CtxFrame> = (around.iter())
-            .filter(|x| used.contains(&x.ctx) && seen.insert((x.ctx, x.field.clone())))
-            .cloned()
-            .collect();
-        let checks = (f.uses.iter().any(|n| stmt::is_checks(n))
-            && !self.sticky.checks_kept.as_built())
-        .then_some(self.sticky.checks_kept);
-        if frames.is_empty() && checks.is_none() {
-            return 0;
-        }
-        frames.sort_by(|a, b| {
-            (self.items.context_place(a.ctx), &a.field)
-                .cmp(&(self.items.context_place(b.ctx), &b.field))
-        });
-        let mut key = self.body_key(id, None);
-        key.frames = (frames.iter())
-            .map(|x| {
-                let c = self.items.context_key(x.ctx).clone();
-                (c, x.field.clone(), top::konst(&x.value))
-            })
-            .collect();
-        key.frames.sort();
-        key.checks = checks;
-        let k = copy_of(&key, &frames);
-        if self.copies.ctx_made.insert(k) {
-            self.copies
-                .ctx_pending
-                .push((id, k, frames, key.frames, checks));
-        }
-        k
-    }
-
     pub(crate) fn reach(&mut self, id: FnId) {
         let (d, names) = (self.items, self.names);
         let f = d.f(id);
@@ -1624,7 +1560,7 @@ impl<'a> Infer<'a> {
             ret,
             region: self.b.env.region.take(),
             calls: Vec::new(),
-            ctx: Vec::new(),
+            passed: Vec::new(),
             resolved: Vec::new(),
             scopes: Vec::new(),
         };

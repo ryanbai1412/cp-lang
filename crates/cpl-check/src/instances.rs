@@ -192,10 +192,6 @@ fn named_lambdas(p: cpl_ty::walk::Part<'_>, out: &mut Vec<LambdaId>) {
     }
 }
 
-/// A context copy asked for and not yet checked: its fn, copy, frames, their key, and the
-/// checks it keeps where they are not the build's.
-pub(super) type CtxPending = (FnId, u64, Vec<CtxFrame>, Vec<CtxSetting>, Option<Keeps>);
-
 /// A context copy a body asks for: fn `id` checked under the `with` frames around the call.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct CopyAsk {
@@ -204,6 +200,8 @@ pub struct CopyAsk {
     pub(super) frames: Vec<CtxFrame>,
     pub(super) key: Vec<CtxSetting>,
     pub(super) checks: Option<Keeps>,
+    /// Positions of the optional mutable parameters supplied by this call, in declaration order.
+    pub(super) passed: Vec<usize>,
 }
 
 impl CopyAsk {
@@ -232,14 +230,14 @@ impl CopyAsk {
         if checks == self.checks {
             return Some(self.clone());
         }
-        if self.frames.is_empty() && checks.is_none() {
+        if self.passed.is_empty() && self.frames.is_empty() && checks.is_none() {
             return None;
         }
         let mut key = body_key(items.f(self.id));
         key.checks = checks;
         key.frames = self.key.clone();
         Some(CopyAsk {
-            k: copy_of(&key, &self.frames),
+            k: copy_of(&key, &self.frames, &self.passed),
             checks,
             ..self.clone()
         })
@@ -272,25 +270,43 @@ pub fn impl_ask(
     ask: &CopyAsk,
     m: FnId,
 ) -> Option<CopyAsk> {
-    let f = items.f(m);
-    let used: Vec<decls::ContextId> = (f.uses.iter())
-        .filter_map(
-            |n| match items.sym(n).and_then(|n| names.named(f.module, n)) {
-                Some(Named::Context(c)) => Some(c),
-                _ => None,
-            },
-        )
+    copy_request(items, m, &ask.frames, ask.checks, &ask.passed, |n| {
+        names.named(items.f(m).module, items.sym(n)?)
+    })
+}
+
+/// Calls and trait dispatch must derive the same copy from the same settings.
+/// Frames arrive innermost first, or already reduced to one value per field.
+fn copy_request(
+    items: &dyn Items,
+    id: FnId,
+    around: &[CtxFrame],
+    checks: Option<Keeps>,
+    passed: &[usize],
+    named: impl Fn(&str) -> Option<Named>,
+) -> Option<CopyAsk> {
+    let f = items.f(id);
+    let used: Vec<_> = f
+        .uses
+        .iter()
+        .filter_map(|n| match named(n) {
+            Some(Named::Context(c)) => Some(c),
+            _ => None,
+        })
         .collect();
-    let frames: Vec<CtxFrame> = (ask.frames.iter())
-        .filter(|x| used.contains(&x.ctx))
+    let mut seen = std::collections::BTreeSet::new();
+    let mut frames: Vec<_> = around
+        .iter()
+        .filter(|x| used.contains(&x.ctx) && seen.insert((items.context_place(x.ctx), &x.field)))
         .cloned()
         .collect();
-    let checks = ask
-        .checks
-        .filter(|_| f.uses.iter().any(|n| crate::stmt::is_checks(n)));
-    if frames.is_empty() && checks.is_none() {
+    let checks = checks.filter(|_| f.uses.iter().any(|n| stmt::is_checks(n)));
+    if passed.is_empty() && frames.is_empty() && checks.is_none() {
         return None;
     }
+    frames.sort_by(|a, b| {
+        (items.context_place(a.ctx), &a.field).cmp(&(items.context_place(b.ctx), &b.field))
+    });
     let mut key = body_key(f);
     key.checks = checks;
     key.frames = (frames.iter())
@@ -301,8 +317,9 @@ pub fn impl_ask(
         .collect();
     key.frames.sort();
     Some(CopyAsk {
-        id: m,
-        k: copy_of(&key, &frames),
+        id,
+        k: copy_of(&key, &frames, passed),
+        passed: passed.to_vec(),
         frames,
         key: key.frames,
         checks,
@@ -310,6 +327,46 @@ pub fn impl_ask(
 }
 
 impl Infer<'_> {
+    /// A trait's fn's copy has each impl's checked under the same values; lower pairs them.
+    pub(crate) fn ctx_copy(&mut self, id: FnId) -> u64 {
+        self.call_copy(id, &[])
+    }
+
+    pub(super) fn call_copy(&mut self, id: FnId, passed: &[usize]) -> u64 {
+        let around: Vec<CtxFrame> = self.b.env.frames.iter().rev().cloned().collect();
+        let k = self.copy_under(id, &around, passed);
+        let f = self.items.f(id);
+        if let (Some(Owner::Trait(t)), true) = (f.owner, k != 0) {
+            for im in live_impls(self.items, t) {
+                if let Some(m) = self.method_in(&im.methods, &f.name) {
+                    self.copy_under(m, &around, passed);
+                }
+            }
+        }
+        k
+    }
+    /// The copy of `id` checked under the innermost of `around` that it `uses`, and under the
+    /// checks kept here where it `uses checks` and they are not the build's, or 0 for none.
+    fn copy_under(&mut self, id: FnId, around: &[CtxFrame], passed: &[usize]) -> u64 {
+        let checks = self.sticky.checks_kept;
+        let module = self.items.f(id).module;
+        let Some(ask) = copy_request(
+            self.items,
+            id,
+            around,
+            (!checks.as_built()).then_some(checks),
+            passed,
+            |n| self.named(module, n),
+        ) else {
+            return 0;
+        };
+        let k = ask.k;
+        if self.copies.ctx_made.insert(k) {
+            self.copies.ctx_pending.push(ask);
+        }
+        k
+    }
+
     /// What `typed`'s check said (`msgs`) and the lambdas past `had` say of it.
     pub(super) fn answered(
         &mut self,
@@ -340,15 +397,7 @@ impl Infer<'_> {
         }
     }
     pub(super) fn asked_copies(&mut self) -> Vec<CopyAsk> {
-        (self.copies.ctx_pending.drain(..))
-            .map(|(id, k, frames, key, checks)| CopyAsk {
-                id,
-                k,
-                frames,
-                key,
-                checks,
-            })
-            .collect()
+        std::mem::take(&mut self.copies.ctx_pending)
     }
 }
 

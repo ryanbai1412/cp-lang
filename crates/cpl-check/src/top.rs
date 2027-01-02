@@ -169,7 +169,7 @@ impl Infer<'_> {
             ret: ty.clone(),
             region: None,
             calls: Vec::new(),
-            ctx: Vec::new(),
+            passed: Vec::new(),
             resolved,
             scopes,
         };

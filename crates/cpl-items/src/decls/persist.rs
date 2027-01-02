@@ -7,7 +7,7 @@ use super::{
 };
 use super::{
     AliasDecl, AliasId, Body, ConstId, ContextDecl, ContextId, CoreType, CtxField, FieldBound,
-    FnDecl, ImplDecl, LibConst, ModId, Named, Owner, Param, SelfMode, Shape, Signature, StructDecl,
+    FnDecl, ImplDecl, LibConst, ModId, Named, Owner, Param, SelfMode, Signature, StructDecl,
     TopRange, TopValue, TraitDecl, TraitRef, TypeName, Unimplemented,
 };
 use crate::synth::SynthBody;
@@ -83,7 +83,6 @@ persist!(
 );
 persist!(TraitRef { tr, args });
 persist!(Unimplemented { code, help, fix });
-persist!(Shape { of, twins });
 persist!(FieldBound {
     param,
     tr,
@@ -141,7 +140,6 @@ persist!(FnDecl {
     made,
     holes_from,
     at,
-    shape,
 });
 persist!(StructDecl {
     local_name,

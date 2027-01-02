@@ -590,3 +590,26 @@ fn slow_a_signature_edit_rechecks_only_its_modules_names() {
         }
     }
 }
+
+#[test]
+fn optional_mut_copies_follow_calls_without_adding_declarations() {
+    use super::{compile, raw, Checks, Roots};
+
+    // More than one machine word. A sparse call still needs just one copy.
+    let params = (0..70)
+        .map(|i| format!("p{i}: ?mut Int = None"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let src = format!(
+        "fn change({params}):\n    if let x = p69:\n        x += 3\n    if let x = p0:\n        x += 7\nvar v = 1\nchange(p69: mut v)\nchange(p0: mut v)\nchange(p69: mut v)\nprint(v)\n"
+    );
+    let (db, root) = held(&src);
+    let d = db.get::<Declared>(&root).unwrap().0;
+    let rows = d
+        .fns
+        .ids()
+        .filter(|&f| d.fns[f].module == d.program && d.fns[f].name == "change");
+    assert_eq!(rows.count(), 1);
+    let c = compile(&src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
+    assert_eq!(raw(&c).output, "14\n");
+}

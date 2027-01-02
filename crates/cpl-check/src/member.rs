@@ -638,10 +638,11 @@ impl<'a> Infer<'a> {
             tys: &tys,
             sets: &sets,
         };
-        let formals = self.formals(&sub, m, fd);
+        let mut formals = self.formals(&sub, m, fd);
+        let passed = self.passed_args(m, call.unwrap_or_default(), &mut formals);
         self.method_bounds(tr.tr, m, &tys, span);
         let own: Box<[SetTy]> = sets[..fd.n_sets].into();
-        let (ret, ctx) = self.trait_ret_in(m, tys.clone(), sets);
+        let (ret, ctx) = self.trait_ret_in(m, tys.clone(), sets, &passed);
         let (mut pre, args, lends, _) = self.flat_args(None, call.unwrap_or(&[]), &formals, span);
         let call = TExpr {
             kind: TK::CallTrait {
@@ -751,10 +752,11 @@ impl<'a> Infer<'a> {
             tys: &tys,
             sets: &sets,
         };
-        let formals = self.formals(&sub, m, fd);
+        let mut formals = self.formals(&sub, m, fd);
+        let passed = self.passed_args(m, call.unwrap_or_default(), &mut formals);
         self.method_bounds(tr.tr, m, &tys, span);
         let own: Box<[SetTy]> = sets[..fd.n_sets].into();
-        let (ret, ctx) = self.trait_ret_in(m, tys.clone(), sets);
+        let (ret, ctx) = self.trait_ret_in(m, tys.clone(), sets, &passed);
         let recv = if fd.self_mode == SelfMode::Mut {
             self.mut_recv(recv, span)
         } else {

@@ -267,29 +267,20 @@ impl Infer<'_> {
         let mut slot: Vec<Option<usize>> = vec![None; formals.len()];
         let (mut next, mut excess) = (0, false);
         for (k, a) in args.iter().enumerate() {
-            let at = match &a.label {
-                None => {
-                    while next < formals.len() && formals[next].named_only {
-                        next += 1;
-                    }
-                    next += 1;
-                    excess |= next > formals.len();
-                    (next <= formals.len()).then(|| next - 1)
+            let at = crate::formal::parameter_slot(formals, &mut next, a);
+            if at.is_none() {
+                if let Some(n) = &a.label {
+                    misbound.get_or_insert(self.fail(
+                        a.value_at(),
+                        Msg::verdict(
+                            cpl_diag::codes::UNKNOWN_ARG_NAME,
+                            format!("no parameter named `{n}`"),
+                        ),
+                    ));
+                } else {
+                    excess = true;
                 }
-                Some(n) => {
-                    let at = formals.iter().position(|f| f.label == n);
-                    if at.is_none() {
-                        misbound.get_or_insert(self.fail(
-                            a.value_at(),
-                            Msg::verdict(
-                                cpl_diag::codes::UNKNOWN_ARG_NAME,
-                                format!("no parameter named `{n}`"),
-                            ),
-                        ));
-                    }
-                    at
-                }
-            };
+            }
             match at {
                 Some(i) if slot[i].is_none() => slot[i] = Some(k),
                 Some(i) => {

@@ -81,7 +81,7 @@ impl<'a> Infer<'a> {
     /// the impl the type picks returns.
     pub(super) fn trait_ret(&mut self, m: FnId, tys: Vec<Ty>) -> (Ty, u64) {
         let sets = self.trait_sets(m);
-        self.trait_ret_in(m, tys, sets)
+        self.trait_ret_in(m, tys, sets, &[])
     }
     /// Fresh sets for each of trait fn `m`'s own and result sets, as a call of it passes.
     pub(super) fn trait_sets(&mut self, m: FnId) -> Vec<SetTy> {
@@ -91,10 +91,16 @@ impl<'a> Infer<'a> {
             .collect()
     }
     /// `m`'s result under `tys` and the call's `sets`, the ones its arguments are put in.
-    pub(super) fn trait_ret_in(&mut self, m: FnId, tys: Vec<Ty>, sets: Vec<SetTy>) -> (Ty, u64) {
+    pub(super) fn trait_ret_in(
+        &mut self,
+        m: FnId,
+        tys: Vec<Ty>,
+        sets: Vec<SetTy>,
+        passed: &[usize],
+    ) -> (Ty, u64) {
         // Each context copy declares its own lambdas. Record the very same
         // copy on the result's set contribution and the call that creates it.
-        let ctx = self.ctx_copy(m);
+        let ctx = self.call_copy(m, passed);
         let fd = self.items.f(m);
         let f = FnRef::new(m, tys, sets, ctx);
         if fd.n_ret_sets > 0 {

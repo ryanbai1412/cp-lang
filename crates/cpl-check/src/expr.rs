@@ -247,7 +247,9 @@ impl<'a> Infer<'a> {
             });
         }
         let r = FnRef::new(decl, targs, sets, ctx);
-        if !r.sets.is_empty() {
+        // For optional places the body contributing to these sets is known only
+        // when the arguments are bound or the reference becomes a function value.
+        if !r.sets.is_empty() && !f.params.iter().any(|p| p.opt_mut) {
             self.set_call(&r);
         }
         r

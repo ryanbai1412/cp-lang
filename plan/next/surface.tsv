@@ -682,7 +682,6 @@ crates/cpl-items/src/decls.rs	use module_answer::ModuleAnswer
 crates/cpl-items/src/decls.rs	use overload::{
 crates/cpl-items/src/decls.rs	use probe::Probe
 crates/cpl-items/src/decls.rs	use rebuilt::{Answers, BadAnswers}
-crates/cpl-items/src/decls.rs	use shapes::Shape
 crates/cpl-items/src/decls.rs	use signature::{FnFacts, ItemRows, RowOwners, Signature, StructFacts, Tool, TraitFacts}
 crates/cpl-items/src/decls.rs	use structs::defaults_of
 crates/cpl-items/src/decls.rs	use structs::owned_params
@@ -797,7 +796,6 @@ crates/cpl-items/src/decls/read.rs	use super::collect::prepare_read
 crates/cpl-items/src/decls/read.rs	use super::forms::OperatorHead
 crates/cpl-items/src/decls/rebuilt.rs	struct Answers
 crates/cpl-items/src/decls/rebuilt.rs	struct BadAnswers
-crates/cpl-items/src/decls/shapes.rs	struct Shape
 crates/cpl-items/src/decls/signature.rs	enum Tool
 crates/cpl-items/src/decls/signature.rs	struct FnFacts
 crates/cpl-items/src/decls/signature.rs	struct ItemRows

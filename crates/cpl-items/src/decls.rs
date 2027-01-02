@@ -16,7 +16,6 @@ pub use imports::{UseNames, UseWord};
 pub use marks::{Candidate, Mark, MarkBuckets, MarkKey, MarkMatches};
 pub use method_index::MethodIndex;
 use shapes::spelled;
-pub use shapes::Shape;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -211,8 +210,6 @@ pub struct FnDecl {
     pub holes_from: u32,
     /// Its place among its item's fns, in written order: how `body(ItemId)` finds its body.
     pub at: u32,
-    /// Its copies by which `?mut` params a call passes (decision 447), or the fn it copies.
-    pub shape: Shape,
 }
 
 impl FnDecl {
@@ -240,7 +237,7 @@ pub struct Param {
     /// is the range those ends reach. A call checks the argument into it (R06.4.1), as it does
     /// into a written `Str of ".."` or `Str(len: ..)` (R02.3.2).
     pub written: Option<cpl_base::ids::NodeRef>,
-    /// `seen: ?mut T` (R05.4.5): `ty` is `?T`, the fn's twins in `FnDecl::shape` take `mut T`.
+    /// `seen: ?mut T` (R05.4.5): `ty` is `?T`, calls passing it take `mut T`.
     pub opt_mut: bool,
 }
 #[derive(Clone, PartialEq)]
