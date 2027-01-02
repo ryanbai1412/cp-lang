@@ -197,9 +197,13 @@ await reset("let ab = 1\nprint(ab)");
 await page.keyboard.press("ControlOrMeta+f");
 const search = page.locator(".cm-search").first();
 await search.locator("[name=search]:focus").waitFor({ timeout: 5000 });
+if (!await search.evaluate(panel => panel.closest(".cm-panels-top") && panel.clientHeight <= 48))
+  fails.push("find: expected one compact row above the editor");
+if (await search.locator("input[name=replace]").isVisible()) fails.push("find: replace started expanded");
 await page.keyboard.type("ab");
 await page.keyboard.press("Enter");
 await editor.locator(".cm-searchMatch-selected").first().waitFor({ timeout: 5000 });
+if (!/^[12] of 2$/.test(await search.getByRole("status").innerText())) fails.push("find: missing match position");
 const viewport = page.viewportSize();
 for (const [width, colorScheme] of [[1280, "dark"], [850, "light"], [390, "dark"]]) {
   await page.setViewportSize({ ...viewport, width });
@@ -216,6 +220,7 @@ for (const [width, colorScheme] of [[1280, "dark"], [850, "light"], [390, "dark"
   if (process.env.CARD_SHOTS) await search.screenshot({ path: `${process.env.CARD_SHOTS}/find-${width}.png` });
 }
 await page.setViewportSize(viewport);
+await search.getByRole("button", { name: "Toggle replace" }).click();
 await search.locator("input[name=replace]").pressSequentially("cd");
 await search.locator("[name=replaceAll]").click();
 if (await text() !== "let cd = 1\nprint(cd)") fails.push("find: Replace All missed a match");

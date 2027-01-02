@@ -3,6 +3,7 @@
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } from '@codemirror/commands';
 import { bracketMatching, foldedRanges, indentOnInput, syntaxHighlighting, unfoldEffect } from '@codemirror/language';
+import { findPanel } from './find';
 import { blockIndent, typedIndent } from './indent';
 import { diagnosticCard, diagnosticCardTheme } from './diagnostic-card';
 import { type Diagnostic as CmDiagnostic, lintGutter, setDiagnostics } from '@codemirror/lint';
@@ -16,7 +17,7 @@ import {
   highlightActiveLineGutter,
   keymap,
 } from '@codemirror/view';
-import { type MutableRefObject, useEffect, useRef, useState } from 'react';
+import { type MutableRefObject, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useEditorSettings } from '@/lib/editor-settings';
 import { bindings, display, loadBindings, presentation } from './preferences';
 import { severity } from '@/lib/cpl';
@@ -80,28 +81,13 @@ const theme = EditorView.theme({
   },
   '.cm-panel :focus-visible': { outline: '2px solid var(--cp-cursor)', outlineOffset: '1px' },
   '.cm-panel.cm-search': {
-    display: 'grid', gridTemplateColumns: 'minmax(0, 20rem) repeat(6, max-content)',
-    alignItems: 'center', gap: '6px', padding: '10px 46px 10px 12px',
-    '& br': { display: 'none' },
-    '& input, & button, & label': { margin: 0 },
-    '& .cm-textfield': { minWidth: 0 },
-    '& [name=replace].cm-textfield': { gridColumnStart: '1' },
-    '& label': { display: 'flex', alignItems: 'center', gap: '5px', padding: '0 3px', minHeight: '28px', fontSize: 'inherit', cursor: 'pointer' },
-    '& input[type=checkbox]': { margin: 0, accentColor: 'var(--cp-cursor)', cursor: 'pointer' },
-    '& [name=close]': { top: '10px', right: '8px', width: '30px', height: '30px', fontSize: '20px', borderRadius: '6px' },
+    padding: '5px 8px',
+    '& input, & button': { margin: 0 },
+    '& [name=close]': { position: 'static', backgroundColor: 'transparent' },
     '& [name=close]:hover': { backgroundColor: 'var(--accent)' },
   },
-  '@container (max-width: 45rem)': {
-    '.cm-panel.cm-search': { gridTemplateColumns: 'minmax(0, 1fr) repeat(3, max-content)' },
-    '.cm-search label:first-of-type': { gridColumnStart: '2' },
-  },
-  '@container (max-width: 29rem)': {
-    '.cm-panel.cm-search': { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', padding: '8px', fontSize: '12px' },
-    '.cm-search .cm-textfield': { gridColumn: '1 / -1' },
-    '.cm-panel.cm-search [name=search]': { marginRight: '36px' },
-    '.cm-search label:first-of-type': { gridColumnStart: '1' },
-    '.cm-panel.cm-search label': { justifyContent: 'center', whiteSpace: 'normal' },
-    '.cm-search [name=replaceAll]': { gridColumn: 'span 2' },
+  '@container (max-width: 21rem)': {
+    '.cm-search [role=status]': { position: 'absolute', width: '1px', overflow: 'hidden', clipPath: 'inset(50%)' },
   },
   '.cm-content .cm-searchMatch': { backgroundColor: 'color-mix(in oklab, var(--cp-type) 22%, transparent)' },
   '.cm-content .cm-searchMatch-selected': { backgroundColor: 'var(--cp-selection)', outline: '1px solid var(--cp-cursor)' },
@@ -184,6 +170,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const { values } = useEditorSettings();
+  const [find, setFind] = useState<ReactNode>(null);
   const [keyError, setKeyError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [report, setReport] = useState<string>();
@@ -203,6 +190,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
         // VS Code's multi-cursor: Alt-click adds a cursor, Mod-d the next match (searchKeymap).
         EditorState.allowMultipleSelections.of(true),
         EditorView.clickAddsSelectionRange.of((e) => e.altKey),
+        findPanel(setFind),
         highlightSelectionMatches(),
         history(),
         bracketMatching(),
@@ -306,6 +294,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
       <button type="button" className="underline" onClick={() => setRetry((n) => n + 1)}>Retry</button>
     </p>}
     <div ref={host} className={cn('overflow-auto', className)} />
+    {find}
     {report && <ReportDialog snapshot={report} close={() => setReport(undefined)} restore={() => view.current?.focus()} />}
   </>;
 }
