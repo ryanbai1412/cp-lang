@@ -4,7 +4,7 @@
 //! no top-level statements, so neither is written.
 use std::collections::BTreeMap;
 
-use cpl_base::ids::{ItemId, SourceId};
+use cpl_base::ids::{ItemId, ItemKey, SourceId};
 use cpl_base::unbuilt::Unbuilt;
 use cpl_ty::ty::DomId;
 
@@ -15,6 +15,64 @@ use super::{
 use crate::diag::Msg;
 use crate::sym::{Sym, SymMap};
 use crate::ty::Ty;
+
+/// The source order of rows of one kind within a load. Libraries are
+/// ordered by first appearance, modules by load order. Generated items
+/// without a source declaration follow written items in stable path order.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct OrderKey {
+    library: usize,
+    module: usize,
+    item: ItemOrder,
+    at: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum ItemOrder {
+    Written(usize),
+    Generated(ItemId),
+}
+
+/// Source order is local to a load. An inline item's id names its file's
+/// outer module, so use the row's actual module for the module place.
+pub struct SourceOrder {
+    libraries: Vec<usize>,
+    ordinals: BTreeMap<ItemId, usize>,
+}
+
+impl SourceOrder {
+    pub fn new(map: &crate::modules::ModuleMap, modules: &[crate::modules::Module]) -> Self {
+        assert_eq!(map.keys().len(), modules.len());
+        let mut ranks = BTreeMap::new();
+        let mut libraries = Vec::with_capacity(modules.len());
+        let mut ordinals = BTreeMap::new();
+        for (key, module) in map.keys().iter().zip(modules) {
+            assert_eq!(key.path.as_ref(), module.name);
+            let next = ranks.len();
+            libraries.push(*ranks.entry(&key.lib).or_insert(next));
+            for (i, item) in module.items.iter().enumerate() {
+                ordinals.insert(item.id.clone(), i);
+            }
+        }
+        Self {
+            libraries,
+            ordinals,
+        }
+    }
+
+    pub fn key(&self, module: ModId, row: &ItemKey) -> OrderKey {
+        let item = match self.ordinals.get(&row.item) {
+            Some(&i) => ItemOrder::Written(i),
+            None => ItemOrder::Generated(row.item.clone()),
+        };
+        OrderKey {
+            library: self.libraries[module.0],
+            module: module.0,
+            item,
+            at: row.at,
+        }
+    }
+}
 
 #[derive(Clone, PartialEq, Default)]
 pub struct LibFacts {

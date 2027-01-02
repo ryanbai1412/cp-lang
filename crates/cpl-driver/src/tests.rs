@@ -83,6 +83,7 @@ mod own_diags;
 mod own_grid;
 mod own_runs;
 mod reach;
+mod row_order;
 mod run_io;
 mod scope_names;
 mod scope_views;

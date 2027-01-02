@@ -252,7 +252,7 @@ budget_s = 600
 reqs = []
 packages = ["cpl-driver"]
 cmd = "cargo nextest run -p cpl-driver"
-files = ["crates/cpl-driver/tests/*.rs", "crates/cpl-driver/src/staged/differential_tests.rs", "crates/cpl-driver/src/tests/early_cutoff/keys.rs"]
+files = ["crates/cpl-driver/tests/*.rs", "crates/cpl-driver/src/staged/differential_tests.rs", "crates/cpl-driver/src/tests/early_cutoff/keys.rs", "crates/cpl-driver/src/tests/row_order.rs"]
 
 [[suite]]
 id = "cpl-lsp.transcripts"

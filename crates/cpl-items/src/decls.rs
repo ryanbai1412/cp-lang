@@ -48,7 +48,7 @@ mod inherent;
 pub mod inputs;
 mod layer;
 mod lib_facts;
-pub use lib_facts::{LibFacts, RowOrder, NO_PROGRAM};
+pub use lib_facts::{LibFacts, OrderKey, RowOrder, SourceOrder, NO_PROGRAM};
 mod rebuilt;
 pub use rebuilt::{Answers, BadAnswers};
 mod marks;
