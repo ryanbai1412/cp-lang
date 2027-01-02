@@ -60,7 +60,7 @@ and Devin accountable for anything that lands.
 | S3b struct sets | needs research | Q: the lattice and where `StructSetsOf` already is one |
 | D domain rule | needs research | decided (signature only) and measured, PLAN 2.7. about 185 edits in std. Q: the fix's text and where it writes the bound; `keys`' recursion without a fixpoint |
 | S4a lookup | needs research | Q: every consumer of each index and whether build order differs from source order there |
-| S4b coherence | needs a spike | throwaway `Coherence(mods, trait)` compared with today's live impls, replaced set and diagnostics on std and the corpus |
+| S4b coherence | needs a spike | `read-coherence.md` says what exists, what is still cross-item, the spike and its pass condition. Read the files it lists, then run the spike |
 | S4c records, constants | needs research | Q: does check or link enumerate record shapes; how a row trait is met (`synth.rs`); the over-26-fields case |
 | S5 consumer contract | needs research | `read-facade.md` holds the read of `db_items` (all files; method bodies of `db_items.rs` 330 to 739 skimmed). Left: find what still checks without keys (finding 17); measure a `Cx` read; decide `RowOwnersOf` in S3a |
 | S6 deletion | blocked on S5 | read `cpl-persist` before the artifact change |
