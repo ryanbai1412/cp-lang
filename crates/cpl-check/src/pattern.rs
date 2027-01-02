@@ -297,7 +297,7 @@ impl Infer<'_> {
     /// The test that `v` is variant `i` of its enum.
     pub(super) fn tag_is(v: &TExpr, i: usize, span: Span) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
-        let tag = mk(TK::Tag(Box::new(v.clone())), Ty::Int);
+        let tag = v.clone().enum_tag(span);
         let i = mk(TK::Int(i as i64), Ty::Int);
         mk(TK::Cmp(CmpOp::Eq, Box::new(tag), Box::new(i)), Ty::Bool)
     }

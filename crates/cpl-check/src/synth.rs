@@ -187,7 +187,7 @@ impl<'a> Infer<'a> {
         let Some(pack) = self.role_structs.role_struct(Role::Pack) else {
             return self.unsaid_node(span);
         };
-        let tag = || lit(TK::Tag(Box::new(a.clone())), Ty::Int, span);
+        let tag = || a.clone().enum_tag(span);
         let mut per = Vec::new();
         for (i, fields) in variants.iter().enumerate() {
             let (p, _) = self.variant_tys(e, &targs, i);
@@ -225,7 +225,7 @@ impl<'a> Infer<'a> {
         ) else {
             return self.unsaid_node(span);
         };
-        let tag = self.enum_tag(a.clone());
+        let tag = a.clone().enum_tag(span);
         let mut per = Vec::new();
         for (i, (_, token)) in variants.iter().enumerate() {
             let name = self.text_value(token.clone(), span);
@@ -264,7 +264,7 @@ impl<'a> Infer<'a> {
         let Ty::Struct(e, targs, _) = self.shallow(&a.ty) else {
             return self.unsaid_node(span);
         };
-        let tag = |x: &TExpr| lit(TK::Tag(Box::new(x.clone())), Ty::Int, span);
+        let tag = |x: &TExpr| x.clone().enum_tag(span);
         let mut per = Vec::new();
         for (i, fields) in variants.iter().enumerate() {
             let (p, _) = self.variant_tys(e, &targs, i);
@@ -306,13 +306,12 @@ impl<'a> Infer<'a> {
             return self.unsaid_node(span);
         };
         let clone = m.1.is_some_and(|t| self.items.t(t).copies_fns);
-        let mut pre = Vec::new();
-        let v = self.hold_as("$enum", first, ty.clone(), span, &mut pre);
+        // The derived method's receiver is already a local parameter.
         let made = (variants.iter().enumerate())
             .map(|(i, fields)| {
                 let (p, _) = self.variant_tys(e, &targs, i);
                 let pty = Ty::Struct(p, targs.clone(), Vec::new());
-                let pay = lit(TK::Payload(Box::new(v.clone()), i), pty.clone(), span);
+                let pay = lit(TK::Payload(Box::new(first.clone()), i), pty.clone(), span);
                 let built = self.made_struct(&pty, fields, span, |cx, n, t| {
                     let x = cx.field_named(&pay, n, span);
                     if clone && t.copied(&cpl_items::fields::fields(cx.items)) {
@@ -323,9 +322,7 @@ impl<'a> Infer<'a> {
                 lit(TK::Variant(i, Box::new(built)), ty.clone(), span)
             })
             .collect();
-        let tag = lit(TK::Tag(Box::new(v)), Ty::Int, span);
-        let out = self.pick(tag, made, span);
-        lit(TK::Block(pre, Some(Box::new(out))), ty, span)
+        self.pick(first.enum_tag(span), made, span)
     }
 
     /// An enum's value as the `Int` its variant stands for.
@@ -334,7 +331,7 @@ impl<'a> Infer<'a> {
             return self.unsaid_node(span);
         };
         let values = self.items.s(e).values.clone();
-        let tag = self.enum_tag(first);
+        let tag = first.enum_tag(span);
         let ints = values
             .iter()
             .map(|&k| lit(TK::Int(k), Ty::Int, span))

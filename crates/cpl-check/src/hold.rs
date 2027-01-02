@@ -2,27 +2,6 @@
 
 use super::*;
 
-/// A binding whose evaluation point is chosen by the enclosing construct.
-/// In particular, each `?` belongs inside the success arm of the previous one.
-pub(super) struct Held {
-    var: VarRef,
-    value: TExpr,
-}
-
-impl Held {
-    pub(super) fn read(&self, span: Span) -> TExpr {
-        TExpr {
-            kind: TK::Var(self.var),
-            ty: self.value.ty.clone(),
-            span,
-        }
-    }
-
-    pub(super) fn statement(self) -> TStmt {
-        TStmt::Let(self.var, self.value)
-    }
-}
-
 impl TExpr {
     /// Take a snapshot before a later write can change the source (R01.6.4).
     pub(super) fn owned(self) -> Self {
@@ -46,17 +25,14 @@ impl Infer<'_> {
 
     /// Replace an operand with its read. The caller places the binding
     /// before the arguments, in a conditional branch, or at the current point.
-    pub(super) fn hold_in_place(&mut self, name: &str, operand: &mut TExpr) -> Held {
+    pub(super) fn hold_in_place(&mut self, name: &str, operand: &mut TExpr) -> TStmt {
         let var = self.temp(name, operand.ty.clone());
         let read = TExpr {
             kind: TK::Var(var),
             ty: operand.ty.clone(),
             span: operand.span,
         };
-        Held {
-            var,
-            value: std::mem::replace(operand, read),
-        }
+        TStmt::Let(var, std::mem::replace(operand, read))
     }
 
     /// Some callers also record the binding itself, e.g. in a capture list.
@@ -68,7 +44,7 @@ impl Infer<'_> {
         out: &mut Vec<TStmt>,
     ) -> VarRef {
         let var = self.temp(name, ty);
-        out.push(Held { var, value }.statement());
+        out.push(TStmt::Let(var, value));
         var
     }
 

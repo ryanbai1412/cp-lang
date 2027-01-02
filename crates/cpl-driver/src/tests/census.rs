@@ -3,6 +3,46 @@
 use super::*;
 
 #[test]
+fn reading_a_fixed_optional_uses_its_payload_in_place() {
+    let src = "fn length(x: ?List<Int>) -> Int:
+    let n = x?.len
+    n ?? 0
+print(length(Some([1, 2])))
+";
+    let made = Opened::new(src).built().made(true).unwrap();
+    assert!(!made.iter().any(|(name, _)| name == "length"), "{made:?}");
+}
+
+#[test]
+fn an_indexed_optional_binds_the_lent_result_once() {
+    let src = "fn length(xs: List<?List<Int>>, i: Int) -> Int:
+    let n = xs[i]?.len
+    n ?? 0
+print(length([Some([1, 2])], 0))
+";
+    let made = Opened::new(src).built().made(true).unwrap();
+    assert!(!made.iter().any(|(name, _)| name == "length"), "{made:?}");
+}
+
+#[test]
+fn formatting_an_enum_reads_its_tag_without_copying_the_receiver() {
+    use cpl_ir::census::Root;
+
+    let src = "enum Ev = Add(xs: List<Int>) | End
+fn describe(x: Ev):
+    print(x)
+describe(Ev.Add([1, 2]))
+";
+    let made = Opened::new(src).built().made(true).unwrap();
+    assert!(
+        !made
+            .iter()
+            .any(|(name, copy)| { name == "write_fmt" && copy.root == Root::Lent && copy.whole }),
+        "{made:?}"
+    );
+}
+
+#[test]
 fn a_conditional_binding_keeps_the_line_of_a_fallible_arm() {
     let choose = |yes: &str| {
         let src = format!(
@@ -125,19 +165,29 @@ fn a_written_clone_is_not_a_copy_the_compiler_made() {
     }
 }
 
-/// A made copy names the temporary the compiler put it in, and so the rule that asked for it: a
-/// comparison holds its left operand in `$lhs`. A copy between two bindings the program names
-/// has no such role.
+/// The reversed comparison holds its left operand before reading the right one.
+#[test]
+fn an_indexed_comparison_keeps_the_left_operand_lent() {
+    let src = "fn best(names: List<Str>) -> Int:\n    var b = 0\n    for i in 1..names.len:\n        if names[i] > names[b]:\n            b = i\n    b\nprint(best([\"b\", \"c\", \"a\"]))\n";
+    let made = Opened::new(src).built().made(true).unwrap();
+    assert!(!made.iter().any(|(name, _)| name == "best"), "{made:?}");
+}
+
 #[test]
 fn a_made_copy_names_the_compiler_temporary_it_fills() {
-    let src = "fn best(names: List<Str>) -> Int:\n    var b = 0\n    for i in 1..names.len:\n        if names[i] > names[b]:\n            b = i\n    b\nprint(best([\"b\", \"c\", \"a\"]))\n";
+    let src = "struct Entry:
+    name: Str
+fn after(x: Entry, y: Str) -> Bool:
+    x.name > y
+print(yes(after(Entry(\"c\"), \"a\")))
+";
     let made = (Opened::new(src).built().made(true)).unwrap_or_else(|ds| panic!("{ds:?}"));
     let temps = |label: &str| -> Vec<&str> {
         (made.iter().filter(|(l, _)| l == label))
             .map(|(_, m)| m.temp.as_str())
             .collect()
     };
-    assert_eq!(temps("best"), ["$lhs"], "{made:?}");
+    assert_eq!(temps("after"), ["$lhs"], "{made:?}");
     assert_eq!(temps("main"), [""; 0], "{made:?}");
 }
 

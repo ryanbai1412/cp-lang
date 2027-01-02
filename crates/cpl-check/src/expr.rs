@@ -288,7 +288,8 @@ impl<'a> Infer<'a> {
             && self.plain_enum(&a.ty).is_some()
             && self.shallow(&a.ty) == self.shallow(&b.ty);
         if tags {
-            let (a, b) = (self.enum_tag(a), self.enum_tag(b));
+            let (left, right) = (a.span, b.span);
+            let (a, b) = (a.enum_tag(left), b.enum_tag(right));
             mk(TK::Cmp(op, Box::new(a), Box::new(b)), Ty::Bool)
         } else if primitive {
             mk(TK::Cmp(op, Box::new(side(a)), Box::new(side(b))), Ty::Bool)

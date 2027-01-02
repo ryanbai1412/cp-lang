@@ -295,7 +295,7 @@ impl Infer<'_> {
             Some(TArg::Value(_, r)) if !pre.is_empty() && !pure(&r) => {
                 let mut read = r;
                 let receiver = self.hold_in_place("$recv", &mut read);
-                pre.insert(0, receiver.statement());
+                pre.insert(0, receiver);
                 Some(TArg::read(read))
             }
             r => r,
@@ -890,7 +890,7 @@ impl Infer<'_> {
                         }
                         v => v,
                     };
-                    pre.push(self.hold_in_place("$arg", v).statement());
+                    pre.push(self.hold_in_place("$arg", v));
                 }
             }
         }

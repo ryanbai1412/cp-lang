@@ -102,7 +102,14 @@ impl Lw<'_> {
                 return;
             }
         }
-        let val = self.expr(e, out);
+        // Bind an indexed read directly to the checker's temporary. A
+        // second binding would copy the element out of the call result.
+        let temp = matches!(v, VarRef::Local(l) if self.body.ttemps.get(*l) == Some(&true));
+        let val = if let (true, TK::Elem(call)) = (temp, &e.kind) {
+            self.initializer(call, out)
+        } else {
+            self.expr(e, out)
+        };
         let place = self.bind(*v, e);
         // A value that never comes (`let x: Int = todo`) leaves nothing to store.
         if ends(out) {

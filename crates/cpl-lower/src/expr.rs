@@ -3,6 +3,17 @@ use super::*;
 
 impl Lw<'_> {
     pub(super) fn expr(&mut self, e: &TExpr, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
+        let value = self.initializer(e, out);
+        if matches!(e.kind, TK::Call { .. } | TK::CallTrait { .. }) {
+            self.spill(value, out)
+        } else {
+            value
+        }
+    }
+
+    /// A local binding is already a sequencing point. Spilling a call here
+    /// would bind a second local to a copy of its potentially lent result.
+    pub(super) fn initializer(&mut self, e: &TExpr, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
         let ty = e.ty.clone();
         let site = self.site(e.span);
         let mk = |kind| Expr {

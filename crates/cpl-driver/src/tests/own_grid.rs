@@ -141,6 +141,42 @@ fn verdict(src: &str) -> String {
 }
 
 #[test]
+fn an_index_assignment_reads_its_rhs_before_lending_the_destination() {
+    let program = "fn set_at<T>(mut xs: List<T>, i: Int, j: Int):
+    xs[i] = xs[j]
+var xs = [[1], [2]]
+set_at(mut xs, 0, 1)
+print(xs)
+";
+    assert_eq!(verdict(program), "ok");
+}
+
+#[test]
+fn sibling_heap_cells_proven_apart_can_be_lent_together() {
+    let program = "fn exchange(mut rows: List<List<Int>>, i: Int, j: Int):
+    if i != j: swap(mut rows[i], mut rows[j])
+var rows = [[1], [2]]
+exchange(mut rows, 0, 1)
+";
+    assert_eq!(verdict(program), "ok");
+}
+
+#[test]
+fn an_optional_payload_stays_lent_across_later_tests() {
+    let program = "fn reset(mut xs: List<?List<Int>>) -> ?Int:
+    xs.clear()
+    Some(1)
+fn f():
+    var xs = [Some([1, 2])]
+    let y = xs[0]?.len + reset(mut xs)?
+    print(y ?? 0)
+f()
+";
+    assert_eq!(verdict(program), "E0602");
+    assert_eq!(verdict(&program.replace("xs[0]?", "xs[0].clone()?")), "ok");
+}
+
+#[test]
 fn named_arguments_move_in_parameter_order_after_the_receiver() {
     let program =
         "fn combine(self: List<Int>; seen: List<Int>, var taken: List<Int>, extra: Int = 0) -> Int:

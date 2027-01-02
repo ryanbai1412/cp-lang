@@ -497,7 +497,12 @@ impl Keep<'_> {
         } else {
             "written"
         };
-        let (place, h) = (self.place_name(&w.at), self.name(h));
+        let place = self.place_name(&w.at);
+        let h = if self.temp_var(h) {
+            "the earlier expression".to_string()
+        } else {
+            self.name(h)
+        };
         let site = if w.site == 0 { self.near } else { w.site };
         let mut m = Msg::verdict(
             codes::USED_WHILE_LENT,
@@ -607,8 +612,11 @@ impl Keep<'_> {
             return;
         }
         let holders: Vec<Var> = (self.loans.iter())
-            // A temporary lives within its statement, whose order R11 fixes.
-            .filter(|(h, _)| !matches!(h, Var::Local(l) if self.temp(*l)))
+            // R11 saves owned operands before a later write. An operand
+            // bound to a read lend still needs its source on subsequent use.
+            .filter(
+                |(h, _)| !matches!(h, Var::Local(l) if self.temp(*l) && !self.relent.contains(h)),
+            )
             // A closure uses its captures in place at each call, so it holds no lend (R06.2).
             .filter(|(h, _)| !self.closure(**h))
             // A holder of closures uses their captures at each use, so a call writing one through

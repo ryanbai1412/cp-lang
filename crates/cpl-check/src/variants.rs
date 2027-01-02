@@ -9,6 +9,18 @@ use cpl_items::decls::Role;
 use cpl_items::syntax_ref::{ast_at, ast_of};
 use cpl_syntax::SyntaxToken;
 
+impl TExpr {
+    /// Read the discriminant. Lowering evaluates the operand once, using
+    /// its place directly or materializing a fresh result.
+    pub(super) fn enum_tag(self, span: Span) -> Self {
+        Self {
+            kind: TK::Tag(Box::new(self)),
+            ty: Ty::Int,
+            span,
+        }
+    }
+}
+
 impl Infer<'_> {
     /// R07.8.1: the postfix materializer uses the same conversion as the
     /// constructor. Lists and fixed arrays use the normal list result and
@@ -144,22 +156,6 @@ impl Infer<'_> {
                 (!vs.is_empty() && plain).then_some(id)
             }
             _ => None,
-        }
-    }
-    /// Which variant an enum value is, from 0 in declaration order.
-    pub(super) fn enum_tag(&mut self, x: TExpr) -> TExpr {
-        let span = x.span;
-        let mut pre = Vec::new();
-        let var = self.hold_at("$enum", x, span, &mut pre);
-        let tag = TExpr {
-            kind: TK::Tag(Box::new(var)),
-            ty: Ty::Int,
-            span,
-        };
-        TExpr {
-            kind: TK::Block(pre, Some(Box::new(tag))),
-            ty: Ty::Int,
-            span,
         }
     }
     /// `S(args)`: the fields of struct `d` from `args`, given its type and set arguments.

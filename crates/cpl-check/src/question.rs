@@ -4,10 +4,15 @@
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
 
-/// An extent being checked: the scope depth it opened at, and each `?` operand in it, held.
+/// Evaluate each operand in the success arm of all earlier tests.
 pub(super) struct Extent {
     depth: usize,
-    held: Vec<super::hold::Held>,
+    tests: Vec<Test>,
+}
+
+struct Test {
+    binding: Option<TStmt>,
+    read: TExpr,
 }
 
 impl Infer<'_> {
@@ -77,11 +82,11 @@ impl Infer<'_> {
         let depth = self.b.env.scopes.len();
         self.b.env.tries.push(Extent {
             depth,
-            held: Vec::new(),
+            tests: Vec::new(),
         });
         let v = self.expr(e, inner.as_ref());
-        let held = self.b.env.tries.pop().map(|x| x.held).unwrap_or_default();
-        if held.is_empty() || self.shallow(&v.ty).is_error() {
+        let tests = self.b.env.tries.pop().map(|x| x.tests).unwrap_or_default();
+        if tests.is_empty() || self.shallow(&v.ty).is_error() {
             return v;
         }
         let span = v.span;
@@ -97,19 +102,18 @@ impl Infer<'_> {
             .optional_of(&opt)
             .unwrap_or_else(|| Ty::Error(self.unsaid(span)));
         let none = vec![mk(TK::Bool(false), Ty::Bool), mk(TK::Unset, inner)];
-        held.into_iter().rev().fold(value, |acc, held| {
-            let read = held.read(span);
-            let has = mk(TK::Field(Box::new(read), 0), Ty::Bool);
-            let no = mk(TK::Struct(none.clone()), opt.clone());
-            let pick = mk(
-                TK::If(Box::new(has), Box::new(acc), Box::new(no)),
-                opt.clone(),
-            );
-            mk(
-                TK::Block(vec![held.statement()], Some(Box::new(pick))),
-                opt.clone(),
-            )
-        })
+        tests
+            .into_iter()
+            .rev()
+            .fold(value, |acc, Test { binding, read }| {
+                let has = mk(TK::Field(Box::new(read), 0), Ty::Bool);
+                let no = mk(TK::Struct(none.clone()), opt.clone());
+                let pick = mk(
+                    TK::If(Box::new(has), Box::new(acc), Box::new(no)),
+                    opt.clone(),
+                );
+                super::expr::block(binding.into_iter().collect(), pick)
+            })
     }
 
     /// `x?` inside an extent: `x`'s value, held so the extent can test it first.
@@ -131,13 +135,22 @@ impl Infer<'_> {
             }
             return Self::error_said(span, cause);
         };
-        self.b.env.scopes.push(HashMap::new());
         let mut read = v;
-        let held = self.hold_in_place("$q", &mut read);
-        self.b.env.scopes.pop();
+        // A later operand can replace a mutable binding between its tag
+        // and payload reads. A fixed field path stays valid across both.
+        let fixed = matches!(read.field_root().kind, TK::Var(v) if self.row(v).fixed);
+        let binding = (!fixed).then(|| {
+            self.b.env.scopes.push(HashMap::new());
+            let held = self.hold_in_place("$q", &mut read);
+            self.b.env.scopes.pop();
+            held
+        });
         read.span = span;
         if let Some(open) = self.b.env.tries.last_mut() {
-            open.held.push(held);
+            open.tests.push(Test {
+                binding,
+                read: read.clone(),
+            });
         }
         TExpr {
             kind: TK::Field(Box::new(read), 1),

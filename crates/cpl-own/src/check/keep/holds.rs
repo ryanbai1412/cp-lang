@@ -104,6 +104,10 @@ impl Keep<'_> {
         }
     }
     fn lends_value(&self, e: &Expr<Ty>) -> bool {
+        // An R01.6.4 snapshot can contain loans but owns its outer storage.
+        if matches!(&e.kind, EK::Pass(p, false, _) if self.copy_of(p)) {
+            return false;
+        }
         if let EK::Copy(p) | EK::Pass(p, ..) = &e.kind {
             return self.lent_place(p);
         }

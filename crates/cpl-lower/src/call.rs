@@ -37,7 +37,10 @@ impl Lw<'_> {
             let asserts = cpl_base::build::CheckName::Asserts;
             return self.by_kept(&[asserts], &e.ty, site, out, |lw, on, t, out| {
                 let v = match (on.keeps(asserts), one) {
-                    (true, _) => lw.call_written(e, site, f, recv, args, out),
+                    (true, _) => {
+                        let call = lw.call_written(e, site, f, recv, args, out);
+                        lw.spill(call, out)
+                    }
                     (false, Some(x)) => lw.expr(x, out),
                     (false, None) => {
                         // Keep argument effects such as consuming input, just as for debug(x).
@@ -69,7 +72,7 @@ impl Lw<'_> {
         let a = self.args(recv, args, out);
         // A trait's intrinsic fn was checked into a body (`Domain`'s), called as any fn.
         let inline = fd.intrinsic.filter(|_| !(self.checked)(f.decl));
-        let call = if let Some(n) = inline {
+        if let Some(n) = inline {
             let op = n.op().unwrap_or_else(|| {
                 let name = n.id().to_string();
                 self.refuse_node(Unbuilt::Intrinsic { name }, e);
@@ -88,8 +91,7 @@ impl Lw<'_> {
                 kind: EK::Call(Target::Fn(f.clone()), a, site),
                 ty: ty.clone(),
             }
-        };
-        self.spill(call, out)
+        }
     }
     pub(super) fn call_trait(
         &mut self,
@@ -115,8 +117,7 @@ impl Lw<'_> {
             ret: e.ty.clone(),
             ctx: to.ctx,
         };
-        let call = at(e, site, EK::Call(target, a, site));
-        self.spill(call, out)
+        at(e, site, EK::Call(target, a, site))
     }
     pub(super) fn call_value(
         &mut self,

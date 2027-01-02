@@ -123,15 +123,14 @@ change shape.
 | P0 | landed | 22add4620b |
 | P1 | done | 7753bc7242, 24038626cd, 844ea46135, 81b3b77c70, 03161810ca; what stays hand-written and why is in `steps/P1.md` |
 | P2 | done, including argument modes through generic IR | `steps/P2.md` |
-| P3 | not started | `steps/P3.md` |
+| P3 | in progress, tag reads and indexed holds covered | `steps/P3.md` |
 | P4 to P6 | not started | page written when the step before it lands |
 | P7 to P12 | not started | |
 
 ## Next action
 
-P3: inventory the remaining forced owners in checker holds. Trace each
-one through generic lowering and the ownership check before changing
-it. Start with tag and optional reads. See `steps/P3.md`.
+P3: trace field reads and the remaining holds through generic lowering
+and the loan check, then remove receiver retries. See `steps/P3.md`.
 R1 and R2 are complete. R3 follows P3.
 
 Carry the R1 counterexamples into the following gates:
