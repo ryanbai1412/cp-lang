@@ -17,8 +17,8 @@
 #      the nightly's recover.*.N ratchets in tests/metrics.toml afresh from its next run.
 generator = 3
 seed = 1
-commit = "abad4a20571ad4d008078bfa26d8524a3bccde95"
-hash = "a58863bbd0dcfbc5"
+commit = "27e4d17712043ff84932a626bb2d879ebe99e7fa"
+hash = "d3b007bc91b38f3e"
 files = [
   "corpus/problems/cco23p5/port.cp",
   "corpus/problems/cf2237i2/port.cp",

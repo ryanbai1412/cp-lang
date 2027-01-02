@@ -17,6 +17,7 @@ error[E0303]: this call takes 0 arguments by position, not 1
   |
 9 |     abs(x, x)
   |     ^^^^^^^^^
+  = help: remove the extra positional argument
 
 case.cp: 1 error
 --- intended ---

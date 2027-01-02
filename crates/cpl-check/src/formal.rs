@@ -389,8 +389,16 @@ pub(super) fn count_msg(formals: &[Formal<'_>], slot: &[Option<usize>], args: &[
                 .filter(|f| f.named_only)
                 .map(|f| format!("`{}: ..`", f.label))
                 .collect();
-            let help = (!named.is_empty())
-                .then(|| format!("the rest are given by label: {}", named.join(", ")));
+            let help = if !named.is_empty() {
+                Some(format!("the rest are given by label: {}", named.join(", ")))
+            } else if given > k {
+                Some(match given - k {
+                    1 => "remove the extra positional argument".to_owned(),
+                    n => format!("remove the {n} extra positional arguments"),
+                })
+            } else {
+                None
+            };
             let ps = if k == 0 {
                 String::new()
             } else {
