@@ -566,6 +566,37 @@ fn formatting_returns_edits_or_null_on_a_broken_file() {
     assert_eq!(ask(&mut s, 6, "textDocument/formatting"), Value::Null);
 }
 
+/// Outside a project the client's `cpl.lineWidth` sets where formatting breaks lines, as
+/// the playground's width setting does; a `cp.toml` would win (site-settings).
+#[test]
+fn formatting_breaks_at_the_clients_line_width_outside_a_project() {
+    let mut s = started();
+    let long = "let total = add_all(first_value, second_value, third_value, fourth_value)\n";
+    open(&mut s, long);
+    let asked = |s: &mut Server, id: i64, options: &str| {
+        let m = format!(
+            r#"{{"jsonrpc":"2.0","id":{id},"method":"textDocument/formatting","params":{{"textDocument":{{"uri":"untitled:a"}},"options":{{"tabSize":4,"insertSpaces":true{options}}}}}}}"#
+        );
+        assert!(s.handle(&msg(&m)).is_empty());
+        let out = drain(s);
+        let reply = out
+            .iter()
+            .find(|m| m.at(&["id"]).as_i64() == Some(id))
+            .unwrap();
+        reply.at(&["result"]).as_array().map_or(0, <[_]>::len)
+    };
+    assert_eq!(asked(&mut s, 2, ""), 0, "fits the default 100 columns");
+    assert_eq!(
+        asked(&mut s, 3, r#","cpl.lineWidth":300"#),
+        0,
+        "out of range is ignored"
+    );
+    assert!(
+        asked(&mut s, 4, r#","cpl.lineWidth":40"#) > 0,
+        "breaks at 40 columns"
+    );
+}
+
 #[test]
 fn a_structure_request_on_a_closed_document_is_refused() {
     let mut s = started();

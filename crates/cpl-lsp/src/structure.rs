@@ -55,7 +55,10 @@ const METHODS: [&str; 14] = [
 pub(crate) enum Ask {
     Symbols,
     Folds,
-    Format,
+    /// `line_width` is the client's `cpl.lineWidth` option, for a file in no project.
+    Format {
+        line_width: Option<usize>,
+    },
     /// Quick fixes of the diagnostics touching `start..end`; none when the client's
     /// `context.only` leaves out `quickfix`.
     Actions {
@@ -123,7 +126,11 @@ impl Ask {
         Some(match METHODS.iter().position(|m| *m == method)? {
             0 => Ask::Symbols,
             1 => Ask::Folds,
-            2 => Ask::Format,
+            2 => Ask::Format {
+                line_width: (params.at(&["options", "cpl.lineWidth"]).as_i64())
+                    .and_then(|n| usize::try_from(n).ok())
+                    .filter(|n| (40..=200).contains(n)),
+            },
             3 => {
                 let start = doc.offset(params.at(&["range", "start"]), enc)?;
                 let end = doc.offset(params.at(&["range", "end"]), enc)?;
@@ -174,7 +181,7 @@ impl Ask {
     /// apply to the text it was asked on, or tokens for the whole of it.
     pub(crate) fn superseded_by_edit(&self) -> bool {
         match self {
-            Ask::Format
+            Ask::Format { .. }
             | Ask::Actions { .. }
             | Ask::Rename { .. }
             | Ask::Tokens
@@ -195,7 +202,7 @@ impl Ask {
         match self {
             Ask::Symbols => METHODS[0],
             Ask::Folds => METHODS[1],
-            Ask::Format => METHODS[2],
+            Ask::Format { .. } => METHODS[2],
             Ask::Actions { .. } => METHODS[3],
             Ask::Definition { .. } => METHODS[4],
             Ask::Hover { .. } => METHODS[5],
@@ -333,7 +340,10 @@ impl Ask {
                     .filter(|(_, d)| d.span.start <= end && start <= d.span.end);
                 Value::Array(touching.flat_map(|(i, d)| actions(d, i, &at, to)).collect())
             }
-            Ask::Format => match file.format_edits()? {
+            Ask::Format { line_width } => match file.format_edits_or(cpl_api::Style {
+                line_width: line_width.unwrap_or(cpl_api::Style::default().line_width),
+                ..cpl_api::Style::default()
+            })? {
                 None => Value::Null,
                 Some(edits) => Value::Array(
                     (edits.iter())

@@ -172,8 +172,10 @@ Each row shows its default; a changed row gets a dot and a reset arrow.
 ## Gap from today (2026-12-31)
 
 The gear or Ctrl/Cmd+, opens shared settings: VS Code, Vim and Emacs-style keys,
-font size, tab width, wrapping, line numbers, inlay type hints, automatic parameter hints, formatting on save and
-the site theme. **Insert method parentheses** is on by default: accepting a method
+font size, tab width, wrapping, line numbers, inlay type hints, automatic parameter hints, formatting on save, the format line width and
+the site theme. The line width (60 to 200 columns, default 100) is sent to the language server with
+every Format and applies only to a file in no project: a `cp.toml [fmt]` wins, so `cpl fmt` and
+the editor never disagree inside a project. **Insert method parentheses** is on by default: accepting a method
 completes the call, placing the cursor inside if arguments are required. Turn it off
 to insert just the name. Inlay type hints are off by default. Turn them on to see the compiler's
 type after an inferred name (`let n = 1` displays as `let n: Int = 1`); the label is

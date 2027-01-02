@@ -173,6 +173,8 @@ function onDocument<T>(
 }
 
 export const inlayHints = Facet.define<boolean, boolean>({ combine: (values) => values.includes(true) });
+/** The column Format breaks lines at; a `cp.toml [fmt]` would win, but the browser has none. */
+export const lineWidth = Facet.define<number, number | undefined>({ combine: (values) => values[0] });
 
 class TypeHint extends WidgetType {
   constructor(readonly label: string) { super(); }
@@ -370,7 +372,9 @@ export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: Edit
   // Shift+Alt+F: `cpl fmt` on the whole file.
   async function format(view: EditorView) {
     const doc = view.state.doc;
-    const edits = await lsp.request<TextEdit[]>(view, "textDocument/formatting", { options: FORMAT });
+    const width = view.state.facet(lineWidth);
+    const options = width === undefined ? FORMAT : { ...FORMAT, "cpl.lineWidth": width };
+    const edits = await lsp.request<TextEdit[]>(view, "textDocument/formatting", { options });
     if (view.state.doc !== doc || !formatters.has(view)) return;
     apply(lsp, view, edits ?? [], { userEvent: "format", annotations: isolateHistory.of("full") });
   }

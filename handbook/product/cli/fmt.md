@@ -18,7 +18,8 @@ pre-commit hook.
 what it can and never fuses two tokens; a file the lexer can't read is
 refused with the error, and the others in the run are formatted. You want
 two spaces per level or 80 columns: `[fmt]` in `cp.toml` sets
-`indent_width` and `line_width`, the only two knobs. A Windows checkout
+`indent_width` and `line_width`, the only two knobs. Outside a project an
+editor's line width setting (the playground's gear) stands in for `line_width`. A Windows checkout
 keeps its CRLF line ends. `use` lines are sorted, std first, unless sorting
 would change what a line means.
 

@@ -12,11 +12,13 @@ const labels = {
   wrap: 'Word wrap', numbers: 'Line numbers', inlayHints: 'Inlay type hints',
   parameterHints: 'Automatic parameter hints',
   methodParentheses: 'Insert method parentheses', formatOnSave: 'Format on Ctrl/⌘ + S',
+  lineWidth: 'Format line width',
 } satisfies Record<keyof Settings, string>;
 
 const shortcuts: Partial<Record<keyof Settings, string>> = {
   keymap: 'Shift+F1 for documentation at the caret · Esc to return',
   parameterHints: 'Ctrl+Shift+Space to show on demand',
+  lineWidth: 'Columns Format (Shift+Alt+F) breaks long lines at',
 };
 
 const openEvent = 'cp-open-editor-settings';

@@ -10,12 +10,14 @@ export const choices = {
   parameterHints: [false, true],
   methodParentheses: [false, true],
   formatOnSave: [false, true],
+  lineWidth: [60, 80, 100, 120, 160, 200],
 } as const;
 
 export type Settings = { [K in keyof typeof choices]: typeof choices[K][number] };
 export const defaults: Settings = {
   keymap: 'VS Code', fontSize: 13, tabWidth: 4, wrap: false, numbers: true,
   inlayHints: false, parameterHints: true, methodParentheses: true, formatOnSave: false,
+  lineWidth: 100,
 };
 
 const key = 'cp-editor-settings';

@@ -565,12 +565,17 @@ impl<'a> FileApi<'a> {
 
     /// The layout the file's project asks for (`cp.toml [fmt]`), or the defaults.
     pub fn style(&self) -> Style {
+        self.style_or(Style::default())
+    }
+
+    /// The layout the file's project asks for, or `fallback` for a file in no project.
+    fn style_or(&self, fallback: Style) -> Style {
         self.snapshot
             .0
             .settings
             .get(self.id)
-            .map(|s| s.style)
-            .unwrap_or_default()
+            .and_then(|s| s.style)
+            .unwrap_or(fallback)
     }
 
     /// The file laid out in its `style`: the one formatter `cpl fmt` and the editor share.
@@ -581,10 +586,16 @@ impl<'a> FileApi<'a> {
     /// The edits that format the file, in source order; `None` on a
     /// file with syntax errors, which formatting would have to guess at (structure.md 3).
     pub fn format_edits(&self) -> Answer<Option<Vec<(Span, String)>>> {
+        self.format_edits_or(Style::default())
+    }
+
+    /// [`File::format_edits`] in `fallback` when no `cp.toml` sets the layout: the width an
+    /// editor or the playground picked applies only outside a project.
+    pub fn format_edits_or(&self, fallback: Style) -> Answer<Option<Vec<(Span, String)>>> {
         if !self.diagnostics(Depth::Syntax)?.is_empty() {
             return Ok(None);
         }
-        let new = self.format().ok();
+        let new = cpl_fmt::format_with(self.text, &self.style_or(fallback)).ok();
         Ok(new.map(|new| crate::diff::format_edits(self.text, &new)))
     }
 
@@ -781,12 +792,13 @@ mod tests;
 /// Format a disk file without loading a workspace or compiling the standard library.
 /// The project style is discovered as for a file opened in a disk workspace.
 pub fn format_file(path: &std::path::Path, text: &str) -> Result<String, FormatError> {
-    cpl_fmt::format_with(text, &settings_of(path).style)
+    cpl_fmt::format_with(text, &settings_of(path).style.unwrap_or_default())
 }
 
 #[derive(Clone, Default)]
 struct ProjectSettings {
-    style: Style,
+    /// `None` outside any project: no `cp.toml` was found.
+    style: Option<Style>,
     lints: BTreeMap<String, Level>,
     unknown: Option<Arc<lint::UnknownSettings>>,
 }
@@ -809,7 +821,7 @@ fn settings_of(source: &std::path::Path) -> ProjectSettings {
         })
         .collect();
     ProjectSettings {
-        style: Style::from_toml(&text).0,
+        style: Some(Style::from_toml(&text).0),
         lints,
         unknown,
     }
