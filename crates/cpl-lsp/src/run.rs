@@ -171,8 +171,12 @@ fn result(
                 spans
                     .debug
                     .into_iter()
-                    .map(|(at, end)| {
-                        Value::Array(vec![Value::Int(at as i64), Value::Int(end as i64)])
+                    .map(|(at, end, owner)| {
+                        let mut write = vec![Value::Int(at as i64), Value::Int(end as i64)];
+                        if let Some(index) = owner {
+                            write.push(Value::Int(index as i64));
+                        }
+                        Value::Array(write)
                     })
                     .collect(),
             ),

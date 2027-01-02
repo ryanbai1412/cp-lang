@@ -233,7 +233,21 @@ fn multitest_debug_order_is_independent_of_answer_spans() {
     );
     let r = run(&mut s, "2\n1\n2\n", r#","caseSpans":true"#);
     assert_eq!(r.at(&["result", "stdout"]), &msg(r#""1\n1\n2\n2\n""#));
-    assert_eq!(r.at(&["result", "debugWrites"]), &msg("[[2,6],[6,12]]"));
+    assert_eq!(r.at(&["result", "debugWrites"]), &msg("[[2,6,0],[6,12,1]]"));
+}
+
+#[test]
+fn multitest_debug_separates_setup_and_silent_cases() {
+    let mut s = runner();
+    open(
+        &mut s,
+        "debug(0, label: \"x\")\n@!multitest\nlet n: Int = read()\ndebug(n, label: \"x\")\n",
+    );
+    let r = run(&mut s, "2\n1\n2\n", r#","caseSpans":true"#);
+    assert_eq!(
+        r.at(&["result", "debugWrites"]),
+        &msg("[[0,6],[0,12,0],[0,18,1]]")
+    );
 }
 
 #[test]

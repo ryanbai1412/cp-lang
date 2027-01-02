@@ -11,9 +11,9 @@ describe('a run as the site shows it', () => {
 
   it('interleaves debug writes by byte position without changing either stream or swallowing a trap', () => {
     const stdout = 'é\n42\n', stderr = 'λ\nx\ntrap: bad input';
-    const result = ran({ ...base, stdout, stderr, debugWrites: [[0, 3], [3, 5]] });
+    const result = ran({ ...base, stdout, stderr, debugWrites: [[0, 3], [3, 5, 0]] });
     expect(result).toMatchObject({ stdout, stderr, transcript: {
-      text: 'λ\né\nx\n42\n', logs: [{ start: 0, end: 2 }, { start: 4, end: 6 }], remainder: 'trap: bad input',
+      text: 'λ\né\nx\n42\n', logs: [{ start: 0, end: 2 }, { start: 4, end: 6, test: 0 }], remainder: 'trap: bad input',
     } });
     expect(ran({ ...base, stdout, stderr, debugWrites: [[1, 3]] }).transcript).toBeUndefined();
   });

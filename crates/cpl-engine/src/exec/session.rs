@@ -19,8 +19,8 @@ pub struct CaseSpan {
 #[derive(Default)]
 pub struct RunSpans {
     pub cases: Vec<CaseSpan>,
-    /// (stdout position, cumulative stderr end) in UTF-8 bytes for each debug burst.
-    pub debug: Vec<(usize, usize)>,
+    /// UTF-8 stdout position, cumulative stderr end, and owning case if tracked.
+    pub debug: Vec<(usize, usize, Option<usize>)>,
 }
 
 #[derive(Default)]
@@ -36,10 +36,19 @@ impl Cases {
         if self.limit == 0 || writes.len() > self.limit {
             return;
         }
-        if let Some(last) = writes.last_mut().filter(|(at, _)| *at == output) {
+        let owner = self
+            .spans
+            .cases
+            .last()
+            .filter(|c| !c.complete)
+            .map(|_| self.spans.cases.len() - 1);
+        if let Some(last) = writes
+            .last_mut()
+            .filter(|(at, _, case)| *at == output && *case == owner)
+        {
             last.1 = end;
         } else {
-            writes.push((output, end));
+            writes.push((output, end, owner));
         }
     }
 

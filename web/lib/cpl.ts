@@ -135,7 +135,7 @@ export const severity = (d: LspDiagnostic): Severity => (['error', 'warning', 'n
 
 /** A run as the site's output panes show it. */
 export interface Ran {
-  transcript?: { text: string; logs: { start: number; end: number }[]; remainder: string };
+  transcript?: { text: string; logs: { start: number; end: number; test?: number }[]; remainder: string };
   stdout: string;
   stderr: string;
   ok: boolean;
@@ -151,14 +151,14 @@ function transcript(r: Extract<RunResult, { kind: 'ran' }>, stderr: string): Ran
   const logs = [];
   let output = 0, debug = 0, text = '', consumed = 0;
   try {
-    for (const [at, end] of r.debugWrites) {
+    for (const [at, end, test] of r.debugWrites) {
       if (!Number.isInteger(at) || !Number.isInteger(end) || at < output || at > out.length || end < debug || end > err.length) return;
       text += decoder.decode(out.subarray(output, at));
       const start = text.length;
       const message = decoder.decode(err.subarray(debug, end));
       text += message;
       consumed += message.length;
-      logs.push({ start, end: text.length });
+      logs.push({ start, end: text.length, test });
       output = at;
       debug = end;
     }
