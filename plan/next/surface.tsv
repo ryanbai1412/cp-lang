@@ -1042,9 +1042,11 @@ crates/cpl-opt/src/lib.rs	mod facts
 crates/cpl-opt/src/lib.rs	struct Inputs
 crates/cpl-opt/src/lib.rs	struct Optimized
 crates/cpl-opt/src/lib.rs	struct Shared
-crates/cpl-opt/src/lib.rs	use submission::{submission, write_only}
+crates/cpl-opt/src/lib.rs	use submission::{shared_literals, submission, write_only}
 crates/cpl-opt/src/submission.rs	fn submission
+crates/cpl-opt/src/submission.rs	use literals::shared_literals
 crates/cpl-opt/src/submission.rs	use sinks::write_only
+crates/cpl-opt/src/submission/literals.rs	fn shared_literals
 crates/cpl-opt/src/submission/sinks.rs	fn write_only
 crates/cpl-own/src/drops.rs	fn expand_calls
 crates/cpl-own/src/drops.rs	fn expand_calls_by

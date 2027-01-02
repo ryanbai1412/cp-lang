@@ -1030,6 +1030,7 @@ core-05/let-of-a-lend-keeps-its-value-when-the-source-changes.cp	69	5	69
 core-05/let-of-a-lends-mut-place-in-a-fn-reads-it.cp	49	3	49
 core-05/let-of-a-lends-mut-place-reads-it-in-place.cp	51	3	51
 core-05/list-read-as-a-read-only-array-param-lends.cp	40	2	40
+core-05/literal-read-in-loop.cp	48	1	48
 core-05/local-fn-called-in-a-lambda-arg.cp	71	4	71
 core-05/local-fn-capture-lent-or-kept.cp	52	3	52
 core-05/local-fn-closure-reads-a-lent-capture-in-a-callee.cp	51	2	51

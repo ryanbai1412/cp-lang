@@ -69,8 +69,9 @@ impl Compiled {
             budget,
             write_only: cpl_opt::write_only(&mut funcs, &self.prog),
         });
+        let shared = cpl_opt::shared_literals(&mut funcs, &self.prog, &stack, log);
         cpp::parts_with_stack(
-            &self.prog,
+            shared.as_ref().unwrap_or(&self.prog),
             &funcs,
             &self.lines,
             &self.limits,

@@ -9,7 +9,7 @@ mod borrow;
 pub mod facts;
 mod last;
 mod submission;
-pub use submission::{submission, write_only};
+pub use submission::{shared_literals, submission, write_only};
 
 use cpl_base::ev;
 use cpl_base::log::{Level, Log, Topic};

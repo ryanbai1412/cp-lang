@@ -81,6 +81,19 @@ fn a_mutable_string_keeps_the_literal_buffer() {
 }
 
 #[test]
+fn a_literal_a_loop_only_reads_is_built_once() {
+    let bin = build("spec/conformance/core-05/literal-read-in-loop.cp");
+    for n in [0usize, 1, 5, 1000] {
+        let hits = 2 * (n / 5) + (n % 5).saturating_sub(2).min(2);
+        let expected = (n + 2 * hits).to_string();
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert_eq!(copied, 0, "n={n}");
+        // Five literal bytes, and a doubling output line for the digits.
+        assert!(allocated <= 5 + 16, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
 fn walking_owned_variadic_arguments_reuses_their_buffers() {
     let bin = build("spec/conformance/core-06/recipe-pack-owned-walk.cp");
     for n in [128, 256, 512] {

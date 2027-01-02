@@ -12,6 +12,7 @@ mod headers;
 mod indexed;
 mod invariant;
 mod leaves;
+mod literals;
 mod operands;
 mod payloads;
 mod readers;
@@ -434,6 +435,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
     out
 }
 
+pub use literals::shared_literals;
 pub use sinks::write_only;
 
 #[cfg(test)]

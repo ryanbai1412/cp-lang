@@ -7,7 +7,7 @@ use cpl_ty::intr::Intr;
 /// All state comes from arguments and immutable scalar globals. Helpers
 /// may update their arguments: at the root we pass only scalar values.
 /// Exclude indirect accesses, suspended calls and input observations.
-fn closed(f: &mut Func<CTy>, safe: &[bool], p: &Program) -> bool {
+pub(super) fn closed(f: &mut Func<CTy>, safe: &[bool], p: &Program) -> bool {
     if f.fast.is_some() || f.region.is_some() {
         return false;
     }
