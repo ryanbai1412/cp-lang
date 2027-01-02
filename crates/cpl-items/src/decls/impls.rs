@@ -34,8 +34,8 @@ pub fn rank_by(for_: &Ty, bounds: &[(usize, TraitRef)], row: impl Fn(TraitId) ->
 pub use cpl_ty::ty::ImplIdx;
 
 mod overlap;
-pub(super) use overlap::supplied_bounds;
 use overlap::Overlap;
+pub(super) use overlap::{admit, Conflict};
 
 impl Decls {
     /// `r` with each parameter it leaves out given its default, for `self_ty` as `Self` (R08.1.1).

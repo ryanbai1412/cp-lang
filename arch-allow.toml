@@ -98,7 +98,7 @@
 "crates/cpl-items/src/decls/collect.rs::layer" = 740
 "crates/cpl-items/src/decls/names.rs::name_struct" = 130
 "crates/cpl-items/src/decls/trait_impl.rs::required" = 90
-"crates/cpl-items/src/decls/trait_impl.rs::trait_impl" = 270
+"crates/cpl-items/src/decls/trait_impl.rs::trait_impl" = 230
 "crates/cpl-items/src/records.rs::domain_impls" = 110
 "crates/cpl-items/src/synth.rs::enum_conversions" = 150
 "crates/cpl-items/src/synth.rs::module_derived" = 110

@@ -67,21 +67,81 @@ impl<'a> Overlap<'a> {
     }
 }
 
-/// Recheck the bounds separating existing heads with this candidate visible.
-pub(in crate::decls) fn supplied_bounds(
+/// The first conflict in declaration order. Derived heads yield to a
+/// matching written head. A bound supplied later is blamed at its source.
+pub(in crate::decls) enum Conflict {
+    Duplicate,
+    LastBound(TraitId),
+}
+
+/// Changes to the live impls and the bounds still separating pairs of heads.
+/// Only an accepted declaration commits these changes.
+#[derive(Default)]
+pub(in crate::decls) struct Admission {
+    replaced: Vec<ImplId>,
+    remaining: Vec<(usize, Vec<(TraitId, Ty)>)>,
+    apart: Vec<Absent>,
+}
+
+impl Admission {
+    pub(in crate::decls) fn apply(self, d: &mut Decls) {
+        for k in self.replaced {
+            d.impls[k].replaced = true;
+        }
+        for (i, bounds) in self.remaining {
+            d.absent[i].never = bounds;
+        }
+        d.absent.extend(self.apart);
+    }
+}
+
+/// Check one candidate against the visible prefix. Written impls are
+/// collected before derived ones in each layer, so only earlier layers
+/// can have a derived head for a written impl to replace (R08.1.6).
+pub(in crate::decls) fn admit(
     d: &Decls,
-    tr: TraitId,
+    reference: &TraitRef,
     head: &Ty,
     bounds: &[(usize, TraitRef)],
-) -> Vec<Vec<bool>> {
+    written: bool,
+    impls_from: usize,
+) -> Result<Admission, Conflict> {
+    let tr = reference.tr;
+    let rank = d.rank_of(head, bounds);
+    let mut admission = Admission::default();
+    for (k, im) in d.trait_impls(tr) {
+        let Some(obligations) = d.meets(im, rank, reference, head, bounds) else {
+            continue;
+        };
+        let never = d.never_held(obligations);
+        if written && im.derived {
+            if never.is_empty() && d.impls.row_of(k) < impls_from {
+                admission.replaced.push(k);
+            }
+        } else if never.is_empty() {
+            return Err(Conflict::Duplicate);
+        } else {
+            admission.apart.push(Absent { of: tr, never });
+        }
+    }
+
+    // Even an impl of another trait can supply the final missing bound
+    // through a chain of blanket impls (R08.1.2).
     let mut overlap = Overlap::new(d, Some(Candidate { tr, head, bounds }));
-    d.absent
-        .iter()
-        .map(|a| {
-            a.never
-                .iter()
-                .map(|(tr, t)| overlap.may_hold(*tr, t))
-                .collect()
-        })
-        .collect()
+    for (i, pair) in d.absent.iter().enumerate() {
+        let remaining: Vec<_> = pair
+            .never
+            .iter()
+            .filter(|(goal, ty)| !overlap.may_hold(*goal, ty))
+            .cloned()
+            .collect();
+        if remaining.len() == pair.never.len() {
+            continue;
+        }
+        if remaining.is_empty() {
+            return Err(Conflict::LastBound(pair.of));
+        }
+        admission.remaining.push((i, remaining));
+    }
+    Ok(admission)
 }

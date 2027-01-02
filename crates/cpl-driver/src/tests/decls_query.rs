@@ -760,3 +760,36 @@ fn trait_proofs_follow_long_chains_and_stop_on_cycles() {
     assert!(!impls.holds(&Ty::Int, &goal("Left")));
     assert!(!impls.holds(&Ty::Int, &goal("Right")));
 }
+
+#[test]
+fn only_the_last_bound_is_rejected_in_either_order() {
+    let base = "trait A:\n    fn a(self) -> Int\n\
+                trait B:\n    fn b(self) -> Int\n\
+                trait Pick<T>:\n    fn pick(self, x: T) -> Int\n\
+                struct P(k: Int)\n\
+                impl<T: A + B> Pick<T> for P:\n    fn pick(self, x: T) -> Int = 1\n\
+                impl Pick<Int> for P:\n    fn pick(self, x: Int) -> Int = 2\n";
+    let (db, root) = held(base);
+    let add = |tr: &str| {
+        format!(
+            "impl {tr} for Int:\n    fn {}(self) -> Int = 1\n",
+            tr.to_lowercase()
+        )
+    };
+    for (first, last) in [("A", "B"), ("B", "A")] {
+        let prefix = format!("{base}{}", add(first));
+        db.set::<Source>(root.clone(), prefix.clone().into())
+            .unwrap();
+        let before = db.get::<Declared>(&root).unwrap().0;
+        assert!(before.misdeclared.is_empty(), "{:?}", before.misdeclared);
+        let both = format!("{prefix}{}", add(last));
+        db.set::<Source>(root.clone(), both.into()).unwrap();
+        let after = db.get::<Declared>(&root).unwrap().0;
+        assert_eq!(after.misdeclared.len(), 1);
+        assert!(after.misdeclared[0]
+            .2
+            .contains(&format!("this impl of `{last}` gives the last bound")));
+        assert_eq!(after.absent, before.absent);
+        assert_eq!(after.impls.len(), before.impls.len());
+    }
+}
