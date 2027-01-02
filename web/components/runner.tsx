@@ -30,7 +30,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import type { Generator } from '@/lib/stress';
 import { MAX_CASES, parseCases, type CaseResult, type Difference, type Sample } from '@/lib/cases';
-import { compilerVersion, RUN_MS, run as runProgram, build as buildCpp, severity, type BuildResult, type JobPhase, type LspDiagnostic } from '@/lib/cpl';
+import { compilerVersion, RUN_MS, run as runProgram, build as buildCpp, severity, type BuildResult, type JobPhase, type Ran, type LspDiagnostic } from '@/lib/cpl';
 import { cn } from '@/lib/utils';
 
 const DebugPanel = dynamic(() => import('./debug-panel'));
@@ -384,22 +384,53 @@ export function reportOutput(result: Result) {
   return [result.stdout, result.stderr].filter(Boolean).join('\n');
 }
 
+const debugColor = 'text-blue-800 dark:text-blue-300';
+
+function Answer({ result, diff }: { result: Ran; diff?: Difference | null }) {
+  const { text, logs } = result.transcript ?? { text: result.stdout, logs: [] };
+  const render = (from: number, to: number) => {
+    if (!logs.length) return text.slice(from, to);
+    const parts = [];
+    let pos = from;
+    for (const { start, end } of logs) {
+      if (start >= to) break;
+      if (end <= from) continue;
+      if (pos < start) parts.push(text.slice(pos, start));
+      parts.push(<span className={debugColor} key={start}>{text.slice(Math.max(start, from), Math.min(end, to))}</span>);
+      pos = end;
+    }
+    if (pos < to) parts.push(text.slice(pos, to));
+    return parts;
+  };
+  if (!diff) return render(0, text.length);
+  // The judge's offset excludes logs. Shift the marker, never the comparison.
+  let at = diff.offset;
+  for (const log of logs) {
+    if (log.start > at) break;
+    at += log.end - log.start;
+  }
+  const start = at ? text.lastIndexOf('\n', at - 1) + 1 : 0;
+  const newline = text.indexOf('\n', at);
+  const end = newline < 0 ? text.length : newline + 1;
+  const after = Math.min(end, at + (diff.actual?.length ?? 0));
+  return <>{render(0, start)}<span className="-mx-3 block bg-destructive/15 px-3 inset-shadow-[3px_0_var(--destructive)]">
+    {render(start, at)}<mark className="rounded-sm bg-red-700 font-bold text-white dark:bg-red-300 dark:text-red-950">{diff.actual ? text.slice(at, after) : '∅'}</mark>{render(after, end)}
+  </span>{render(end, text.length)}</>;
+}
+
 export function Output({ result, diff, empty, sample }: { result: Result; diff?: Difference | null; empty?: string; sample?: boolean }) {
   const box = cn('min-h-16 max-h-64 overflow-auto rounded-md bg-muted p-3 whitespace-pre-wrap break-all',
     sample ? sampleText : 'font-mono text-xs');
   if (result.kind === 'idle') return <pre className={cn(box, 'text-muted-foreground')}>Press Run (<Shortcut combo="Mod+Enter" />).</pre>;
   if (result.kind === 'running') return <pre className={cn(box, 'text-muted-foreground')} role="status" aria-busy="true">{!sample && <CompilerStatus phase={result.phase} />}</pre>;
   if (result.kind === 'error') return <pre className={cn(box, 'text-destructive')} role="status">{result.message}</pre>;
-  const errors = result.diagnostics.length ? formatDiagnostics(result.diagnostics) : result.stderr;
+  const errors = result.diagnostics.length ? formatDiagnostics(result.diagnostics) : result.transcript?.remainder ?? result.stderr;
+  const text = result.transcript?.text ?? result.stdout;
   return (
     <pre tabIndex={0} className={box} role="status">
-      {diff ? <>
-        {result.stdout.slice(0, diff.offset)}
-        <mark className="bg-destructive/15 font-semibold text-destructive">{diff.actual ?? '∅'}</mark>
-        {result.stdout.slice(diff.offset + (diff.actual?.length ?? 0))}
-      </> : result.stdout || (!errors && empty)}
-      {errors && <span className={result.ok ? 'text-blue-800 dark:text-blue-300' : 'text-destructive'}>
-        {result.stdout && '\n'}{result.ok ? errors : <DiagnosticText text={errors} />}
+      {diff || text ? <Answer result={result} diff={diff} /> : !errors && empty}
+      {errors && <span className={result.ok ? debugColor : 'text-destructive'}>
+        {text && !text.endsWith('\n') && '\n'}{result.ok ? errors : <DiagnosticText text={errors} />}
       </span>}
     </pre>
   );

@@ -150,7 +150,12 @@ await button('Case 2: Fail').waitFor({ timeout: 30000 });
 if (await button('Case 1: Pass').getAttribute('aria-pressed') !== 'true') fail('Run all changed the selected case');
 await button('Case 2: Fail').click();
 await page.getByText('Token 1: expected 55, got 56').waitFor();
-if (await page.locator('[role=status] mark').innerText() !== '56') fail('wrong token highlighted');
+const wrong = page.locator('[role=status] mark');
+if (await wrong.innerText() !== '56') fail('wrong token highlighted');
+await expected.fill('56 57');
+await page.getByText('Token 2: expected 57, got end of output').waitFor();
+if (await wrong.innerText() !== '∅') fail('missing answer marker');
+await expected.fill('55');
 if (process.env.CASE_SHOTS) {
   await page.screenshot({ path: `${process.env.CASE_SHOTS}/cases-diff.png` });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -214,15 +219,19 @@ const cumulative = 'var total = 0\n@!multitest\nlet n: Int = read()\ntotal += n\
 await page.goto('about:blank');
 await page.goto(base + '/play#c=' + Buffer.from(JSON.stringify({ v: 1, src: cumulative, in: '2\n10\n5\n' })).toString('base64url'));
 await button('Run').click();
-const log = page.locator('pre[role=status] span').filter({ hasText: 'total = 15' });
-await log.waitFor();
-if (!await log.evaluate(el => {
-  const ctx = document.createElement('canvas').getContext('2d');
-  ctx.fillStyle = getComputedStyle(el).color;
-  ctx.fillRect(0, 0, 1, 1);
-  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-  return b > r && b > g;
-})) fail('debug log should be blue');
+const mixed = page.locator('pre[role=status]').filter({ hasText: 'total = 15' });
+await mixed.waitFor();
+if (!/total = 10\n10\n.*total = 15\n15\n$/.test(await mixed.textContent())) fail('debug writes out of order');
+await expected.fill('10 15');
+await button('Case 1: Pass').waitFor();
+await expected.fill('10 99');
+await button('Case 1: Fail').waitFor();
+if (!await wrong.evaluate(el => {
+  const line = el.parentElement;
+  return el.textContent === '15' && line.textContent.trim() === '15' &&
+    line.offsetWidth >= el.closest('pre').clientWidth - 1 && getComputedStyle(line).backgroundColor !== 'rgba(0, 0, 0, 0)';
+})) fail('full wrong answer line must exclude debug logs');
+await expected.fill('');
 await pairs.getByRole('button').nth(1).click();
 await button('Extract as case').click();
 await page.locator('[data-sonner-toast][data-type="warning"]').getByText('Output changed when run alone').waitFor();

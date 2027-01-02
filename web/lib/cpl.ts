@@ -135,10 +135,38 @@ export const severity = (d: LspDiagnostic): Severity => (['error', 'warning', 'n
 
 /** A run as the site's output panes show it. */
 export interface Ran {
+  transcript?: { text: string; logs: { start: number; end: number }[]; remainder: string };
   stdout: string;
   stderr: string;
   ok: boolean;
   diagnostics: LspDiagnostic[];
+}
+
+// Keep the judge streams intact. Translate disjoint byte slices once, before rendering.
+function transcript(r: Extract<RunResult, { kind: 'ran' }>, stderr: string): Ran['transcript'] {
+  if (!r.debugWrites?.length || r.stdoutLossy || r.truncated) return;
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+  const out = encoder.encode(r.stdout), err = encoder.encode(r.stderr);
+  const logs = [];
+  let output = 0, debug = 0, text = '', consumed = 0;
+  try {
+    for (const [at, end] of r.debugWrites) {
+      if (!Number.isInteger(at) || !Number.isInteger(end) || at < output || at > out.length || end < debug || end > err.length) return;
+      text += decoder.decode(out.subarray(output, at));
+      const start = text.length;
+      const message = decoder.decode(err.subarray(debug, end));
+      text += message;
+      consumed += message.length;
+      logs.push({ start, end: text.length });
+      output = at;
+      debug = end;
+    }
+    text += decoder.decode(out.subarray(output));
+  } catch {
+    return;
+  }
+  return { text, logs, remainder: stderr.slice(consumed) };
 }
 
 /** What a `cpl/run` result shows: its output, and the error that ended it on stderr. */
@@ -156,5 +184,5 @@ export function ran(r: RunResult): Ran {
   if (r.status === 'limit') notes.push(r.limit === 'depth' ? 'cpl: the program recursed too deep' : `cpl: the program was stopped after ${r.steps} steps (the step limit)`);
   if (r.status === 'exit' && r.exitCode) notes.push(`cpl: the program exited with code ${r.exitCode}`);
   const stderr = [r.stderr.replace(/\n$/, ''), ...notes].filter(Boolean).join('\n');
-  return { stdout: r.stdout, stderr, ok: r.status === 'exit' && !r.exitCode && !r.truncated && !r.stdoutLossy, diagnostics: [] };
+  return { stdout: r.stdout, stderr, transcript: transcript(r, stderr), ok: r.status === 'exit' && !r.exitCode && !r.truncated && !r.stdoutLossy, diagnostics: [] };
 }

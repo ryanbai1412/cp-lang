@@ -9,6 +9,15 @@ describe('a run as the site shows it', () => {
     expect(ran({ ...base, stdout: '42\n' })).toEqual({ stdout: '42\n', stderr: '', ok: true, diagnostics: [] });
   });
 
+  it('interleaves debug writes by byte position without changing either stream or swallowing a trap', () => {
+    const stdout = 'é\n42\n', stderr = 'λ\nx\ntrap: bad input';
+    const result = ran({ ...base, stdout, stderr, debugWrites: [[0, 3], [3, 5]] });
+    expect(result).toMatchObject({ stdout, stderr, transcript: {
+      text: 'λ\né\nx\n42\n', logs: [{ start: 0, end: 2 }, { start: 4, end: 6 }], remainder: 'trap: bad input',
+    } });
+    expect(ran({ ...base, stdout, stderr, debugWrites: [[1, 3]] }).transcript).toBeUndefined();
+  });
+
   it('cannot pass a sample with truncated or lossy output', () => {
     expect(ran({ ...base, truncated: true }).ok).toBe(false);
     expect(ran({ ...base, stdoutLossy: true }).ok).toBe(false);
