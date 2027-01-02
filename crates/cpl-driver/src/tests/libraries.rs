@@ -254,3 +254,67 @@ fn slow_a_std_module_copied_into_a_library_behaves_as_std() {
     assert_eq!(made.get("std_collected"), Some(&1), "{made:?}");
     assert_eq!(made.get("std_decls"), Some(&1), "{made:?}");
 }
+
+/// Loading another module first changes the table position, but the
+/// original module and its inline children still have the same keys.
+#[test]
+fn module_keys_survive_insertion_and_distinguish_roots() {
+    use crate::front::{items::Libraries, load, LibManifest};
+    use cpl_base::ids::LibId;
+
+    let db = warm();
+    let source = "use kit.m.{one}\nprint(one())\n";
+    let roots = Roots::std().with([("kit".to_string(), "kit".into())]);
+    for path in ["kit/m.cp", "kit/n.cp"] {
+        db.set::<Source>(
+            FileId::new(path),
+            "mod inner:\n    pub struct T\npub fn one() -> Int = 1\n".into(),
+        )
+        .unwrap();
+    }
+    let setup = |path: &str| {
+        let root = FileId::new(path);
+        db.set::<Libraries>(root.clone(), roots.libraries())
+            .unwrap();
+        db.set::<Source>(root.clone(), source.into()).unwrap();
+        root
+    };
+    let kit = |root: &FileId| LibId::Named {
+        root: root.clone(),
+        name: "kit".into(),
+    };
+    let root = setup("a.cp");
+    let other = setup("b.cp");
+    let first = load(&db, &root);
+    let manifest = db.get::<LibManifest>(&kit(&root)).unwrap();
+    assert_eq!(&*manifest.names, ["kit.m.inner", "kit.m"]);
+    let keys = manifest.module_map.keys();
+    let scope = crate::front::queries::Scope::Program(root.clone());
+    let answer = |key: &cpl_base::ids::ModRef| {
+        db.get::<crate::front::answers::ModuleAnswerOf>(&(scope.clone(), key.clone()))
+            .unwrap()
+            .0
+    };
+    for key in keys {
+        assert_eq!(answer(key).as_ref().as_ref().unwrap().name, &*key.path);
+    }
+    let second = db.get::<LibManifest>(&kit(&other)).unwrap();
+    assert_ne!(keys, second.module_map.keys());
+    db.set::<Source>(root.clone(), format!("use kit.n\n{source}").into())
+        .unwrap();
+    let next = load(&db, &root);
+    for key in keys {
+        let old = first.module_map.position(key).unwrap();
+        let new = next.module_map.position(key).unwrap();
+        assert_eq!(old.0 + 2, new.0);
+        assert_eq!(next.modules[new.0].name, &*key.path);
+        assert_eq!(answer(key).as_ref().as_ref().unwrap().name, &*key.path);
+    }
+    db.set::<Source>(root.clone(), "use kit.n\n".into())
+        .unwrap();
+    for key in keys {
+        assert!(answer(key).is_none());
+    }
+    let program = db.get::<LibManifest>(&LibId::Program(root)).unwrap();
+    assert_eq!(&*program.names, [PROGRAM]);
+}

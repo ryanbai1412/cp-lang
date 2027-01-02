@@ -40,7 +40,9 @@ fn a_module_naming_no_trait_gets_no_edge_to_it() {
     let db = crate::tests::warm();
     let (mods, _, _) = crate::front::std_reads(&db).unwrap();
     let groups = db.get::<StdComponents>(&()).unwrap();
-    let std = db.get::<crate::front::StdIndexed>(&()).unwrap();
+    let std = db
+        .get::<crate::front::LibManifest>(&cpl_base::ids::LibId::Std)
+        .unwrap();
     let rand = std.names.iter().position(|n| n == "std.rand").unwrap();
     assert!(groups.len() > 1);
     let mut sees: Vec<Vec<bool>> = Vec::new();
@@ -82,7 +84,9 @@ fn a_module_naming_no_trait_gets_no_edge_to_it() {
 fn an_item_path_use_reads_its_module() {
     let db = crate::tests::warm();
     let groups = db.get::<StdComponents>(&()).unwrap();
-    let std = db.get::<crate::front::StdIndexed>(&()).unwrap();
+    let std = db
+        .get::<crate::front::LibManifest>(&cpl_base::ids::LibId::Std)
+        .unwrap();
     let group = |n: &str| {
         let m = std.names.iter().position(|x| x == n).unwrap();
         groups.iter().position(|g| g.modules.contains(&m)).unwrap()
@@ -298,7 +302,7 @@ fn fresh_std() -> cpl_db::db::Db {
 #[test]
 fn std_loaded_from_its_artifact_reads_no_std_source() {
     use crate::front::{preload_std, std_artifact, StdCollected, StdDecls, StdImports};
-    use crate::front::{StdIndexed, StdParsed, StdRead, StdTexted};
+    use crate::front::{LibManifest, StdParsed, StdRead, StdTexted};
     use cpl_db::db::Query as _;
     let lib = crate::tests::derived();
     let made = lib.get::<StdDecls>(&()).unwrap();
@@ -310,7 +314,10 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
     );
     let db = fresh_std();
     let answers = lib.get::<crate::front::StdLibAnswers>(&()).unwrap().0;
-    let names = lib.get::<StdIndexed>(&()).unwrap().names;
+    let names = lib
+        .get::<LibManifest>(&cpl_base::ids::LibId::Std)
+        .unwrap()
+        .names;
     assert_eq!(
         preload_std(&db, 7, &bytes),
         Ok(12 + answers.items.len() + 2 * answers.modules + 2 * names.len())
@@ -342,12 +349,16 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
             "decl tables",
         );
     }
-    for m in 0..answers.modules {
-        let own = |db: &cpl_db::db::Db| db.get::<crate::front::StdOwnNames>(&m).unwrap();
+    let modules = crate::front::queries::Scope::Std.module_map(&db).unwrap();
+    for (m, key) in modules.keys().iter().enumerate() {
+        let own = |db: &cpl_db::db::Db| db.get::<crate::front::StdOwnNames>(key).unwrap();
         assert!(own(&db) == own(&lib), "module {m}'s own names load as made");
     }
     assert!(db.get::<StdDecls>(&()).unwrap().0 == made.0);
-    assert!(db.get::<StdIndexed>(&()).unwrap() == lib.get::<StdIndexed>(&()).unwrap());
+    assert!(
+        db.get::<LibManifest>(&cpl_base::ids::LibId::Std).unwrap()
+            == lib.get::<LibManifest>(&cpl_base::ids::LibId::Std).unwrap()
+    );
     for n in names.iter() {
         assert!(db.get::<StdImports>(n).unwrap() == lib.get::<StdImports>(n).unwrap());
         assert!(db.get::<StdTexted>(n).unwrap() == lib.get::<StdTexted>(n).unwrap());
@@ -362,7 +373,7 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
         StdParsed::NAME,
         StdRead::NAME,
         StdDecls::NAME,
-        StdIndexed::NAME,
+        LibManifest::NAME,
         StdImports::NAME,
         StdTexted::NAME,
     ] {
@@ -429,7 +440,7 @@ fn std_artifact_refused_holds_nothing() {
             "std_signature",
             "std_module_answer",
             "std_decls",
-            "std_index",
+            "lib_manifest",
             "std_imports",
         ] {
             assert_eq!(db.rows(q).map_or(0, |r| r.len()), 0, "{got:?} held {q}");

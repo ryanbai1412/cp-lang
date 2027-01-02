@@ -14,7 +14,7 @@ pub(crate) fn std_unchecked(
         Ok(x) => x,
         Err(e) => return vec![(modules::STD.into(), vec![Diag::internal(&e)])],
     };
-    let index = match db.get::<crate::front::StdIndexed>(&()) {
+    let index = match db.get::<crate::front::LibManifest>(&cpl_base::ids::LibId::Std) {
         Ok(x) => x,
         Err(e) => return vec![(modules::STD.into(), vec![Diag::internal(&e)])],
     };
@@ -47,7 +47,7 @@ pub(crate) fn std_unchecked_by_module(
     judge: Option<&Judge>,
     checks: Checks,
 ) -> Vec<(usize, Vec<Diag>)> {
-    let index = match db.get::<crate::front::StdIndexed>(&()) {
+    let index = match db.get::<crate::front::LibManifest>(&cpl_base::ids::LibId::Std) {
         Ok(x) => x,
         Err(e) => return vec![(0, vec![Diag::internal(&e)])],
     };
@@ -74,7 +74,7 @@ pub(crate) fn std_group_unchecked(
     checks: Checks,
 ) -> Vec<(usize, Vec<Diag>)> {
     let (own, ds) = std_group_said(db, c, judge, checks);
-    let index = match db.get::<crate::front::StdIndexed>(&()) {
+    let index = match db.get::<crate::front::LibManifest>(&cpl_base::ids::LibId::Std) {
         Ok(i) => i,
         Err(e) => return vec![(0, vec![Diag::internal(&e)])],
     };
@@ -96,7 +96,7 @@ fn std_group_said(
     judge: Option<&Judge>,
     checks: Checks,
 ) -> (Vec<usize>, Vec<Diag>) {
-    let got = (db.get::<crate::front::StdIndexed>(&()))
+    let got = (db.get::<crate::front::LibManifest>(&cpl_base::ids::LibId::Std))
         .and_then(|i| Ok((i, db.get::<crate::front::StdComponents>(&())?)));
     let (index, groups) = match got {
         Ok(x) => x,

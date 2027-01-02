@@ -196,7 +196,7 @@
 "xtask/src/arch.rs" = 2
 
 [std-mirror]
-"queries" = 19
+"queries" = 18
 
 [std-names]
 "crates/cpl-ty/src/roles.rs" = 5

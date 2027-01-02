@@ -1,18 +1,31 @@
-//! `std_index()` and `std_imports(module)`: what a program's load reads of std, held in std's
+//! `lib_manifest(std)` and `std_imports(module)`: what a program's load reads of std, held in std's
 //! artifact so that a load parses no std module.
 use super::*;
 use cpl_persist::Decode;
 
-/// `std_index()`: where each std module is in `StdModules`, and what the core and prelude
+/// `lib_manifest(std)`: where each std module is in `StdModules`, and what the core and prelude
 /// modules say of every program. It reads each module's `use` lines and role, so an edit
 /// inside a body leaves it equal.
-pub struct StdIndexed;
-impl Query for StdIndexed {
-    type Key = ();
-    type Value = StdIndex;
-    const NAME: &'static str = "std_index";
+pub struct LibManifest;
+impl Query for LibManifest {
+    type Key = LibId;
+    type Value = Manifest;
+    const NAME: &'static str = "lib_manifest";
     const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Computing<Self>, _: &()) -> Result<StdIndex, DbError> {
+    fn compute(db: &Computing<Self>, lib: &LibId) -> Result<Manifest, DbError> {
+        // A directory has no file-list input. Its manifest contains the
+        // modules reached from this root, in the order loaded.
+        if let LibId::Program(root) | LibId::Named { root, .. } = lib {
+            let loaded = db.get::<Loads>(root)?.0;
+            let names = loaded
+                .module_map
+                .keys()
+                .iter()
+                .filter(|key| &key.lib == lib)
+                .map(|key| key.path.to_string())
+                .collect();
+            return Ok(Manifest::made(lib, names, None, BTreeMap::new(), None));
+        }
         let names = db.input::<StdModules>(&())?.unwrap_or_default();
         // Each module is parsed alone, so they are parsed side by side first.
         db.each(&names[..], |db, n| db.get::<StdParsed>(n));
@@ -29,7 +42,8 @@ impl Query for StdIndexed {
             }
         }
         let prelude_module = marked(Role::Prelude).map(|i| names[i].clone());
-        Ok(StdIndex::made(
+        Ok(Manifest::made(
+            lib,
             names,
             marked(Role::Core),
             prelude,
@@ -38,14 +52,16 @@ impl Query for StdIndexed {
     }
 }
 
-impl StdIndex {
+impl Manifest {
     fn made(
+        lib: &LibId,
         names: Arc<[String]>,
         core: Option<usize>,
         prelude: BTreeMap<String, String>,
         prelude_module: Option<String>,
-    ) -> StdIndex {
-        StdIndex {
+    ) -> Manifest {
+        Manifest {
+            module_map: ModuleMap::new(names.iter().map(|name| (lib.clone(), name.as_str()))),
             index: Arc::new(
                 (names.iter().enumerate())
                     .map(|(i, n)| (n.clone(), i))
@@ -63,10 +79,11 @@ impl StdIndex {
     }
 }
 
-/// What `std_index` says.
+/// A library’s modules and the roles it supplies to the loader.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
-pub struct StdIndex {
-    /// The core first, then std's modules by name.
+pub struct Manifest {
+    pub module_map: ModuleMap,
+    /// In load order. For std the core comes first, followed by modules by name.
     pub names: Arc<[String]>,
     pub(super) index: Arc<BTreeMap<String, usize>>,
     /// The module marked `@role(core)`, which every module uses (R11.6).
@@ -141,7 +158,7 @@ impl cpl_base::show::Show for StdText {
 pub struct StdUses(pub Arc<[(String, SourceId)]>);
 
 #[cfg(not(target_arch = "wasm32"))]
-impl cpl_persist::Encode for StdIndex {
+impl cpl_persist::Encode for Manifest {
     fn encode(&self, cx: &mut cpl_persist::EncodeCx) {
         self.names.to_vec().encode(cx);
         self.core.encode(cx);
@@ -150,8 +167,8 @@ impl cpl_persist::Encode for StdIndex {
     }
 }
 
-impl cpl_persist::Decode for StdIndex {
-    fn decode(cx: &mut cpl_persist::DecodeCx<'_>) -> Result<StdIndex, cpl_persist::Bad> {
+impl cpl_persist::Decode for Manifest {
+    fn decode(cx: &mut cpl_persist::DecodeCx<'_>) -> Result<Manifest, cpl_persist::Bad> {
         let names: Vec<String> = Decode::decode(cx)?;
         let core: Option<usize> = Decode::decode(cx)?;
         let prelude: BTreeMap<String, String> = Decode::decode(cx)?;
@@ -163,7 +180,13 @@ impl cpl_persist::Decode for StdIndex {
         {
             return Err(cx.bad("std's index names a module it lacks"));
         }
-        Ok(StdIndex::made(names.into(), core, prelude, prelude_module))
+        Ok(Manifest::made(
+            &LibId::Std,
+            names.into(),
+            core,
+            prelude,
+            prelude_module,
+        ))
     }
 }
 

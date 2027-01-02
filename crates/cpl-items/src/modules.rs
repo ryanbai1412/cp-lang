@@ -5,12 +5,14 @@
 //! one the prelude names (R11.3), or one a loaded module's own `use` lines name. A method
 //! resolves on its receiver's type, wherever the program spells it (R11.3.4). Libraries get
 //! no prelude (R11.3.1).
+use crate::decls::ModId;
 use crate::decls::Role;
 use crate::diag::Msg;
-use cpl_base::ids::FileId;
+use cpl_base::ids::{FileId, LibId, ModRef};
 use cpl_base::ids::{ItemId, SourceId};
 use cpl_diag::Span;
 use cpl_syntax::ast::{self, AstNode};
+use std::collections::BTreeMap;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -141,7 +143,47 @@ pub fn components(edges: &[Vec<usize>]) -> Vec<StdComponent> {
     out
 }
 
+/// The boundary between stable module keys and this load's dense declaration
+/// tables. `index` on Loaded serves source-name lookup and can lose duplicates.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ModuleMap {
+    keys: Arc<[ModRef]>,
+    positions: Arc<BTreeMap<ModRef, ModId>>,
+}
+
+impl ModuleMap {
+    pub fn new<'a>(paths: impl IntoIterator<Item = (LibId, &'a str)>) -> Self {
+        let mut occurrences = BTreeMap::new();
+        let mut positions = BTreeMap::new();
+        let mut keys = Vec::new();
+        for (lib, path) in paths {
+            let nth = occurrences.entry((lib.clone(), path)).or_insert(0);
+            let key = ModRef {
+                lib,
+                path: path.into(),
+                nth: *nth,
+            };
+            *nth += 1;
+            positions.insert(key.clone(), ModId(keys.len()));
+            keys.push(key);
+        }
+        Self {
+            keys: keys.into(),
+            positions: Arc::new(positions),
+        }
+    }
+
+    pub fn keys(&self) -> &[ModRef] {
+        &self.keys
+    }
+
+    pub fn position(&self, key: &ModRef) -> Option<ModId> {
+        self.positions.get(key).copied()
+    }
+}
+
 pub struct Loaded {
+    pub module_map: ModuleMap,
     /// Each module's text, in the order of `modules`.
     pub texts: Vec<Text>,
     /// The core first, then every std module, the program's libraries, and the program last.

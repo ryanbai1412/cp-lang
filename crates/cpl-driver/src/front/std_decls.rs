@@ -62,7 +62,7 @@ impl Query for StdRecords {
     const NAME: &'static str = "std_records";
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, name: &String) -> Result<StdWritten, DbError> {
-        let names = db.get::<StdIndexed>(&())?.names;
+        let names = db.get::<LibManifest>(&LibId::Std)?.names;
         let fns = (names.iter())
             .map(|n| db.get::<StdVariadics>(n).map(|StdFixed(f)| f))
             .collect::<Result<Vec<_>, _>>()?;
@@ -89,7 +89,7 @@ impl Query for StdShapeWriters {
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, _: &()) -> Result<Self::Value, DbError> {
         let mut out = cpl_items::records::ShapeWriters::default();
-        for n in db.get::<StdIndexed>(&())?.names.iter() {
+        for n in db.get::<LibManifest>(&LibId::Std)?.names.iter() {
             for s in db.get::<StdRecords>(n)?.0.shapes.iter() {
                 out.by_shape.entry(s.clone()).or_default().push(n.clone());
             }
@@ -100,7 +100,7 @@ impl Query for StdShapeWriters {
 
 /// Each std module of `db` and its `std_read`, in `StdModules` order.
 pub(crate) fn std_reads(db: &Db) -> Result<StdReads, DbError> {
-    let names = db.get::<StdIndexed>(&())?.names;
+    let names = db.get::<LibManifest>(&LibId::Std)?.names;
     // Each module is read alone, so they are read side by side first.
     db.each(&names[..], |db, n| {
         (db.get::<StdRead>(n), db.get::<StdRecords>(n))
@@ -128,7 +128,7 @@ impl Query for StdComponents {
     const NAME: &'static str = "std_components";
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, _: &()) -> Result<Arc<[StdComponent]>, DbError> {
-        let std = db.get::<StdIndexed>(&())?;
+        let std = db.get::<LibManifest>(&LibId::Std)?;
         let n = std.names.len();
         let mut edges = vec![Vec::new(); n];
         for (i, e) in edges.iter_mut().enumerate() {

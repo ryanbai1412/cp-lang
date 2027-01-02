@@ -115,31 +115,45 @@ impl Query for RowOwnersOf {
 /// `module_answer((scope, m))`: module `m`'s names, exports, errors and statements under the
 /// scope, or none when the scope has no module `m`.
 pub(crate) struct ModuleAnswerOf;
+
+impl ModuleAnswerOf {
+    /// Old views pass a slot. An edit can remove the module before a
+    /// dependent query is revalidated. The std-only check also has a
+    /// trailing empty entry which is absent from the library manifest.
+    pub(crate) fn at(
+        db: &Db,
+        scope: &Scope,
+        m: ModId,
+    ) -> Result<Shared<Option<ModuleAnswer>>, DbError> {
+        let modules = scope.module_map(db)?;
+        if let Some(key) = modules.keys().get(m.0) {
+            return db.get::<Self>(&(scope.clone(), key.clone()));
+        }
+        if matches!(scope, Scope::Std) && m.0 == modules.keys().len() {
+            let d = declared(db, scope)?;
+            let answer = (m.0 < d.views.len()).then(|| ModuleAnswer::of(&d, m));
+            return Ok(Shared(Arc::new(answer)));
+        }
+        Ok(Shared(Arc::new(None)))
+    }
+}
+
 impl Query for ModuleAnswerOf {
-    /// The module by its number: `ModId` keys nothing.
-    type Key = (Scope, usize);
+    type Key = (Scope, ModRef);
     type Value = Shared<Option<ModuleAnswer>>;
     const NAME: &'static str = "module_answer";
     const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Computing<Self>, (scope, m): &Self::Key) -> Result<Self::Value, DbError> {
-        // Std's own modules are its answers; the empty program module std alone is collected
-        // with is not std's, and goes with that collect (I7).
-        if let Scope::Std = scope {
-            if *m < db.get::<StdLibAnswers>(&())?.0.modules {
-                let a = ModuleAnswer::clone(&db.get::<StdModuleAnswer>(m)?.0);
-                return Ok(Shared(Arc::new(Some(a))));
-            }
-        }
-        let d = declared(db, scope)?;
-        if *m >= d.views.len() {
+    fn compute(db: &Computing<Self>, (scope, key): &Self::Key) -> Result<Self::Value, DbError> {
+        let Some(m) = scope.module_map(db)?.position(key) else {
             return Ok(Shared(Arc::new(None)));
-        }
-        let mut a = ModuleAnswer::of(&d, ModId(*m));
-        // Std's own program module, collected with std alone, is none of std's (I7).
+        };
         if let Scope::Std = scope {
+            let a = ModuleAnswer::clone(&db.get::<StdModuleAnswer>(key)?.0);
             return Ok(Shared(Arc::new(Some(a))));
         }
-        let s = db.get::<ScopeOf>(&(scope.clone(), *m))?.0;
+        let d = declared(db, scope)?;
+        let mut a = ModuleAnswer::of(&d, m);
+        let s = db.get::<ScopeOf>(&(scope.clone(), key.clone()))?.0;
         a.view = s.view.clone();
         a.exports = s.exports.clone();
         a.ambiguous = s.ambiguous.clone();
@@ -151,26 +165,28 @@ impl Query for ModuleAnswerOf {
 /// std's own, read once; a program's module's are read from its forms.
 pub(crate) struct OwnNamesOf;
 impl Query for OwnNamesOf {
-    type Key = (Scope, usize);
+    type Key = (Scope, ModRef);
     type Value = Shared<OwnNames>;
     const NAME: &'static str = "own_names";
     const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Computing<Self>, (scope, m): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(db: &Computing<Self>, (scope, key): &Self::Key) -> Result<Self::Value, DbError> {
         let root = match scope {
-            Scope::Std => return db.get::<StdOwnNames>(m),
+            Scope::Std => return db.get::<StdOwnNames>(key),
             Scope::Program(root) => root,
         };
-        let l = crate::front::load(db, root);
-        let module = &l.modules[*m];
-        let std = db.get::<StdIndexed>(&())?.names;
-        if let Some(k) = std.iter().position(|n| *n == module.name) {
-            let own = db.get::<StdOwnNames>(&k)?;
+        let l = db.get::<Loads>(root)?.0;
+        let Some(ModId(m)) = l.module_map.position(key) else {
+            return Ok(Shared(Arc::new(OwnNames::default())));
+        };
+        let module = &l.modules[m];
+        if key.lib == LibId::Std {
+            let own = db.get::<StdOwnNames>(key)?;
             let lib = db.get::<StdLibAnswers>(&())?.0;
             let (Some(c), Some(at)) = (lib.facts.core, &lib.layer.core_first) else {
                 return Ok(own);
             };
             let records = db.get::<MadeRecords>(scope)?.0;
-            if c.0 != k || records.shapes.is_empty() && records.rows.is_empty() {
+            if c.0 != m || records.shapes.is_empty() && records.rows.is_empty() {
                 return Ok(own);
             }
             // The core also makes the records the program writes and std does not (items.md 2c).
@@ -195,13 +211,13 @@ impl Query for OwnNamesOf {
         let none = BTreeSet::new();
         let made = (&[][..], &Default::default());
         let own = scope::own_names(&read, made, Kind::Library, salt, &none);
-        if *m + 1 < l.modules.len() {
+        if m + 1 < l.modules.len() {
             return Ok(Shared(Arc::new(own)));
         }
         // The program's `@memo(word)` fns are statements when a module it loads has the table.
         let mut words: BTreeSet<String> = own.memo_tables.iter().map(|(w, _)| w.clone()).collect();
-        for k in 0..*m {
-            let o = db.get::<OwnNamesOf>(&(scope.clone(), k))?.0;
+        for other in &l.module_map.keys()[..m] {
+            let o = db.get::<OwnNamesOf>(&(scope.clone(), other.clone()))?.0;
             words.extend(o.memo_tables.iter().map(|(w, _)| w.clone()));
         }
         let own = scope::own_names(&read, made, Kind::Program, salt, &words);
@@ -220,7 +236,7 @@ impl Query for MadeRecords {
     fn compute(db: &Computing<Self>, scope: &Self::Key) -> Result<Self::Value, DbError> {
         use super::std_decls::{StdRecords, StdVariadics};
         use cpl_items::records::Records;
-        let std = db.get::<StdIndexed>(&())?.names;
+        let std = db.get::<LibManifest>(&LibId::Std)?.names;
         let Scope::Program(root) = scope else {
             let per = (std.iter())
                 .map(|n| Ok(db.get::<StdRecords>(n)?.0))
@@ -263,7 +279,7 @@ impl Query for OwnWritten {
     const NAME: &'static str = "own_written";
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, root: &FileId) -> Result<Self::Value, DbError> {
-        let std = db.get::<StdIndexed>(&())?.names;
+        let std = db.get::<LibManifest>(&LibId::Std)?.names;
         let base = db.get::<MadeRecords>(&Scope::Std)?.0;
         let own = own_modules(db, root, &std);
         let declared = cpl_items::records::variadics(&own);
@@ -430,7 +446,7 @@ impl Query for StructClaimsOf {
             at.is_none_or(|k| l.seen.get(k).copied().unwrap_or(true))
         };
         claims.retain(seen);
-        let std = db.get::<StdIndexed>(&())?.names;
+        let std = db.get::<LibManifest>(&LibId::Std)?.names;
         let salt = db.input::<crate::front::StdKeysSalt>(&())?.unwrap_or(0);
         for module in l.modules.iter().filter(|m| !std.contains(&m.name)) {
             let read = cpl_items::decls::read::read_module(module);
@@ -446,17 +462,23 @@ impl Query for StructClaimsOf {
 /// lines get wrong, from the own names of the modules it sees (items.md 2a).
 pub(crate) struct ScopeOf;
 impl Query for ScopeOf {
-    type Key = (Scope, usize);
+    type Key = (Scope, ModRef);
     type Value = Shared<scope::Scope>;
     const NAME: &'static str = "scope";
     const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Computing<Self>, (sc, m): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(db: &Computing<Self>, (sc, key): &Self::Key) -> Result<Self::Value, DbError> {
+        let modules = sc.module_map(db)?;
+        let Some(m) = modules.position(key) else {
+            return Ok(Shared(Arc::new(scope::Scope::default())));
+        };
         let lib = db.get::<StdLibAnswers>(&())?.0;
-        let std = db.get::<StdIndexed>(&())?.names;
+        let std = db.get::<LibManifest>(&LibId::Std)?.names;
         let (names, within, prelude, core, program) = match sc {
             Scope::Std => {
-                let within = (0..lib.modules)
-                    .map(|k| Ok(db.get::<StdModuleAnswer>(&k)?.0.within))
+                let within = modules
+                    .keys()
+                    .iter()
+                    .map(|k| Ok(db.get::<StdModuleAnswer>(k)?.0.within))
                     .collect::<Result<Vec<_>, DbError>>()?;
                 (std.to_vec(), within, BTreeMap::new(), lib.facts.core, false)
             }
@@ -464,11 +486,8 @@ impl Query for ScopeOf {
                 let l = crate::front::load(db, root);
                 // A std module sees what it sees under std, so its answers are std's; only the
                 // core is seen again, over the records the program writes (items.md 2c).
-                let name = &l.modules[*m].name;
-                if let Some(k) = std.iter().position(|n| n == name) {
-                    if lib.facts.core != Some(ModId(k)) {
-                        return db.get::<ScopeOf>(&(Scope::Std, k));
-                    }
+                if key.lib == LibId::Std && lib.facts.core != Some(m) {
+                    return db.get::<ScopeOf>(&(Scope::Std, key.clone()));
                 }
                 let index = |m: &str| l.modules.iter().position(|x| x.name == m).map(ModId);
                 let names = (l.modules.iter().zip(&l.seen))
@@ -479,7 +498,7 @@ impl Query for ScopeOf {
                     .collect();
                 let core = (lib.facts.core).and_then(|c| index(&std[c.0]));
                 let last = ModId(l.modules.len() - 1);
-                let mut at = Some(ModId(*m));
+                let mut at = Some(m);
                 while at.is_some_and(|a| a != last) {
                     at = at.and_then(|a| within[a.0]);
                 }
@@ -487,8 +506,10 @@ impl Query for ScopeOf {
                 (names, within, prelude, core, at == Some(last))
             }
         };
-        let own = (0..names.len())
-            .map(|k| Ok(db.get::<OwnNamesOf>(&(sc.clone(), k))?.0))
+        let own = modules
+            .keys()
+            .iter()
+            .map(|k| Ok(db.get::<OwnNamesOf>(&(sc.clone(), k.clone()))?.0))
             .collect::<Result<Vec<_>, DbError>>()?;
         let ms = scope::Modules {
             names: &names,
@@ -497,7 +518,7 @@ impl Query for ScopeOf {
             prelude: &prelude,
             core,
         };
-        Ok(Shared(Arc::new(scope::scope(&ms, *m, program))))
+        Ok(Shared(Arc::new(scope::scope(&ms, m.0, program))))
     }
 }
 
@@ -531,7 +552,7 @@ impl Query for StructSetsOf {
 
 /// A program struct: its module, its item and its form.
 struct ProgramStruct {
-    module: usize,
+    module: ModRef,
     last: bool,
     item: ItemId,
     form: cpl_items::sig::StructForm,
@@ -547,7 +568,7 @@ fn program_struct(
         return Ok(None);
     };
     let l = crate::front::load(db, root);
-    let std = db.get::<StdIndexed>(&())?.names;
+    let std = db.get::<LibManifest>(&LibId::Std)?.names;
     let salt = db.input::<crate::front::StdKeysSalt>(&())?.unwrap_or(0);
     for (m, module) in l.modules.iter().enumerate() {
         if std.contains(&module.name) {
@@ -558,7 +579,7 @@ fn program_struct(
         if let Some((_, item, form)) = forms.into_iter().find(|(x, _, _)| *x == s) {
             let last = m + 1 == l.modules.len();
             return Ok(Some(ProgramStruct {
-                module: m,
+                module: l.module_map.keys()[m].clone(),
                 last,
                 item,
                 form,
@@ -583,7 +604,7 @@ impl ProgramStruct {
         ) -> T,
     ) -> Result<T, DbError> {
         let view = db
-            .get::<ScopeOf>(&(scope.clone(), self.module))?
+            .get::<ScopeOf>(&(scope.clone(), self.module.clone()))?
             .0
             .view
             .clone();
@@ -648,7 +669,7 @@ impl Query for StructHeadOf {
         }
         if let Scope::Program(root) = scope {
             let l = crate::front::load(db, root);
-            let std = db.get::<StdIndexed>(&())?.names;
+            let std = db.get::<LibManifest>(&LibId::Std)?.names;
             let salt = db.input::<crate::front::StdKeysSalt>(&())?.unwrap_or(0);
             for module in l.modules.iter().filter(|m| !std.contains(&m.name)) {
                 let read = cpl_items::decls::read::read_module(module);
@@ -686,11 +707,13 @@ impl Query for Exporters {
     fn compute(db: &Computing<Self>, name: &Exported) -> Result<ExportingMods, DbError> {
         let lib = db.get::<StdLibAnswers>(&())?.0;
         let mut out = Vec::new();
-        for m in (0..lib.modules)
-            .map(cpl_items::decls::ModId)
-            .filter(|m| Some(*m) != lib.facts.core)
-        {
-            let a = db.get::<StdModuleAnswer>(&m.0)?.0;
+        let manifest = db.get::<LibManifest>(&LibId::Std)?;
+        for (i, key) in manifest.module_map.keys().iter().enumerate() {
+            let m = ModId(i);
+            if Some(m) == lib.facts.core {
+                continue;
+            }
+            let a = db.get::<StdModuleAnswer>(key)?.0;
             if a.exports.get(&name.0).is_some_and(|e| e.1) {
                 out.push(m);
             }

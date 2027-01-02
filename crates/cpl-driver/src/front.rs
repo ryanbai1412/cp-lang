@@ -15,7 +15,7 @@ pub use std_decls::*;
 pub use std_index::*;
 
 use crate::answered::answered;
-use cpl_base::ids::FileId;
+use cpl_base::ids::{FileId, LibId, ModRef};
 use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::log::Topic;
 use cpl_db::db::{Computing, Db, DbError, Input, Query, Shared};
@@ -311,7 +311,7 @@ fn unread(item: &SyntaxNode) -> impl Iterator<Item = Span> {
 /// A module `load` reached: std's, by index, or a library's, read from its file.
 enum Got {
     Std(usize),
-    Lib(Parsed),
+    Lib(LibId, Parsed),
 }
 
 /// `load`'s walk over `use` lines: the modules still to read, those seen, each `use` edge and
@@ -381,7 +381,7 @@ impl cpl_base::show::Show for LoadedOnce {
 }
 
 /// Each std module's `std_text`, in `std`'s order.
-fn std_texts(db: &Db, std: &StdIndex) -> Vec<StdText> {
+fn std_texts(db: &Db, std: &Manifest) -> Vec<StdText> {
     db.each(&std.names[..], |db, n| db.get::<StdTexted>(n));
     (std.names.iter())
         .map(|n| {
@@ -406,9 +406,9 @@ fn std_module(name: &str) -> Module {
 
 fn load_now(db: &Db, root: &FileId) -> Loaded {
     let mut errors = Vec::new();
-    let std = db.get::<StdIndexed>(&()).unwrap_or_else(|e| {
+    let std = db.get::<LibManifest>(&LibId::Std).unwrap_or_else(|e| {
         errors.push(Msg::internal(e.to_string()));
-        StdIndex::default()
+        Manifest::default()
     });
     let std_texts = std_texts(db, &std);
     let mut missing_files: Vec<(String, PathBuf)> = Vec::new();
@@ -424,7 +424,14 @@ fn load_now(db: &Db, root: &FileId) -> Loaded {
             None => text,
         });
     }
-    assemble(std, &std_texts, program, walk, (errors, missing_files))
+    assemble(
+        root,
+        std,
+        &std_texts,
+        program,
+        walk,
+        (errors, missing_files),
+    )
 }
 
 /// Walks the `use` lines from `program`, the prelude and the core to every module they reach,
@@ -432,7 +439,7 @@ fn load_now(db: &Db, root: &FileId) -> Loaded {
 fn walk(
     db: &Db,
     root: &FileId,
-    std: &StdIndex,
+    std: &Manifest,
     program: &Parsed,
     out: (&mut Vec<Msg>, &mut Vec<(String, PathBuf)>),
 ) -> Walk {
@@ -477,7 +484,12 @@ fn walk(
                 if p.is_none() {
                     missing_files.push((m.clone(), PathBuf::from(file.path())));
                 }
-                p.map(Got::Lib)
+                let (name, _) = m.split_once('.')?;
+                let lib = LibId::Named {
+                    root: root.clone(),
+                    name: name.into(),
+                };
+                p.map(|parsed| Got::Lib(lib, parsed))
             }),
         };
         let Some(g) = g else {
@@ -493,13 +505,13 @@ fn walk(
         };
         let used = match &g {
             Got::Std(i) => std_uses(*i, errors),
-            Got::Lib(p) => uses(&p.items).map(|(to, _, at)| (to, at)).collect(),
+            Got::Lib(_, p) => uses(&p.items).map(|(to, _, at)| (to, at)).collect(),
         };
         for (to, at) in used {
             w.edges.push((m.clone(), to.clone(), Some(at)));
             w.queue.push_back((to, None));
         }
-        if let Got::Lib(p) = &g {
+        if let Got::Lib(_, p) = &g {
             w.inline(p);
         }
         w.got.push(g);
@@ -510,7 +522,8 @@ fn walk(
 /// The modules `walk` reached, std's first, then each library's and the program's, with
 /// what each could not read and the modules no file answers.
 fn assemble(
-    std: StdIndex,
+    root: &FileId,
+    std: Manifest,
     std_texts: &[StdText],
     program: Parsed,
     walk: Walk,
@@ -535,16 +548,20 @@ fn assemble(
                 seen[i] = true;
                 unread(&std_texts[i].unread, &mut errors);
             }
-            Got::Lib(p) => {
+            Got::Lib(lib, p) => {
                 unread(&p.unread, &mut errors);
-                libs.push(p);
+                libs.push((lib, p));
             }
         }
     }
     unread(&program.unread, &mut errors);
-    libs.push(program);
-    for p in libs {
+    // Inline modules belong to the file that contains them, even if
+    // their spelling also names an imported module.
+    let mut owners = vec![LibId::Std; modules.len()];
+    libs.push((LibId::Program(root.clone()), program));
+    for (lib, p) in libs {
         for (t, m) in p.modules() {
+            owners.push(lib.clone());
             texts.push(t);
             modules.push(m);
             seen.push(true);
@@ -559,6 +576,11 @@ fn assemble(
         });
     }
     Loaded {
+        module_map: ModuleMap::new(
+            owners
+                .into_iter()
+                .zip(modules.iter().map(|m| m.name.as_str())),
+        ),
         modules,
         index: (texts.iter().enumerate())
             .map(|(i, t)| (t.name.clone(), i))
@@ -578,9 +600,9 @@ fn assemble(
 /// checked over, a group at a time, with no program to reach them (contract 03).
 pub fn load_std(db: &Db) -> Loaded {
     let mut errors = Vec::new();
-    let std = db.get::<StdIndexed>(&()).unwrap_or_else(|e| {
+    let std = db.get::<LibManifest>(&LibId::Std).unwrap_or_else(|e| {
         errors.push(Msg::internal(e.to_string()));
-        StdIndex::default()
+        Manifest::default()
     });
     let std_texts = std_texts(db, &std);
     let program = Parsed::empty(PROGRAM, Default::default());
@@ -596,6 +618,7 @@ pub fn load_std(db: &Db) -> Loaded {
         .chain([program.text])
         .collect();
     Loaded {
+        module_map: ModuleMap::new(texts.iter().map(|t| (LibId::Std, t.name.as_str()))),
         modules: modules.collect(),
         index: (texts.iter().enumerate())
             .map(|(i, t)| (t.name.clone(), i))

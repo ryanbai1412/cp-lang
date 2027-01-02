@@ -65,7 +65,7 @@ impl Query for ModuleRead {
     fn compute(db: &Computing<Self>, (scope, ask): &Self::Key) -> Result<ModulePart, DbError> {
         use ModuleAsk as A;
         let (A::Name(m, _) | A::Names(m) | A::Title(m) | A::Statements(m) | A::Up(m)) = *ask;
-        let a = db.get::<ModuleAnswerOf>(&(scope.clone(), m.0))?.0;
+        let a = ModuleAnswerOf::at(db, scope, m)?.0;
         let Some(a) = a.as_ref() else {
             return Ok(ModulePart::Gone);
         };

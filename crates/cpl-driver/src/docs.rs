@@ -1,7 +1,7 @@
 //! `std_docs(module)`: a std module's documentation as plain data, read from its syntax and the
 //! std index (plan/next/design/cli.md 10.1, `cpl doc`). Doc comments are read with the same
 //! `doc_above` hover uses, so the reference and hover say the same thing.
-use crate::front::{StdIndexed, StdParsed};
+use crate::front::{LibManifest, StdParsed};
 use cpl_base::log::Topic;
 use cpl_db::db::{Computing, DbError, Query};
 use cpl_diag::{LineIndex, Span};
@@ -167,7 +167,7 @@ impl Query for StdDocs {
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, name: &String) -> Result<Arc<DocModule>, DbError> {
         let parsed = db.get::<StdParsed>(name)?;
-        let index = db.get::<StdIndexed>(&())?;
+        let index = db.get::<LibManifest>(&cpl_base::ids::LibId::Std)?;
         // A program also sees the core's public re-exports (R11.6).
         // Keep this out of the program's imports: libraries see the core too.
         let mut reexports = std::collections::BTreeSet::new();

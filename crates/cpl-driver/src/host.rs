@@ -159,7 +159,7 @@ pub fn lint_sources(db: &Db, root: &FileId) -> Vec<FileId> {
 pub fn prelude(db: &Db) -> Arc<BTreeMap<String, String>> {
     crate::answered::answered(
         db,
-        db.get::<crate::front::StdIndexed>(&())
+        db.get::<crate::front::LibManifest>(&cpl_base::ids::LibId::Std)
             .map(|std| std.prelude.clone()),
     )
 }
@@ -367,7 +367,8 @@ pub fn program(db: &Db, key: &BuildKey) -> Result<Arc<Program>, Arc<[Diag]>> {
 /// Std's documentation, module by module in `StdModules` order, with its links filled
 /// (plan/next/design/cli.md 10.1, `cpl doc`).
 pub fn std_docs(db: &Db) -> Result<Vec<DocModule>, String> {
-    let index = (db.get::<crate::front::StdIndexed>(&())).map_err(|e| e.to_string())?;
+    let index = (db.get::<crate::front::LibManifest>(&cpl_base::ids::LibId::Std))
+        .map_err(|e| e.to_string())?;
     let mut out = vec![crate::docs::builtin()];
     for n in index.names.iter() {
         let m = (db.get::<crate::docs::StdDocs>(n)).map_err(|e| e.to_string())?;

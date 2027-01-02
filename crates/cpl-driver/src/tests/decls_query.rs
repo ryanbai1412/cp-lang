@@ -290,7 +290,14 @@ fn a_program_rebuilt_from_its_answers_is_its_decls() {
         })
         .collect();
     let modules: Vec<_> = (0..d.module_names.len())
-        .map(|m| Option::clone(&db.get::<ModuleAnswerOf>(&(scope.clone(), m)).unwrap().0).unwrap())
+        .map(|m| {
+            Option::clone(
+                &ModuleAnswerOf::at(&db, &scope, cpl_items::decls::ModId(m))
+                    .unwrap()
+                    .0,
+            )
+            .unwrap()
+        })
         .collect();
     let facts = LibFacts::of(&d);
     let r = Decls::rebuilt(Answers {

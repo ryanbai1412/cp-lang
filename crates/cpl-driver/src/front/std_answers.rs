@@ -2,7 +2,7 @@
 //! answers, and std's declarations made from them. A library artifact holds the answers, so a
 //! database that preloads them makes std without reading its source.
 use super::*;
-use cpl_items::decls::{ItemRows, LibAnswers, ModId, ModuleAnswer, Prepared, Signature};
+use cpl_items::decls::{ItemRows, LibAnswers, ModuleAnswer, Prepared, Signature};
 use cpl_items::scope::{Kind, OwnNames};
 
 /// `std_decls()`: std's declarations, made from its answers.
@@ -32,8 +32,12 @@ pub(crate) fn std_answers(db: &Db) -> Result<StdAnswers, DbError> {
     let items = (lib.items.iter())
         .map(|i| Ok((i.clone(), db.get::<StdSignature>(i)?.0)))
         .collect::<Result<_, DbError>>()?;
-    let modules = (0..lib.modules)
-        .map(|m| Ok(ModuleAnswer::clone(&db.get::<StdModuleAnswer>(&m)?.0)))
+    let manifest = db.get::<LibManifest>(&LibId::Std)?;
+    let modules = manifest
+        .module_map
+        .keys()
+        .iter()
+        .map(|key| Ok(ModuleAnswer::clone(&db.get::<StdModuleAnswer>(key)?.0)))
         .collect::<Result<_, DbError>>()?;
     Ok((lib, items, modules))
 }
@@ -84,13 +88,18 @@ impl Query for StdSignature {
 /// errors.
 pub struct StdModuleAnswer;
 impl Query for StdModuleAnswer {
-    type Key = usize;
+    type Key = ModRef;
     type Value = Shared<ModuleAnswer>;
     const NAME: &'static str = "std_module_answer";
     const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Computing<Self>, m: &usize) -> Result<Shared<ModuleAnswer>, DbError> {
+    fn compute(db: &Computing<Self>, key: &ModRef) -> Result<Shared<ModuleAnswer>, DbError> {
+        let manifest = db.get::<LibManifest>(&LibId::Std)?;
+        let Some(m) = manifest.module_map.position(key) else {
+            // A dependency can be revalidated after its module disappears.
+            return Ok(Shared(Arc::new(ModuleAnswer::default())));
+        };
         let p = db.get::<StdCollected>(&())?.0;
-        Ok(Shared(Arc::new(ModuleAnswer::of(&p.d, ModId(*m)))))
+        Ok(Shared(Arc::new(ModuleAnswer::of(&p.d, m))))
     }
 }
 
@@ -98,13 +107,16 @@ impl Query for StdModuleAnswer {
 /// (items.md 7a (l)), from which every scope that sees the module is made.
 pub struct StdOwnNames;
 impl Query for StdOwnNames {
-    type Key = usize;
+    type Key = ModRef;
     type Value = Shared<OwnNames>;
     const NAME: &'static str = "std_own_names";
     const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Computing<Self>, m: &usize) -> Result<Shared<OwnNames>, DbError> {
-        let names = db.get::<StdIndexed>(&())?.names;
-        let StdForms(read) = db.get::<crate::front::StdRead>(&names[*m])?;
+    fn compute(db: &Computing<Self>, key: &ModRef) -> Result<Shared<OwnNames>, DbError> {
+        let manifest = db.get::<LibManifest>(&LibId::Std)?;
+        let Some(m) = manifest.module_map.position(key) else {
+            return Ok(Shared(Arc::new(OwnNames::default())));
+        };
+        let StdForms(read) = db.get::<crate::front::StdRead>(&manifest.names[m.0])?;
         let salt = db.input::<crate::front::StdKeysSalt>(&())?.unwrap_or(0);
         let none = std::collections::BTreeSet::new();
         // The core makes a struct or trait of each record shape, row and form std writes.
@@ -112,7 +124,7 @@ impl Query for StdOwnNames {
         let mut syms = cpl_items::sym::Syms::default();
         let mut made = Vec::new();
         if let (Some(c), Some(at)) = (lib.facts.core, &lib.layer.core_first) {
-            if c.0 == *m {
+            if c == m {
                 let std = crate::front::queries::Scope::Std;
                 let records = db.get::<crate::front::answers::MadeRecords>(&std)?.0;
                 made = records.made(at, &mut syms);

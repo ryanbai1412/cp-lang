@@ -65,8 +65,11 @@ fn std_scopes_are_its_views() {
     let db = crate::tests::warm();
     let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
     let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
-    let own: Vec<Arc<OwnNames>> = (0..reads.len())
-        .map(|k| db.get::<crate::front::StdOwnNames>(&k).unwrap().0)
+    let modules = Scope::Std.module_map(&db).unwrap();
+    let own: Vec<Arc<OwnNames>> = modules
+        .keys()
+        .iter()
+        .map(|key| db.get::<crate::front::StdOwnNames>(key).unwrap().0)
         .collect();
     let d = &whole.d;
     let ms = Modules {
@@ -135,8 +138,14 @@ fn slow_program_scopes_are_their_views() {
             continue;
         };
         let sc = Scope::Program(root.clone());
-        let scopes: Vec<_> = (0..d.0.module_names.len())
-            .map(|m| scope::Scope::clone(&db.get::<ScopeOf>(&(sc.clone(), m)).unwrap().0))
+        let modules = sc.module_map(&db).unwrap();
+        assert_eq!(modules.keys().len(), d.0.module_names.len());
+        let scopes: Vec<_> = modules
+            .keys()
+            .iter()
+            .map(|key| {
+                scope::Scope::clone(&db.get::<ScopeOf>(&(sc.clone(), key.clone())).unwrap().0)
+            })
             .collect();
         let (w, _) = differences(&d.0, &scopes);
         checked += 1;

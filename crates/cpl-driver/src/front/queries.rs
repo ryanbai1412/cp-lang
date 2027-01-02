@@ -16,6 +16,18 @@ pub enum Scope {
 }
 
 impl Scope {
+    /// Module positions are local to a load. Translate them before asking
+    /// for a module answer, including when validating an older memo.
+    pub(crate) fn module_map(&self, db: &Db) -> Result<cpl_items::modules::ModuleMap, DbError> {
+        Ok(match self {
+            Self::Std => {
+                db.get::<modules::LibManifest>(&cpl_base::ids::LibId::Std)?
+                    .module_map
+            }
+            Self::Program(root) => db.get::<modules::Loads>(root)?.0.module_map.clone(),
+        })
+    }
+
     /// A developer dump covers one program or std alone.
     pub(crate) fn for_root(root: Option<&FileId>) -> Self {
         root.cloned().map_or(Self::Std, Self::Program)

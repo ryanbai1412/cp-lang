@@ -396,7 +396,7 @@ fn from_module_answer(
     let Read::ItemErrorsModuleErrors(m) = r else {
         return Ok(None);
     };
-    let a = db.get::<crate::front::answers::ModuleAnswerOf>(&(scope.clone(), m.0))?;
+    let a = crate::front::answers::ModuleAnswerOf::at(db, scope, *m)?;
     Ok(Some(
         (a.0.as_ref().as_ref()).map_or_else(|| got(Gone), |a| got(a.errors.clone())),
     ))

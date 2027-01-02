@@ -22,7 +22,7 @@ pub(super) fn facts(
     for (item, path) in memos {
         kinds.insert(path.clone(), (OfferKind::Fn, item.clone()));
     }
-    let std_modules = db.get::<crate::front::StdIndexed>(&())?;
+    let std_modules = db.get::<crate::front::LibManifest>(&cpl_base::ids::LibId::Std)?;
     for n in out.iter_mut() {
         n.written = !n.declares && written.contains(&n.at);
         let Some(key) = &n.decl else { continue };

@@ -87,7 +87,7 @@ impl Show for crate::front::StdUses {
         self.0.show(names, out);
     }
 }
-impl Show for crate::front::StdIndex {
+impl Show for crate::front::Manifest {
     fn show(&self, _: &dyn Names, out: &mut Shown) {
         out.count("modules", self.names.len());
         if let Some(core) = self.core {

@@ -7,11 +7,13 @@ crates/cpl-base/src/build.rs	struct Judge
 crates/cpl-base/src/build.rs	struct Keeps
 crates/cpl-base/src/ids.rs	const PROGRAM
 crates/cpl-base/src/ids.rs	enum DeclKey
+crates/cpl-base/src/ids.rs	enum LibId
 crates/cpl-base/src/ids.rs	struct Interner
 crates/cpl-base/src/ids.rs	struct ItemId
 crates/cpl-base/src/ids.rs	struct ItemKey
 crates/cpl-base/src/ids.rs	struct ItemNo
 crates/cpl-base/src/ids.rs	struct ItemPath
+crates/cpl-base/src/ids.rs	struct ModRef
 crates/cpl-base/src/ids.rs	struct NoHasher
 crates/cpl-base/src/ids.rs	struct NodeId
 crates/cpl-base/src/ids.rs	struct NodeRef
@@ -238,9 +240,9 @@ crates/cpl-driver/src/front/std_decls.rs	struct StdFixed
 crates/cpl-driver/src/front/std_decls.rs	struct StdRecords
 crates/cpl-driver/src/front/std_decls.rs	struct StdVariadics
 crates/cpl-driver/src/front/std_decls.rs	struct StdWritten
+crates/cpl-driver/src/front/std_index.rs	struct LibManifest
+crates/cpl-driver/src/front/std_index.rs	struct Manifest
 crates/cpl-driver/src/front/std_index.rs	struct StdImports
-crates/cpl-driver/src/front/std_index.rs	struct StdIndex
-crates/cpl-driver/src/front/std_index.rs	struct StdIndexed
 crates/cpl-driver/src/front/std_index.rs	struct StdText
 crates/cpl-driver/src/front/std_index.rs	struct StdTexted
 crates/cpl-driver/src/front/std_index.rs	struct StdUses
@@ -862,6 +864,7 @@ crates/cpl-items/src/modules.rs	fn uses
 crates/cpl-items/src/modules.rs	struct Item
 crates/cpl-items/src/modules.rs	struct Loaded
 crates/cpl-items/src/modules.rs	struct Module
+crates/cpl-items/src/modules.rs	struct ModuleMap
 crates/cpl-items/src/modules.rs	struct Roots
 crates/cpl-items/src/modules.rs	struct StdComponent
 crates/cpl-items/src/modules.rs	struct Text

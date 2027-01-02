@@ -130,6 +130,32 @@ impl Show for FileId {
         out.field("file", Val::Text(self.path().into()));
     }
 }
+impl Show for crate::ids::LibId {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        match self {
+            Self::Std => out.field("library", Val::Str("std")),
+            Self::Named { root, name } => {
+                root.show(names, out);
+                out.field("library", Val::Text(name.to_string()));
+            }
+            Self::Program(root) => {
+                root.show(names, out);
+                out.field("library", Val::Str("program"));
+            }
+        }
+    }
+}
+
+impl Show for crate::ids::ModRef {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        self.lib.show(names, out);
+        out.field("module", Val::Text(self.path.to_string()));
+        if self.nth != 0 {
+            out.field("nth", Val::from(self.nth));
+        }
+    }
+}
+
 impl Show for ItemNo {
     fn show(&self, names: &dyn Names, out: &mut Shown) {
         out.item(item_path(*self, names));

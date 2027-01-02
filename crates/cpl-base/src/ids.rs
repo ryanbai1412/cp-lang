@@ -8,6 +8,25 @@ use std::sync::Arc;
 
 pub use cpl_diag::FileId;
 
+/// A named library is resolved against the entry file's configuration.
+/// Two open programs can use the same library name for different directories.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum LibId {
+    Std,
+    Named { root: FileId, name: Arc<str> },
+    Program(FileId),
+}
+
+/// A module path in its library. Keep the full dotted spelling used by
+/// `ItemId`. Only repeated declarations of the same path affect `nth`,
+/// so even incomplete editor input can address each declaration separately.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ModRef {
+    pub lib: LibId,
+    pub path: Arc<str>,
+    pub nth: u32,
+}
+
 /// An item by its path: its module, its name, which of that module's items with that name it
 /// is (an impl's head, or the k-th block of top-level statements), and the file that holds the
 /// module, so two programs' `main`s in one session are two items. What a person reads of it is
