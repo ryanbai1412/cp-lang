@@ -1,0 +1,15 @@
+first-on-change	chain-range/second-dot
+first-on-change	match-arm-comma/comma
+first-on-change	wrong-callback-arity/sort
+first-on-change	wrong-index/search
+several-errors-one-mistake	chain-range/second-dot
+shows-placeholder	wrong-callback-arity/argument
+shows-placeholder	wrong-callback-arity/assignment
+shows-placeholder	wrong-callback-arity/index
+shows-placeholder	wrong-callback-arity/lambda
+shows-placeholder	wrong-callback-arity/nested
+shows-placeholder	wrong-callback-arity/operator
+shows-placeholder	wrong-callback-arity/return
+shows-placeholder	wrong-callback-arity/sort
+warning-on-target	warning/append
+warning-on-target	warning/read-order

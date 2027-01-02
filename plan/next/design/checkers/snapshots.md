@@ -52,7 +52,10 @@ conditional suggestion that traps is review debt, not necessarily a compiler bug
 For a human decision copy the first two fields (case ID and fingerprint) from
 the generated index to `tests/quality/reviews.tsv`. Append, tab-separated,
 `approved` or `rejected`, reviewer, date and their exact reason. Remove stale
-rows when the candidate changes; the default is unreviewed. Never bulk approve.
+rows when the candidate or its rubric changes. The fingerprint covers the
+exact snapshot bytes and the matching line of `cards.tsv` without its line
+ending, each followed by a NUL byte. Changing a card invalidates decisions
+for that family. The default is unreviewed. Never bulk approve.
 
 `python3 scripts/reader_batch.py` emits JSON for one unreviewed snapshot per
 kind without an approval, chosen by the smallest SHA-256 of the case ID so

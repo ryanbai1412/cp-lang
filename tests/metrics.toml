@@ -17,6 +17,7 @@ diag-quality.outputs = { value = 31, direction = "down" }
 diag-quality.pairs = { value = 0, direction = "down" }
 diag-quality.reader = { value = 32, direction = "down" }
 diag-quality.repairs = { value = 18, direction = "down" }
+diag-quality.rubric = { value = 15, direction = "down" }
 diag-quality.slots = { value = 12, direction = "down" }
 diag-quality.typed = { value = 172, direction = "down" }
 diag-quality.typing = { value = 414, direction = "down" }

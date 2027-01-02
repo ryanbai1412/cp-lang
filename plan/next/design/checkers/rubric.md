@@ -7,6 +7,15 @@
 > ([review procedure](snapshots.md)). Empty review history means no approved
 > examples. Sections below describe the target, including editor cards.
 
+Run `cargo test -p cpl-cases-bin --test diag_rules quality::snapshots -- --nocapture`
+to see the result of each mechanical check in `target/quality/card-results.tsv`.
+The last column of each card selects rules by name. A name must apply to the
+case and each family must exercise every rule it names. A repair rule checks
+all offers separately and passes for the case only if all succeed. `no-offer`
+means the case contributes no repair result. Use the reader's `repair-offered`
+gate for required edits. The rubric and reader scores can flag the same
+mistake. Count unique cases by ID when reporting how many need attention.
+
 ## Feedback coverage
 
 [The table](../../../../tests/quality/feedback.tsv) splits the deduplicated

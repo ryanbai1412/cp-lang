@@ -6,6 +6,9 @@ use std::fs;
 
 #[path = "reports.rs"]
 mod feedback;
+#[path = "rubric.rs"]
+mod rubric;
+use rubric::Rubric;
 
 fn reports() -> Vec<Case> {
     let mut cases = feedback::examples();
@@ -52,7 +55,7 @@ fn reports() -> Vec<Case> {
     cases
 }
 
-fn warnings(ws: &mut Workspace, file: &FileId) -> Vec<(String, String)> {
+fn warnings(ws: &mut Workspace, file: &FileId, rubric: &mut Rubric) -> Vec<(String, String)> {
     let mut score = Score::default();
     let mut rows = Vec::new();
     for (kind, good, old, new, target) in [
@@ -88,6 +91,7 @@ fn warnings(ws: &mut Workspace, file: &FileId) -> Vec<(String, String)> {
         assert!(!before.iter().any(warning), "{id}: {before:?}");
         let hit = after.iter().any(|d| warning(d) && intersects(d.span, &at));
         score.record("warning-on-target", &id, hit, || format!("{after:?}"));
+        rubric.record(&id, None, &[("warning-on-target", Some(hit))]);
         let shown = cpl_api::render_diagnostics(&after, "case.cp", &broken);
         let text = format!(
             "cell: {id}\nfrom: feedback (candidate warning, not a spec violation)\n--- program ---\n{broken}--- shown ---\n{shown}--- control ---\n{good}--- gates ---\nwarning-on-target: {hit}\n"
@@ -98,7 +102,7 @@ fn warnings(ws: &mut Workspace, file: &FileId) -> Vec<(String, String)> {
     rows
 }
 
-fn runtime(ws: &mut Workspace, file: &FileId) -> Vec<(String, String)> {
+fn runtime(ws: &mut Workspace, file: &FileId, rubric: &mut Rubric) -> Vec<(String, String)> {
     use cpl_api::{Cancel, Limits, RunEnd, RunInput};
     let mut rows = Vec::new();
     for info in cpl_diag::registry::REGISTRY
@@ -134,10 +138,20 @@ fn runtime(ws: &mut Workspace, file: &FileId) -> Vec<(String, String)> {
             "{code}: broken control"
         );
         let (source, s) = at.unwrap_or_else(|| panic!("{code}: missing trap location"));
-        assert_eq!(&source, file);
-        assert!(s.start < s.end && info.trigger.get(s.start as usize..s.end as usize).is_some());
+        let located = &source == file
+            && s.start < s.end
+            && info.trigger.get(s.start as usize..s.end as usize).is_some();
+        assert!(located, "{code}: {source:?} {s:?}");
         let target = format!("{}..{}", s.start, s.end);
         let id = format!("runtime/{code}");
+        rubric.record(
+            &id,
+            None,
+            &[
+                ("trap-code", Some(code == info.code.0)),
+                ("trap-location", Some(located)),
+            ],
+        );
         let text = format!(
             "cell: {id}\nfrom: registry\n--- program ---\n{}--- input ---\n{}--- trap message ---\n{message}\n--- intended ---\n{}--- gates ---\ncode: {code}\nlocation: {target}\ncontrol exits: true\n",
             info.trigger, info.input, info.fix
@@ -190,7 +204,13 @@ fn build_locations(
     );
 }
 
-fn render(ws: &mut Workspace, file: &FileId, case: &Case, score: &mut Score) -> String {
+fn render(
+    ws: &mut Workspace,
+    file: &FileId,
+    case: &Case,
+    score: &mut Score,
+    rubric: &mut Rubric,
+) -> String {
     let before = check(ws, file, &case.good);
     assert!(
         !before.iter().any(|d| d.severity == Severity::Error),
@@ -231,6 +251,8 @@ fn render(ws: &mut Workspace, file: &FileId, case: &Case, score: &mut Score) -> 
     );
     let mut offered = 0;
     let mut restored = false;
+    let mut all_clean = true;
+    let mut all_restored = true;
     for (i, d) in errors.iter().enumerate() {
         for (j, fix) in d.fixes.iter().enumerate() {
             offered += 1;
@@ -243,6 +265,8 @@ fn render(ws: &mut Workspace, file: &FileId, case: &Case, score: &mut Score) -> 
                 .any(|d| d.severity == Severity::Error);
             let id = format!("{}/{i}/{j}", case.id);
             restored |= after == case.good;
+            all_clean &= clean;
+            all_restored &= after == case.good;
             score.record("fix-checks", &id, clean, || fix.title.clone());
             score.record("fix-restores", &id, after == case.good, || {
                 fix.title.clone()
@@ -288,16 +312,34 @@ fn render(ws: &mut Workspace, file: &FileId, case: &Case, score: &mut Score) -> 
         errors.len() == 1
     )
     .unwrap();
+    let output = Output {
+        family: Family::Typed,
+        seed: case.id.split_once('/').unwrap().0.to_owned(),
+        id: case.id.clone(),
+        text: case.broken.clone(),
+        diags,
+        // build_locations has required every diagnostic to belong to this file.
+        elsewhere: Vec::new(),
+    };
+    rubric.record(
+        &case.id,
+        Some(&output),
+        &[
+            ("first-on-change", Some(located)),
+            ("fix-checks", (offered > 0).then_some(all_clean)),
+            ("fix-restores", (offered > 0).then_some(all_restored)),
+        ],
+    );
     out
 }
 
-fn verdict(row: &str, candidate: &str) -> Result<&'static str, &'static str> {
+fn verdict(row: &str, expected: &str) -> Result<&'static str, &'static str> {
     let parts: Vec<_> = row.split('\t').collect();
     let [fingerprint, status, reviewer, date, reason] = parts.as_slice() else {
         return Err("expected fingerprint, status, reviewer, date, reason");
     };
-    if *fingerprint != format!("{:016x}", fnv(&[candidate.as_bytes()])) {
-        return Err("output changed; remove stale verdict and review again");
+    if *fingerprint != expected {
+        return Err("output or card changed; remove stale verdict and review again");
     }
     if reviewer.trim().is_empty() || reason.trim().is_empty() || date.trim().is_empty() {
         return Err("reviewer, date and reason required");
@@ -311,55 +353,18 @@ fn verdict(row: &str, candidate: &str) -> Result<&'static str, &'static str> {
 
 #[test]
 fn verdicts_belong_to_the_exact_text_read() {
+    let rubric = Rubric::parse("a\tx\tHelp\tNo cascade\tfirst-on-change");
+    let changed = Rubric::parse("a\tx\tName the value\tNo cascade\tfirst-on-change");
+    let original = rubric.kinds["x"].fingerprint("original");
+    assert_eq!(original, "a4e8945731f682a8"); // shared with test_reader_batch.py
     for status in ["approved", "rejected"] {
-        let row = format!(
-            "{:016x}\t{status}\treader\t2027-01-02\twhy",
-            fnv(&[b"original"])
-        );
-        assert_eq!(verdict(&row, "original"), Ok(status));
-        assert!(verdict(&row, "changed").is_err());
-        assert!(verdict(row.trim_end_matches("why"), "original").is_err());
-        assert!(verdict(&row.replace(status, "maybe"), "original").is_err());
+        let row = format!("{original}\t{status}\treader\t2027-01-02\twhy");
+        assert_eq!(verdict(&row, &original), Ok(status));
+        assert!(verdict(&row, &rubric.kinds["x"].fingerprint("changed")).is_err());
+        assert!(verdict(&row, &changed.kinds["x"].fingerprint("original")).is_err());
+        assert!(verdict(row.trim_end_matches("why"), &original).is_err());
+        assert!(verdict(&row.replace(status, "maybe"), &original).is_err());
     }
-}
-
-fn cards() -> BTreeMap<String, String> {
-    let mut kinds = BTreeMap::new();
-    let mut families = BTreeSet::new();
-    let cards = fs::read_to_string(repo().join("tests/quality/cards.tsv")).unwrap();
-    for line in cards.lines().filter(|l| !l.starts_with('#')) {
-        let cols: Vec<_> = line.split('\t').collect();
-        let [family, covers, must, avoid, rules] = cols.as_slice() else {
-            panic!("malformed card: {line}");
-        };
-        assert!(families.insert(*family), "duplicate family: {family}");
-        assert!(
-            !must.trim().is_empty() && !avoid.trim().is_empty(),
-            "{family}"
-        );
-        for kind in covers.split(',') {
-            assert!(
-                kinds.insert(kind.to_string(), family.to_string()).is_none(),
-                "two cards for {kind}"
-            );
-        }
-        for rule in rules.split(',') {
-            assert!(
-                RULES.iter().any(|r| r.name == rule)
-                    || matches!(
-                        rule,
-                        "first-on-change"
-                            | "fix-checks"
-                            | "fix-restores"
-                            | "warning-on-target"
-                            | "trap-code"
-                            | "trap-location"
-                    ),
-                "{family}: unknown rule {rule}"
-            );
-        }
-    }
-    kinds
 }
 
 #[test]
@@ -385,42 +390,41 @@ fn exact_diagnostic_snapshots() {
     let mut changed = Vec::new();
     let mut counts = BTreeMap::<&str, usize>::new();
     let mut index = String::new();
-    let cards = cards();
+    let cards = fs::read_to_string(root.join("cards.tsv")).unwrap();
+    let mut rubric = Rubric::parse(&cards);
     let mut reached = BTreeSet::new();
     let mut approved = BTreeSet::new();
-    let probes = warnings(&mut ws, &file);
-    let traps = runtime(&mut ws, &file);
+    let probes = warnings(&mut ws, &file, &mut rubric);
+    let traps = runtime(&mut ws, &file, &mut rubric);
     let mut score = Score::default();
     let named = reports();
     feedback::subtraction(&mut ws, &file, &named, &mut score);
     feedback::reroot(&mut ws, &file, &mut score);
-    let diagnostics = catalogue::matrix().into_iter().chain(named).map(|case| {
-        let text = render(&mut ws, &file, &case, &mut score);
-        (case.id, text)
-    });
-    for (id, candidate) in diagnostics.chain(traps).chain(probes) {
+    let diagnostics: Vec<_> = catalogue::matrix()
+        .into_iter()
+        .chain(named)
+        .map(|case| {
+            let text = render(&mut ws, &file, &case, &mut score, &mut rubric);
+            (case.id, text)
+        })
+        .collect();
+    for (id, candidate) in diagnostics.into_iter().chain(traps).chain(probes) {
         let name = format!("{}.snap", id.replace('/', "--"));
         let kind = id.split_once('/').unwrap().0;
-        let family = cards
-            .get(kind)
-            .unwrap_or_else(|| panic!("no card for {kind}"));
+        let card = &rubric.kinds[kind];
+        let family = card.family;
+        let stamp = card.fingerprint(&candidate);
         reached.insert(kind.to_owned());
         assert!(expected.insert(name.clone()), "duplicate {name}");
         fs::write(out.join(&name), &candidate).unwrap();
         let status = pending.remove(id.as_str()).map_or("unreviewed", |r| {
-            verdict(r, &candidate).unwrap_or_else(|e| panic!("{id}: {e}"))
+            verdict(r, &stamp).unwrap_or_else(|e| panic!("{id}: {e}"))
         });
         *counts.entry(status).or_default() += 1;
         if status == "approved" {
             approved.insert(family);
         }
-        writeln!(
-            index,
-            "{}\t{:016x}\t{status}\t{family}",
-            id,
-            fnv(&[candidate.as_bytes()])
-        )
-        .unwrap();
+        writeln!(index, "{id}\t{stamp}\t{status}\t{family}").unwrap();
         if fs::read_to_string(dir.join(&name)).ok().as_ref() != Some(&candidate) {
             changed.push(name);
         }
@@ -429,14 +433,20 @@ fn exact_diagnostic_snapshots() {
     score.finish("reader");
     assert_eq!(
         reached,
-        cards.keys().cloned().collect(),
+        rubric.kinds.keys().map(|k| k.to_string()).collect(),
         "card without a snapshot"
     );
     eprintln!(
         "rubric: {}/{} families have an approved example",
         approved.len(),
-        cards.values().collect::<BTreeSet<_>>().len()
+        rubric
+            .kinds
+            .values()
+            .map(|c| c.family)
+            .collect::<BTreeSet<_>>()
+            .len()
     );
+    rubric.finish();
     assert!(
         pending.is_empty(),
         "reviews for removed cases: {:?}",

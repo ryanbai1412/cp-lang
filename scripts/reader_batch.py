@@ -18,10 +18,10 @@ def rows(path):
             yield line.split("\t")
 
 
-def fingerprint(text):
+def fingerprint(text, card):
     # Same NUL-terminated FNV as tests/mutants/mod.rs.
     value = 0xcbf29ce484222325
-    for byte in text.encode() + b"\0":
+    for byte in text.encode() + b"\0" + card.encode() + b"\0":
         value = (value ^ byte) * 0x100000001b3 & 0xffffffffffffffff
     return f"{value:016x}"
 
@@ -35,24 +35,26 @@ def split_snapshot(text):
         program, rest = body.split("--- shown ---\n", 1)
     marker = "--- control ---\n" if name.startswith("warning/") else "--- intended ---\n"
     shown, answer = rest.split(marker, 1)
-    return dict(id=name, fingerprint=fingerprint(text), program=program, shown=shown,
-                answer=marker + answer)
+    return dict(id=name, program=program, shown=shown, answer=marker + answer)
 
 
 def catalogue(root=ROOT):
     cards = {}
-    for family, kinds, must, avoid, _ in rows(root / "cards.tsv"):
+    for row in rows(root / "cards.tsv"):
+        family, kinds, must, avoid, checks = row
         for kind in kinds.split(","):
             if kind in cards:
                 raise ValueError(f"duplicate card: {kind}")
-            cards[kind] = dict(family=family, must=must, avoid=avoid)
+            cards[kind] = ("\t".join(row), dict(family=family, must=must, avoid=avoid, checks=checks))
     cases = {}
     for path in sorted((root / "snapshots").glob("*.snap")):
-        case = split_snapshot(path.read_bytes().decode())
+        text = path.read_bytes().decode()
+        case = split_snapshot(text)
         name = case["id"]
         if name in cases or path.stem != name.replace("/", "--"):
             raise ValueError(f"duplicate or misnamed snapshot: {name}")
-        cases[name] = case | cards[name.split("/")[0]]
+        row, card = cards[name.split("/")[0]]
+        cases[name] = case | card | {"fingerprint": fingerprint(text, row)}
     if not cases:
         raise ValueError("empty snapshot set")
     return cases
@@ -62,7 +64,7 @@ def validate(cases, replies):
     seen = {}
     for name, stamp, status, reader, when, reason in replies:
         if name in seen or name not in cases or cases[name]["fingerprint"] != stamp:
-            raise ValueError(f"duplicate, unknown or changed snapshot: {name}")
+            raise ValueError(f"duplicate, unknown or changed snapshot or card: {name}")
         if status not in {"approved", "rejected"} or not reader.strip() or not reason.strip():
             raise ValueError(f"missing status, reader or reason: {name}")
         if date.fromisoformat(when).isoformat() != when:
