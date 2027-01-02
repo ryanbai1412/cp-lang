@@ -25,6 +25,16 @@ await page.locator('[data-sonner-toast][data-type="warning"]').filter({ hasText:
 const copied = await page.evaluate(() => navigator.clipboard.readText());
 if (!copied.includes('/play#c=')) fail(`a failed short link copied ${JSON.stringify(copied)}`);
 console.log('share API down: the full link is copied');
+const copyCpp = page.getByRole('button', { name: 'Copy C++', exact: true });
+const cpp = page.getByRole('textbox', { name: 'Generated C++' });
+const before = await page.locator('.cm-editor').first().boundingBox();
+await copyCpp.click();
+await page.locator('[data-sonner-toast]').filter({ hasText: 'C++ copied' }).getByRole('button', { name: 'View code' }).click();
+const generated = await page.evaluate(() => navigator.clipboard.readText());
+if (!generated.includes('main(') || await cpp.inputValue() !== generated) fail('preview differs from copied C++');
+await page.keyboard.press('Escape');
+await cpp.waitFor({ state: 'hidden' });
+if ((await page.locator('.cm-editor').first().boundingBox()).y !== before.y) fail('Copy C++ shifted editor');
 await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
 await page.getByRole('button', { name: 'Share' }).click();
 await page.getByRole('menuitem', { name: /Copy link/ }).click();
@@ -37,9 +47,10 @@ async function untilSelected() {
   }, null, { timeout: 3000 }).catch(() => false);
 }
 await page.keyboard.press('Escape');
-await page.getByRole('button', { name: 'Copy C++', exact: true }).click();
-await page.getByRole('status').filter({ hasText: 'copy it below' }).waitFor();
-await page.locator('details pre').filter({ hasText: 'main(' }).waitFor();
+await copyCpp.click();
+await page.getByText(/Clipboard unavailable. Copy the selected code/).waitFor();
+if (!await cpp.evaluate(el => el.value.includes('main(') && el.selectionStart === 0 && el.selectionEnd === el.value.length))
+  fail('clipboard fallback did not select the C++');
 console.log('clipboard unavailable: generated C++ is visible for manual copy');
 
 // A short link's API is down: the playground says so and still runs. The

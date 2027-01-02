@@ -1,6 +1,6 @@
 'use client';
 
-import { AlignLeft, Bug, Check, Copy, Ellipsis, Loader2, Maximize2, Minimize2, Play, RotateCcw, Share2, Square } from 'lucide-react';
+import { AlignLeft, Bug, Code, Copy, Ellipsis, Loader2, Maximize2, Minimize2, Play, RotateCcw, Share2, Square } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { Dialog } from 'radix-ui';
 import { toast } from 'sonner';
@@ -120,7 +120,15 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
   const setStdin = (input: string) => samples.edit({ input });
 
   const [built, setBuilt] = useState<Built>({ kind: 'idle' });
+  const [viewCpp, setViewCpp] = useState(false);
+  const copyButton = useRef<HTMLButtonElement>(null);
+  const copyToast = useRef<string | number>(undefined);
+  useEffect(() => () => {
+    if (copyToast.current !== undefined) toast.dismiss(copyToast.current);
+  }, []);
   const copyCpp = useCallback(async () => {
+    if (copyToast.current !== undefined) toast.dismiss(copyToast.current);
+    setViewCpp(false);
     setBuilt({ kind: 'building' });
     try {
       const r = await buildCpp(program);
@@ -133,6 +141,15 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
         // Clipboard access can be missing entirely or denied by the browser.
       }
       setBuilt({ ...r, source: program, copied });
+      if (!copyButton.current) return;
+      if (!copied) setViewCpp(true);
+      else {
+        const notify = r.fit === 'fits' ? toast.success : toast.warning;
+        copyToast.current = notify('C++ copied', {
+          description: sizeVerdict(r),
+          action: { label: 'View code', onClick: () => setViewCpp(true) },
+        });
+      }
     } catch (e) {
       setBuilt({ kind: 'error', message: (e as Error).message, source: program });
     }
@@ -194,7 +211,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
       expanded && 'fixed inset-1 z-45 flex flex-col shadow-[0_0_0_100vmax_var(--background)] sm:inset-3 lg:inset-4')}
       data-expanded={expanded || undefined}
       onKeyDownCapture={(e) => {
-        if (!cases) return;
+        if (!cases || !e.currentTarget.contains(e.target as Node)) return;
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
           if (panel.panel === 'Stress' && (e.target as HTMLElement).closest('section[aria-label="Stress"]')) return;
           e.preventDefault();
@@ -227,9 +244,13 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
         )}
         {buildable && (
           <Hint label="Build the C++ a judge takes and copy it">
-            <Button size="sm" variant="ghost" onClick={copyCpp} disabled={unavailable || panel.busy}>
-              {built.kind === 'building' ? <Loader2 className="animate-spin" /> : built.kind === 'built' && built.copied && built.source === program ? <Check className={cases && 'max-sm:hidden'} /> : <Copy className={cases && 'max-sm:hidden'} />}
-              Copy C++
+            <Button ref={copyButton} size="sm" variant="ghost" onClick={copyCpp} disabled={unavailable || panel.busy}
+              aria-busy={built.kind === 'building'}>
+              {built.kind === 'building' ? <Loader2 className={cn('animate-spin', cases && 'max-sm:hidden')} /> : <Copy className={cases && 'max-sm:hidden'} />}
+              <span className="relative">
+                <span className={cn(cases && built.kind === 'building' && 'max-sm:opacity-0')}>Copy C++</span>
+                {cases && built.kind === 'building' && <Loader2 className="absolute inset-0 m-auto animate-spin sm:hidden" />}
+              </span>
             </Button>
           </Hint>
         )}
@@ -247,6 +268,9 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
             </DropdownMenuTrigger>
           </Hint>
           <DropdownMenuContent align="end">
+            {built.kind === 'built' && <DropdownMenuItem onSelect={() => setViewCpp(true)}>
+              <Code /> View last generated C++
+            </DropdownMenuItem>}
             <DropdownMenuItem onSelect={() => report.current?.()} aria-keyshortcuts="Alt+Shift+R">
               <Bug /> Report editor issue
               <DropdownMenuShortcut><Shortcut combo="Shift+Alt+R" /></DropdownMenuShortcut>
@@ -273,7 +297,8 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
           </Button>
         )}
       </div>
-      {buildable && <Cpp built={built} source={program} />}
+      {buildable && <Cpp built={built} source={program} open={viewCpp} onOpenChange={setViewCpp}
+        restoreFocus={() => copyButton.current?.focus()} />}
       {setup && (
         <details className="border-b px-3 py-2 text-xs">
           <summary className="cursor-pointer text-muted-foreground">Setup ({setup.split('\n').length} lines)</summary>
@@ -383,11 +408,19 @@ export function Output({ result, diff, empty, sample }: { result: Result; diff?:
 
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 
-/** The verdict of the last Copy C++, one line under the toolbar, with the C++ folded below it. */
-function Cpp({ built, source }: { built: Built; source: string }) {
+function sizeVerdict({ fit, bytes, limit, judge }: Extract<BuildResult, { kind: 'built' }>) {
+  const on = judge.name === 'generic' ? '' : ` on ${judge.title}`;
+  return fit === 'over'
+    ? `${kb(bytes)}, over the ${kb(limit)} source limit${on}; the judge may refuse it.`
+    : `${kb(bytes)} of the ${kb(limit)} source limit${on}.`;
+}
+
+function Cpp({ built, source, open, onOpenChange, restoreFocus }: {
+  built: Built; source: string; open: boolean; onOpenChange: (value: boolean) => void; restoreFocus: () => void;
+}) {
   const line = 'border-b px-3 py-2 text-xs';
   if (built.kind === 'idle') return null;
-  if (built.kind === 'building') return <p className={cn(line, 'text-muted-foreground')} role="status">Building the C++…</p>;
+  if (built.kind === 'building') return <span className="sr-only" role="status">Building the C++…</span>;
   const stale = built.source !== source;
   if (stale && built.kind !== 'built') return null;
   if (built.kind === 'error') return <p className={cn(line, 'text-destructive')} role="status">{built.message}</p>;
@@ -395,24 +428,29 @@ function Cpp({ built, source }: { built: Built; source: string }) {
     return <pre tabIndex={0} className={cn(line, 'max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-destructive')} role="status">
       {'Not built:\n'}<DiagnosticText text={formatDiagnostics(built.diagnostics)} />
     </pre>;
-  const { fit, bytes, limit, judge, copied } = built;
-  const on = judge.name === 'generic' ? '' : ` on ${judge.title}`;
-  const verdict =
-    `${copied ? 'Copied' : 'Built (the browser blocked the clipboard; copy it below)'}: ${kb(bytes)}` +
-    (fit === 'over'
-      ? `, over the ${kb(limit)} source limit${on}; the judge may refuse it.`
-      : ` of the ${kb(limit)} source limit${on}.`);
   return (
-    <div className={line}>
-      <p role="status" className={cn(fit === 'over' ? 'text-destructive' : fit === 'warn' ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>
-        {verdict}
-        {stale && ' The code has changed since: copy again for the new C++.'}
-      </p>
-      <details className="mt-1" open={!copied}>
-        <summary className="cursor-pointer text-muted-foreground">Show the C++</summary>
-        <pre tabIndex={0} className="mt-2 max-h-96 overflow-auto rounded-md bg-muted p-3 font-mono whitespace-pre-wrap break-all">{built.cpp}</pre>
-      </details>
-    </div>
+    <>
+      {built.fit !== 'fits' && !stale && <p role="status" className={cn(line,
+        built.fit === 'over' ? 'text-destructive' : 'text-amber-800 dark:text-amber-400')}>{sizeVerdict(built)}</p>}
+      <Dialog.Root open={open} onOpenChange={onOpenChange}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex h-[80dvh] w-[min(56rem,94vw)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-xl border bg-popover p-4 text-popover-foreground shadow-lg"
+            onCloseAutoFocus={e => { e.preventDefault(); restoreFocus(); }}>
+            <Dialog.Title className="font-semibold">Generated C++</Dialog.Title>
+            <Dialog.Description className="text-sm text-muted-foreground">
+              {!built.copied && 'Clipboard unavailable. Copy the selected code. '}
+              {sizeVerdict(built)}
+              {stale && ' Your source has changed since this build.'}
+            </Dialog.Description>
+            <textarea readOnly aria-label="Generated C++" wrap="off" value={built.cpp}
+              className="min-h-0 flex-1 resize-none rounded bg-muted p-3 font-mono text-base sm:text-xs"
+              onFocus={e => { if (!built.copied) e.currentTarget.select(); }} />
+            <Dialog.Close asChild><Button size="sm" className="self-end">Done</Button></Dialog.Close>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </>
   );
 }
 
