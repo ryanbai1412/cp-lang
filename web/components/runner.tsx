@@ -71,29 +71,6 @@ export function formatDiagnostics(diagnostics: LspDiagnostic[]): string {
     .join('\n\n');
 }
 
-// The playground over the whole window, and the whole screen where the browser allows.
-function useFullScreen() {
-  const [full, setFull] = useState(false);
-  useEffect(() => {
-    if (!full) return;
-    const root = document.documentElement;
-    const sync = () => {
-      if (document.fullscreenElement !== root) setFull(false);
-    };
-    document.addEventListener('fullscreenchange', sync);
-    root.classList.add('overflow-hidden');
-    return () => {
-      root.classList.remove('overflow-hidden');
-      document.removeEventListener('fullscreenchange', sync);
-      if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
-    };
-  }, [full]);
-  return [full, () => {
-    if (!full) document.documentElement.requestFullscreen?.().catch(() => {});
-    setFull(!full);
-  }] as const;
-}
-
 export function Runner(props: RunnerProps) {
   return props.compact ? <Example {...props} /> : <Workspace {...props} />;
 }
@@ -191,7 +168,14 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
   const share = !playgroundLink || typeof window === 'undefined' ? '' : encodeShare(program, stdin);
   const format = useRef<(() => boolean) | null>(null);
   const report = useRef<(() => void) | null>(null);
-  const [full, toggleFull] = useFullScreen();
+  const [expanded, setExpanded] = useState(false);
+  const expandLabel = expanded ? 'Restore playground' : 'Expand playground';
+  useEffect(() => {
+    if (!expanded) return;
+    const root = document.documentElement;
+    root.classList.add('overflow-hidden');
+    return () => root.classList.remove('overflow-hidden');
+  }, [expanded]);
   const editor = <CodeEditor value={source} onChange={setSource} onRun={run} minHeight={editorHeight}
     recorded={panel.panel === 'Debug' && recording?.source === program ? line : undefined}
     selectionRef={selection} reportRef={report} reportContext={{
@@ -203,7 +187,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
 
   return (
     <div className={cn('not-prose overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm', className,
-      full && 'fixed inset-0 z-50 flex flex-col rounded-none border-0 shadow-none')}
+      expanded && 'fixed inset-1 z-50 flex flex-col shadow-[0_0_0_100vmax_var(--background)] sm:inset-3 lg:inset-4')}
       onKeyDownCapture={(e) => {
         if (!cases) return;
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
@@ -256,10 +240,10 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
         <SettingsButton />
         <ReportButton command={report} />
         {cases && (
-          <Hint label={full ? 'Exit full screen' : 'Full screen'}>
-            <Button size="icon-sm" variant="ghost" onClick={toggleFull} aria-pressed={full}
-              aria-label={full ? 'Exit full screen' : 'Full screen'}>
-              {full ? <Minimize2 /> : <Maximize2 />}
+          <Hint label={expandLabel}>
+            <Button size="icon-sm" variant="ghost" onClick={() => setExpanded(!expanded)} aria-pressed={expanded}
+              aria-label={expandLabel}>
+              {expanded ? <Minimize2 /> : <Maximize2 />}
             </Button>
           </Hint>
         )}
@@ -281,7 +265,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
         </details>
       )}
       {cases ? (
-        <PlaygroundSplit editor={editor} fill={full}>
+        <PlaygroundSplit editor={editor} fill={expanded}>
           <div className="flex h-full flex-col">
             <div role="group" aria-label="Playground tools" className="flex items-center gap-1 border-b px-2 py-1">
               {(['Tests', 'Stress', 'Debug'] as const).map(name =>

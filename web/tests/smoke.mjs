@@ -19,6 +19,13 @@ step('home loads without cpl.wasm');
 await page.goto(base + '/play', { waitUntil: 'networkidle' });
 if (await page.evaluate(() => self.crossOriginIsolated)) fail('the page is cross-origin isolated; it must not need to be');
 const editor = page.locator('.cm-content').first();
+await page.getByRole('button', { name: 'Expand playground' }).click();
+const restore = page.getByRole('button', { name: 'Restore playground' });
+if (!await restore.evaluate(el => {
+  const rect = el.closest('.not-prose').getBoundingClientRect();
+  return !document.fullscreenElement && rect.width > innerWidth * .9 && rect.height > innerHeight * .9;
+})) fail('Expand should fill the tab without browser full screen');
+await restore.click();
 await editor.click();
 await page.keyboard.press('Control+End');
 // Measure the frame that shows the error, not the automation driver's next poll.
