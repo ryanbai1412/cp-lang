@@ -2,9 +2,12 @@
 //! const checked alone, and the runs that evaluate constant expressions (`crate::consts`).
 use super::{Scope, Shared};
 use cpl_base::build::Build;
+use cpl_base::ids::ItemNo;
 use cpl_base::log::Topic;
+use cpl_base::show::{Names, Show, Shown};
 use cpl_db::db::{Computing, DbError, Query};
-use std::sync::Arc;
+use std::collections::BTreeMap;
+use std::sync::{Arc, OnceLock};
 
 /// `const_value(root, c)`: library const `c` checked alone, whichever body reads it
 /// (structure.md change 1b).
@@ -18,8 +21,93 @@ impl Query for ConstValue {
         db: &Computing<Self>,
         (scope, build, c): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        super::fresh_inside(db, scope, build, false, |checker| {
-            checker.finish_const(*c).map(|a| Shared(Arc::new(a)))
+        // Each frame holds only direct reads. A back edge has no answer,
+        // just like read_cycle, so the checker diagnoses it at the use.
+        let mut pending = vec![(*c, Inputs::default())];
+        let mut known = BTreeMap::new();
+        known.insert(*c, None);
+        while let Some((id, inputs)) = pending.last_mut() {
+            let key = (scope.clone(), build.clone(), *id, inputs.clone());
+            match db.get::<ConstStep>(&key)? {
+                Ok(answer) => {
+                    known.insert(*id, answer);
+                    pending.pop();
+                }
+                Err(next) => {
+                    if let Some(answer) = known.get(&next) {
+                        inputs.0.insert(next, answer.clone());
+                    } else {
+                        known.insert(next, None);
+                        pending.push((next, Inputs::default()));
+                    }
+                }
+            }
+        }
+        Ok(known.remove(c).flatten())
+    }
+}
+
+type Answer = Option<Shared<crate::check::ConstAnswer>>;
+
+#[derive(Clone, Default, PartialEq, Eq)]
+struct Inputs(BTreeMap<ItemNo, Answer>);
+
+// An initializer normally has one set of inputs. Index by their names
+// and compare the shared answers for equality across edits.
+impl std::hash::Hash for Inputs {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        for id in self.0.keys() {
+            id.hash(state);
+        }
+    }
+}
+
+impl Show for Inputs {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        self.0.keys().copied().collect::<Vec<_>>().show(names, out);
+    }
+}
+
+pub(super) struct Initializer<'a> {
+    inputs: &'a Inputs,
+    missing: OnceLock<ItemNo>,
+}
+
+impl Initializer<'_> {
+    pub(super) fn read(&self, id: ItemNo) -> Option<Arc<crate::check::ConstAnswer>> {
+        match self.inputs.0.get(&id) {
+            Some(answer) => answer.as_ref().map(|a| a.0.clone()),
+            None => {
+                self.missing.get_or_init(|| id);
+                None
+            }
+        }
+    }
+}
+
+/// Cache each attempt across roots. Only a complete check contributes
+/// diagnostics, since a missing input reads as a cycle during discovery.
+struct ConstStep;
+impl Query for ConstStep {
+    type Key = (Scope, Build, ItemNo, Inputs);
+    type Value = Result<Answer, ItemNo>;
+    const NAME: &'static str = "const_step";
+    const STAGE: Topic = Topic::Check;
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, c, inputs): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
+        let init = Initializer {
+            inputs,
+            missing: OnceLock::new(),
+        };
+        let mut keyed = super::DbKeyed::alone(db, scope.clone(), build);
+        keyed.by_key = true;
+        keyed.initializer = Some(&init);
+        let answer = super::check_inside(keyed, build, |checker| checker.finish_const(*c));
+        Ok(match init.missing.into_inner() {
+            Some(id) => Err(id),
+            None => Ok(answer.map(|a| Shared(Arc::new(a)))),
         })
     }
 }

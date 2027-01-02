@@ -414,13 +414,22 @@ fn fresh_inside<T>(
     tops: bool,
     answer: impl for<'c> FnOnce(crate::check::Checker<'c>) -> T,
 ) -> Result<T, DbError> {
-    let d = crate::db_items::DbItems::new(db, scope);
-    let bodies = crate::check_cx::DbBodies::new(db, scope);
     let mut keyed = match scope {
         Scope::Program(root) => DbKeyed::program(db, root, build),
         Scope::Std => DbKeyed::std(db, build),
     };
     keyed.tops &= tops;
+    Ok(check_inside(keyed, build, answer))
+}
+
+fn check_inside<T>(
+    keyed: DbKeyed<'_>,
+    build: &Build,
+    answer: impl for<'c> FnOnce(crate::check::Checker<'c>) -> T,
+) -> T {
+    let (db, scope) = (keyed.db, &keyed.scope);
+    let d = crate::db_items::DbItems::new(db, scope);
+    let bodies = crate::check_cx::DbBodies::new(db, scope);
     let values = keyed.values();
     let checker = crate::check::Checker::new(
         &crate::CheckCx {
@@ -432,11 +441,13 @@ fn fresh_inside<T>(
         build.clone(),
         &[],
     );
-    Ok(answer(checker))
+    answer(checker)
 }
 
 /// The keyed answers of `scope`, as a check reads them.
 pub(crate) struct DbKeyed<'a> {
+    /// An initializer suspends at a missing dependency instead of nesting checkers.
+    initializer: Option<&'a const_queries::Initializer<'a>>,
     db: &'a Db,
     scope: Scope,
     /// Whether a top-level value reads as `global` answers it. The whole top level's check,
@@ -462,6 +473,7 @@ impl<'a> DbKeyed<'a> {
     pub(crate) fn program(db: &'a Db, root: &FileId, build: &Build) -> Self {
         let (scope, tops, build) = (Scope::Program(root.clone()), true, build.checking());
         DbKeyed {
+            initializer: None,
             db,
             scope,
             tops,
@@ -494,6 +506,7 @@ impl<'a> DbKeyed<'a> {
     pub(crate) fn alone(db: &'a Db, scope: Scope, build: &Build) -> Self {
         let (tops, build) = (false, build.checking());
         DbKeyed {
+            initializer: None,
             db,
             by_key: matches!(scope, Scope::Std),
             scope,
@@ -623,6 +636,9 @@ impl crate::check::Keyed for DbKeyed<'_> {
         self.db.log()
     }
     fn konst(&self, c: cpl_base::ids::ItemNo) -> Option<Arc<crate::check::ConstAnswer>> {
+        if let Some(init) = self.initializer {
+            return init.read(c);
+        }
         let key = (self.scope.clone(), self.build.typing(), c);
         match self.db.read_cycle::<ConstValue>(&key) {
             Ok(a) => a.map(|s| s.0),

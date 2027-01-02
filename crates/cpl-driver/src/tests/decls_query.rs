@@ -29,18 +29,7 @@ fn across(src: &str) -> (bool, usize) {
 
 #[test]
 fn range_ends_follow_long_constant_chains_and_reject_cycles() {
-    // Checking all the initializers also exercises recursive body queries.
-    std::thread::Builder::new()
-        .stack_size(cpl_base::tool::ANALYSIS_STACK)
-        .spawn(check_constant_chain)
-        .unwrap()
-        .join()
-        .unwrap();
-}
-
-fn check_constant_chain() {
     use super::{compile, raw, Checks, Roots};
-
     let mut source = String::from("const N0 = 1\n");
     for i in 1..=80 {
         source.push_str(&format!("const N{i} = N{} + 1\n", i - 1));
