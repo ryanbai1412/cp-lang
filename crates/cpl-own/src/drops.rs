@@ -23,6 +23,7 @@ pub(crate) fn place(f: &mut Func<CTy>, t: &dyn Types, params: &dyn Fn(usize) -> 
     let mut body = std::mem::take(&mut f.body);
     let mut placer = Placer {
         locals: &mut f.locals,
+        lent: &f.lent,
         viewed: f
             .params
             .iter()
@@ -175,6 +176,9 @@ fn member_call(
 }
 
 struct Placer<'a> {
+    /// Rebinding a read lend replaces only the view. A mutable parameter
+    /// instead writes the caller's slot and must release its old value.
+    lent: &'a [bool],
     /// Whole read parameters stay stable across argument evaluation.
     viewed: Vec<usize>,
     locals: &'a mut Vec<CTy>,
@@ -214,6 +218,7 @@ impl Placer<'_> {
             Stmt::Let(l, e) if self.owned.get(l) == Some(&true) => {
                 self.overwrite(Place::Local(l), e, true, out)
             }
+            Stmt::Assign(Place::Local(l), _) if self.lent.get(l) == Some(&true) => out.push(st),
             Stmt::Assign(p, e) if (self.stores)(&e.ty) => self.overwrite(p, e, false, out),
             st => out.push(st),
         }
@@ -457,6 +462,7 @@ mod tests {
         ];
         Placer {
             locals: &mut locals,
+            lent: &[],
             viewed: Vec::new(),
             stores: &|t| !matches!(t, CTy::Int),
             params: &|_| Vec::new(),
@@ -504,6 +510,7 @@ mod tests {
         let mut body = vec![call(copy(1)), call(made)];
         let mut placer = Placer {
             locals: &mut locals,
+            lent: &[],
             viewed: Vec::new(),
             stores: &|t| !matches!(t, CTy::Int),
             params: &|_| Vec::new(),

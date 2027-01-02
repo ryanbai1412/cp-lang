@@ -174,21 +174,78 @@ fn an_indexed_comparison_keeps_the_left_operand_lent() {
 }
 
 #[test]
-fn a_made_copy_names_the_compiler_temporary_it_fills() {
+fn a_comparison_reads_a_field_of_a_read_parameter_in_place() {
     let src = "struct Entry:
     name: Str
 fn after(x: Entry, y: Str) -> Bool:
     x.name > y
 print(yes(after(Entry(\"c\"), \"a\")))
 ";
-    let made = (Opened::new(src).built().made(true)).unwrap_or_else(|ds| panic!("{ds:?}"));
-    let temps = |label: &str| -> Vec<&str> {
-        (made.iter().filter(|(l, _)| l == label))
-            .map(|(_, m)| m.temp.as_str())
-            .collect()
-    };
-    assert_eq!(temps("after"), ["$lhs"], "{made:?}");
-    assert_eq!(temps("main"), [""; 0], "{made:?}");
+    let made = Opened::new(src).built().made(true).unwrap();
+    assert!(!made.iter().any(|(name, _)| name == "after"), "{made:?}");
+}
+
+#[test]
+fn choosing_between_lent_fields_keeps_both_arms_lent() {
+    let src = "struct Boxed:
+    xs: List<Int>
+fn sizes(x: Boxed, y: Boxed, choose: Bool) -> Int:
+    let first = x.xs
+    let second = first
+    let row = if choose: second else: y.xs
+    row.len + first.len + second.len
+let x = Boxed([1, 2, 3])
+let y = Boxed([4])
+print(sizes(x, y, true), sizes(x, y, false), x.xs.len)
+";
+    let opened = Opened::new(src);
+    for owned in [true, false] {
+        let made = opened.built().made(owned).unwrap();
+        assert!(!made.iter().any(|(name, _)| name == "sizes"), "{made:?}");
+    }
+}
+
+#[test]
+fn a_loop_can_rebind_a_lent_field_without_releasing_it() {
+    let src = "struct Boxed:
+    xs: List<Int>
+fn sum_lengths(x: Boxed, y: Boxed, choose: Bool) -> Int:
+    var row = x.xs
+    var n = 0
+    for i in 0..3:
+        n += row.len
+        row = if choose: y.xs else: x.xs
+    n
+let x = Boxed([1, 2, 3])
+let y = Boxed([4])
+print(sum_lengths(x, y, true), sum_lengths(x, y, false), x.xs.len)
+";
+    let opened = Opened::new(src);
+    for owned in [true, false] {
+        let made = opened.built().made(owned).unwrap();
+        assert!(
+            !made.iter().any(|(name, _)| name == "sum_lengths"),
+            "{made:?}"
+        );
+    }
+}
+
+#[test]
+fn a_made_copy_names_the_compiler_temporary_it_fills() {
+    let src = "struct Entry:
+    name: Str
+fn after(mut x: Entry, y: Str) -> Bool:
+    x.name > y
+var x = Entry(\"c\")
+print(yes(after(mut x, \"a\")))
+";
+    let made = Opened::new(src).built().made(true).unwrap();
+    let temps: Vec<_> = made
+        .iter()
+        .filter(|(name, _)| name == "after")
+        .map(|(_, m)| m.temp.as_str())
+        .collect();
+    assert_eq!(temps, ["$lhs"], "{made:?}");
 }
 
 /// `cpl-dev code`'s counts name what each fn's optimized code costs. An explicit `.clone()`
@@ -234,10 +291,8 @@ fn the_census_counts_a_copy_a_bounds_check_and_an_allocation() {
     );
 }
 
-/// A local bound to a part of a param that nothing overlapping it writes reads that part in
-/// place: the copy ownership lowering writes is gone after the optimizer's `borrow` (design
-/// p1.7.6 rule 3). A write to another field leaves it a borrow; a write to the field, even once the local is
-/// dead, keeps the copy.
+/// A read parameter lends from the start. For a mutable parameter the
+/// optimizer can still remove a copy if no overlapping field is written.
 #[test]
 fn a_copy_of_a_lent_part_never_written_becomes_a_read_in_place() {
     let read = "fn n(o: ?Str) -> Int:\n    if let Some(s) = o: return s.len\n    0\n\
@@ -250,11 +305,11 @@ fn a_copy_of_a_lent_part_never_written_becomes_a_read_in_place() {
         )
     };
     let cases = [
-        (read.to_string(), 0),
-        (fields("p.n += 1"), 0),
-        (fields("p.s = None"), 1),
+        (read.to_string(), (0, 0)),
+        (fields("p.n += 1"), (1, 0)),
+        (fields("p.s = None"), (1, 1)),
     ];
-    for (src, after) in cases {
+    for (src, expected) in cases {
         let s = Opened::new(&src);
         let n = |owned| {
             let rows = s
@@ -263,7 +318,7 @@ fn a_copy_of_a_lent_part_never_written_becomes_a_read_in_place() {
                 .unwrap_or_else(|ds| panic!("{ds:?}"));
             rows.into_iter().find(|(l, _)| l == "n").expect("n").1
         };
-        assert_eq!((n(true).copies, n(false).copies), (1, after), "{src}");
+        assert_eq!((n(true).copies, n(false).copies), expected, "{src}");
     }
 }
 

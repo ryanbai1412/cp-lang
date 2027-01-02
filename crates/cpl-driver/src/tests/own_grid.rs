@@ -141,6 +141,21 @@ fn verdict(src: &str) -> String {
 }
 
 #[test]
+fn a_relayed_field_is_read_only_until_rebound_to_an_owner() {
+    let program = "struct Boxed:
+    xs: List<Int>
+fn grow(x: Boxed):
+    let first = x.xs
+    var row = first
+    row.push(4)
+grow(Boxed([1]))
+";
+    assert_eq!(verdict(program), "E0403");
+    let owned = program.replace("row.push", "row = [3]\n    row.push");
+    assert_eq!(verdict(&owned), "ok");
+}
+
+#[test]
 fn an_index_assignment_reads_its_rhs_before_lending_the_destination() {
     let program = "fn set_at<T>(mut xs: List<T>, i: Int, j: Int):
     xs[i] = xs[j]

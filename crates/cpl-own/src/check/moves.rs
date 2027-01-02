@@ -154,6 +154,7 @@ impl<'a> Moves<'a> {
         match v {
             Var::Local(l) => {
                 !self.f.temps.get(l).copied().unwrap_or(true)
+                    && !self.f.is_lent(l)
                     && !self.lent.contains(&l)
                     && self.b.stores(&self.f.locals[l])
             }

@@ -62,6 +62,12 @@ pub fn lower_one(
     lends: bool,
     callee: &dyn Fn(usize) -> Callee,
 ) {
+    // A generic read of a field specializes to a bit copy for plain values.
+    for (lent, ty) in f.lent.iter_mut().zip(&f.locals) {
+        if *lent && !matches!(ty, CTy::Lent(_)) {
+            *lent = cpl_ir::prog::stores(&|s| t.parts(s), &|k| t.captures(k), ty);
+        }
+    }
     crate::pointers::keep(f, t, lends, &|j| callee(j).lends);
     Settle {
         suspends: f.region.is_some(),

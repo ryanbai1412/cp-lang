@@ -13,11 +13,12 @@ use crate::calls::each_call;
 use crate::inputs::Cx;
 use cpl_ir::ir::{
     visit_places, Arg, Expr, Func, FuncKey, GlobalDecl, IrStage, Mode, Passed, Place, Stmt, Target,
-    EK,
+    Walk, EK,
 };
 use cpl_ty::ty::*;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod bindings;
 mod group;
 mod shape;
 mod storage;
@@ -208,9 +209,16 @@ impl Lw<'_> {
             f.temps.resize(original_slots, true);
             f.temps.resize(fr.locals.len(), false);
         }
-        // Both returns and lent cells carry the layout of the actual value.
-        // A slice handed to the caller can itself borrow its source field.
-        exits(&f.body, &mut |stmt| {
+        self.finish(&mut f, fr);
+        self.funcs.insert(k.clone(), f);
+    }
+
+    /// Read the final layouts after storage marks have settled. A slice
+    /// handed to the caller can itself borrow its source field.
+    fn finish(&self, f: &mut Func<Ty>, fr: Fr) {
+        let mut bindings = bindings::Bindings::new(fr.locals.len());
+        Statements(|stmt: &Stmt<Ty>| {
+            bindings.observe(stmt);
             if let Stmt::Return(Some(e)) = stmt {
                 if self.d.strip_lent(&e.ty) == self.d.strip_lent(&f.ret) {
                     f.ret = mark_lent(&f.ret, &e.ty).unlent().clone();
@@ -222,12 +230,10 @@ impl Lw<'_> {
                     *item = mark_lent(item, ty.unlent());
                 }
             }
-        });
+        })
+        .block(&f.body);
         f.locals = fr.locals;
-        // A local lent whole is the source's (`Func::lent`); one holding lent parts owns the
-        // rest, so it is released, and the release skips the lent parts (ownership.md 3d).
-        f.lent = f.locals.iter().map(|t| matches!(t, Ty::Lent(_))).collect();
-        self.funcs.insert(k.clone(), f);
+        bindings.mark(f);
     }
     fn block(&mut self, fr: &mut Fr, b: &mut Vec<Stmt<Ty>>) {
         if !fr.revisit {
@@ -767,18 +773,10 @@ fn placed<T: IrStage>(a: &Arg<T>) -> bool {
     }
 }
 
-/// Visit returns and lender handoffs in all branches, including nested regions.
-fn exits(b: &[Stmt<Ty>], f: &mut impl FnMut(&Stmt<Ty>)) {
-    for s in b {
-        match s {
-            Stmt::Return(Some(_)) | Stmt::LendOut(_) => f(s),
-            Stmt::If(_, a, b) | Stmt::Loop(a, b, _) => {
-                exits(a, f);
-                exits(b, f);
-            }
-            Stmt::Switch(_, arms) => arms.iter().for_each(|a| exits(a, f)),
-            Stmt::Region { body, .. } => exits(body, f),
-            _ => {}
-        }
+struct Statements<F>(F);
+
+impl<'a, F: FnMut(&'a Stmt<Ty>)> Walk<'a, Ty> for Statements<F> {
+    fn statement(&mut self, s: &'a Stmt<Ty>) {
+        (self.0)(s);
     }
 }
