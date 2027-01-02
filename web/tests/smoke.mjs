@@ -149,6 +149,28 @@ await page.keyboard.press('ControlOrMeta+Enter');
 await button('Case 2: Fail').waitFor({ timeout: 30000 });
 if (await button('Case 1: Pass').getAttribute('aria-pressed') !== 'true') fail('Run all changed the selected case');
 await button('Case 2: Fail').click();
+const closeCase = button('Remove case 2');
+const waitForCloseOpacity = opacity => page.waitForFunction(value =>
+  getComputedStyle(document.querySelector('[aria-label="Remove case 2"]')).opacity === value, opacity);
+await waitForCloseOpacity('1');
+const warning = button('Case 2: Fail').locator('..').locator('svg.text-destructive');
+if (await warning.isVisible()) fail('warning and close icon overlap');
+await closeCase.hover();
+if (!await closeCase.evaluate(el => {
+  const tab = el.parentElement.parentElement.getBoundingClientRect();
+  const box = el.getBoundingClientRect();
+  return box.width >= 24 && box.height >= 24 && box.top > tab.top &&
+    box.top - tab.top === tab.right - box.right && tab.bottom - box.bottom === tab.right - box.right;
+})) fail('close target touches the tab edge or has uneven insets');
+if (process.env.CASE_SHOTS) await page.screenshot({ path: `${process.env.CASE_SHOTS}/close.png` });
+await input.hover();
+await waitForCloseOpacity('0');
+await warning.waitFor();
+if ((await warning.boundingBox()).x < (await closeCase.boundingBox()).x)
+  fail('verdict should return to the right-hand close slot');
+await page.keyboard.press('Tab');
+if (!await closeCase.evaluate(el => el === document.activeElement)) fail('close skipped by keyboard');
+await waitForCloseOpacity('1');
 await page.getByText('Token 1: expected 55, got 56').waitFor();
 await page.locator('[data-slot=badge]').filter({ hasText: /^Fail$/ }).waitFor();
 const wrong = page.locator('[role=status] mark');
@@ -192,6 +214,7 @@ if (await input.inputValue() !== '9' || await expected.inputValue() !== '63') fa
 await button('Remove case 2').click();
 await button('Cancel').click();
 if (await input.inputValue() !== '9') fail('cancel removed the active case');
+await button('Case 2: Idle').hover();
 await button('Remove case 2').click();
 await button('Confirm removal').click();
 if (await input.inputValue() !== '6\n' || await expected.inputValue() !== '42') fail('removal changed the first case');
@@ -207,7 +230,7 @@ const centered = el => {
   const text = document.createRange();
   text.selectNodeContents(el);
   const label = text.getBoundingClientRect();
-  const tab = el.parentElement.getBoundingClientRect();
+  const tab = el.getBoundingClientRect();
   return Math.abs(label.left + label.right - tab.left - tab.right) <= 2;
 };
 if (!await background.evaluate(centered)) fail('case label is not centered');
@@ -264,9 +287,8 @@ await page.locator('[data-slot=resizable-handle][aria-orientation=vertical]').wa
 await button('Case 10: Idle').click();
 await button('Run case 10').waitFor();
 await button('Case 11: Idle').click();
-await button('Previous case').click();
-await button('Run case 10').waitFor();
-await button('Next case').click();
+if (await strip.getByRole('button', { name: /^(Previous|Next) case$/ }).count())
+  fail('overflow arrows took space from scrollable cases');
 await button('All cases').click();
 await page.getByRole('menuitemradio', { name: 'Case 1: Done' }).click();
 if (await input.inputValue() !== '99') fail('case menu did not reach the first case');
