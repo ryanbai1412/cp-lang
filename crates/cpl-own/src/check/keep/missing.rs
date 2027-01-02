@@ -125,13 +125,19 @@ impl Keep<'_> {
     }
 
     pub(super) fn refill(&mut self, p: &Place<Ty>, e: &Expr<Ty>) {
-        if let Some(v) = whole(self.b, p) {
-            self.bind_move(v, e);
+        // File-level lets lower to global stores. Local stores into a
+        // branch result transfer the value on that edge, before the join.
+        if let Place::Global(g) = p {
+            self.bind_move(Var::Global(*g), e);
             return;
         }
         self.transfer(e);
         match p {
-            Place::Local(_) | Place::Global(_) | Place::Named(_) => {}
+            Place::Local(_) | Place::Global(_) | Place::Named(_) => {
+                if let Some(v) = root(self.b, p) {
+                    self.missing.reset(v);
+                }
+            }
             Place::Field(..) if self.refills(p) => {}
             Place::Field(..)
             | Place::Walked(..)

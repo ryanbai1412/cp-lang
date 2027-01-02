@@ -4673,6 +4673,7 @@ core-05/bits-field-user-struct.cp	run	canonical	pass
 core-05/bits-field-user-struct.cp	run	cpp	pass	
 core-05/bits-field-user-struct.cp	run	engine	pass	
 core-05/bits-field-user-struct.cp	run	interp	pass	
+core-05/branch-result-moves-local.cp	check	next	pass	E0608: `x` is used here after it was moved = help: write `x.clone()` where it moved to keep both
 core-05/cache-field-method-call-grows.cp	check	next	pass	
 core-05/cache-field-method-call-grows.cp	run	canonical	pass	
 core-05/cache-field-method-call-grows.cp	run	cpp	pass	
