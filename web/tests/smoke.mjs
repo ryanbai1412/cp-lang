@@ -189,22 +189,61 @@ await page.goto('about:blank');
 await page.goto(link);
 await button('Case 2: Idle').click();
 if (await input.inputValue() !== '9' || await expected.inputValue() !== '63') fail('share lost the second sample');
-await button('Remove case').click();
+await button('Remove case 2').click();
 await button('Cancel').click();
 if (await input.inputValue() !== '9') fail('cancel removed the active case');
-await button('Remove case').click();
+await button('Remove case 2').click();
 await button('Confirm removal').click();
 if (await input.inputValue() !== '6\n' || await expected.inputValue() !== '42') fail('removal changed the first case');
-if (await button('Remove case').count() || await button('Run case 1').count()) fail('redundant actions for one case');
+if (await button('Remove case 1').count() || await button('Run case 1').count()) fail('redundant actions for one case');
 const strip = page.getByRole('group', { name: 'Select case' });
 const height = (await strip.boundingBox()).height;
-for (let i = 0; i < 10; i++) await button('Add case').click();
+await button('Add case').click();
+await input.fill('99');
+await button('Run case 2').click();
+await button('Case 2: Done').waitFor();
+const background = button('Case 1: Idle');
+await background.hover();
+await expectStableLayout(page, ['[aria-label="Case 1: Idle"]', '[aria-label="Case 2: Done"]'], async () => {
+  await background.click();
+  await button('Case 2: Done').click();
+  await background.hover();
+});
+await button('Remove case 1').click();
+await page.getByRole('dialog', { name: 'Remove case 1?' }).waitFor();
+await button('Confirm removal').click();
+if (await input.inputValue() !== '99' || await button('Case 1: Done').getAttribute('aria-pressed') !== 'true')
+  fail('closing a background tab lost the selected case or its result');
+for (let i = 0; i < 10; i++) {
+  await button('Add case').click();
+  if (i === 1 && process.env.CASE_SHOTS) await page.screenshot({ path: `${process.env.CASE_SHOTS}/three.png` });
+  if (i === 4 && process.env.CASE_SHOTS) await page.screenshot({ path: `${process.env.CASE_SHOTS}/six.png` });
+}
 await button('Run case 11').waitFor();
 if (!await strip.evaluate((el, height) => {
   const tab = el.querySelector('[aria-pressed=true]').parentElement.getBoundingClientRect();
   const bounds = el.getBoundingClientRect();
-  return bounds.height <= height + 12 && tab.left >= bounds.left - 1 && tab.right <= bounds.right + 1;
+  return el.scrollWidth <= el.clientWidth && bounds.height <= height + 1 && tab.left >= bounds.left - 1 && tab.right <= bounds.right + 1;
 }, height)) fail('many cases wrapped or hid the active tab');
+if (await button('Case 11: Idle').innerText() !== '11') fail('overflowing tabs should use numbers');
+if (process.env.CASE_SHOTS) await page.screenshot({ path: `${process.env.CASE_SHOTS}/eleven.png` });
+const desktopSize = page.viewportSize();
+await page.setViewportSize({ width: 360, height: 800 });
+await page.locator('[data-slot=resizable-handle][aria-orientation=horizontal]').waitFor();
+await button('Run case 11').waitFor();
+if (!await strip.evaluate(el => el.scrollWidth <= el.clientWidth && el.parentElement.scrollWidth <= el.parentElement.clientWidth))
+  fail('case navigation overflowed on phone');
+await page.setViewportSize(desktopSize);
+await page.locator('[data-slot=resizable-handle][aria-orientation=vertical]').waitFor();
+await button('Case 10: Idle').click();
+await button('Run case 10').waitFor();
+await button('Case 11: Idle').click();
+await button('Previous case').click();
+await button('Run case 10').waitFor();
+await button('Next case').click();
+await button('All cases').click();
+await page.getByRole('menuitemradio', { name: 'Case 1: Done' }).click();
+if (await input.inputValue() !== '99') fail('case menu did not reach the first case');
 step('samples run together or alone, diff, recompare, persist and share');
 
 const batchInput = '7\n3\n2\n0\n5\n';

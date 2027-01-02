@@ -1,9 +1,10 @@
 'use client';
 
-import { Check, CircleAlert, Loader2, Play, Plus, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Loader2, Play, Plus, X } from 'lucide-react';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog } from 'radix-ui';
 import { CompilerPhase } from './compiler-status';
 import { Hint } from '@/components/hint';
@@ -94,75 +95,109 @@ export function CaseSummary({ samples }: { samples: Samples }) {
 
 function CaseStrip({ samples, building, focusInput }: { samples: Samples; building: boolean; focusInput: () => void }) {
   const { cases, active, results, running, busy } = samples;
-  const selected = useRef<HTMLDivElement>(null);
-  const [confirm, setConfirm] = useState(false);
+  const strip = useRef<HTMLDivElement>(null);
+  const [confirm, setConfirm] = useState<number>();
+  const [width, setWidth] = useState(0);
   const multiple = cases.length > 1;
   const full = cases.length >= MAX_CASES;
   useLayoutEffect(() => {
-    const tab = selected.current;
-    const strip = tab?.parentElement;
-    if (!tab || !strip) return;
-    const reveal = () => {
-      const bounds = strip.getBoundingClientRect();
-      const rect = tab.getBoundingClientRect();
-      if (rect.left < bounds.left) strip.scrollLeft -= Math.ceil(bounds.left - rect.left);
-      else if (rect.right > bounds.right) strip.scrollLeft += Math.ceil(rect.right - bounds.right);
-    };
-    reveal();
-    const observer = new ResizeObserver(reveal);
-    observer.observe(strip);
-    observer.observe(tab);
+    const el = strip.current!;
+    const observer = new ResizeObserver(() => setWidth(el.clientWidth));
+    observer.observe(el);
+    setWidth(el.clientWidth);
     return () => observer.disconnect();
-  }, [active, cases.length]);
-  function remove() {
-    samples.remove();
-    focusInput();
+  }, []);
+
+  // Keep the add button and overflow controls outside the tab window.
+  const control = 28;
+  const minTab = 48;
+  const overflow = multiple && cases.length * minTab + control > width;
+  const available = width - control * (overflow ? 4 : 1);
+  const capacity = Math.max(1, Math.min(cases.length, Math.floor(available / minTab)));
+  const tabWidth = Math.max(minTab, Math.min(132, Math.floor(available / capacity)));
+  const compact = tabWidth < 80;
+  const wide = tabWidth >= 104;
+  const [start, setStart] = useState(0);
+  const first = Math.max(active - capacity + 1, Math.min(start, active, cases.length - capacity));
+  useLayoutEffect(() => setStart(first), [first]);
+  const label = (i: number) => `Case ${i + 1}: ${running === i ? 'Running' : results[i].status}`;
+  function remove(i: number) {
+    if (cases[i].input || cases[i].expected !== undefined) setConfirm(i);
+    else samples.remove(i);
   }
-  return <div className="flex shrink-0 items-center gap-1 border-b px-2 py-1.5">
-    <div role="group" aria-label="Select case" tabIndex={0} className="relative flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:thin]">
-      {results.map(({ status }, i) => (
-        <div key={i} ref={active === i ? selected : undefined}
-          className={cn('flex shrink-0 items-center rounded-md', active === i && 'bg-secondary text-secondary-foreground inset-ring inset-ring-border')}>
-          <Button size="xs" variant="ghost" aria-pressed={active === i} aria-label={`Case ${i + 1}: ${running === i ? 'Running' : status}`}
-            className={cn('h-7 gap-1.5 px-3 transition-colors focus-visible:ring-inset', active === i ? 'hover:bg-transparent dark:hover:bg-transparent' : 'text-muted-foreground',
-              multiple && (active === i ? 'pr-0.5' : 'px-5'))}
+  return <div className="@container flex shrink-0 items-center gap-1 bg-muted px-2 dark:bg-background/70">
+    <div ref={strip} role="group" aria-label="Select case" className="flex h-10 min-w-0 flex-1 items-center">
+      {overflow && <Button variant="ghost" size="icon-xs" className="size-7" aria-label="Previous case"
+        disabled={!active} onClick={() => samples.select(active - 1)}><ChevronLeft /></Button>}
+      {results.slice(first, first + capacity).map(({ status }, index) => {
+        const i = first + index;
+        const selected = active === i;
+        const canClose = multiple && running === null;
+        const icon = busy && running === i ? <Loader2 className="animate-spin" /> :
+          status === 'Pass' ? <Check className="text-green-700 dark:text-green-400" /> :
+          status === 'Fail' || status === 'Error' ? <CircleAlert className="text-destructive" /> :
+          status === 'Stale' ? <span className="size-1.5 rounded-full bg-muted-foreground" /> : null;
+        const showClose = wide || (selected && !icon);
+        return <div key={i} style={{ width: tabWidth }}
+          className={cn('group/case relative mt-1.5 flex h-[34px] shrink-0 items-center rounded-t-lg',
+            selected ? 'case-current z-[1] self-end bg-card' : 'text-muted-foreground hover:bg-foreground/5')}>
+          {!selected && index > 0 && i - 1 !== active && <span className="absolute left-0 h-4 w-px bg-foreground/20" />}
+          <Button size="xs" variant="ghost" aria-pressed={selected} aria-label={label(i)}
+            className={cn('h-full min-w-0 flex-1 gap-1.5 px-0 tabular-nums hover:bg-transparent focus-visible:ring-inset dark:hover:bg-transparent',
+              wide && 'justify-start pl-3', canClose && !showClose && 'pointer-coarse:after:absolute pointer-coarse:after:inset-0')}
             onClick={() => samples.select(i)}>
-            <span className="grid size-3 place-items-center empty:hidden">
-              {busy && running === i ? <Loader2 className="animate-spin" /> :
-                status === 'Pass' ? <Check className="text-green-700 dark:text-green-400" /> :
-                status === 'Fail' || status === 'Error' ? <CircleAlert className="text-destructive" /> :
-                status === 'Stale' ? <span className="size-1.5 rounded-full bg-muted-foreground" /> : null}
-            </span>
-            Case {i + 1}
+            {wide && icon && <span className="grid size-3.5 place-items-center">{icon}</span>}
+            {!compact && 'Case '}{i + 1}
           </Button>
-          {multiple && active === i && <Hint label={`Remove case ${i + 1}`}>
-            <Button variant="ghost" size="icon-xs" aria-label="Remove case" disabled={running !== null}
-              className="mr-0.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-inset dark:hover:bg-destructive/10"
-              onClick={() => cases[i].input || cases[i].expected !== undefined ? setConfirm(true) : remove()}><X /></Button>
-          </Hint>}
-        </div>
-      ))}
+          <div className={cn('relative grid size-6 place-items-center', !compact && 'mr-1')}>
+            {!wide && icon && <span className={cn('grid [&_svg]:size-3.5',
+              canClose && 'group-hover/case:invisible group-focus-within/case:invisible',
+              canClose && selected && 'pointer-coarse:invisible')}>{icon}</span>}
+            {canClose && <Hint label={`Remove case ${i + 1}`}>
+              <Button variant="ghost" size="icon-xs" aria-label={`Remove case ${i + 1}`}
+                className={cn('absolute rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-inset dark:hover:bg-foreground/10',
+                  !showClose && 'pointer-events-none opacity-0 group-hover/case:pointer-events-auto group-hover/case:opacity-100 group-focus-within/case:pointer-events-auto group-focus-within/case:opacity-100',
+                  selected && 'pointer-coarse:pointer-events-auto pointer-coarse:opacity-100')}
+                onClick={() => remove(i)}><X /></Button>
+            </Hint>}
+          </div>
+        </div>;
+      })}
+      {overflow && <>
+        <Button variant="ghost" size="icon-xs" className="size-7" aria-label="Next case"
+          disabled={active === cases.length - 1} onClick={() => samples.select(active + 1)}><ChevronRight /></Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-xs" className="size-7" aria-label="All cases"><ChevronDown /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuRadioGroup value={String(active)} onValueChange={v => samples.select(Number(v))}>
+              {results.map((_, i) => <DropdownMenuRadioItem key={i} value={String(i)}>{label(i)}</DropdownMenuRadioItem>)}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </>}
+      <Hint label={full ? 'Case limit reached' : 'Add case'}>
+        <Button variant="ghost" size="icon-sm" className="mt-1 size-7 rounded-full text-muted-foreground hover:bg-foreground/10 dark:hover:bg-foreground/10" aria-label="Add case" disabled={running !== null || full}
+          onClick={() => { samples.add(); focusInput(); }}><Plus /></Button>
+      </Hint>
     </div>
-    <Hint label={full ? 'Case limit reached' : 'Add case'}>
-      <Button variant="ghost" size="icon-sm" className="size-7 text-muted-foreground" aria-label="Add case" disabled={running !== null || full}
-        onClick={() => { samples.add(); focusInput(); }}><Plus /></Button>
-    </Hint>
     {multiple && <Hint label={`Run case ${active + 1}`} shortcut="Mod+Shift+Enter">
-      <Button size="xs" variant="outline" className="ml-auto h-7" disabled={running !== null || building}
-        onClick={() => samples.execute(active)}><Play /> Run case {active + 1}</Button>
+      <Button size="xs" variant="outline" aria-label={`Run case ${active + 1}`} className="h-7 tabular-nums @min-[320px]:w-26" disabled={running !== null || building}
+        onClick={() => samples.execute(active)}><Play /><span className="@max-[320px]:sr-only">Run case {active + 1}</span></Button>
     </Hint>}
-    <Dialog.Root open={confirm} onOpenChange={setConfirm}>
+    <Dialog.Root open={confirm !== undefined} onOpenChange={open => { if (!open) setConfirm(undefined); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
         <Dialog.Content onCloseAutoFocus={event => {
           event.preventDefault();
-          selected.current?.querySelector('button')?.focus({ preventScroll: true });
+          strip.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({ preventScroll: true });
         }} className="fixed left-1/2 top-1/2 z-50 grid w-[min(24rem,92vw)] -translate-x-1/2 -translate-y-1/2 gap-3 rounded-xl border bg-popover p-4 text-popover-foreground shadow-lg">
-          <Dialog.Title className="font-semibold">Remove case {active + 1}?</Dialog.Title>
+          <Dialog.Title className="font-semibold">Remove case {(confirm ?? active) + 1}?</Dialog.Title>
           <Dialog.Description className="text-sm text-muted-foreground">This deletes its input, expected output and run result.</Dialog.Description>
           <div className="flex justify-end gap-2">
             <Dialog.Close asChild><Button variant="outline">Cancel</Button></Dialog.Close>
-            <Button variant="destructive" aria-label="Confirm removal" onClick={() => { setConfirm(false); samples.remove(); }}>Remove case</Button>
+            <Button variant="destructive" aria-label="Confirm removal" onClick={() => { if (confirm !== undefined) samples.remove(confirm); setConfirm(undefined); }}>Remove case</Button>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

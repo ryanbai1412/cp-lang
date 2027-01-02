@@ -43,11 +43,11 @@ export function useSamples(source: string, starter: string, stdin: string, initi
     store([...cases, sample]);
     select(cases.length);
   };
-  const remove = () => {
-    if (running !== null || cases.length < 2) return;
-    store(cases.filter((_, i) => i !== active));
-    setRecords((prev) => prev.filter((_, i) => i !== active));
-    select(Math.min(active, cases.length - 2));
+  const remove = (index: number) => {
+    if (running !== null || cases.length < 2 || !cases[index]) return;
+    store(cases.filter((_, i) => i !== index));
+    setRecords((prev) => prev.filter((_, i) => i !== index));
+    select(index < active ? active - 1 : Math.min(active, cases.length - 2));
   };
   const reset = () => {
     stop();

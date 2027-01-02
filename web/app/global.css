@@ -207,3 +207,16 @@
   .practice-index td:nth-child(2)::before { content: "Level "; }
   .practice-index td:nth-child(4)::before { content: "After chapter "; }
 }
+
+/* Blend the selected case into its panel without extending the hit target. */
+.case-current::before, .case-current::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  bottom: 0;
+  width: 8px;
+  height: 8px;
+  background: radial-gradient(circle at top left, transparent 7.5px, var(--card) 8px);
+}
+.case-current::before { right: 100%; }
+.case-current::after { left: 100%; transform: scaleX(-1); }
