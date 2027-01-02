@@ -257,6 +257,10 @@ fn hint(rule: &str) -> &'static str {
             "a reach into cpl-items' `Decls` table: read the item through a query; the count only \
              falls, to 0 at I6 (arch.no-decls-reach, items.md)"
         }
+        "decls-whole" => "return the row from the signature that covers the read",
+        "get-covered" => "depend on a keyed answer cut off by value",
+        "scope-match" => "key the query by library or module instead of branching on scope",
+        "std-mirror" => "use the same declaration query for every library",
         "arch-deps" => "a dependency edge handbook/design/v2/01-crates.md doesn't allow",
         "doc-commands" => {
             "a live doc names a script, xtask or cpl command or just recipe that doesn't exist: \
@@ -514,6 +518,48 @@ fn near_rows(allowed: &Counts, sizes: Vec<(&'static str, String, usize, usize)>)
         .collect()
 }
 
+/// Count the declaration facade's old paths across files, so a move
+/// between modules needs no new allowance (decls-facade/steps/S0.md).
+fn declaration_debt(f: &mut Found, key: &str, code: &str) {
+    use crate::checkstate::{path_sites, tokens};
+    let driver = key.strip_prefix("crates/cpl-driver/src/");
+    if driver.is_none() && !code.contains("get_covered") {
+        return;
+    }
+    let ts = tokens(code);
+    let count = |path: &[&str]| path_sites(&ts, path) as usize;
+    if !key.starts_with("crates/cpl-db/") {
+        add(
+            f,
+            "get-covered",
+            "calls".into(),
+            count(&[".", "get_covered"]),
+        );
+    }
+    let Some(path) = driver else { return };
+    if path == "db_items.rs" || path.starts_with("db_items/") {
+        add(
+            f,
+            "decls-whole",
+            "calls".into(),
+            count(&[".", "whole", "("]),
+        );
+    }
+    for scope in ["Std", "Program"] {
+        add(
+            f,
+            "scope-match",
+            scope.into(),
+            count(&["Scope", "::", scope]),
+        );
+    }
+    let mirrors = ts
+        .windows(4)
+        .filter(|w| w[..3] == ["impl", "Query", "for"] && w[3].starts_with("Std"))
+        .count();
+    add(f, "std-mirror", "queries".into(), mirrors);
+}
+
 /// Count by dependency, so moving code between files cannot hide a new
 /// whole-program path or force a temporary allowance for the destination.
 fn link_debt(f: &mut Found, key: &str, code: &str) {
@@ -660,6 +706,7 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
             };
             let key = rel(&file);
             let code = non_test_code(&file, &text);
+            declaration_debt(&mut f, &key, &code);
             if matches!(
                 name.as_str(),
                 "cpl-driver" | "cpl-ir" | "cpl-link" | "cpl-own"
@@ -1345,6 +1392,28 @@ mod tests {
         ]);
         assert_eq!(raises(&old, &seeded, true).count(), 0);
         assert_eq!(raises(&old, &seeded, false).count(), 1);
+    }
+
+    #[test]
+    fn declaration_counts_only_include_production_calls() {
+        let file = "crates/cpl-driver/src/db_items/read.rs";
+        let src = r#"
+            impl Query for StdRead {}
+            impl Query for Read {}
+            fn whole() { self.whole(); db.get_covered::<T>(k); }
+            match scope { Scope::Std => "Scope::Program", Scope::Program(_) => "" }
+            // self.whole()
+#[cfg(test)]
+fn test() { self.whole(); }
+        "#;
+        let mut found = Found::new();
+        declaration_debt(&mut found, file, &non_test_code(Path::new(file), src));
+        declaration_debt(&mut found, "crates/cpl-db/src/db.rs", src);
+        assert_eq!(found["decls-whole"]["calls"], 1);
+        assert_eq!(found["get-covered"]["calls"], 1);
+        assert_eq!(found["scope-match"]["Std"], 1);
+        assert_eq!(found["scope-match"]["Program"], 1);
+        assert_eq!(found["std-mirror"]["queries"], 1);
     }
 
     #[test]

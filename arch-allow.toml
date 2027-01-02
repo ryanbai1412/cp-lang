@@ -21,6 +21,9 @@
 "crates/cpl-driver/src/index/types.rs" = 3
 "crates/cpl-driver/src/lib.rs" = 1
 
+[decls-whole]
+"calls" = 17
+
 [driver-surface]
 "crates/cpl-driver/src/lib.rs" = 12
 
@@ -117,6 +120,9 @@
 "crates/cpl-syntax/src/parser/pattern.rs::pattern_atom" = 90
 "crates/cpl-syntax/src/token.rs::describe" = 100
 
+[get-covered]
+"calls" = 5
+
 [hash-order]
 "crates/cpl-check/src/answers.rs" = 1
 "crates/cpl-check/src/cell.rs" = 1
@@ -185,8 +191,15 @@
 "purity" = 3
 "submission code lines" = 2860
 
+[scope-match]
+"Program" = 34
+"Std" = 57
+
 [shims]
 "xtask/src/arch.rs" = 2
+
+[std-mirror]
+"queries" = 19
 
 [std-names]
 "crates/cpl-ty/src/roles.rs" = 5

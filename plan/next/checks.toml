@@ -1870,6 +1870,38 @@ oracle = "no crate outside cpl-items reads Decls directly; count may only fall t
 built = true
 run = "cargo xtask check --candidate"
 
+[[check]]
+id = "arch.decls-whole"
+step = "p1.10"
+tier = "commit"
+oracle = "calls to whole() in DbItems can only fall to zero"
+built = true
+run = "cargo xtask check --candidate"
+
+[[check]]
+id = "arch.get-covered"
+step = "p1.10"
+tier = "commit"
+oracle = "calls to get_covered outside cpl-db can only fall to zero"
+built = true
+run = "cargo xtask check --candidate"
+
+[[check]]
+id = "arch.scope-match"
+step = "p1.10"
+tier = "commit"
+oracle = "mentions of Scope::Std and Scope::Program in the driver can only fall to zero"
+built = true
+run = "cargo xtask check --candidate"
+
+[[check]]
+id = "arch.std-mirror"
+step = "p1.10"
+tier = "commit"
+oracle = "driver queries with a Std prefix can only fall to zero"
+built = true
+run = "cargo xtask check --candidate"
+
 # p1.11 and p1.12 library artifacts (design/std-artifact.md §10)
 [[check]]
 id = "libart.codec-roundtrip"
