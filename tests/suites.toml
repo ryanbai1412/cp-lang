@@ -15,7 +15,10 @@
 # separate runners. With three, the longest three all landed on runner 1.
 harness = 4
 driver = 3
-recovery = 2
+# The API and catalogue jobs each took over two minutes on four cores.
+# Both recovery partitions together still fit on one runner.
+api = 2
+catalogue = 2
 
 # These packages own whole jobs. Exclude them from the catch-all build
 # as well as the test filter so the same test binaries aren't linked again.
