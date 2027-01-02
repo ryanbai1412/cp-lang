@@ -26,6 +26,9 @@ await page.addInitScript(([before, stdin]) => {
   };
   localStorage.setItem(`cp-draft:${location.pathname}:src::${hash(before)}`, "print(123)");
   localStorage.setItem(`cp-draft:${location.pathname}:in:${before}:${hash(stdin)}`, "legacy input");
+  localStorage.setItem(`cp-draft:${location.pathname}:brute:${before}:${hash('')}`, 'print(777)');
+  const starter = 'let n = draw(1, 8)\nprint(n)\nprint([n] i => draw(1, 9))\n';
+  localStorage.setItem(`cp-draft:${location.pathname}:generator:${before}:${hash(starter)}`, 'print(888)');
 }, [readFileSync(new URL("../content/landing/hero/input.cp", import.meta.url), "utf8"), readFileSync(new URL("../content/landing/hero/input.in", import.meta.url), "utf8")]);
 for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practice/prime-count"]) {
   await page.goto(base + path, { waitUntil: path === "/play" ? "domcontentloaded" : "networkidle" });
@@ -35,6 +38,11 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
     const stdin = readFileSync(new URL("../content/landing/hero/input.in", import.meta.url), "utf8");
     await until(async () => (await text()) === "print(123)");
     if (await text() !== "print(123)" || await input.inputValue() !== "legacy input") fail("legacy draft lost");
+    await page.getByRole('button', { name: 'Stress', exact: true }).click();
+    await page.getByText('Previous Stress drafts').click();
+    for (const value of ['print(777)', 'print(888)']) await page.getByText(value, { exact: true }).waitFor();
+    if (await text() !== 'print(123)') fail('migration changed the solution');
+    await page.getByRole('button', { name: 'Tests', exact: true }).click();
     await resetPlayground();
     await page.getByText("Saved locally", { exact: true }).waitFor();
     await page.reload();
@@ -74,14 +82,12 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   await editor().click();
   await page.keyboard.insertText('print(42)');
   await page.getByLabel('Input', { exact: true }).fill('case two');
-  const brute = page.getByLabel('Brute source', { exact: true });
-  const generator = page.getByLabel('Generator source', { exact: true });
+  const roles = '\n@alt(program)\nfn brute(): print(314)\n@gen fn input(): print(271)\n';
+  await editor().focus();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText(roles);
   await button('Stress').click();
-  for (const [field, program] of [[brute, 'print(314)'], [generator, 'print(271)']]) {
-    await field.click();
-    await page.keyboard.press('ControlOrMeta+a');
-    await page.keyboard.insertText(program);
-  }
+  await button('Start stress').waitFor();
   await button('Upsolve').click();
   await button('Actions for C2.cp').click();
   await menu('Rename or move').click();
@@ -104,8 +110,8 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   await button('B.cp').first().click();
   if ((await text()).trim() || await page.getByLabel('Input', { exact: true }).inputValue()) fail('blank files shared state');
   await button('Stress').click();
-  await brute.waitFor();
-  if ((await brute.innerText()).trim() || (await generator.innerText()).includes('print(271)')) fail('stress drafts leaked into B');
+  await button('Add brute').waitFor();
+  if (await button('Start stress').count() || await button('Preview input').count()) fail('stress roles leaked into B');
   await button('Problems').click();
   await page.getByRole('complementary', { name: 'Workspace' }).getByRole('button', { name: 'Upsolve', exact: true }).first().click();
   await button('CF 2065C2').click();
@@ -113,7 +119,12 @@ for (const path of process.env.PLAY_ONLY ? ["/play"] : ["/play", "/learn/practic
   await page.getByText('print(42)', { exact: true }).waitFor();
   if (await page.getByLabel('Input', { exact: true }).inputValue() !== 'case two') fail('move lost sample');
   await button('Stress').click();
-  if ((await brute.innerText()).trim() !== 'print(314)' || (await generator.innerText()).trim() !== 'print(271)') fail('move lost stress drafts');
+  if (!(await text()).includes(roles.trim())) fail('move lost stress roles');
+  await button('Preview input').click();
+  await button('Compare input').click();
+  await page.getByText('Outputs differ · token 1').waitFor();
+  if (await page.getByLabel('Generated input').textContent() !== '271\n') fail('wrong generator after move');
+  await page.getByRole('region', { name: 'Stress' }).getByText('314', { exact: true }).waitFor();
   await button('Tried').click();
   await menu('Solved · save this revision').click();
   await button('Revisit').click();
