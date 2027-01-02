@@ -315,6 +315,23 @@ fn a_domain_argument_follows_the_impl_but_ignores_unrelated_signatures() {
 }
 
 #[test]
+fn row_ownership_does_not_request_signatures() {
+    use crate::front::answers::{RowOwnersOf, SignatureOf};
+    use crate::front::queries::Scope;
+
+    let (db, root) = held(BASE);
+    let scope = Scope::Program(root.clone());
+    db.get::<Declared>(&root).unwrap();
+    let before = db.computed().get(SignatureOf::NAME).copied();
+    let owners = db.get::<RowOwnersOf>(&scope).unwrap();
+    assert_eq!(db.computed().get(SignatureOf::NAME).copied(), before);
+    db.set::<Source>(root, BASE.replace("x: Int", "x: Bool").into())
+        .unwrap();
+    assert!(db.get::<RowOwnersOf>(&scope).unwrap() == owners);
+    assert_eq!(db.computed().get(SignatureOf::NAME).copied(), before);
+}
+
+#[test]
 fn program_indexes_share_one_item_scan_and_follow_added_rows() {
     use crate::front::answers::{MethodsOf, ProgramSignatureItems, RowOwnersOf};
     use crate::front::queries::Scope;

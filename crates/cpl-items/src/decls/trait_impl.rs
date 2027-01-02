@@ -424,14 +424,7 @@ fn impl_head(
     let mut cx = TyCx {
         next_set: Some(0),
         seen: Some(&seen),
-        ..TyCx::new(
-            item,
-            &generics,
-            &*view,
-            sc.tables,
-            &io.syms,
-            tyconv::Doms::of(&doms),
-        )
+        ..TyCx::new(item, &generics, &*view, sc.tables, &io.syms, doms)
     };
     let for_ = range_param.map_or_else(
         || conv_form(&mut cx, &form.self_ty, &mut said.errors),

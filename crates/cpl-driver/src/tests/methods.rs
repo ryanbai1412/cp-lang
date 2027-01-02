@@ -38,3 +38,22 @@ pub(super) fn check(
         .into_iter()
         .collect()
 }
+
+#[test]
+fn competing_traits_follow_declaration_order_across_edits() {
+    use crate::front::{
+        items::Source,
+        queries::{Declared, Scope},
+    };
+    let db = super::warm();
+    let z = "trait Zed:\n    fn choose(self) -> Int\n";
+    let a = "trait Alpha:\n    fn choose(self) -> Int\n";
+    let root = super::program(&db, &format!("{z}{a}"), &super::Roots::std());
+    let scope = Scope::Program(root.clone());
+    for source in [format!("{z}{a}"), format!("{a}{z}"), format!("{z}{a}")] {
+        db.set::<Source>(root.clone(), source.into()).unwrap();
+        let d = db.get::<Declared>(&root).unwrap().0;
+        let wrong = check(&db, &scope, &d);
+        assert!(wrong.is_empty(), "{wrong:?}");
+    }
+}

@@ -940,11 +940,8 @@ impl Infer<'_> {
     }
     /// The domains a type this body writes may name: its own, over the top level's.
     pub(super) fn b_doms(&self) -> decls::Doms<'_> {
-        decls::Doms {
-            own: &self.b.env.doms,
-            // Only the program's top level declares domains; a std body never sees them.
-            top: (self.b.module == self.program.module).then_some(self.doms),
-        }
+        let top = (self.b.module == self.program.module).then_some(self.doms);
+        decls::Doms::module(top).with_local(&self.b.env.doms)
     }
     /// The declarations' view of this body's names, for a type a body writes.
     pub(super) fn with_body_scope<R>(&self, f: impl FnOnce(&decls::BodyScope) -> R) -> R {

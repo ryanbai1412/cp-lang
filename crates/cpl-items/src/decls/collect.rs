@@ -707,7 +707,7 @@ fn layer(
     for (mid, item, form, id) in &pending {
         if let (Form::Struct(sd), Some(Named::Struct(id))) = (form, id) {
             let doms = d.cx().scope.doms(*mid);
-            let fields = set_inputs(item, sd, &d.views[mid.0], &d, &d.syms, Doms::of(&doms));
+            let fields = set_inputs(item, sd, &d.views[mid.0], &d, &d.syms, doms);
             inputs.insert(*id, fields);
         }
     }

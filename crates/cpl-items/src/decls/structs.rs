@@ -3,7 +3,7 @@
 //! and its methods.
 use super::build::{FnOut, ItemOut, SigCx};
 use super::forms::{FieldForm, StructForm, TraitForm, TyForm};
-use super::tyconv::{self, conv_form, input_bound, trait_ref, TyCx};
+use super::tyconv::{conv_form, input_bound, trait_ref, TyCx};
 use super::*;
 use crate::attrs::Decorator;
 use cpl_base::ids::ItemId;
@@ -27,8 +27,7 @@ pub(super) fn struct_defaults(
     sd: &StructForm,
 ) {
     let doms = d.cx().scope.doms(mid);
-    let Some((tys, errors)) = defaults_of(item, sd, &d.views[mid.0], &*d, &d.syms, Doms::of(&doms))
-    else {
+    let Some((tys, errors)) = defaults_of(item, sd, &d.views[mid.0], &*d, &d.syms, doms) else {
         return;
     };
     Arc::make_mut(&mut d.struct_defaults).insert(id, tys);
@@ -142,14 +141,7 @@ fn struct_head(
         next_set: Some(layout.offset),
         field_sets: field_sets::FieldSets::Assign(layout),
         seen: Some(&seen),
-        ..TyCx::new(
-            item,
-            &sd.generics,
-            &*view,
-            sc.tables,
-            sc.syms,
-            tyconv::Doms::of(&doms),
-        )
+        ..TyCx::new(item, &sd.generics, &*view, sc.tables, sc.syms, doms)
     };
     let mut errors = Vec::new();
     let fields = (sd.fields.iter())
@@ -186,7 +178,7 @@ fn struct_head(
 /// Field `f`'s type, or an error type where its bound names an input value.
 fn field_ty(cx: &mut TyCx, sc: SigCx, item: &ItemId, f: &FieldForm, errors: &mut Vec<Msg>) -> Ty {
     let bound = match &f.ty {
-        TyForm::Written(t) => input_bound(t, &sc.scope.top_values(), sc.syms),
+        TyForm::Written(t) => input_bound(t, sc.tables, sc.syms),
         _ => None,
     };
     let Some((written, name)) = bound else {
@@ -369,14 +361,7 @@ fn trait_head(
     let view = sc.scope.view(mid);
     let mut cx = TyCx {
         self_ty: Some(Ty::Param(0)),
-        ..TyCx::new(
-            item,
-            &tgen,
-            &*view,
-            sc.tables,
-            &io.syms,
-            tyconv::Doms::of(&doms),
-        )
+        ..TyCx::new(item, &tgen, &*view, sc.tables, &io.syms, doms)
     };
     let mut errors = Vec::new();
     let mut defaults: Vec<Option<Ty>> = (t.generic_defaults.iter())

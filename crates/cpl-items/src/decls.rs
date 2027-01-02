@@ -853,26 +853,17 @@ pub enum Member {
 /// the domains its types may name, and the row id an item's key gives.
 pub(super) trait ScopeRows {
     fn view(&self, m: ModId) -> Arc<View>;
-    fn doms(&self, m: ModId) -> HashMap<Sym, Ty>;
+    fn doms(&self, m: ModId) -> Doms<'_>;
     /// The id fn row `at` of `item` has, written or not.
     fn fn_id(&self, item: &ItemId, at: u32) -> FnId;
-    /// The program's top-level values, which a field's bound may not name.
-    fn top_values(&self) -> Arc<Vec<TopValue>>;
 }
 
 impl ScopeRows for Decls {
-    fn top_values(&self) -> Arc<Vec<TopValue>> {
-        self.top_values.clone()
-    }
-
     fn view(&self, m: ModId) -> Arc<View> {
         self.views[m.0].clone()
     }
-    fn doms(&self, m: ModId) -> HashMap<Sym, Ty> {
-        match m == self.program {
-            true => self.top_doms.clone(),
-            false => HashMap::new(),
-        }
+    fn doms(&self, m: ModId) -> Doms<'_> {
+        Doms::module((m == self.program).then_some(self))
     }
     fn fn_id(&self, item: &ItemId, at: u32) -> FnId {
         self.fns.key_id(item, at)

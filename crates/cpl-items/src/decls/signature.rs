@@ -119,11 +119,12 @@ pub struct TraitFacts {
 }
 
 /// Which rows each item declares, and the order in which the scope's
-/// searches must consider function and impl candidates.
+/// searches must consider function, trait and impl candidates.
 #[derive(Clone, PartialEq, Eq, Default)]
 pub struct ItemRows {
     by_item: BTreeMap<ItemId, Rows>,
     fns: Vec<FnId>,
+    traits: Vec<TraitId>,
     impls: Vec<ImplId>,
 }
 
@@ -180,6 +181,7 @@ impl ItemRows {
         ItemRows {
             by_item: rows,
             fns: d.fns.ids().collect(),
+            traits: d.traits.ids().collect(),
             impls: d.impls.ids().collect(),
         }
     }
@@ -207,6 +209,11 @@ impl ItemRows {
     /// Function rows in declaration order, independent of item names.
     pub fn fns(&self) -> &[FnId] {
         &self.fns
+    }
+
+    /// Trait rows in declaration order for method lookup.
+    pub fn traits(&self) -> &[TraitId] {
+        &self.traits
     }
 
     /// The scope's impl rows, in row order.
@@ -358,23 +365,24 @@ cpl_persist::persist!(RowOwners {
 });
 
 impl RowOwners {
-    /// Read from each item's signature.
-    pub fn of<'a>(sigs: impl IntoIterator<Item = (&'a ItemId, &'a Signature)>) -> RowOwners {
-        let mut o = RowOwners::default();
-        for (item, s) in sigs {
-            o.add(item, s);
+    /// Invert the row inventory before any signature is converted. Resolving
+    /// a name in a signature may itself need the owner of another row.
+    pub fn of(rows: &ItemRows) -> Self {
+        fn index<I: Numbered>(owners: &mut BTreeMap<u64, ItemId>, item: &ItemId, ids: &[I]) {
+            owners.extend(ids.iter().map(|id| (id.no().0, item.clone())));
         }
-        o
-    }
-    /// Adds the rows `item`'s signature `s` declares.
-    pub fn add(&mut self, item: &ItemId, s: &Signature) {
-        (self.fns).extend(s.fns.iter().map(|(f, ..)| (f.no().0, item.clone())));
-        (self.structs).extend(s.structs.iter().map(|(x, ..)| (x.no().0, item.clone())));
-        (self.traits).extend(s.traits.iter().map(|(t, ..)| (t.no().0, item.clone())));
-        (self.impls).extend(s.impls.iter().map(|(i, _)| (i.0 .0, item.clone())));
-        (self.consts).extend(s.consts.iter().map(|(c, _)| (c.0 .0, item.clone())));
-        (self.contexts).extend(s.contexts.iter().map(|(c, _)| (c.0 .0, item.clone())));
-        (self.aliases).extend(s.aliases.iter().map(|(a, _)| (a.0 .0, item.clone())));
+
+        let mut owners = Self::default();
+        for (item, rows) in &rows.by_item {
+            index(&mut owners.fns, item, &rows.fns);
+            index(&mut owners.structs, item, &rows.structs);
+            index(&mut owners.traits, item, &rows.traits);
+            index(&mut owners.impls, item, &rows.impls);
+            index(&mut owners.consts, item, &rows.consts);
+            index(&mut owners.contexts, item, &rows.contexts);
+            index(&mut owners.aliases, item, &rows.aliases);
+        }
+        owners
     }
     /// The item that declares the fn, struct, trait, impl, const or context numbered `no`.
     pub fn of_row(&self, no: ItemNo) -> Option<&ItemId> {

@@ -60,3 +60,19 @@ caused E9999 on a returned closure, reproduced on the baseline.
 Five focused conformance cases passed including C++ (sparse four and
 five, trait dispatch, returned closure, write and missing mut marker).
 A driver case passes positions 0 and 69 in different calls to one row.
+
+## Scope dependencies
+
+Keep the hashed row id and invert ItemRows once per scope. The inventory
+includes generated rows and rows added to std items. Reading every
+SignatureOf to construct RowOwnersOf would create a cycle as soon as
+a signature looks up another row. DeclRead projects individual row
+answers before a body depends on them. The inventory itself still
+comes from collection. Replacing that producer requires the generated
+rows from S4b and S4c.
+
+Method candidates follow the function and trait row sequences, including
+after an edit that swaps two competing traits. Each program extends
+the std index after its std prefix. A declaration's domain lookup now
+borrows its module's bindings and overlays local names for results
+and bodies. Field bounds query the referenced top-level value by name.

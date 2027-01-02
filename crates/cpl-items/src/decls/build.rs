@@ -473,11 +473,11 @@ pub(super) fn add_fn(
     } = w;
     let names = scope.scope.view(m);
     let doms = scope.scope.doms(m);
-    let named = |n: Sym| names.get(&n).copied().filter(|_| !doms.contains_key(&n)); // R11.2.3
+    let named = |n: Sym| names.get(&n).copied().filter(|_| doms.get(&n).is_none()); // R11.2.3
     let desugared = trait_typed(f, outer, &named, &mut io.syms);
     let f = desugared.as_ref().unwrap_or(f);
     let fname = io.syms.text(f.name).to_string();
-    let known = |n| names.get(&n).is_some() || doms.contains_key(&n);
+    let known = |n| names.get(&n).is_some() || doms.get(&n).is_some();
     let mut generics = fn_generics(f, outer, &mut io.syms, known);
     let declared = generics.len();
     let FnHeads {
@@ -498,14 +498,7 @@ pub(super) fn add_fn(
         next_set: Some(outer_sets),
         top_ranges: Some(&mut top_ranges),
         seen: Some(&seen),
-        ..TyCx::new(
-            &item,
-            &generics,
-            &offered,
-            scope.tables,
-            &io.syms,
-            tyconv::Doms::of(&doms),
-        )
+        ..TyCx::new(&item, &generics, &offered, scope.tables, &io.syms, doms)
     };
     let mut errors = Vec::new();
     let mut self_mode = SelfMode::None;
@@ -586,9 +579,8 @@ pub(super) fn add_fn(
     // A fn type in a result is "whatever this fn returns": filled in after the body is checked.
     cx.next_set = None;
     cx.ret_slots = Some(0);
-    let mut ret_doms = doms.clone();
-    ret_doms.extend(fresh);
-    cx.doms = tyconv::Doms::of(&ret_doms);
+    let ret_doms = fresh.into_iter().collect();
+    cx.doms = doms.with_local(&ret_doms);
     let receiver = (self_mode != SelfMode::None).then_some(self_name);
     let lent = result::receiver_lent(f);
     let (ret, region, lends) =

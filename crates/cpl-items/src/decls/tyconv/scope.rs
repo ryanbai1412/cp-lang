@@ -188,7 +188,11 @@ fn made(cx: &TyCx, n: Sym) -> Option<ItemId> {
 
 /// The type a body makes as `n`, `type W = Mod(p)`'s or a product domain's, when `n` names it.
 fn body_made(cx: &TyCx, n: Sym) -> Option<Ty> {
-    let t = (cx.doms.own.get(&n).cloned()).or_else(|| (cx.scoped)(cx.syms.text(n)))?;
+    let t = cx
+        .doms
+        .own
+        .and_then(|own| own.get(&n).cloned())
+        .or_else(|| (cx.scoped)(cx.syms.text(n)))?;
     matches!(t, Ty::Struct(..)).then_some(t)
 }
 
@@ -205,7 +209,7 @@ pub(in crate::decls) fn see_aliases(
         let doms = d.cx().scope.doms(decl.module);
         graph.insert(
             id,
-            crate::cycles::alias_edges(d, &d.syms, id, |n| doms.contains_key(&n)),
+            crate::cycles::alias_edges(d, &d.syms, id, |n| doms.get(&n).is_some()),
         );
         if !decl.program {
             continue;
@@ -216,14 +220,7 @@ pub(in crate::decls) fn see_aliases(
             expanding: vec![id],
             next_set: Some(0),
             seen: Some(&seen),
-            ..TyCx::new(
-                &decl.at.item,
-                &decl.generics,
-                &names,
-                &*d,
-                &d.syms,
-                Doms::of(&doms),
-            )
+            ..TyCx::new(&decl.at.item, &decl.generics, &names, &*d, &d.syms, doms)
         };
         // What is wrong in it is said at its uses, and as E0323 for a cycle.
         if let Some(ty) = d

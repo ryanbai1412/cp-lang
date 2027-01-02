@@ -82,8 +82,7 @@ impl Query for ProgramSignatureItems {
     }
 }
 
-/// `row_owners(scope)`: the item that declares each fn, struct and trait row under `scope`, read
-/// from its items' signatures.
+/// The owner of each row, independent of its signature and diagnostics.
 pub(crate) struct RowOwnersOf;
 impl Query for RowOwnersOf {
     type Key = Scope;
@@ -91,26 +90,8 @@ impl Query for RowOwnersOf {
     const NAME: &'static str = "row_owners";
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, scope: &Scope) -> Result<Self::Value, DbError> {
-        let (mut owners, items) = match scope {
-            Scope::Std => {
-                let items = db.get::<StdLibAnswers>(&())?.0.items.clone();
-                (RowOwners::default(), items)
-            }
-            Scope::Program(_) => {
-                let std = db.get::<RowOwnersOf>(&Scope::Std)?.0;
-                (
-                    RowOwners::clone(&std),
-                    db.get::<ProgramSignatureItems>(scope)?,
-                )
-            }
-        };
-        for item in &items {
-            owners.add(
-                item,
-                &db.get::<SignatureOf>(&(scope.clone(), item.clone()))?.0,
-            );
-        }
-        Ok(Shared(Arc::new(owners)))
+        let rows = db.get::<ItemRowsOf>(scope)?.0;
+        Ok(Shared(Arc::new(RowOwners::of(&rows))))
     }
 }
 
@@ -353,24 +334,17 @@ fn signatures<Q: Query>(
     Ok(sigs)
 }
 
-/// The fns of `sigs` in row order: std's by its fact order, a program's as its items list them.
-fn fns_in_rows<'a>(
-    sigs: &'a [Arc<Signature>],
-    scope: &Scope,
-    std_order: &[cpl_ty::ty::FnId],
-) -> Vec<&'a (
-    cpl_ty::ty::FnId,
-    cpl_items::decls::FnDecl,
-    cpl_items::decls::FnFacts,
-)> {
-    let mut fns: Vec<_> = sigs.iter().flat_map(|s| &s.fns).collect();
-    if let Scope::Std = scope {
-        let rows: BTreeMap<_, _> = (std_order.iter().enumerate())
-            .map(|(i, f)| (*f, i))
-            .collect();
-        fns.sort_by_key(|(f, ..)| rows.get(f).copied());
-    }
-    fns
+/// Signatures are indexed by item name. Resolve ties in declaration order
+/// within each layer, skipping library rows already present in the base.
+fn in_order<'a, K: Copy + Ord + 'a, T: 'a, F: 'a>(
+    rows: impl Iterator<Item = &'a (K, T, F)>,
+    order: &[K],
+) -> Vec<&'a (K, T, F)> {
+    let by_id: BTreeMap<_, _> = rows.map(|row| (row.0, row)).collect();
+    order
+        .iter()
+        .filter_map(|id| by_id.get(id).copied())
+        .collect()
 }
 
 /// `methods(scope)`: the library methods, method-declaring traits and renamed fns a member name
@@ -383,27 +357,31 @@ impl Query for MethodsOf {
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, scope: &Scope) -> Result<Self::Value, DbError> {
         let lib = db.get::<StdLibAnswers>(&())?.0;
-        let (mut index, items) = match scope {
-            Scope::Std => (Default::default(), lib.items.clone()),
+        let order = &lib.facts.order;
+        let program;
+        let (mut index, items, fns, traits) = match scope {
+            Scope::Std => (
+                cpl_items::decls::MethodIndex::default(),
+                lib.items.clone(),
+                order.fns.as_slice(),
+                order.traits.as_slice(),
+            ),
             Scope::Program(_) => {
                 let std = db.get::<MethodsOf>(&Scope::Std)?.0;
+                program = db.get::<ItemRowsOf>(scope)?.0;
                 (
                     Arc::unwrap_or_clone(std),
                     db.get::<ProgramSignatureItems>(scope)?,
+                    &program.fns()[order.fns.len()..],
+                    &program.traits()[order.traits.len()..],
                 )
             }
         };
         let sigs = signatures(db, scope, items)?;
-        for (f, fd, x) in fns_in_rows(&sigs, scope, &lib.facts.order.fns) {
+        for (f, fd, x) in in_order(sigs.iter().flat_map(|s| &s.fns), fns) {
             index.add_fn(*f, fd, x);
         }
-        let mut traits: Vec<_> = sigs.iter().flat_map(|s| &s.traits).collect();
-        if let Scope::Std = scope {
-            let order = &lib.facts.order.traits;
-            let rows: BTreeMap<_, _> = (order.iter().enumerate()).map(|(i, t)| (*t, i)).collect();
-            traits.sort_by_key(|(t, ..)| rows.get(t).copied());
-        }
-        for (tr, td, _) in traits {
+        for (tr, td, _) in in_order(sigs.iter().flat_map(|s| &s.traits), traits) {
             index.add_trait(*tr, td);
         }
         Ok(Shared(Arc::new(index)))

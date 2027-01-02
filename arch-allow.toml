@@ -28,11 +28,11 @@
 "crates/cpl-driver/src/lib.rs" = 12
 
 [file-lines]
-"crates/cpl-check/src/call.rs" = 1025
+"crates/cpl-check/src/call.rs" = 1000
 "crates/cpl-check/src/domain.rs" = 850
 "crates/cpl-check/src/expr.rs" = 1725
 "crates/cpl-check/src/lib.rs" = 1650
-"crates/cpl-check/src/member.rs" = 1275
+"crates/cpl-check/src/member.rs" = 1250
 "crates/cpl-check/src/pattern.rs" = 1100
 "crates/cpl-check/src/range.rs" = 900
 "crates/cpl-check/src/stmt.rs" = 1700
@@ -98,7 +98,7 @@
 "crates/cpl-ir/src/ops.rs::cpp_text" = 90
 "crates/cpl-items/src/decls/attr_rules.rs::lint_error" = 120
 "crates/cpl-items/src/decls/bounds.rs::bound_ref" = 90
-"crates/cpl-items/src/decls/build.rs::add_fn" = 290
+"crates/cpl-items/src/decls/build.rs::add_fn" = 280
 "crates/cpl-items/src/decls/collect.rs::layer" = 740
 "crates/cpl-items/src/decls/names.rs::name_struct" = 130
 "crates/cpl-items/src/decls/trait_impl.rs::required" = 90
@@ -140,7 +140,7 @@
 "crates/cpl-check/src/top.rs" = 1
 "crates/cpl-check/src/unify.rs" = 3
 "crates/cpl-check/src/variants.rs" = 2
-"crates/cpl-items/src/decls.rs" = 34
+"crates/cpl-items/src/decls.rs" = 31
 "crates/cpl-items/src/decls/collect.rs" = 7
 "crates/cpl-items/src/decls/domains.rs" = 2
 "crates/cpl-items/src/decls/impls.rs" = 7
@@ -186,8 +186,8 @@
 "submission code lines" = 2860
 
 [scope-match]
-"Program" = 29
-"Std" = 51
+"Program" = 28
+"Std" = 47
 
 [shims]
 "xtask/src/arch.rs" = 2

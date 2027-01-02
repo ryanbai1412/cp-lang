@@ -65,18 +65,27 @@ pub(super) type Row = (usize, crate::records::Form, Vec<Ty>);
 /// top-level ones, each read by name.
 #[derive(Clone, Copy)]
 pub struct Doms<'a> {
-    pub own: &'a HashMap<Sym, Ty>,
-    pub top: Option<&'a dyn crate::views::DomFacts>,
+    own: Option<&'a HashMap<Sym, Ty>>,
+    top: Option<&'a dyn crate::views::DomFacts>,
 }
 
 impl<'a> Doms<'a> {
-    /// The domains `own` alone holds.
-    pub fn of(own: &'a HashMap<Sym, Ty>) -> Doms<'a> {
-        Doms { own, top: None }
+    /// A declaration sees only the top-level domains available to its module.
+    pub fn module(top: Option<&'a dyn crate::views::DomFacts>) -> Self {
+        Doms { own: None, top }
+    }
+    /// Body bindings and fresh result binders shadow module domains.
+    pub fn with_local(self, own: &'a HashMap<Sym, Ty>) -> Self {
+        Self {
+            own: Some(own),
+            ..self
+        }
     }
     /// The domain named `s`: the body's own first.
     pub fn get(&self, s: &Sym) -> Option<&'a Ty> {
-        (self.own.get(s)).or_else(|| self.top.and_then(|t| t.top_dom(*s)))
+        self.own
+            .and_then(|own| own.get(s))
+            .or_else(|| self.top.and_then(|t| t.top_dom(*s)))
     }
 }
 
@@ -205,7 +214,7 @@ pub(super) fn trait_named(
 /// (R03.1.3).
 pub(super) fn input_bound(
     t: &Type,
-    values: &[TopValue],
+    tables: &dyn crate::views::TypeTables,
     syms: &dyn crate::sym::SymLookup,
 ) -> Option<(String, String)> {
     match t {
@@ -213,25 +222,25 @@ pub(super) fn input_bound(
             let n = (r.syntax().descendants())
                 .filter_map(next::NameRef::cast)
                 .filter_map(|n| n.ident())
-                .find(|n| (syms.get(n.text())).is_some_and(|s| top_value(values, s).is_some()))?;
+                .find(|n| (syms.get(n.text())).is_some_and(|s| tables.top_value(s).is_some()))?;
             Some((r.syntax().text().trim().to_string(), n.text().to_string()))
         }
         Type::Tuple(ts) => ts
             .elems()
             .iter()
-            .find_map(|(_, t)| input_bound(t, values, syms)),
-        Type::Optional(o) => input_bound(&o.inner()?, values, syms),
+            .find_map(|(_, t)| input_bound(t, tables, syms)),
+        Type::Optional(o) => input_bound(&o.inner()?, tables, syms),
         _ => None,
     }
 }
 
-impl super::build::SigCx<'_> {
+impl<'a> super::build::SigCx<'a> {
     /// Whether a single capital an impl header writes in module `m` names a type there, an
     /// item or a top-level domain, rather than declaring a parameter (R02.10.4): under
     /// `domain V`, `impl Next<V> for Chain` is for that domain.
-    pub(super) fn type_names(&self, m: ModId) -> impl Fn(Sym) -> bool + 'static {
+    pub(super) fn type_names(&self, m: ModId) -> impl Fn(Sym) -> bool + 'a {
         let (view, doms) = (self.scope.view(m), self.scope.doms(m));
-        move |n| view.get(&n).is_some() || doms.contains_key(&n)
+        move |n| view.get(&n).is_some() || doms.get(&n).is_some()
     }
 }
 

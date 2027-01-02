@@ -57,13 +57,13 @@ and Devin accountable for anything that lands.
 | S0 gates | done | Baselines and how they were taken are in `read.md`, "S0 baselines". `p1.10` stays open through K9 |
 | S1 identity | in progress | `steps/S1.md` |
 | S2 module queries | in progress | `steps/S2.md`. Keep the collector's row order when two functions compete for a lookup. Item ids sort by name. |
-| S3a local item queries | in progress | `steps/S3a.md`. Start with type conversion and struct ownership. |
+| S3a local item queries | in progress | `steps/S3a.md`. Heads, defaults, set inputs and row ownership have keyed reads. Next convert function signatures independently. |
 | S3b struct sets | implemented, comparing | `steps/S3b.md`. A cycle containing a callback has no finite solution under addition. |
 | D domain rule | verified | `steps/D.md`. R08.2.14, RFC 0005. Checked all 63 std modules and all 36 edited cases. |
 | S4a lookup | needs research | Q: every consumer of each index and whether build order differs from source order there |
 | S4b coherence | needs a spike | `read-coherence.md` says what exists, what is still cross-item, the spike and its pass condition. Read the files it lists, then run the spike |
 | S4c records, constants | needs research | Q: does check or link enumerate record shapes; how a row trait is met (`synth.rs`); the over-26-fields case |
-| S5 consumer contract | needs research | `read-facade.md` holds the read of `db_items` (all files; method bodies of `db_items.rs` 330 to 739 skimmed). Left: find what still checks without keys (finding 17); measure a `Cx` read; decide `RowOwnersOf` in S3a |
+| S5 consumer contract | needs research | `read-facade.md` holds the read of `db_items` (all files; method bodies of `db_items.rs` 330 to 739 skimmed). Left: find what still checks without keys (finding 17); measure a `Cx` read; check row lookup costs after S3a |
 | S6 deletion | blocked on S5 | read `cpl-persist` before the artifact change |
 
 S0 through S6 are part of the items work inside `p1.10`. The three

@@ -94,13 +94,7 @@ impl ProgramStruct {
             .view
             .clone();
         let items = crate::db_items::DbItems::new(db, scope);
-        let none = Default::default();
-        let doms = cpl_items::decls::Doms {
-            own: &none,
-            top: self
-                .last
-                .then_some(&items as &dyn cpl_items::views::DomFacts),
-        };
+        let doms = cpl_items::decls::Doms::module(self.last.then_some(&items));
         Ok(f(
             &self.written.item,
             &self.written.form,

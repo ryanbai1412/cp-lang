@@ -22,7 +22,6 @@ pub(in crate::decls) fn alias(
     }
     let mut expanding = cx.expanding.clone();
     expanding.push(id);
-    let none = Default::default();
     let names = |n: Sym| decl.names.get(&n).copied();
     let mut inner = TyCx {
         outer: cx.outer,
@@ -44,7 +43,7 @@ pub(in crate::decls) fn alias(
             if decl.program {
                 cx.doms
             } else {
-                Doms::of(&none)
+                Doms::module(None)
             },
         )
     };
