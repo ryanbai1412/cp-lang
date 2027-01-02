@@ -9,7 +9,4 @@ export const navLinks = [
   // Fetch the workspace and its backup validator only on navigation.
   { text: "Playground", url: "/play", prefetch: false },
   { text: "Problems", url: "/corpus" },
-  { text: "Tools", url: "/tools" },
-  { text: "Performance", url: "/performance" },
-  { text: "Install", url: "/setup" },
 ];

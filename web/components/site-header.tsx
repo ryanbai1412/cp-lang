@@ -6,7 +6,6 @@ import { Menu } from 'lucide-react';
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 import { NavLinks } from '@/components/nav-links';
-import { PhoneInstall } from '@/components/phone-install';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { navLinks, site } from '@/lib/site';
 import { cn } from '@/lib/utils';
@@ -18,7 +17,7 @@ const iconButton =
   'inline-flex size-9 items-center justify-center rounded-md text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground [&_svg]:size-5';
 
 // The one header every page has, on both Fumadocs layouts: title and links,
-// then search, theme and GitHub; on phones Install, search and one menu
+// then search, theme and GitHub; on phones search and one menu
 // button. Only `menu` differs: Home pages list the links, Docs and Learn open
 // their sidebar, which lists them above the page tree.
 function Bar({ slots, items, menu }: { slots: Slots | ReturnType<typeof useNotebookLayout>['slots']; items: Items; menu: ReactNode }) {
@@ -28,7 +27,6 @@ function Bar({ slots, items, menu }: { slots: Slots | ReturnType<typeof useNoteb
         {site.name}
       </Link>
       <NavLinks />
-      <PhoneInstall />
       <div className="ms-auto flex items-center gap-1.5 max-lg:hidden">
         {slots.searchTrigger && <slots.searchTrigger.full hideIfDisabled className="w-60 rounded-full ps-2.5" />}
         {slots.themeSwitch && <slots.themeSwitch />}
@@ -40,7 +38,7 @@ function Bar({ slots, items, menu }: { slots: Slots | ReturnType<typeof useNoteb
             </a>
           ))}
       </div>
-      <div className="flex items-center -me-1.5 lg:hidden">
+      <div className="ms-auto flex items-center -me-1.5 lg:hidden">
         {slots.searchTrigger && <slots.searchTrigger.sm hideIfDisabled className="p-2" />}
         {menu}
       </div>
