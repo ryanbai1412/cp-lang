@@ -2102,6 +2102,15 @@ run = "python3 scripts/test_map.py --ci main"
 tests = "every_diagnostic_meets_the_rules, every_rule_faults_the_output_made_to_break_it"
 
 [[check]]
+id = "diag.typed"
+step = "p2.1"
+tier = "blocking"
+oracle = "Run all diagnostic rules, changed-token, statement, fix and independent-error gates. Fail on a new failure identity or stale debt, including a previously clean control that stops checking."
+built = true
+run = "python3 scripts/test_map.py --ci main"
+tests = "typed_mistakes, an_independent_error_survives_each_wrong_turn"
+
+[[check]]
 id = "diag.seeded"
 step = "p2.1"
 tier = "blocking"

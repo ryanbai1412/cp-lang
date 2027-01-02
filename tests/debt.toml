@@ -16,6 +16,13 @@
 # renewals = 0
 
 [[debt]]
+item = "diag-quality: tests/quality/typed.tsv, tests/quality/pairs.tsv"
+reason = "Individual valid-syntax controls, location, advice, cascade, fix and independent-error failures. The quality tests compare exact keys; remove resolved rows, never trade them for new failures."
+opened = "2027-01-02"
+expires = "2027-01-16"
+renewals = 0
+
+[[debt]]
 items = "timeout: std-math/dirichlet-du-min25-match-brute.cp check next; timeout: std-flow/best-matching-matches-brute-force.cp check next; timeout: std-models/geometry-area.cp check next; timeout: std-lazy/seq-fold-matches-brute.cp check next; timeout: std-models/matrix-xor.cp check next"
 reason = "check and run right now (geometry-area and matrix-xor were wrong rejects before); the reference interpreter runs past 10 s a form (dirichlet 27-32 s), debug or optimized: tree-walking overhead, owed by p1.8 debug/release"
 opened = "2026-12-01"

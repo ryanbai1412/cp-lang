@@ -71,11 +71,14 @@ correct program to damaged programs with the place and the intended repair.
 | Syntax slips (token deleted, bracket half, keyword cut) | yes, 27 kinds | `crates/cpl-cases-bin/tests/mutants/mod.rs`, `kinds()` |
 | Habits from other languages (`&&`, `i++`, `for (..)`) | yes, one program per habit | `cpl_diag::habits::all()`, programs in `crates/cpl-cases-bin/tests/habits/` |
 | One trigger per error code | yes | `CodeInfo::trigger` in `crates/cpl-diag/src/registry.rs` |
-| Valid syntax, wrong use (call a field, wrong callback shape, `?Int` used as `Int`, dropped annotation, guessed method name) | **no** | to build; see [outputs.md](outputs.md) work item 4 |
+| Valid syntax, wrong use (call a field, wrong callback shape, `?Int` used as `Int`, guessed method name) | yes | `crates/cpl-cases-bin/tests/quality/catalogue.rs` |
 | Expected warning missing (read before set, hidden cost) | **no** | to build; see [snapshots.md](snapshots.md) |
 
-The fourth class is the biggest gap. Most of Ryan's written complaints are in it, and no
-generator makes them.
+Run `cargo test -p cpl-cases-bin --test diag_rules quality -- --nocapture`. Each score in
+`target/quality/` has a failure table keyed by rule and case. Inspect diffs against
+`tests/quality/` and remove fixed rows; never copy the generated table over unknown
+regressions. `CPL_RECOVER_ALL=1` explores every available frozen member site in addition
+to the matrix; it is a report, not the fixed sample gate. Do not bless it.
 
 ### The program population
 

@@ -1,0 +1,13 @@
+two-causes	swapped-arguments/argument
+two-causes	swapped-arguments/assignment
+two-causes	swapped-arguments/index
+two-causes	swapped-arguments/lambda
+two-causes	swapped-arguments/match
+two-causes	swapped-arguments/nested
+two-causes	swapped-arguments/operator
+two-causes	swapped-arguments/return
+two-causes	wrong-branch/argument
+two-causes	wrong-branch/index
+two-causes	wrong-branch/lambda
+two-causes	wrong-branch/nested
+two-causes	wrong-branch/operator

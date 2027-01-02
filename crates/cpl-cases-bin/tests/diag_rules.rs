@@ -21,6 +21,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
 
 mod mutants;
+mod quality;
 use mutants::{fnv, kinds, ratchet, repo, Frozen, Rng};
 
 #[global_allocator]
@@ -39,11 +40,17 @@ enum Family {
     Habit,
     /// A registered code's trigger.
     Trigger,
+    Typed,
 }
 
-const ALL: &[Family] = &[Family::Mutant, Family::Habit, Family::Trigger];
+const ALL: &[Family] = &[
+    Family::Mutant,
+    Family::Habit,
+    Family::Trigger,
+    Family::Typed,
+];
 /// The families whose program holds exactly one mistake.
-const ONE_MISTAKE: &[Family] = &[Family::Mutant, Family::Habit];
+const ONE_MISTAKE: &[Family] = &[Family::Mutant, Family::Habit, Family::Typed];
 
 /// Everything one broken program shows.
 struct Output {
@@ -75,6 +82,33 @@ struct Rule {
 }
 
 const RULES: &[Rule] = &[
+    Rule {
+        name: "identical-mismatch",
+        cites: "R6",
+        outputs: ALL,
+        check: |o| {
+            each(o, |_, d| {
+                let (_, rest) = d.message.split_once("expected `")?;
+                let (expected, rest) = rest.split_once("`, found `")?;
+                let (found, _) = rest.split_once('`')?;
+                (found == expected).then(|| found.to_owned())
+            })
+        },
+    },
+    Rule {
+        name: "invalid-range",
+        cites: "R2",
+        outputs: ALL,
+        check: |o| {
+            each(o, |o, d| {
+                std::iter::once(d.span)
+                    .chain(d.labels.iter().map(|l| l.span))
+                    .chain(d.fixes.iter().flat_map(|f| f.edits.iter().map(|e| e.0)))
+                    .find(|s| o.text.get(s.start as usize..s.end as usize).is_none())
+                    .map(|s| format!("{}..{}", s.start, s.end))
+            })
+        },
+    },
     Rule {
         name: "shows-error-type",
         cites: "R6",
@@ -603,6 +637,11 @@ fn every_rule_faults_the_output_made_to_break_it() {
     let one = |d: Diagnostic| output(Family::Mutant, vec![d], &[]);
     let no_help = Diagnostic::error(Code("E0302"), at(0), "`x` is not a range");
     let broken: &[(&str, Output)] = &[
+        (
+            "identical-mismatch",
+            one(error("E0302", 0, "expected `x`, found `x`")),
+        ),
+        ("invalid-range", one(error("E0302", 40, "out of bounds"))),
         (
             "shows-error-type",
             one(error("E0302", 0, "`Monoid<<error>>` is not a range")),
