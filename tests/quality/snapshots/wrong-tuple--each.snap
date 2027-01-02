@@ -16,12 +16,12 @@ tree.reroot(
     finish: (val, u) => (mn: val.mn, ans: val.ans + Int(arr[u] < val.mn))
 )
 --- shown ---
-error[E0606]: `Tuple1<(mn: a function, ans: a function)>` has 1 fields and `(mn: Int, ans: Int)` has 2
+error[E0606]: `(mn: a function, ans: a function)` counts as one item, but `(mn: Int, ans: Int)` has 2 fields
   --> case.cp:12:5
    |
 12 |     Monoid<(mn: Int, ans: Int)>.of(each((mn: min, ans: +))),
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   = help: a field-wise bound pairs the two types' fields one by one
+   = help: pass the items separately, one for each field, in order
 
 case.cp: 1 error
 --- intended ---

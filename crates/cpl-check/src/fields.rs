@@ -580,7 +580,7 @@ impl Infer<'_> {
         let Some((s, tys)) = self.field_tys(t) else {
             return;
         };
-        let Some(paired) = self.paired_fields(t, tys.len(), r, span.clone()) else {
+        let Some(paired) = self.paired_fields(t, &tys, r, span.clone()) else {
             return;
         };
         for (k, ft) in tys.iter().enumerate() {
@@ -621,12 +621,12 @@ impl Infer<'_> {
         }
     }
     /// For each argument of `r` that is another type's fields (`FromOp<fields(T)>`), those
-    /// fields, which pair with `t`'s `n` one by one; None, said, when the counts differ, or
+    /// fields, which pair with `t`'s fields one by one; None, said, when the counts differ, or
     /// unsaid when that type is not a struct by now.
     fn paired_fields(
         &mut self,
         t: &Ty,
-        n: usize,
+        fields: &[Ty],
         r: &decls::TraitRef,
         span: cpl_base::ids::SourceId,
     ) -> Option<Vec<Option<Vec<Ty>>>> {
@@ -638,17 +638,46 @@ impl Infer<'_> {
             };
             let x = self.zonk(&self.concrete(x));
             let (_, fs) = self.field_tys(&x)?;
-            if fs.len() != n {
-                let (t, x) = (self.show(t), self.show(&x));
-                let text = format!("`{t}` has {n} fields and `{x}` has {}", fs.len());
+            if fs.len() != fields.len() {
+                let (text, help) = self.field_count_mismatch(t, fields, &x, fs.len());
                 let msg = Msg::verdict(cpl_diag::codes::MISSING_IMPL, text);
-                let help = "a field-wise bound pairs the two types' fields one by one".into();
-                self.say(span, msg, Some(help));
+                self.say(span, msg, Some(help.into()));
                 return None;
             }
             paired.push(Some(fs));
         }
         Some(paired)
+    }
+    fn field_count_mismatch(
+        &self,
+        t: &Ty,
+        fields: &[Ty],
+        x: &Ty,
+        count: usize,
+    ) -> (String, &'static str) {
+        let target = self.show(x);
+        if fields.len() == 1
+            && matches!(self.shallow(t), Ty::Struct(s, ..) if self.is_tuple(s))
+            && count > 1
+            && self
+                .field_tys(&fields[0])
+                .is_some_and(|(_, inner)| inner.len() == count)
+        {
+            let packed = self.show(&fields[0]);
+            return (
+                format!("`{packed}` counts as one item, but `{target}` has {count} fields"),
+                "pass the items separately, one for each field, in order",
+            );
+        }
+        let n = fields.len();
+        let plural = if n == 1 { "" } else { "s" };
+        (
+            format!(
+                "`{}` has {n} field{plural} and `{target}` has {count}",
+                self.show(t)
+            ),
+            "the two types need the same number of fields to pair them in order",
+        )
     }
     /// `r` as a bound names it: `Eq`, or `FromOp<Int>`.
     pub(super) fn show_trait(&self, r: &decls::TraitRef) -> String {

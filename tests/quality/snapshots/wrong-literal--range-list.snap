@@ -1,0 +1,23 @@
+cell: wrong-literal/range-list
+target: 55..57 (bytes)
+--- program ---
+let xs = (0..5).map(i => i).collect()
+let flag: Bool = xs
+--- shown ---
+error[E0302]: expected `Bool`, found `List<Int>`
+  --> case.cp:2:18
+  |
+2 | let flag: Bool = xs
+  |           ---- the type is written here
+  |                  ^^
+
+case.cp: 1 error
+--- intended ---
+let xs = (0..5).map(i => i).collect()
+let flag: Bool = xs.len > 0
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

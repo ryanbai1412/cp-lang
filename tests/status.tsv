@@ -8879,7 +8879,7 @@ core-08/field-wise-build-checked-once.cp	run	engine	pass
 core-08/field-wise-build-checked-once.cp	run	interp	pass	
 core-08/field-wise-build-value-not-a-field-is-e0302.cp	check	next	pass	E0302: expected `a field of T`, found `Int`
 core-08/field-wise-product-needs-bound.cp	check	next	pass	E0606: `a field of T` does not implement `Mul` = help: a walked field has only what a bound says of every field: add `where fields(T): Mul` to this fn
-core-08/field-wise-relation-field-counts-differ-is-e0606.cp	check	next	pass	E0606: `(a function, a function)` has 2 fields and `(Int, Int, Int)` has 3 = help: a field-wise bound pairs the two types' fields one by one
+core-08/field-wise-relation-field-counts-differ-is-e0606.cp	check	next	pass	E0606: `(a function, a function)` has 2 fields and `(Int, Int, Int)` has 3 = help: the two types need the same number of fields to pair them in order
 core-08/field-wise-relation-field-unmet-is-e0606.cp	check	next	pass	E0606: item 2 of `(a function, a function)` is a `a function`, which does not implement `FromOp<Int>` = help: `fields(..): FromOp<Int>` asks it of every field
 core-08/field-wise-relation-walks-values-in-step.cp	check	next	pass	
 core-08/field-wise-relation-walks-values-in-step.cp	run	canonical	pass	

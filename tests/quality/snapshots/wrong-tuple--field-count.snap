@@ -1,0 +1,25 @@
+cell: wrong-tuple/field-count
+target: 122..131 (bytes)
+--- program ---
+use std.algebra.FromOp
+fn width<Ms, T>(ms: Ms, t: T) -> Int where fields(Ms): FromOp<fields(T)> = 1
+print(width((+, max), (1, 2, 3)))
+--- shown ---
+error[E0606]: `(a function, a function)` has 2 fields and `(Int, Int, Int)` has 3
+  --> case.cp:3:7
+  |
+3 | print(width((+, max), (1, 2, 3)))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: the two types need the same number of fields to pair them in order
+
+case.cp: 1 error
+--- intended ---
+use std.algebra.FromOp
+fn width<Ms, T>(ms: Ms, t: T) -> Int where fields(Ms): FromOp<fields(T)> = 1
+print(width((+, max), (1, 2)))
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true

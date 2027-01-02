@@ -89,6 +89,29 @@ print(size_at(v => adj[v], 0))
 pub(super) fn examples() -> Vec<Case> {
     [
         (
+            "wrong-tuple/field-count",
+            "use std.algebra.FromOp
+fn width<Ms, T>(ms: Ms, t: T) -> Int where fields(Ms): FromOp<fields(T)> = 1
+print(width((+, max), |(1, 2)|))
+",
+            "(1, 2, 3)",
+        ),
+        (
+            "domain/shadow",
+            "domain K = 0..4
+let k = K(1)
+if true:
+    domain K = 1..4
+    let x: K = |K(1)|
+",
+            "k",
+        ),
+        (
+            "wrong-literal/range-list",
+            "let xs = (0..5).map(i => i).collect()\nlet flag: Bool = |xs.len > 0|\n",
+            "xs",
+        ),
+        (
             "wrong-tuple/each",
             &REROOT.replace("each(min, +)", "each(|min, +|)")[..],
             "(mn: min, ans: +)",

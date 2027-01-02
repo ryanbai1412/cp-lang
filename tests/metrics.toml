@@ -8,7 +8,7 @@ check.infer-fields = { value = 37, direction = "down" }
 check.no-error-count = { value = 2, direction = "down" }
 check.why-unsaid = { value = 4, direction = "down" }
 diag-feedback.total = { value = 88, direction = "up" }
-diag-feedback.unmapped = { value = 31, direction = "down" }
+diag-feedback.unmapped = { value = 29, direction = "down" }
 diag-quality.answers = { value = 4, direction = "down" }
 diag-quality.damage = { value = 12, direction = "down" }
 diag-quality.editing = { value = 0, direction = "down" }

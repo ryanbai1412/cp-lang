@@ -1,0 +1,29 @@
+cell: domain/shadow
+target: 73..74 (bytes)
+--- program ---
+domain K = 0..4
+let k = K(1)
+if true:
+    domain K = 1..4
+    let x: K = k
+--- shown ---
+error[E0301]: expected `K`, but the two `K` domains come from different declarations
+  --> case.cp:5:16
+  |
+5 |     let x: K = k
+  |            - the type is written here
+  |                ^
+
+case.cp: 1 error
+--- intended ---
+domain K = 0..4
+let k = K(1)
+if true:
+    domain K = 1..4
+    let x: K = K(1)
+--- fixes ---
+none
+--- gates ---
+reported: true
+first-on-change: true
+only-error: true
